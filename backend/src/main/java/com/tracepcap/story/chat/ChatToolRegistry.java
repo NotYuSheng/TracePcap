@@ -42,7 +42,9 @@ public class ChatToolRegistry {
       case "who_held_address" -> 4;
       case "dns_lookups" -> 5;
       case "where_traffic_goes" -> 6;
-      case "check_filter" -> 7;
+      case "ids_alerts" -> 7;
+      case "extracted_files" -> 8;
+      case "check_filter" -> 9;
       default -> 50;
     };
   }
