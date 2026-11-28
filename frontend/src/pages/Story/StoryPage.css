@@ -1,39 +1,22 @@
-/* Story mode, design B: questions, the story as a timeline, Q&A beside it, evidence in tabs. */
+/* Story mode as a briefing (canvas Story H); the briefing itself is in StoryBriefing.css. */
 .story-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+}
+
+.story-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tp-text-muted, #525a68);
 }
 
 .story-head-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.story-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0;
-}
-
-.story-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (max-width: 1199.98px) {
-  .story-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.story-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex: 1 1 280px;
   min-width: 0;
 }
 
@@ -98,43 +81,6 @@
 
 .story-tab-body > .card > .card-body {
   padding: 0;
-}
-
-/* Q&A beside the story: sticky, as tall as the viewport allows, input pinned at the bottom. */
-.story-aside {
-  position: sticky;
-  top: 96px;
-}
-
-/* Height comes from --story-chat-h, set by the page to the space from the panel's top to the
-   window's bottom, so the composer is never below the screen. Scoped to beat SGDS's .card.sgds. */
-.story-aside .story-chat-panel.card {
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  height: var(--story-chat-h, calc(100vh - 112px));
-  min-height: 360px;
-  overflow: hidden;
-}
-
-/* Docked in the analysis page's own column: the story takes the full width, and the chat fills
-   the column from the header to the window's bottom, edge to edge. */
-.story-grid-docked {
-  grid-template-columns: minmax(0, 1fr);
-}
-.story-aside-docked {
-  position: static;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.story-aside-docked .story-chat-panel.card {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
 }
 
 .story-chat-header {
@@ -204,16 +150,6 @@
 
 .story-chat-composer .btn {
   min-width: 56px;
-}
-
-@media (max-width: 1199.98px) {
-  .story-aside {
-    position: static;
-  }
-
-  .story-aside .story-chat-panel.card {
-    height: 560px;
-  }
 }
 
 /* Not written yet. */

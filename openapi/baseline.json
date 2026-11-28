@@ -3879,8 +3879,25 @@
           "content": {
             "type": "string"
           },
+          "keyFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lede": {
+            "type": "string"
+          },
           "relatedData": {
             "$ref": "#/components/schemas/RelatedData"
+          },
+          "severity": {
+            "enum": [
+              "normal",
+              "suspicious",
+              "critical"
+            ],
+            "type": "string"
           },
           "title": {
             "type": "string"
@@ -6035,6 +6052,9 @@
           "generatedAt": {
             "format": "int64",
             "type": "integer"
+          },
+          "headline": {
+            "type": "string"
           },
           "highlights": {
             "items": {
