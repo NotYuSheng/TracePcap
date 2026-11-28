@@ -3192,6 +3192,12 @@ export interface components {
             /** Format: int32 */
             lastSnapshot?: number;
         };
+        AgentHypothesis: {
+            confidence?: string;
+            evidence?: string;
+            hypothesis?: string;
+            status?: string;
+        };
         AiJobDto: {
             /** Format: date-time */
             createdAt?: string;
@@ -5282,6 +5288,9 @@ export interface components {
             question?: string;
         };
         StoryResponse: {
+            agentHypotheses?: components["schemas"]["AgentHypothesis"][];
+            agentSteps?: components["schemas"]["ChatStepDto"][];
+            agentStopped?: string;
             aggregates?: components["schemas"]["StoryAggregates"];
             fileId?: string;
             findings?: components["schemas"]["Finding"][];
