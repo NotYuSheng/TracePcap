@@ -20,6 +20,19 @@ import org.springframework.stereotype.Repository;
 public interface FileRepository
     extends JpaRepository<FileEntity, UUID>, JpaSpecificationExecutor<FileEntity> {
 
+  /** Records how file extraction ended (#1372), in the caller's transaction. */
+  @Modifying
+  @Transactional
+  @Query("UPDATE FileEntity f SET f.extractionStatus = :status, f.extractionError = :error WHERE f.id = :id")
+  int setExtractionStatus(@Param("id") UUID id, @Param("status") String status, @Param("error") String error);
+
+  /** Extractions a restart cut short: they ran in memory, so none of them is still going (#1372). */
+  @Modifying
+  @Transactional
+  @Query("UPDATE FileEntity f SET f.extractionStatus = 'FAILED', f.extractionError = :error"
+      + " WHERE f.extractionStatus = 'RUNNING'")
+  int failRunningExtractions(@Param("error") String error);
+
   /** Find all files with pagination and sorting */
   Page<FileEntity> findAll(Pageable pageable);
 

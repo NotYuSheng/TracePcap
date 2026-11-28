@@ -27,6 +27,9 @@ interface AnalysisOutletContext {
   fileId: string;
 }
 
+/** How often the tab checks whether extraction has finished (#1372). */
+const EXTRACTION_POLL_MS = 3000;
+
 type SortField = 'filename' | 'mimeType' | 'fileSize' | 'extractionMethod';
 type SortDir = 'asc' | 'desc';
 
@@ -243,6 +246,7 @@ export const ExtractedFilesPage = () => {
     setPage(1);
   }, [mimeTypeFilter, methodFilter, storedFilter, query, sortBy, sortDir, pageSize, fileId]);
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     setLoading(true);
     getExtractedFiles(fileId)
@@ -253,7 +257,22 @@ export const ExtractedFilesPage = () => {
     getExtractionWarnings(fileId)
       .then(setWarnings)
       .catch(() => setWarnings(null));
-  }, [fileId]);
+  }, [fileId, reload]);
+
+  // Extraction runs after the analysis completes (#1372): while it's running, check back and
+  // reload the list once it ends.
+  const extracting = warnings?.status === 'RUNNING';
+  useEffect(() => {
+    if (!extracting) return;
+    const timer = setInterval(() => {
+      getExtractionWarnings(fileId)
+        .then(w => {
+          if (w.status !== 'RUNNING') setReload(n => n + 1);
+        })
+        .catch(() => undefined);
+    }, EXTRACTION_POLL_MS);
+    return () => clearInterval(timer);
+  }, [fileId, extracting]);
 
   /** Cycles a column's sort state on header click: asc → desc → unsorted. */
   const handleSort = (field: SortField) => {
@@ -364,6 +383,20 @@ export const ExtractedFilesPage = () => {
         </Badge>
       </div>
 
+      {extracting && (
+        <Alert variant="info" className="mb-3 small" data-testid="extraction-running">
+          <i className="bi bi-hourglass-split me-2" aria-hidden="true"></i>
+          Still extracting files from this capture. The rest of the analysis is ready; this list
+          fills in when extraction finishes.
+        </Alert>
+      )}
+      {warnings?.status === 'FAILED' && (
+        <Alert variant="danger" className="mb-3 small" data-testid="extraction-failed">
+          <i className="bi bi-x-octagon me-2" aria-hidden="true"></i>
+          File extraction failed{warnings.error ? `: ${warnings.error}` : '.'} The rest of the
+          analysis is complete. Re-run the analysis to try extracting again.
+        </Alert>
+      )}
       {warnings &&
         (warnings.matchLimitConversationIds.length > 0 ||
           warnings.conversationLimitSkippedCount > 0 ||

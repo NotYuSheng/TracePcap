@@ -308,6 +308,10 @@ class PipelineIntegrationTest {
   }
 
   private ResponseEntity<JsonNode> uploadBytes(String filename, byte[] bytes) {
+    return uploadBytes(filename, bytes, false);
+  }
+
+  private ResponseEntity<JsonNode> uploadBytes(String filename, byte[] bytes, boolean extractFiles) {
     MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
     form.add(
         "file",
@@ -319,7 +323,7 @@ class PipelineIntegrationTest {
         });
     form.add("enableNdpi", "false");
     form.add("enableSuricata", "false");
-    form.add("enableFileExtraction", "false");
+    form.add("enableFileExtraction", String.valueOf(extractFiles));
     form.add("source", "ANALYSIS");
 
     HttpHeaders headers = new HttpHeaders();
@@ -2170,6 +2174,44 @@ class PipelineIntegrationTest {
   }
 
   /** Polls a file until it leaves "processing" (or 2 minutes pass) and returns its status. */
+  /**
+   * File extraction is optional (#1372): when it fails on a database error, the analysis still
+   * completes, and the capture says extraction failed. It used to run inside the analysis's
+   * transaction, where the failed statement marked that transaction rollback-only and the whole
+   * analysis was lost on commit. A trigger stands in for the failure: it rejects the extraction's
+   * own write to the file row.
+   */
+  @Test
+  void fileExtractionFailure_leavesTheAnalysisCompleted() throws Exception {
+    String tag = "xfail-" + UUID.randomUUID().toString().substring(0, 8);
+    jdbc.execute(
+        "CREATE OR REPLACE FUNCTION test_fail_extraction() RETURNS trigger AS $$ BEGIN"
+            + " RAISE EXCEPTION 'extraction write rejected (test)'; END $$ LANGUAGE plpgsql");
+    jdbc.execute(
+        "CREATE TRIGGER test_fail_extraction BEFORE UPDATE ON files FOR EACH ROW"
+            + " WHEN (NEW.extraction_status = 'DONE') EXECUTE FUNCTION test_fail_extraction()");
+    try {
+      String file = uploadBytes(tag + ".pcap", udpPcap(tag), true).getBody().get("fileId").asText();
+      assertThat(awaitAnalysis(file)).isEqualTo("completed");
+      JsonNode warnings = null;
+      for (int i = 0; i < 120; i++) {
+        warnings = rest.getForEntity("/api/v1/files/" + file + "/extractions/warnings", JsonNode.class).getBody();
+        if (!"RUNNING".equals(warnings.path("status").asText())) break;
+        Thread.sleep(250);
+      }
+      assertThat(warnings.get("status").asText()).isEqualTo("FAILED");
+      assertThat(warnings.get("error").asText()).contains("extraction write rejected");
+      // The analysis's own rows are all there.
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_classifications WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+    } finally {
+      jdbc.execute("DROP TRIGGER IF EXISTS test_fail_extraction ON files");
+      jdbc.execute("DROP FUNCTION IF EXISTS test_fail_extraction()");
+    }
+  }
+
   private String awaitAnalysis(String fileId) throws InterruptedException {
     String status = "processing";
     long deadline = System.currentTimeMillis() + 120_000;

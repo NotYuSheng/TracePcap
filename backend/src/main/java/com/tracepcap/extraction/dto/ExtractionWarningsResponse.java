@@ -18,6 +18,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ExtractionWarningsResponse {
 
+  /**
+   * RUNNING, DONE or FAILED; null when extraction is off (#1372). It runs after the analysis
+   * commits, so the list can still be filling while the capture reads completed.
+   */
+  private String status;
+
+  /** Why extraction failed, when {@link #status} is FAILED. */
+  private String error;
+
   /** Conversation IDs whose raw stream hit the per-stream file cap; more files may exist. */
   private List<UUID> matchLimitConversationIds;
 

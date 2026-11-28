@@ -30,6 +30,13 @@ export interface SkippedFile {
  * values in effect. Empty lists / zero counts mean the corresponding limit was not reached.
  */
 export interface ExtractionWarnings {
+  /**
+   * Where extraction got to (#1372); null when it's off. It runs after the analysis commits, so it
+   * can still be RUNNING on a completed capture.
+   */
+  status?: 'RUNNING' | 'DONE' | 'FAILED' | null;
+  /** Why it failed, when FAILED. */
+  error?: string | null;
   matchLimitConversationIds: string[];
   conversationLimitSkippedCount: number;
   conversationLimitSkippedIds: string[];

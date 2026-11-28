@@ -110,6 +110,21 @@ public class FileEntity {
   @Column(name = "extraction_conversation_limit_skipped_ids", columnDefinition = "text")
   private String extractionConversationLimitSkippedIds;
 
+  /**
+   * Where file extraction got to (#1372): RUNNING, DONE or FAILED; null when it's off. Extraction
+   * runs after the analysis commits, so a capture can be COMPLETED with this still RUNNING.
+   */
+  @Column(name = "extraction_status", length = 20)
+  private String extractionStatus;
+
+  /** Why extraction failed, when {@link #extractionStatus} is FAILED. */
+  @Column(name = "extraction_error", columnDefinition = "text")
+  private String extractionError;
+
+  public static final String EXTRACTION_RUNNING = "RUNNING";
+  public static final String EXTRACTION_DONE = "DONE";
+  public static final String EXTRACTION_FAILED = "FAILED";
+
   @Column(name = "uploaded_at", nullable = false)
   private LocalDateTime uploadedAt;
 

@@ -89,6 +89,8 @@ public class ExtractedFilesController {
 
     return ResponseEntity.ok(
         ExtractionWarningsResponse.builder()
+            .status(file.getExtractionStatus())
+            .error(file.getExtractionError())
             .matchLimitConversationIds(parseConvIds(file.getExtractionMatchLimitConvIds()))
             .conversationLimitSkippedCount(file.getExtractionConversationLimitSkippedCount())
             .conversationLimitSkippedIds(
