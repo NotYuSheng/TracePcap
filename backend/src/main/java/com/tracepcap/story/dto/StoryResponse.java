@@ -16,6 +16,9 @@ public class StoryResponse {
   private String id;
   private String fileId;
   private Long generatedAt;
+  /** The story's verdict in one sentence, shown as the page's headline; null on older stories. */
+  private String headline;
+
   private List<NarrativeSection> narrative;
   private List<Highlight> highlights;
   private List<StoryTimelineEvent> timeline;

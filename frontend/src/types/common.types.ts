@@ -401,6 +401,8 @@ export interface Story {
   id: string;
   fileId: string;
   generatedAt: number;
+  /** The verdict in one sentence, the page's headline; absent on older stories. */
+  headline?: string | null;
   narrative: NarrativeSection[];
   highlights: Highlight[];
   timeline: StoryTimelineEvent[];
@@ -421,6 +423,12 @@ export interface NarrativeSection {
   title: string;
   content: string;
   type: 'summary' | 'detail' | 'anomaly' | 'conclusion';
+  /** The section's point in one sentence; absent on stories written before the briefing layout. */
+  lede?: string | null;
+  /** Up to three numbers the section rests on, each a short label. */
+  keyFacts?: string[] | null;
+  /** How serious what it describes is, when the model said. */
+  severity?: 'normal' | 'suspicious' | 'critical' | null;
   relatedData: {
     packets?: string[];
     conversations?: string[];
@@ -437,7 +445,8 @@ export interface Highlight {
 }
 
 export interface StoryTimelineEvent {
-  timestamp: number;
+  /** Capture time in ms; null when the model gave no time for it. */
+  timestamp: number | null;
   title: string;
   description: string;
   type: 'normal' | 'suspicious' | 'critical';

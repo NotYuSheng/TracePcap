@@ -157,10 +157,23 @@ These limitations also bound what the LLM can reliably state in its output.
 The Story Page
 --------------
 
-The Story tab is laid out as an investigation, read top to bottom, with the
-questions and answers beside it:
+The Story tab reads as a briefing, top to bottom, with an outline of its parts on the left (each
+marked red or amber when what it describes is critical or suspicious) that follows as you scroll:
 
-- **Where the investigation stands** comes first, summary first (see
+- **The verdict** comes first, as the page's headline: one plain sentence saying what happened, to
+  what and by whom, tagged *Critical* or *Suspicious* when the story found that. The summary follows
+  it, with the hosts it names in the margin.
+- **What happened** tells the timeline's events in order, each with its capture time in UTC (the
+  date too when the capture spans days); suspicious and critical ones have an amber or red edge. An
+  event the model gave no time for shows none.
+- **Each part of the narrative** opens with its point in one sentence, then the detail. Beside it,
+  in the margin, are the numbers it rests on ("246 exploit alerts") and the hosts it names, and
+  *Ask about this section*, which opens the chat with that part quoted. Stories written before this
+  layout have no opening sentences or margin numbers; regenerate to get them.
+- **What was tested** lists the explanations the investigation checked, each *Supported*, *Ruled
+  out* or *Open* with its evidence, and links to each lookup. It replaces the narrative's own
+  *Alternatives considered*.
+- **What was checked** says where the investigation stands, summary first (see
   :doc:`../architecture/investigation-framework`). A line first says what the
   capture can show: where it was taken, how complete it is and how long it spans
   ("On a honeypot or sensor (192.168.100.28) · inferred · complete · 24 h").
@@ -191,20 +204,17 @@ questions and answers beside it:
     hosts and activities (with each ATT&CK tactic id).
 
   It needs no LLM, so it shows before a story is written too.
-- **The story** follows: the summary, then *What happened* as a timeline of
-  events (suspicious and critical ones marked with an amber or red edge), then
-  the rest of the narrative (anomalies, the conclusion) under its own headings.
-- **Ask about this capture** stays open in a column on the right, as tall as the
-  window allows: the conversation scrolls inside it, and the model's suggested
-  questions sit as chips just above the question box. On a narrow screen it moves
-  below the story.
-- **The evidence the story rests on** sits in tabs under it: *Findings*,
+- **Evidence** holds what the story rests on, in tabs: *Findings*,
   *Traffic intelligence*, *LLM investigation* and *Traffic over time*, each shown
   only when the story produced it. *Findings* lists the most serious first, ten to
   a page, with a search box (a host, a finding type, a word) and a chip per
   severity.
 
-**Regenerate…** opens a dialog for writing the story again, with the optional
+**Ask about this capture** opens from the round button at the bottom right, in a panel over the
+page, so the story stays readable behind it. The conversation is kept while it is closed; Escape
+or the minimise button closes it.
+
+**Regenerate…** opens a drawer for writing the story again, with the optional
 additional context and, under *Advanced*, the prompt limits. **How it works**
 explains what is sent to the LLM and what is not. Before a story exists the tab
 shows those same settings with a **Write the story** button.
@@ -335,12 +345,18 @@ investigation evidence. The output structure is enforced by the system prompt:
 - **Timeline events**: ``CRITICAL`` findings → ``critical`` event type;
   ``HIGH`` → ``suspicious``; ``MEDIUM``/``LOW`` → ``normal``.
 - **Suggested questions**: exactly 3, specific to the actual findings.
+- **Headline, ledes, key facts and severity**: the verdict in one sentence; for
+  each section, its point in one sentence, up to three numbers it rests on, and
+  how serious it is. All are optional, and the page reads without them.
 
 Story Timeline
 ~~~~~~~~~~~~~~
 
 The timeline events are told in order inside the story, under *What
 happened*, each with its time and a marker for suspicious or critical events.
+The model gives each event's time as capture time (UTC), the same clock as the
+traffic timeline and findings it was shown; it leaves the time out rather than
+guess one.
 
 Aggregates Panel
 ~~~~~~~~~~~~~~~~
@@ -382,7 +398,7 @@ The ⓘ icon in the panel header reveals important caveats:
 Interactive LLM Q&A Chat
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The **Ask about this capture** panel beside the story answers follow-up questions, looking things
+The **Ask about this capture** panel, opened from the round button at the bottom right, answers follow-up questions, looking things
 up with read-only tools (findings, conversations, hosts, address history, DNS lookups, traffic
 destinations and over time) and writing Wireshark filters it has checked on the capture. It is
 there before the story is written, too. See :doc:`capture-chat`.

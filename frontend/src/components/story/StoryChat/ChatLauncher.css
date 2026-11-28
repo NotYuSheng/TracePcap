@@ -1,0 +1,82 @@
+/* The capture chat behind a round button, bottom right (canvas Story H). Below modals and drawers. */
+.chat-launcher-button {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  z-index: 1030;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--sgds-primary, #5925dc);
+  color: #fff;
+  font-size: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgb(89 37 220 / 35%), 0 2px 6px rgb(16 24 40 / 15%);
+}
+
+.chat-launcher-button:hover {
+  background: var(--tp-primary-emphasis, #3b1891);
+}
+
+.chat-launcher-button:focus-visible {
+  outline: 3px solid var(--tp-primary-subtle, #c9b8ff);
+  outline-offset: 3px;
+}
+
+.chat-launcher-panel {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + 72px);
+  z-index: 1030;
+  width: min(440px, calc(100vw - 32px));
+  height: min(660px, calc(100vh - var(--tp-header-h, 81px) - 120px));
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgb(16 24 40 / 18%), 0 4px 12px rgb(16 24 40 / 8%);
+}
+
+.chat-launcher-panel[hidden] {
+  display: none;
+}
+
+/* The chat's card fills the panel; scoped to beat SGDS's .card.sgds. */
+.chat-launcher-panel .story-chat-panel.card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-launcher-panel:not([hidden]) {
+    animation: chat-launcher-in 0.16s ease-out;
+  }
+
+  @keyframes chat-launcher-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .chat-launcher-panel {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    height: calc(100vh - var(--tp-header-h, 81px) - 100px);
+  }
+
+  .chat-launcher-button {
+    right: 16px;
+    bottom: 16px;
+  }
+}

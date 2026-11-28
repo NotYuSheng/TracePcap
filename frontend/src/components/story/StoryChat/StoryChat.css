@@ -6,6 +6,23 @@
   gap: 10px;
 }
 
+.story-chat-close {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--tp-text-muted, #525a68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-chat-close:hover {
+  background: var(--tp-surface-hover, #f3f4f6);
+}
+
 .chat-msg {
   margin-bottom: 12px;
   font-size: 0.85rem;

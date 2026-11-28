@@ -1,7 +1,9 @@
 Ask About a Capture (Chat and Tools)
 ====================================
 
-On a capture's **Story** tab, **Ask about this capture** answers questions in plain English. The
+On a capture's **Story** tab, the round button at the bottom right opens **Ask about this
+capture**, which answers questions in plain English. *Ask about this section*, beside each part of
+the story, opens it with that part quoted. The
 LLM looks things up with **tools** before it answers, and every answer shows the tools it used.
 It also writes Wireshark display filters, checked against the capture, which is what the old
 Filter Generator tab did.

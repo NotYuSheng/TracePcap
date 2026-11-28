@@ -1,11 +1,10 @@
 import { SideDrawer } from '@components/common/SideDrawer';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
 import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
-import { createPortal } from 'react-dom';
 import { useOutletContext } from 'react-router-dom';
 import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots, TimelineDataPoint } from '@/types';
 import type { AnalysisOutletContext } from '@/pages/Analysis/AnalysisPage';
@@ -19,9 +18,11 @@ import { StoryProgress } from '@components/story/StoryProgress/StoryProgress';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { placeInLine } from '@/features/aiJobs/aiJobText';
 import { StorySummary } from '@components/story/StorySummary';
-import { StoryNarrative } from '@components/story/StoryNarrative';
+import { StoryBriefing } from '@components/story/StoryBriefing';
 import { StoryHowItWorks, StoryPromptSettings } from '@components/story/StoryInfoCard';
 import { StoryChat } from '@components/story/StoryChat';
+import { ChatLauncher } from '@components/story/StoryChat/ChatLauncher';
+import { plural } from '@/utils/formatters';
 import { AggregatesPanel } from '@components/story/AggregatesPanel';
 import { FindingsPanel } from '@components/story/FindingsPanel';
 import { InvestigationPanel } from '@components/story/InvestigationPanel';
@@ -36,15 +37,12 @@ const written = (ms: number) =>
   new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
- * Story mode, laid out as an investigation: where it stands first (summary-first, design F), the
- * narrative told as a timeline, Q&A open beside it, and the evidence the story rests on in tabs
- * underneath. Settings live in the Regenerate dialog rather than on the page.
+ * Story mode as a briefing (canvas Story H): the verdict as the headline, each part with its point
+ * first and its numbers in the margin, an outline beside it, then what was checked and the evidence.
+ * The chat opens from a round button at the bottom right. Settings live in the Regenerate drawer.
  */
-/** Where the chat column sticks: just under the top bar (matches .story-aside's top). */
-const STICKY_TOP = 96;
-
 export const StoryPage = () => {
-  const { fileId, storyState, asideSlot } = useOutletContext<AnalysisOutletContext>();
+  const { fileId, storyState } = useOutletContext<AnalysisOutletContext>();
   const [networkContext] = useNetworkContext();
   const {
     story, generating, error,
@@ -80,34 +78,16 @@ export const StoryPage = () => {
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [evidenceTab, setEvidenceTab] = useState<EvidenceTab | null>(null);
 
-  // The chat column fills the visible part of the story grid: from the grid's top (or the sticky
-  // line under the header, once scrolled past it) to the window's bottom (or the grid's end, near
-  // the footer). Both move while the page scrolls, so it is measured rather than set in CSS.
-  const asideRef = useRef<HTMLElement>(null);
-  const hasStory = !!story;
-  useEffect(() => {
-    const el = asideRef.current;
-    // Docked in the page's own column, the chat is that column's height: nothing to measure.
-    if (!el || asideSlot) return;
-    let frame = 0;
-    const fit = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const grid = (el.parentElement ?? el).getBoundingClientRect();
-        const start = Math.max(grid.top, STICKY_TOP);
-        const end = Math.min(window.innerHeight - 16, grid.bottom);
-        el.style.setProperty('--story-chat-h', `${Math.max(360, end - start)}px`);
-      });
-    };
-    fit();
-    window.addEventListener('scroll', fit, { passive: true });
-    window.addEventListener('resize', fit);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', fit);
-      window.removeEventListener('resize', fit);
-    };
-  }, [hasStory, asideSlot]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState<{ text: string; id: number } | null>(null);
+  const askInChat = useCallback((text: string) => {
+    setChatDraft({ text, id: Date.now() });
+    setChatOpen(true);
+  }, []);
+  const showLookups = useCallback(() => {
+    setEvidenceTab('investigation');
+    document.getElementById('story-evidence')?.scrollIntoView({ block: 'start' });
+  }, []);
 
   // The investigation as reported — every goal with its outcome — so a conclusion reached by
   // following a lead (a beacon classified as a C2 with no IDS rule) shows on its card too.
@@ -332,29 +312,24 @@ export const StoryPage = () => {
     );
   }
 
-  // The chat is there before a story is: it answers from the findings and its tools (#1161).
-  // On a wide screen it sits in the analysis page's own column, beside the capture bar and the
-  // story and the window's full height; otherwise beside or under the story, as before.
-  const chatPanel = (
-    <StoryChat
-      fileId={fileId}
-      networkId={networkContext}
-      suggestedQuestions={story?.suggestedQuestions}
-      hasStory={!!story}
-    />
+  // The chat is there before a story is: it answers from the findings and its tools (#1161). It
+  // opens from the round button at the bottom right, over the page.
+  const chat = (
+    <ChatLauncher open={chatOpen} onOpenChange={setChatOpen}>
+      <StoryChat
+        fileId={fileId}
+        networkId={networkContext}
+        suggestedQuestions={story?.suggestedQuestions}
+        hasStory={!!story}
+        draft={chatDraft}
+        onClose={() => setChatOpen(false)}
+      />
+    </ChatLauncher>
   );
-  const chat = asideSlot ? (
-    createPortal(<aside className="story-aside story-aside-docked">{chatPanel}</aside>, asideSlot)
-  ) : (
-    <aside className="story-aside" ref={asideRef}>
-      {chatPanel}
-    </aside>
-  );
-  const gridClass = asideSlot ? 'story-grid story-grid-docked' : 'story-grid';
 
   if (!story) {
     return (
-      <div className={gridClass}>
+      <>
       <div className="story-start">
         {summary}
         {background?.status === 'FAILED' && (
@@ -385,19 +360,22 @@ export const StoryPage = () => {
         {howItWorks}
       </div>
       {chat}
-      </div>
+      </>
     );
   }
 
-  return (
-    <div className="story-page">
+  const lookups = story.agentSteps?.length ?? 0;
+  const head = (
+    <>
       <div className="story-head">
         <div className="story-head-text">
-          <h1 className="story-title">Story</h1>
+          <div className="story-eyebrow">
+            Story · written {written(story.generatedAt)}
+            {lookups > 0 && <> · {plural(lookups, 'lookup')}</>}
+          </div>
           <small className="text-muted" data-testid="story-rules-scope">
-            Written {written(story.generatedAt)} ·{' '}
             {story.networkId
-              ? <>uses the shared detection rules and <strong>{story.networkName ?? 'a network'}</strong>'s own.</>
+              ? <>Uses the shared detection rules and <strong>{story.networkName ?? 'a network'}</strong>'s own.</>
               : <>Uses the shared detection rules. Pick a network under “Custom detection rules” and regenerate to include its rules.</>}
           </small>
         </div>
@@ -410,74 +388,73 @@ export const StoryPage = () => {
         </Button>
         <PermissionLock action="ASK_AI" />
       </div>
-
       {error && (
         <Alert variant="danger" className="py-2 mb-3">
           <i className="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
           {error}
         </Alert>
       )}
+      {generating && job && (
+        <AiJobStatus
+          job={job}
+          doing="Rewriting the story"
+          whenDone="The new story replaces this one when it's ready."
+          onCancel={() => cancelJob()}
+        />
+      )}
+    </>
+  );
 
-      <div className={gridClass}>
-        <div className="story-main">
-          {summary}
-
-          {generating && job && (
-            <AiJobStatus
-              job={job}
-              doing="Rewriting the story"
-              whenDone="The new story replaces this one when it's ready."
-              onCancel={() => cancelJob()}
-            />
-          )}
-
-          <Card className="story-card">
-            <Card.Body>
-              <h2 className="story-card-title">The story</h2>
-              <StoryNarrative sections={story.narrative} events={story.timeline ?? []} />
-            </Card.Body>
-          </Card>
-
-          {tabs.length > 0 && activeTab && (
-            <Card className="story-card">
-              <div className="story-tabs" role="tablist" aria-label="What the story rests on">
-                {tabs.map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === t.id}
-                    className={`story-tab${activeTab === t.id ? ' active' : ''}`}
-                    onClick={() => setEvidenceTab(t.id)}
-                  >
-                    {t.label}
-                    {t.count !== undefined && <span className="story-tab-count">{t.count}</span>}
-                  </button>
-                ))}
-              </div>
-              <div className="story-tab-body" role="tabpanel">
-                {activeTab === 'findings' && story.findings && <FindingsPanel findings={story.findings} />}
-                {activeTab === 'aggregates' && story.aggregates && <AggregatesPanel aggregates={story.aggregates} />}
-                {activeTab === 'investigation' &&
-                  (story.agentSteps?.length || story.agentHypotheses?.length ? (
-                    <AgentInvestigationPanel
-                      hypotheses={story.agentHypotheses ?? []}
-                      steps={story.agentSteps ?? []}
-                      stopped={story.agentStopped}
-                    />
-                  ) : (
-                    story.investigationSteps && <InvestigationPanel steps={story.investigationSteps} />
-                  ))}
-                {activeTab === 'traffic' && (
-                  <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
-                )}
-              </div>
-            </Card>
+  const evidence =
+    tabs.length > 0 && activeTab ? (
+      <Card className="story-card">
+        <div className="story-tabs" role="tablist" aria-label="What the story rests on">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              className={`story-tab${activeTab === t.id ? ' active' : ''}`}
+              onClick={() => setEvidenceTab(t.id)}
+            >
+              {t.label}
+              {t.count !== undefined && <span className="story-tab-count">{t.count}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="story-tab-body" role="tabpanel">
+          {activeTab === 'findings' && story.findings && <FindingsPanel findings={story.findings} />}
+          {activeTab === 'aggregates' && story.aggregates && <AggregatesPanel aggregates={story.aggregates} />}
+          {activeTab === 'investigation' &&
+            (story.agentSteps?.length || story.agentHypotheses?.length ? (
+              <AgentInvestigationPanel
+                hypotheses={story.agentHypotheses ?? []}
+                steps={story.agentSteps ?? []}
+                stopped={story.agentStopped}
+              />
+            ) : (
+              story.investigationSteps && <InvestigationPanel steps={story.investigationSteps} />
+            ))}
+          {activeTab === 'traffic' && (
+            <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
           )}
         </div>
+      </Card>
+    ) : undefined;
 
-        {chat}
-      </div>
+  return (
+    <div className="story-page">
+      <StoryBriefing
+        story={story}
+        categories={categories}
+        head={head}
+        coverage={summary}
+        evidence={evidence}
+        onAsk={askInChat}
+        onShowLookups={tabs.some(t => t.id === 'investigation') ? showLookups : undefined}
+      />
+      {chat}
 
       <SideDrawer
         show={showRegenerate}
