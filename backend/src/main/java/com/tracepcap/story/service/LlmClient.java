@@ -646,9 +646,32 @@ public class LlmClient {
         toolCallingSupported = Boolean.FALSE;
       }
     }
-    // Without tools, tool turns from earlier steps can't be sent; keep only the plain messages.
-    List<Turn> plain = turns.stream().filter(t -> !"tool".equals(t.role()) && (t.calls() == null || t.calls().isEmpty())).toList();
-    return new Reply(requireContent(post(conversation(plain, null), "", all)), List.of(), false);
+    return new Reply(requireContent(post(conversation(withoutToolTurns(turns), null), "", all)), List.of(), false);
+  }
+
+  /**
+   * The conversation as plain messages, for a request without tools (a capped final round, or a
+   * server that takes none). Tool turns can't be sent without tools, but what they found must
+   * reach the model, or it answers blind (#622): each call becomes a line in the assistant's turn
+   * and each result a user turn, still marked as data from the capture.
+   */
+  static List<Turn> withoutToolTurns(List<Turn> turns) {
+    List<Turn> out = new java.util.ArrayList<>();
+    for (Turn t : turns) {
+      if ("tool".equals(t.role())) {
+        out.add(Turn.user("Result of that lookup:\n" + (t.content() == null ? "" : t.content())));
+      } else if (t.calls() != null && !t.calls().isEmpty()) {
+        StringBuilder said = new StringBuilder(t.content() == null ? "" : t.content().trim());
+        for (CallRequest c : t.calls()) {
+          if (said.length() > 0) said.append('\n');
+          said.append("(looked up ").append(c.name()).append(' ').append(c.argumentsJson() == null ? "{}" : c.argumentsJson()).append(')');
+        }
+        out.add(Turn.assistant(said.toString(), null));
+      } else {
+        out.add(t);
+      }
+    }
+    return out;
   }
 
   /** "on", "off", or for auto: "supported", "unsupported" or "unknown" (not tried yet). */

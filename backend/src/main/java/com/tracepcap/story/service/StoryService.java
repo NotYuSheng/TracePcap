@@ -179,26 +179,32 @@ public class StoryService {
       // Investigate: an agent loop that tests hypotheses with the tools (#622). A model that can't
       // call tools, or an agent that found nothing, falls back to the fixed two-phase chain.
       AgentInvestigator.Result agent = null;
-      try {
-        StringBuilder context = new StringBuilder(
-            buildBasePromptContext(file, analysis, additionalContext, aggregates, findings, maxFindings, maxRiskMatrix));
-        appendTimelineBins(context, timelineBins);
-        agent = agentInvestigator.investigate(fileId, networkId, context.toString());
-        if (!agent.toolsOffered() || !agent.found()) {
-          log.info("Story agent unavailable or found nothing for {} (stopped: {}); using the two-phase chain",
-              fileId, agent.stopped());
+      boolean skipPhase1 = false;
+      if (agentInvestigator.available()) {
+        try {
+          String context = buildBasePromptContext(file, analysis, additionalContext, aggregates, findings, maxFindings, maxRiskMatrix)
+              .replace(NARRATIVE_OPENING, "This is a network traffic capture, with the findings below.\n\n");
+          StringBuilder withTimeline = new StringBuilder(context);
+          appendTimelineBins(withTimeline, timelineBins);
+          agent = agentInvestigator.investigate(fileId, networkId, withTimeline.toString());
+          if (agent.modelFailed()) {
+            // The model failed before any lookup; the two-phase chain would ask it again.
+            log.warn("Story agent couldn't reach the model for {}; writing without an investigation", fileId);
+            skipPhase1 = true;
+            agent = null;
+          } else if (!agent.toolsOffered() || !agent.found()) {
+            log.info("Story agent made no lookups for {} (stopped: {}); using the two-phase chain", fileId, agent.stopped());
+            agent = null;
+          }
+        } catch (Exception e) {
+          log.warn("Story agent failed for {}, using the two-phase chain: {}", fileId, e.getMessage());
           agent = null;
         }
-      } catch (ContextLengthExceededException e) {
-        throw e;
-      } catch (Exception e) {
-        log.warn("Story agent failed for {}, using the two-phase chain: {}", fileId, e.getMessage());
-        agent = null;
       }
 
       // Phase 1 (fallback): LLM generates hypotheses + queries
       List<InvestigationStep> investigationSteps = List.of();
-      if (agent == null) {
+      if (agent == null && !skipPhase1) {
         try {
           investigationSteps = investigate(fileId, file, analysis, additionalContext, aggregates,
               findings, timelineBins, maxFindings, maxRiskMatrix);
@@ -314,6 +320,10 @@ public class StoryService {
     return investigationService.executeQueries(fileId, phase1.queries(), phase1.hypotheses());
   }
 
+  /** The base context's first line; the investigating agent gets it without "write a narrative". */
+  static final String NARRATIVE_OPENING =
+      "Analyze this network traffic capture and write a narrative from the findings below:\n\n";
+
   /** At most this many tool steps are listed in the narrative prompt. */
   static final int AGENT_STEPS_IN_PROMPT = 15;
 
@@ -344,7 +354,7 @@ public class StoryService {
           .append(st.getLabel()).append(st.getArguments() == null ? "" : " " + st.getArguments())
           .append(": ").append(st.getStatus().equals("DONE") ? st.getSummary() : "failed").append('\n'));
     }
-    if ("error".equals(agent.stopped()) || "time".equals(agent.stopped())) {
+    if ("error".equals(agent.stopped()) || "time".equals(agent.stopped()) || "context".equals(agent.stopped())) {
       prompt.append("(The investigation was cut short; treat what it didn't reach as unexamined.)\n");
     }
     prompt.append('\n');
@@ -793,7 +803,7 @@ public class StoryService {
 
     StringBuilder prompt = new StringBuilder();
     prompt.append(
-        "Analyze this network traffic capture and write a narrative from the findings below:\n\n");
+        NARRATIVE_OPENING);
 
     appendConfirmedFindings(prompt, fileId);
     appendAnnotations(prompt, annotations(fileId));

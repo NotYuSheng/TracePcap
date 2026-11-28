@@ -165,7 +165,11 @@ export const StoryPage = () => {
     if (story?.findings?.length) t.push({ id: 'findings', label: 'Findings', count: story.findings.length });
     if (story?.aggregates) t.push({ id: 'aggregates', label: 'Traffic intelligence' });
     if (story?.agentSteps?.length || story?.agentHypotheses?.length)
-      t.push({ id: 'investigation', label: 'LLM investigation', count: story.agentHypotheses?.length ?? 0 });
+      t.push({
+        id: 'investigation',
+        label: 'LLM investigation',
+        count: story.agentHypotheses?.length || story.agentSteps?.length || 0,
+      });
     else if (story?.investigationSteps?.length)
       t.push({ id: 'investigation', label: 'LLM investigation', count: story.investigationSteps.length });
     if (!loadingTimeline && timelineData.length > 0) t.push({ id: 'traffic', label: 'Traffic over time' });

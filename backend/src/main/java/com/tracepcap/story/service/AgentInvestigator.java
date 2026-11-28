@@ -40,9 +40,17 @@ public class AgentInvestigator {
       boolean toolsOffered,
       String stopped) {
 
-    /** Whether there's anything for the narrative to use. */
+    /**
+     * Whether there's anything for the narrative to use: lookups were made. Verdicts with no
+     * lookup behind them are guesses, not findings.
+     */
     public boolean found() {
-      return !steps.isEmpty() || !hypotheses.isEmpty();
+      return !steps.isEmpty();
+    }
+
+    /** The model failed before any lookup: asking it again for the two-phase chain would too. */
+    public boolean modelFailed() {
+      return "error".equals(stopped) && steps.isEmpty();
     }
   }
 
@@ -61,7 +69,17 @@ public class AgentInvestigator {
     this.llm = llm;
     this.loop = new AgentLoop(llm, registry, json);
     this.json = json;
-    this.budget = new AgentLoop.Budget(maxRounds, maxCalls, maxSeconds * 1000L);
+    // Smaller tool results than the chat's: ten of them sit in the context with the findings.
+    this.budget = new AgentLoop.Budget(maxRounds, maxCalls, maxSeconds * 1000L, RESULT_CHARS);
+  }
+
+  /** What the model reads back from one lookup during a story's investigation. */
+  static final int RESULT_CHARS = 3_000;
+
+  /** Whether to try at all: not when tool calling is off, or the server is known not to take tools. */
+  public boolean available() {
+    String status = llm.toolCallingStatus();
+    return !"off".equals(status) && !"unsupported".equals(status);
   }
 
   AgentLoop.Budget budget() {
@@ -93,7 +111,9 @@ public class AgentInvestigator {
           fileId, outcome.steps().size(), p.hypotheses().size(), outcome.stopped());
       return new Result(outcome.steps(), p.hypotheses(), p.summary(), outcome.toolsOffered(), outcome.stopped());
     } catch (com.tracepcap.common.exception.ContextLengthExceededException e) {
-      throw e; // the caller's retry path handles a prompt that doesn't fit
+      // The lookups filled the context: keep what they found; the narrative is a fresh call.
+      log.warn("Story investigation of {} filled the context after {} step(s)", fileId, steps.size());
+      return new Result(List.copyOf(steps), List.of(), null, true, "context");
     } catch (RuntimeException e) {
       log.warn("Story investigation of {} stopped after {} step(s): {}", fileId, steps.size(), e.getMessage());
       return new Result(List.copyOf(steps), List.of(), null, !steps.isEmpty(), "error");

@@ -14,9 +14,10 @@ interface AgentInvestigationPanelProps {
 }
 
 const STATUS: Record<string, { bg: string; label: string; icon: string }> = {
-  SUPPORTED: { bg: 'danger', label: 'Supported', icon: 'bi-check-circle' },
-  REFUTED: { bg: 'success', label: 'Ruled out', icon: 'bi-x-circle' },
-  OPEN: { bg: 'secondary', label: 'Open', icon: 'bi-question-circle' },
+  // Neutral colours: a supported hypothesis can be benign ("it's the nightly backup").
+  SUPPORTED: { bg: 'primary', label: 'Supported', icon: 'bi-check-circle' },
+  REFUTED: { bg: 'secondary', label: 'Ruled out', icon: 'bi-x-circle' },
+  OPEN: { bg: 'light text-dark border', label: 'Open', icon: 'bi-question-circle' },
 };
 
 const STOPPED: Record<string, string> = {
@@ -24,6 +25,7 @@ const STOPPED: Record<string, string> = {
   calls: 'It reached its limit on lookups.',
   time: 'It ran out of time, so some hypotheses may be unexamined.',
   error: 'It was cut short by an error; what it found before that is kept.',
+  context: "Its lookups filled the model's context, so it stopped there; what it found is kept.",
 };
 
 function AgentInfo() {
