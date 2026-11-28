@@ -517,8 +517,11 @@ public class ReportService {
 
   private void story(Document doc, StoryResponse story) throws Exception {
     heading(doc, "Story", "written by the LLM from this capture's analysis; check it against the evidence");
+    if (story.getHeadline() != null) para(doc, story.getHeadline(), font(11, Font.BOLD, ReportPdf.TEXT));
     for (var section : story.getNarrative()) {
       if (section.getTitle() != null) ReportPdf.subheading(doc, section.getTitle());
+      // The lede is the section's point; the content backs it up and doesn't repeat it.
+      if (section.getLede() != null) para(doc, section.getLede(), font(9, Font.BOLD, ReportPdf.TEXT));
       if (section.getContent() != null) para(doc, section.getContent(), ReportPdf.body());
     }
     if (story.getFindings() != null && !story.getFindings().isEmpty()) {

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useEscapeLayer } from '@utils/useEscapeLayer';
 import './ChatLauncher.css';
 
@@ -16,11 +16,18 @@ interface ChatLauncherProps {
 export function ChatLauncher({ open, onOpenChange, children }: ChatLauncherProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    onOpenChange(false);
-    buttonRef.current?.focus();
-  };
-  useEscapeLayer(close, { ref: panelRef, enabled: open });
+  useEscapeLayer(() => onOpenChange(false), { ref: panelRef, enabled: open });
+
+  // However it closed (Escape, its own minimise button), focus that was in the panel would drop to
+  // the page's top once the panel hides: hand it back to the round button.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (wasOpen.current && !open && (active === document.body || panelRef.current?.contains(active))) {
+      buttonRef.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   return (
     <>

@@ -87,7 +87,8 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
 
   useEffect(() => {
     if (!draft) return;
-    setInput(draft.text);
+    // Keep what was already typed: the quote goes in front of it.
+    setInput(prev => (prev.trim() ? `${draft.text}${prev}` : draft.text));
     // After the panel has shown, so focus lands in a visible box with the cursor at the end.
     const t = setTimeout(() => {
       const box = inputRef.current;

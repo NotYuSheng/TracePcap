@@ -43,21 +43,36 @@ class StoryServiceLlmOutputTest {
   }
 
   @Test
-  void timelineTimesAreCaptureTimeInUtcAndNullIsNoTime() {
+  void timelineTimesUseTheCapturesStoredClockAndNullIsNoTime() {
     StoryResponse story =
         parse(
             """
             {"narrative": [{"title": "S", "content": "c", "type": "summary"}],
              "timeline": [
                {"timestamp": "2020-07-07T18:26:00", "title": "local"},
-               {"timestamp": "2020-07-07 18:26:00+08:00", "title": "offset"},
+               {"timestamp": "2020-07-07 18:26:00 +08:00", "title": "offset"},
                {"timestamp": 1594146360, "title": "seconds"},
                {"timestamp": null, "title": "none"},
                {"timestamp": "around six", "title": "garbled"}]}
             """);
     List<Long> times = story.getTimeline().stream().map(StoryTimelineEvent::getTimestamp).toList();
-    long utc = java.time.Instant.parse("2020-07-07T18:26:00Z").toEpochMilli();
-    assertThat(times).containsExactly(utc, utc - 8 * 3_600_000L, 1_594_146_360_000L, null, null);
+    // Without a zone, a time is in the server's zone, which is how capture times are stored.
+    long local =
+        java.time.LocalDateTime.parse("2020-07-07T18:26:00")
+            .atZone(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli();
+    long sgt = java.time.Instant.parse("2020-07-07T10:26:00Z").toEpochMilli();
+    assertThat(times).containsExactly(local, sgt, 1_594_146_360_000L, null, null);
+  }
+
+  @Test
+  void aTimeWithoutAZoneIsReadInTheCaptureZone() {
+    java.time.ZoneId singapore = java.time.ZoneId.of("Asia/Singapore");
+    assertThat(StoryService.eventTime("2020-07-07T17:46:33", singapore))
+        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+    assertThat(StoryService.eventTime("2020-07-07 09:46:33 Z", singapore))
+        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
   }
 
   @Test

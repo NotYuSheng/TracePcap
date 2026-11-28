@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Story } from '@/types';
 import { StoryBriefing } from '../StoryBriefing';
+import { eventClock } from '../eventClock';
 
 const base: Story = {
   id: 's',
@@ -57,15 +58,19 @@ describe('StoryBriefing', () => {
     expect(screen.getByText('A quiet office capture.')).toBeInTheDocument();
   });
 
-  it('shows event times in UTC, with the date when the capture spans days', () => {
+  it('shows event times on the viewer\'s clock, in order, with the date when they span days', () => {
+    const begins = new Date(2020, 6, 7, 18, 26).getTime();
+    const stops = new Date(2020, 6, 8, 4, 3).getTime();
     renderBriefing({
       timeline: [
-        { timestamp: Date.UTC(2020, 6, 8, 4, 3), title: 'Stops', description: '', type: 'normal', relatedData: {} },
-        { timestamp: Date.UTC(2020, 6, 7, 18, 26), title: 'Begins', description: '', type: 'critical', relatedData: {} },
+        { timestamp: stops, title: 'Stops', description: '', type: 'normal', relatedData: {} },
+        { timestamp: begins, title: 'Begins', description: '', type: 'critical', relatedData: {} },
       ],
     });
     const times = screen.getAllByRole('listitem').map(li => li.querySelector('time')?.textContent);
-    expect(times).toEqual(['7 Jul, 18:26', '8 Jul, 04:03']);
+    expect(times).toEqual([eventClock(begins, true), eventClock(stops, true)]);
+    expect(times[0]).toContain('7 Jul');
+    expect(screen.getByText(/Your local time/)).toBeInTheDocument();
   });
 
   it('shows no time for an event the story gave none, never 1970, and keeps the given order', () => {
@@ -78,17 +83,19 @@ describe('StoryBriefing', () => {
     const items = screen.getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Second');
     expect(items[0].querySelector('time')).toBeNull();
-    expect(items[1].querySelector('time')).toHaveTextContent('15:34');
+    expect(items[1].querySelector('time')).toHaveTextContent(eventClock(Date.UTC(2009, 4, 4, 15, 34), false));
   });
 
-  it("puts the investigation's verdicts in place of the narrative's alternatives", () => {
+  it("puts the investigation's verdicts in place of the narrative's alternatives, and only those", () => {
     renderBriefing({
       narrative: [
         { title: 'Alternatives Considered', content: 'Retold.', type: 'detail', relatedData: {} },
+        { title: 'Traffic to alternative ports', content: 'Kept.', type: 'detail', relatedData: {} },
       ],
       agentHypotheses: [{ hypothesis: 'It is C2', status: 'REFUTED', confidence: 'HIGH', evidence: 'Sessions are idle.' }],
     });
     expect(screen.queryByText('Retold.')).toBeNull();
+    expect(screen.getByText('Kept.')).toBeInTheDocument();
     const tested = screen.getByRole('region', { name: 'What was tested' });
     expect(within(tested).getByText('Ruled out')).toBeInTheDocument();
     expect(within(tested).getByText('It is C2')).toBeInTheDocument();

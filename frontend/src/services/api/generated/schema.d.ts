@@ -4551,7 +4551,11 @@ export interface components {
         };
         NarrativeSection: {
             content?: string;
+            keyFacts?: string[];
+            lede?: string;
             relatedData?: components["schemas"]["RelatedData"];
+            /** @enum {string} */
+            severity?: "normal" | "suspicious" | "critical";
             title?: string;
             /** @enum {string} */
             type?: "summary" | "detail" | "anomaly" | "conclusion";
@@ -5299,6 +5303,7 @@ export interface components {
             findings?: components["schemas"]["Finding"][];
             /** Format: int64 */
             generatedAt?: number;
+            headline?: string;
             highlights?: components["schemas"]["Highlight"][];
             id?: string;
             investigationSteps?: components["schemas"]["InvestigationStep"][];

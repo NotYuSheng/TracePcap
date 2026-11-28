@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AgentHypothesis, CategoryStatus, NarrativeSection, Story, StoryTimelineEvent } from '@/types';
 import { plural } from '@/utils/formatters';
 import { renderNarrative } from './renderNarrative';
+import { eventClock } from './eventClock';
 import './StoryBriefing.css';
 
 type Severity = 'critical' | 'suspicious' | 'normal';
@@ -37,6 +38,13 @@ const SEVERITY_LABEL: Record<Severity, string> = {
 
 const NO_HYPOTHESES: AgentHypothesis[] = [];
 
+/** The narrative's retelling of the ruled-out explanations, which the prompt titles this way. */
+const ALTERNATIVES = /^alternatives?( explanations?)? (considered|ruled out)/i;
+
+/** A part's severity: the model's, else an anomaly section reads as suspicious. */
+const partSeverity = (s: NarrativeSection): Severity | null =>
+  s.severity ?? (s.type === 'anomaly' ? 'suspicious' : null);
+
 const RANK: Record<Severity, number> = { normal: 0, suspicious: 1, critical: 2 };
 
 const HYPOTHESIS: Record<AgentHypothesis['status'], string> = {
@@ -45,14 +53,16 @@ const HYPOTHESIS: Record<AgentHypothesis['status'], string> = {
   OPEN: 'Open',
 };
 
-/** Story times are capture times, which the backend and the prose give in UTC. */
-const utc = (ms: number, withDate: boolean) =>
-  new Date(ms).toLocaleString('en-GB', {
-    timeZone: 'UTC',
-    ...(withDate ? { day: 'numeric', month: 'short' } : {}),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+/** The viewer's zone as a short name ("GMT+8"), to say which clock the times are on. */
+const zoneName = () =>
+  new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' })
+    .formatToParts(new Date())
+    .find(p => p.type === 'timeZoneName')?.value ?? 'local';
+
+const localDay = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
 
 const sectionId = (title: string, i: number) =>
   `story-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'part'}-${i}`;
@@ -69,16 +79,16 @@ function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => vo
   const hosts = (section.relatedData?.hosts ?? []).slice(0, 4);
   return (
     <aside className="briefing-margin" aria-label={`${section.title}: key facts`}>
-      {facts.map(f => (
-        <div key={f} className="briefing-mnote">
+      {facts.map((f, i) => (
+        <div key={i} className="briefing-mnote">
           <b>{f}</b>
         </div>
       ))}
       {hosts.length > 0 && (
         <div className="briefing-mnote">
           <span className="briefing-eyebrow">{hosts.length === 1 ? 'Host' : 'Hosts'}</span>
-          {hosts.map(h => (
-            <span key={h} className="briefing-mono">{h}</span>
+          {hosts.map((h, i) => (
+            <span key={i} className="briefing-mono">{h}</span>
           ))}
         </div>
       )}
@@ -93,9 +103,7 @@ function Events({ events }: { events: StoryTimelineEvent[] }) {
   const timed = events.every(e => e.timestamp != null);
   // Sort only when every event has a time; otherwise keep the order the story gave them.
   const ordered = timed ? [...events].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0)) : events;
-  const days = new Set(
-    ordered.filter(e => e.timestamp != null).map(e => new Date(e.timestamp as number).toISOString().slice(0, 10))
-  );
+  const days = new Set(ordered.filter(e => e.timestamp != null).map(e => localDay(e.timestamp as number)));
   const withDate = days.size > 1;
   return (
     <ol className="briefing-events">
@@ -103,7 +111,7 @@ function Events({ events }: { events: StoryTimelineEvent[] }) {
         <li key={i} className={`briefing-event briefing-event-${e.type}`}>
           {e.timestamp != null ? (
             <time className="briefing-event-time" dateTime={new Date(e.timestamp).toISOString()}>
-              {utc(e.timestamp, withDate)}
+              {eventClock(e.timestamp, withDate)}
             </time>
           ) : (
             <span className="briefing-event-time" aria-hidden="true" />
@@ -171,11 +179,11 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
     const summary = summaryIndex >= 0 ? sections[summaryIndex] : null;
     // The investigation's own verdicts replace the narrative's retelling of them.
     const rest = sections.filter(
-      (s, i) => i !== summaryIndex && !(hypotheses.length > 0 && /alternative/i.test(s.title))
+      (s, i) => i !== summaryIndex && !(hypotheses.length > 0 && ALTERNATIVES.test(s.title.trim()))
     );
     const events = story.timeline ?? [];
     const verdictSeverity = worst([
-      ...sections.map(s => s.severity),
+      ...sections.map(partSeverity),
       ...events.map(e => e.type),
     ]);
     const ask = (title: string) => () => onAsk(`About "${title}": `);
@@ -214,7 +222,7 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
             <aside className="briefing-margin">
               <div className="briefing-mnote">
                 <span className="briefing-eyebrow">Times</span>
-                Capture time, UTC
+                Your local time ({zoneName()})
               </div>
             </aside>
           </div>
@@ -226,7 +234,7 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
       out.push({
         id: sectionId(s.title, i),
         title: s.title,
-        severity: s.severity ?? (s.type === 'anomaly' ? 'suspicious' : null),
+        severity: partSeverity(s),
         node: (
           <div className={`briefing-sec briefing-sec-${s.type}`}>
             <div className="briefing-text">

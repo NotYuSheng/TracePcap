@@ -163,8 +163,8 @@ marked red or amber when what it describes is critical or suspicious) that follo
 - **The verdict** comes first, as the page's headline: one plain sentence saying what happened, to
   what and by whom, tagged *Critical* or *Suspicious* when the story found that. The summary follows
   it, with the hosts it names in the margin.
-- **What happened** tells the timeline's events in order, each with its capture time in UTC (the
-  date too when the capture spans days); suspicious and critical ones have an amber or red edge. An
+- **What happened** tells the timeline's events in order, each with its time on your clock, the
+  zone named beside it (the date too when the capture spans days); suspicious and critical ones have an amber or red edge. An
   event the model gave no time for shows none.
 - **Each part of the narrative** opens with its point in one sentence, then the detail. Beside it,
   in the margin, are the numbers it rests on ("246 exploit alerts") and the hosts it names, and
@@ -354,9 +354,9 @@ Story Timeline
 
 The timeline events are told in order inside the story, under *What
 happened*, each with its time and a marker for suspicious or critical events.
-The model gives each event's time as capture time (UTC), the same clock as the
-traffic timeline and findings it was shown; it leaves the time out rather than
-guess one.
+The model gives each event's time on the same clock as the traffic timeline and
+findings it was shown (the server's zone, as capture times are stored), and the
+backend reads it back in that zone; it leaves the time out rather than guess one.
 
 Aggregates Panel
 ~~~~~~~~~~~~~~~~

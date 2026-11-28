@@ -567,7 +567,7 @@ public class StoryService {
             - Every CRITICAL or HIGH severity finding MUST appear in at least one highlight and one timeline event.
             - anomaly highlight type for CRITICAL findings; warning for HIGH; insight for MEDIUM/LOW.
             - Timeline event type: critical for CRITICAL findings; suspicious for HIGH; normal for MEDIUM/LOW.
-            - Timeline "timestamp": when the event happened in the capture, as "yyyy-MM-ddTHH:mm:ss" in the same time as the traffic timeline and findings (UTC). Use null only when no time for it is given anywhere above; never invent one.
+            - Timeline "timestamp": when the event happened in the capture, as "yyyy-MM-ddTHH:mm:ss", written exactly as the traffic timeline and findings above give times (same clock, no zone added). Use null only when no time for it is given anywhere above; never invent one.
             - headline: the verdict in one plain sentence of at most 25 words (what happened, to what, by whom). No parentheses, byte counts or file names; the sections carry the detail.
             - Each section's "lede": its point in one sentence of at most 30 words, which the content then backs up. Don't repeat the lede as the content's first sentence, and don't make the summary's lede restate the headline: it adds the next most important point.
             - Each section's "keyFacts": up to 3 of the numbers it rests on, each a label of at most 6 words that starts with the number ("246 exploit alerts", "Longest session 20h 58m"). Use [] when it has none.
@@ -1480,27 +1480,37 @@ public class StoryService {
     }
   }
 
-  /** Safely parse EventType enum with case-insensitive matching and fallback */
   /**
-   * When a timeline event happened, in epoch milliseconds. The model is asked for capture time as
-   * "yyyy-MM-ddTHH:mm:ss" in UTC (what the prompt's timeline and findings show); an offset or a
-   * number (epoch seconds or milliseconds) is read too. Anything else is no time, never 1970.
+   * When a timeline event happened, in epoch milliseconds. The model is asked for the time as the
+   * prompt's traffic timeline and findings give it: "yyyy-MM-ddTHH:mm:ss" with no zone, in the
+   * server's zone, which is how capture times are stored (PcapParserService and SuricataService
+   * convert with the system zone). An explicit offset or "Z", or a number (epoch seconds or
+   * milliseconds), is read as given. Anything else is no time, never 1970.
    */
   static Long eventTime(Object value) {
+    return eventTime(value, java.time.ZoneId.systemDefault());
+  }
+
+  static Long eventTime(Object value, java.time.ZoneId captureZone) {
     if (value instanceof Number n) {
       long v = n.longValue();
       if (v <= 0) return null;
       return v < 100_000_000_000L ? v * 1000 : v;
     }
     if (!(value instanceof String text) || text.isBlank()) return null;
-    String t = text.trim().replace(' ', 'T');
+    // "2020-07-07 18:26:00 +08:00" → "2020-07-07T18:26:00+08:00": only the date/time gap and a gap
+    // before the zone, never anything else.
+    String t =
+        text.strip()
+            .replaceFirst("^(\\d{4}-\\d{2}-\\d{2})\\s+", "$1T")
+            .replaceFirst("\\s+(Z|[+-]\\d{2}(:?\\d{2})?)$", "$1");
     try {
       return java.time.OffsetDateTime.parse(t).toInstant().toEpochMilli();
     } catch (java.time.format.DateTimeParseException ignored) {
-      // no offset: capture time, which is UTC
+      // no offset: the capture's stored clock
     }
     try {
-      return java.time.LocalDateTime.parse(t).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();
+      return java.time.LocalDateTime.parse(t).atZone(captureZone).toInstant().toEpochMilli();
     } catch (java.time.format.DateTimeParseException e) {
       log.warn("Invalid timeline timestamp: {}", text);
       return null;
@@ -1517,6 +1527,7 @@ public class StoryService {
     return t.substring(0, cut).stripTrailing() + "…";
   }
 
+  /** Safely parse EventType enum with case-insensitive matching and fallback */
   private StoryTimelineEvent.EventType parseEventType(String type) {
     if (type == null || type.trim().isEmpty()) {
       return StoryTimelineEvent.EventType.normal;
