@@ -1,6 +1,12 @@
--- #1377: switching a rule on or off, renaming it or deleting it re-scores the device-type votes
--- of every capture it matched. On a 200k-host capture that took minutes inside the request, so it
--- now runs as a job on the Re-apply worker. REAPPLY re-checks out-of-date rules (and re-scores);
--- RESCORE only re-scores the rules' current votes.
+-- #1377: a rule change's follow-up work runs as a job on the Re-apply worker, not in the request.
+-- On a 200k-conversation capture, rewriting labels and re-scoring device types took minutes.
+--   REAPPLY  Re-apply: re-checks out-of-date rules (and re-scores).
+--   RECHECK  a capture rule was saved: the same, on its capture.
+--   RESCORE  a rule was switched on or off, or deleted: rewrites labels, re-scores device types.
+--   RELABEL  a rule was renamed: rewrites labels.
 ALTER TABLE rule_reapply_jobs
-    ADD COLUMN kind VARCHAR(20) NOT NULL DEFAULT 'REAPPLY' CHECK (kind IN ('REAPPLY', 'RESCORE'));
+    ADD COLUMN kind VARCHAR(20) NOT NULL DEFAULT 'REAPPLY'
+        CHECK (kind IN ('REAPPLY', 'RECHECK', 'RESCORE', 'RELABEL')),
+    -- A follow-up job's captures. A restart runs it again from these: nothing else would, since
+    -- a rule switched off or deleted leaves no rule out of date for Re-apply to find.
+    ADD COLUMN file_ids UUID[];

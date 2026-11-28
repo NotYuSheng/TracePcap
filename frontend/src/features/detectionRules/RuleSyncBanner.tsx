@@ -60,15 +60,24 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
   );
 }
 
+/** What a rule change's follow-up job does, for its progress line (#1377). */
+const FOLLOW_UP: Record<string, { doing: string; did: string }> = {
+  RECHECK: { doing: 'Checking the saved rule', did: 'Checked the saved rule on' },
+  RESCORE: { doing: 'Updating labels and device types after the rule change', did: 'Updated labels and device types on' },
+  RELABEL: { doing: 'Updating labels after the rename', did: 'Updated labels on' },
+};
+
 function jobLine(job: ReapplyJob): string {
   const captures = (n: number) => `${n} capture${n === 1 ? '' : 's'}`;
-  if (job.kind === 'RESCORE') {
+  const followUp = job.kind ? FOLLOW_UP[job.kind] : undefined;
+  if (followUp) {
     if (job.status === 'RUNNING')
-      return `Updating device types from the rule change: ${job.done + job.failed} of ${job.total} captures…`;
-    if (job.status === 'INTERRUPTED')
-      return 'Updating device types after a rule change was interrupted by a restart. Re-apply to finish.';
-    const failedRescore = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
-    return `Updated device types on ${captures(job.done)} after the rule change.${failedRescore}`;
+      return `${followUp.doing}: ${job.done + job.failed} of ${job.total} captures…`;
+    if (job.status === 'INTERRUPTED') return `${followUp.doing} was interrupted.`;
+    if (job.status === 'FAILED')
+      return `${followUp.doing} failed${job.error ? `: ${job.error}` : '.'}`;
+    const failedFollowUp = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
+    return `${followUp.did} ${captures(job.done)}.${failedFollowUp}`;
   }
   if (job.status === 'RUNNING')
     return `Re-applying rules: ${job.done + job.failed} of ${job.total} captures…`;
@@ -110,7 +119,12 @@ export function RuleSyncBanner({
       .recentJobs()
       .then(jobs => {
         const running = jobs.find(
-          j => j.status === 'RUNNING' && (!fileId || !j.fileId || j.fileId === fileId)
+          j =>
+            j.status === 'RUNNING' &&
+            (!fileId ||
+              (j.kind && j.kind !== 'REAPPLY'
+                ? (j.fileIds ?? []).includes(fileId)
+                : !j.fileId || j.fileId === fileId))
         );
         if (running) follow(running);
       })
@@ -140,7 +154,7 @@ export function RuleSyncBanner({
           className="py-2 small d-flex flex-wrap align-items-center gap-2"
         >
           <span className="me-auto">{jobLine(job)}</span>
-          {fileId && job.status === 'DONE' && job.kind !== 'RESCORE' && (
+          {fileId && job.status === 'DONE' && (
             <Button size="sm" variant="outline-primary" onClick={() => window.location.reload()}>
               Show updated matches
             </Button>

@@ -270,7 +270,8 @@ public class DetectionRuleService {
     repository.saveAndFlush(e);
     DetectionRuleDto dto = toDto(e);
     auditLog.record("detection-rule.create", AUDIT_TARGET, e.getId().toString(), null, auditView(dto));
-    if (e.isEnabled()) ruleSync.checkNow(fileId, List.of(e));
+    // Checked against its capture by a background job once this commits (#1377).
+    if (e.isEnabled()) ruleSync.recheckAfterCommit(fileId);
     return dto;
   }
 
@@ -299,12 +300,12 @@ public class DetectionRuleService {
     auditLog.record("detection-rule.promote", AUDIT_TARGET, copy.getId().toString(), auditView(toDto(source)), after);
 
     UUID fileId = source.getFileId();
-    if (copy.isEnabled()) ruleSync.checkNow(fileId, List.of(copy));
+    if (copy.isEnabled()) ruleSync.recheckAfterCommit(fileId);
     if (!keepOriginal) {
       auditLog.record("detection-rule.delete", AUDIT_TARGET, source.getId().toString(), auditView(toDto(source)), null);
       repository.delete(source);
       repository.flush();
-      ruleSync.refreshLabels(List.of(fileId));
+      ruleSync.refreshLabels(List.of(fileId), true);
     }
     return dto;
   }
@@ -329,10 +330,12 @@ public class DetectionRuleService {
       // Network matches are read with the rule's current name and enabled flag (#925 phase 3):
       // nothing stored to rewrite. A change to what it matches shows as out of date.
     } else if (e.getScope() == Scope.CAPTURE) {
-      // A capture rule is re-checked at once (#925): it's one capture, and it's what the analyst
-      // is looking at. A disabled one just has its labels hidden.
-      if (e.isEnabled()) ruleSync.checkNow(e.getFileId(), List.of(e));
-      else ruleSync.refreshLabels(List.of(e.getFileId()));
+      // A capture rule is re-checked without waiting for Re-apply (#925): it's one capture, and
+      // it's what the analyst is looking at. A disabled one just has its labels hidden. Either
+      // way it happens in a background job once this commits (#1377): on a 200k-conversation
+      // capture, matching and relabelling take minutes.
+      if (e.isEnabled()) ruleSync.recheckAfterCommit(e.getFileId());
+      else ruleSync.refreshLabels(List.of(e.getFileId()), true);
     } else {
       refreshLabelsIfShown(before, after);
     }
@@ -348,7 +351,7 @@ public class DetectionRuleService {
     repository.delete(e);
     repository.flush(); // its matches go with it (ON DELETE CASCADE) before the labels are rebuilt
     auditLog.record("detection-rule.delete", AUDIT_TARGET, id.toString(), auditView(before), null);
-    ruleSync.refreshLabels(labelled);
+    ruleSync.refreshLabels(labelled, true);
   }
 
   /** All global rules in the file format. Reading needs no permission, like the list. */
@@ -432,7 +435,7 @@ public class DetectionRuleService {
         List<UUID> labelled = ruleSync.filesMatchedBy(e.getId());
         repository.delete(e);
         repository.flush();
-        ruleSync.refreshLabels(labelled);
+        ruleSync.refreshLabels(labelled, true);
         deleted++;
       }
     }
@@ -449,12 +452,14 @@ public class DetectionRuleService {
 
   /**
    * Switching a rule on or off, or renaming it, changes what its existing matches are labelled
-   * with, so those captures' labels are rewritten now (#925 phase 2). A change to what the rule
-   * matches doesn't touch them: they show as out of date until someone re-applies.
+   * with, so those captures' labels are rewritten (#925 phase 2), by a background job once the
+   * change commits (#1377). A change to what the rule matches doesn't touch them: they show as
+   * out of date until someone re-applies.
    */
   private void refreshLabelsIfShown(DetectionRuleDto before, DetectionRuleDto after) {
     if (before.isEnabled() != after.isEnabled() || !before.getName().equals(after.getName())) {
-      ruleSync.refreshLabels(ruleSync.filesMatchedBy(after.getId()));
+      ruleSync.refreshLabels(
+          ruleSync.filesMatchedBy(after.getId()), before.isEnabled() != after.isEnabled());
     }
   }
 

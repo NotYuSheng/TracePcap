@@ -52,13 +52,26 @@ public class RuleSyncService {
   private final org.springframework.context.ApplicationEventPublisher events;
 
   /**
-   * The captures a rule change left with out-of-date device-type votes, published once the change
-   * commits (#1377). {@link RuleReapplyJobService} re-scores them as a background job: on a
-   * 200k-host capture that takes minutes, which a request mustn't wait for.
+   * What a rule change left to do on each capture, published once the change commits (#1377).
+   * {@link RuleReapplyJobService} does it as a background job: on a 200k-host capture, rewriting
+   * the labels and re-scoring the device types takes minutes, which a request mustn't wait for.
    */
-  public record RuleVotesChanged(List<UUID> fileIds, String actor) {}
+  public record RulesChanged(Map<FollowUp, List<UUID>> byFollowUp, String actor) {}
 
-  private static final Object PENDING_RESCORES = new Object();
+  /**
+   * What a capture needs after a rule change, strongest first: each does what the ones below it
+   * do. The job kinds of the same names.
+   */
+  public enum FollowUp {
+    /** A capture rule was saved: check the capture's out-of-date rules (as Re-apply does). */
+    RECHECK,
+    /** A rule was switched on or off, or deleted: rewrite the labels and re-score device types. */
+    RESCORE,
+    /** A rule was renamed: rewrite the labels. */
+    RELABEL
+  }
+
+  private static final Object PENDING = new Object();
 
   /** The install-wide picture, for the Detection rules tab. */
   @Transactional(readOnly = true)
@@ -127,37 +140,50 @@ public class RuleSyncService {
     ruleSync.lockFile(fileId);
     List<DetectionRuleEntity> stale = staleRules(enabledRules(fileId), ruleSync.evaluationsForFile(fileId));
     if (stale.isEmpty()) return ReapplyOutcome.NONE;
-    return new ReapplyOutcome(stale.size(), check(file, stale, actor, true));
+    return new ReapplyOutcome(stale.size(), check(file, stale, actor));
   }
 
   /**
-   * Re-scores one capture's hosts with the rules' current device-type votes, in its own
-   * transaction under the capture's lock: the background half of a rule change (#1377).
+   * Does what a rule change left to do on one capture (#1377), in its own transaction under the
+   * capture's lock: the background half of the change.
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome rescore(UUID fileId, String actor) {
+  public com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome followUp(UUID fileId, FollowUp what, String actor) {
     FileEntity file = fileRepository.findById(fileId).orElse(null);
     if (file == null || file.getStatus() != FileEntity.FileStatus.COMPLETED) {
       return com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
     }
     ruleSync.lockFile(fileId);
-    return rescoreVotes(fileId, actor);
+    if (what == FollowUp.RECHECK) {
+      List<DetectionRuleEntity> stale = staleRules(enabledRules(fileId), ruleSync.evaluationsForFile(fileId));
+      // check() rewrites the labels, and re-scores when a checked rule may vote.
+      if (!stale.isEmpty()) {
+        com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome checked = check(file, stale, actor);
+        if (stale.stream().anyMatch(r -> r.getScope() != DetectionRuleEntity.Scope.NETWORK)) return checked;
+      } else {
+        labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+      }
+      // A capture rule switched off, or a promoted original removed, still takes its vote away.
+      return rescoreVotes(fileId, actor);
+    }
+    labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+    return what == FollowUp.RESCORE
+        ? rescoreVotes(fileId, actor)
+        : com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
   }
 
   /**
-   * Checks the given rules against one capture now, in the caller's transaction: used when a
-   * capture rule is saved, and for a promoted copy on its source capture (#925 phase 3).
+   * A capture rule was saved, or a promoted copy made from one: checks the capture's out-of-date
+   * rules in a background job once the caller's transaction commits (#1377). It used to run in the
+   * request, matching every conversation and rewriting every label.
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  public void checkNow(UUID fileId, List<DetectionRuleEntity> rules) {
-    FileEntity file = fileRepository.findById(fileId).orElse(null);
-    if (file == null || file.getStatus() != FileEntity.FileStatus.COMPLETED || rules.isEmpty()) return;
-    ruleSync.lockFile(fileId);
-    check(file, rules, currentActor.username(), false);
+  public void recheckAfterCommit(UUID fileId) {
+    queue(fileId, FollowUp.RECHECK);
   }
 
   private com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome check(
-      FileEntity file, List<DetectionRuleEntity> stale, String actor, boolean rescoreNow) {
+      FileEntity file, List<DetectionRuleEntity> stale, String actor) {
     UUID fileId = file.getId();
     boolean packetsGone = file.getPacketsPrunedAt() != null;
     List<DetectionRuleEntity> checkable = new ArrayList<>();
@@ -174,37 +200,36 @@ public class RuleSyncService {
         stale.size(), fileId, checkable.size(), uncheckable.size());
     // Network rules don't vote on device types, so checking only those can't change a vote.
     boolean mayVote = stale.stream().anyMatch(r -> r.getScope() != DetectionRuleEntity.Scope.NETWORK);
-    if (!mayVote) return com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
-    if (rescoreNow) return rescoreVotes(fileId, actor);
-    rescoreAfterCommit(fileId);
-    return com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
+    return mayVote ? rescoreVotes(fileId, actor) : com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
   }
 
   /**
-   * Queues a capture for re-scoring once the caller's transaction commits (#1377). The captures
-   * one transaction touches go into one job; a rolled-back change queues nothing.
+   * Queues a capture's follow-up for once the caller's transaction commits (#1377). The captures
+   * one transaction touches go into one job per follow-up, each capture under the strongest it
+   * needs; a rolled-back change queues nothing.
    */
   @SuppressWarnings("unchecked")
-  private void rescoreAfterCommit(UUID fileId) {
-    var pending =
-        (java.util.Set<UUID>) TransactionSynchronizationManager.getResource(PENDING_RESCORES);
+  private void queue(UUID fileId, FollowUp what) {
+    var pending = (Map<UUID, FollowUp>) TransactionSynchronizationManager.getResource(PENDING);
     if (pending == null) {
-      java.util.Set<UUID> files = new java.util.LinkedHashSet<>();
+      Map<UUID, FollowUp> files = new java.util.LinkedHashMap<>();
       String actor = currentActor.username(); // the worker thread has no request to ask
-      TransactionSynchronizationManager.bindResource(PENDING_RESCORES, files);
+      TransactionSynchronizationManager.bindResource(PENDING, files);
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-              TransactionSynchronizationManager.unbindResourceIfPossible(PENDING_RESCORES);
-              if (status == STATUS_COMMITTED) {
-                events.publishEvent(new RuleVotesChanged(List.copyOf(files), actor));
-              }
+              TransactionSynchronizationManager.unbindResourceIfPossible(PENDING);
+              if (status != STATUS_COMMITTED || files.isEmpty()) return;
+              Map<FollowUp, List<UUID>> byFollowUp = new java.util.EnumMap<>(FollowUp.class);
+              files.forEach((f, w) -> byFollowUp.computeIfAbsent(w, k -> new ArrayList<>()).add(f));
+              events.publishEvent(new RulesChanged(byFollowUp, actor));
             }
           });
       pending = files;
     }
-    pending.add(fileId);
+    // Enum order is strength order: keep the stronger.
+    pending.merge(fileId, what, (a, b) -> a.ordinal() <= b.ordinal() ? a : b);
   }
 
   /**
@@ -227,19 +252,13 @@ public class RuleSyncService {
   }
 
   /**
-   * Rewrites the labels of every capture {@code ruleId} matched, after the rule was switched on or
-   * off, renamed, or (with the ids gathered before) deleted. Joins the caller's transaction. The
-   * device-type votes the rule took with it are re-scored by a job after the commit (#1377).
+   * After a rule was switched on or off, renamed, or (with the ids gathered before) deleted: the
+   * labels of every capture it matched are rewritten, and (unless only its name changed) their
+   * device types re-scored, by a background job once the caller's transaction commits (#1377).
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  public void refreshLabels(List<UUID> fileIds) {
-    for (UUID f : fileIds) {
-      ruleSync.lockFile(f);
-      labelStore.replaceForFile(f, ruleSync.labelsForFile(f));
-      // A rule switched off or deleted takes its device-type vote with it (#925), re-scored in the
-      // background (#1377).
-      rescoreAfterCommit(f);
-    }
+  public void refreshLabels(List<UUID> fileIds, boolean votesChanged) {
+    for (UUID f : fileIds) queue(f, votesChanged ? FollowUp.RESCORE : FollowUp.RELABEL);
   }
 
   public List<UUID> filesMatchedBy(UUID ruleId) {
@@ -273,7 +292,7 @@ public class RuleSyncService {
         ruleRepository.findByScopeAndNetworkIdAndEnabledTrueOrderByNameAsc(DetectionRuleEntity.Scope.NETWORK, networkId);
     if (rules.isEmpty()) return;
     ruleSync.lockFile(fileId);
-    check(file, rules, com.tracepcap.config.security.CurrentActor.SYSTEM, true);
+    check(file, rules, com.tracepcap.config.security.CurrentActor.SYSTEM);
   }
 
   /**
@@ -292,7 +311,7 @@ public class RuleSyncService {
     if (file == null || file.getStatus() != FileEntity.FileStatus.COMPLETED) return;
     ruleSync.lockFile(fileId);
     List<DetectionRuleEntity> stale = staleRules(rules, ruleSync.evaluationsForFile(fileId)); // under the lock
-    if (!stale.isEmpty()) check(file, stale, com.tracepcap.config.security.CurrentActor.SYSTEM, true);
+    if (!stale.isEmpty()) check(file, stale, com.tracepcap.config.security.CurrentActor.SYSTEM);
   }
 
   /** A capture left a network: drop that network's rule results for it (#925 phase 3). */

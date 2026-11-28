@@ -49,13 +49,18 @@ public class RuleReapplyJobService {
             return t;
           });
 
+  private final org.springframework.transaction.support.TransactionTemplate newTx;
+
   public RuleReapplyJobService(
       JdbcTemplate jdbc,
       RuleSyncService sync,
       PermissionService permissionService,
       AuditLogService auditLog,
-      CurrentActor currentActor) {
+      CurrentActor currentActor,
+      org.springframework.transaction.PlatformTransactionManager transactionManager) {
     this.jdbc = jdbc;
+    this.newTx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    this.newTx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     this.sync = sync;
     this.permissionService = permissionService;
     this.auditLog = auditLog;
@@ -96,22 +101,44 @@ public class RuleReapplyJobService {
   }
 
   /**
-   * Re-scores the captures a rule change left with out-of-date device-type votes (#1377), as a
-   * RESCORE job. Published after the change commits; queues behind a running job on the same
-   * worker, so two never re-score one capture at once. The rule change was already permitted and
-   * audited, and each device-type change is audited as it's made.
+   * Does what a rule change left to do on its captures (#1377): one job per follow-up (RECHECK,
+   * RESCORE, RELABEL). Published after the change commits; queues behind a running job on the
+   * same worker, so two never touch one capture at once. The rule change was already permitted
+   * and audited, and each device-type change is audited as it's made.
    */
   @EventListener
-  public void onVotesChanged(RuleSyncService.RuleVotesChanged changed) {
-    List<UUID> targets = changed.fileIds();
-    if (targets.isEmpty()) return;
-    UUID id = UUID.randomUUID();
-    jdbc.update(
-        "INSERT INTO rule_reapply_jobs (id, file_id, status, total, requested_by, created_at, kind)"
-            + " VALUES (?, ?, 'RUNNING', ?, ?, ?, 'RESCORE')",
-        id, targets.size() == 1 ? targets.get(0) : null, targets.size(), changed.actor(),
-        Timestamp.valueOf(LocalDateTime.now()));
-    executor.submit(() -> run(id, targets, f -> sync.rescore(f, changed.actor())));
+  public void onRulesChanged(RuleSyncService.RulesChanged changed) {
+    changed.byFollowUp().forEach((what, targets) -> {
+      if (targets.isEmpty()) return;
+      UUID id = UUID.randomUUID();
+      // Published from the rule change's afterCompletion, where data access would still join the
+      // finished transaction: the row is written and committed in a new one before the worker
+      // looks for it.
+      newTx.executeWithoutResult(
+          s ->
+              jdbc.update(
+                  "INSERT INTO rule_reapply_jobs (id, file_id, file_ids, status, total, requested_by, created_at, kind)"
+                      + " VALUES (?, ?, ?, 'RUNNING', ?, ?, ?, ?)",
+                  ps -> {
+                    ps.setObject(1, id);
+                    ps.setObject(2, targets.size() == 1 ? targets.get(0) : null);
+                    ps.setArray(3, ps.getConnection().createArrayOf("uuid", targets.toArray()));
+                    ps.setInt(4, targets.size());
+                    ps.setString(5, changed.actor());
+                    ps.setTimestamp(6, Timestamp.valueOf(LocalDateTime.now()));
+                    ps.setString(7, what.name());
+                  }));
+      submitFollowUp(id, targets, what, changed.actor());
+    });
+  }
+
+  private void submitFollowUp(UUID id, List<UUID> targets, RuleSyncService.FollowUp what, String actor) {
+    try {
+      executor.submit(() -> run(id, targets, f -> sync.followUp(f, what, actor)));
+    } catch (java.util.concurrent.RejectedExecutionException e) {
+      // Shutting down: leave it RUNNING, and the next start runs it again (markInterrupted).
+      log.warn("Rule follow-up job {} wasn't started ({}); it runs on the next start", id, e.getMessage());
+    }
   }
 
   public Optional<RuleReapplyJobDto> get(UUID id) {
@@ -173,14 +200,30 @@ public class RuleReapplyJobService {
     log.info("Re-apply job {} {}: {} capture(s) done, {} failed", jobId, status.toLowerCase(), done, failed);
   }
 
-  /** A job can't survive a restart: mark any left RUNNING as INTERRUPTED. */
+  /**
+   * A job can't survive a restart. A Re-apply left RUNNING is marked INTERRUPTED: starting it again
+   * finds whatever is still out of date. A rule change's follow-up is run again from its captures,
+   * since nothing else would find them (#1377): a rule switched off or deleted leaves no rule out
+   * of date. Each follow-up is idempotent.
+   */
   @EventListener(ApplicationReadyEvent.class)
   public void markInterrupted() {
     int n =
         jdbc.update(
-            "UPDATE rule_reapply_jobs SET status = 'INTERRUPTED', finished_at = ? WHERE status = 'RUNNING'",
+            "UPDATE rule_reapply_jobs SET status = 'INTERRUPTED', finished_at = ?"
+                + " WHERE status = 'RUNNING' AND kind = 'REAPPLY'",
             Timestamp.valueOf(LocalDateTime.now()));
     if (n > 0) log.warn("{} re-apply job(s) were interrupted by a restart; start Re-apply again to finish", n);
+    for (RuleReapplyJobDto job :
+        jdbc.query("SELECT * FROM rule_reapply_jobs WHERE status = 'RUNNING' AND kind <> 'REAPPLY' ORDER BY created_at", MAPPER)) {
+      List<UUID> targets = job.getFileIds() != null ? job.getFileIds() : List.of();
+      jdbc.update(
+          "UPDATE rule_reapply_jobs SET done = 0, failed = 0, reclassified_count = 0, stale_labels_count = 0,"
+              + " reclassified = NULL WHERE id = ?",
+          job.getId());
+      log.warn("Rule follow-up job {} was cut short by a restart; running it again on {} capture(s)", job.getId(), targets.size());
+      submitFollowUp(job.getId(), targets, RuleSyncService.FollowUp.valueOf(job.getKind()), job.getRequestedBy());
+    }
   }
 
   @PreDestroy
@@ -196,6 +239,14 @@ public class RuleReapplyJobService {
     } catch (Exception e) {
       return "[]";
     }
+  }
+
+  private static List<UUID> uuids(java.sql.Array a) throws java.sql.SQLException {
+    if (a == null) return null;
+    Object[] values = (Object[]) a.getArray();
+    List<UUID> out = new java.util.ArrayList<>(values.length);
+    for (Object v : values) out.add(v instanceof UUID u ? u : UUID.fromString(v.toString()));
+    return out;
   }
 
   @SuppressWarnings("unchecked")
@@ -214,6 +265,7 @@ public class RuleReapplyJobService {
               .id(rs.getObject("id", UUID.class))
               .kind(rs.getString("kind"))
               .fileId(rs.getObject("file_id", UUID.class))
+              .fileIds(uuids(rs.getArray("file_ids")))
               .status(rs.getString("status"))
               .total(rs.getInt("total"))
               .done(rs.getInt("done"))

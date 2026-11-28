@@ -5111,6 +5111,7 @@ export interface components {
             failed?: number;
             /** Format: uuid */
             fileId?: string;
+            fileIds?: string[];
             /** Format: date-time */
             finishedAt?: string;
             /** Format: uuid */
