@@ -1,6 +1,7 @@
 /* Story mode as a briefing (canvas Story H); the briefing itself is in StoryBriefing.css. */
 .story-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
@@ -15,7 +16,7 @@
 }
 
 .story-head-text {
-  flex: 1;
+  flex: 1 1 280px;
   min-width: 0;
 }
 

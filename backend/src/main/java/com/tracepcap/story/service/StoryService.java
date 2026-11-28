@@ -569,7 +569,7 @@ public class StoryService {
             - Timeline event type: critical for CRITICAL findings; suspicious for HIGH; normal for MEDIUM/LOW.
             - Timeline "timestamp": when the event happened in the capture, as "yyyy-MM-ddTHH:mm:ss" in the same time as the traffic timeline and findings (UTC). Use null only when no time for it is given anywhere above; never invent one.
             - headline: the verdict in one plain sentence of at most 25 words (what happened, to what, by whom). No parentheses, byte counts or file names; the sections carry the detail.
-            - Each section's "lede": its point in one sentence of at most 30 words, which the content then backs up. Don't repeat the lede as the content's first sentence.
+            - Each section's "lede": its point in one sentence of at most 30 words, which the content then backs up. Don't repeat the lede as the content's first sentence, and don't make the summary's lede restate the headline: it adds the next most important point.
             - Each section's "keyFacts": up to 3 of the numbers it rests on, each a label of at most 6 words that starts with the number ("246 exploit alerts", "Longest session 20h 58m"). Use [] when it has none.
             - Each section's "severity": critical if it describes CRITICAL findings or confirmed attack activity, suspicious for HIGH findings, normal otherwise.
             - suggestedQuestions: exactly 3, specific to the actual findings, not generic.
