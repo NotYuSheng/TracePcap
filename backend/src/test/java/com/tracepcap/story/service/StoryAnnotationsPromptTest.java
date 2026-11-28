@@ -16,7 +16,7 @@ class StoryAnnotationsPromptTest {
   private static StoryService serviceWith(List<AnalystAnnotationSource> sources) {
     return new StoryService(
         null, null, null, null, null, null, null, new ObjectMapper(), null, null, null, null, null,
-        null, null, null, null, sources);
+        null, null, null, null, sources, null);
   }
 
   @Test

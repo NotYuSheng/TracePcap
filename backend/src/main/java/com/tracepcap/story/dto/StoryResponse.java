@@ -40,4 +40,13 @@ public class StoryResponse {
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<InvestigationStep> investigationSteps;
+
+  /** The investigating agent's tool steps (#622); null on stories from the fixed two-phase chain. */
+  private List<com.tracepcap.story.chat.dto.ChatTurnDto.ChatStepDto> agentSteps;
+
+  /** What the agent concluded about each hypothesis it tested (#622). */
+  private List<AgentHypothesis> agentHypotheses;
+
+  /** Why the agent stopped: answered, rounds, calls, time or error. */
+  private String agentStopped;
 }

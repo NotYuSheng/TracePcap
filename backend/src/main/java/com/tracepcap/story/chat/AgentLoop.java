@@ -81,6 +81,12 @@ public class AgentLoop {
       }
       convo.add(Turn.assistant(reply.content(), reply.calls()));
       for (CallRequest call : reply.calls()) {
+        // Exact: a round asking for more than the cap has left gets the rest answered, not run.
+        // Every call needs a reply, or the next turn is malformed.
+        if (calls >= budget.maxCalls()) {
+          convo.add(Turn.tool(call.id(), "{\"error\": \"Not run: the lookup limit is reached. Answer from what you have.\"}"));
+          continue;
+        }
         calls++;
         convo.add(Turn.tool(call.id(), runTool(ctx, call, steps, listener)));
       }

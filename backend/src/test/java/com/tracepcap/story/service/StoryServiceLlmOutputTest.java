@@ -16,7 +16,7 @@ class StoryServiceLlmOutputTest {
   private final StoryService service =
       new StoryService(
           null, null, null, null, null, null, null, new ObjectMapper(), null, null, null, null, null,
-          null, null, null, null, List.of());
+          null, null, null, null, List.of(), null);
 
   private void parse(String content) {
     ReflectionTestUtils.invokeMethod(

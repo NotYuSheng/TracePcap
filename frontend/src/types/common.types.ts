@@ -389,6 +389,14 @@ export interface InvestigationStep {
 }
 
 // Story Types
+/** What the story's investigating agent concluded about one hypothesis (#622). */
+export interface AgentHypothesis {
+  hypothesis: string;
+  status: 'SUPPORTED' | 'REFUTED' | 'OPEN';
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  evidence: string | null;
+}
+
 export interface Story {
   id: string;
   fileId: string;
@@ -400,6 +408,10 @@ export interface Story {
   aggregates?: StoryAggregates;
   findings?: Finding[];
   investigationSteps?: InvestigationStep[];
+  /** The agent's tool steps (#622); absent on stories from the fixed two-phase chain. */
+  agentSteps?: import('@/features/chat/chatService').ChatStep[] | null;
+  agentHypotheses?: AgentHypothesis[] | null;
+  agentStopped?: string | null;
   /** The network whose detection rules the story used (#925); absent for the shared rules only. */
   networkId?: string | null;
   networkName?: string | null;
