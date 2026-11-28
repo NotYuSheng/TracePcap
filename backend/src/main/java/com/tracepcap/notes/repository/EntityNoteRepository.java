@@ -15,4 +15,7 @@ public interface EntityNoteRepository extends JpaRepository<EntityNoteEntity, Lo
   void deleteByEntityTypeAndEntityKey(String entityType, String entityKey);
 
   List<EntityNoteEntity> findByEntityKeyIn(Collection<String> entityKeys);
+
+  /** Notes of these entity types; notes are typed by people, so there are few (#625). */
+  List<EntityNoteEntity> findByEntityTypeIn(Collection<String> entityTypes);
 }

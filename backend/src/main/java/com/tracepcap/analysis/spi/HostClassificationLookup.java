@@ -216,6 +216,12 @@ public interface HostClassificationLookup {
   /** As {@link #hostFactsByIp}, keyed by MAC. The match is case-insensitive. */
   Optional<HostFacts> hostFactsByMac(UUID fileId, String mac);
 
+  /** Which of {@code ips} the file has a host for, asked in batches without loading hosts. */
+  java.util.Set<String> presentIps(UUID fileId, java.util.Collection<String> ips);
+
+  /** Which of {@code macs} (compared lower-case, returned lower-case) the file has a host for. */
+  java.util.Set<String> presentMacs(UUID fileId, java.util.Collection<String> macs);
+
   /**
    * How many hosts the file holds — counted in the database, for callers that want the number rather
    * than the hosts.

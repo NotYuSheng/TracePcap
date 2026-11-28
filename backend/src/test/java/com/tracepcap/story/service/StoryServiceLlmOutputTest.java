@@ -1,5 +1,7 @@
 package com.tracepcap.story.service;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,7 +16,7 @@ class StoryServiceLlmOutputTest {
   private final StoryService service =
       new StoryService(
           null, null, null, null, null, null, null, new ObjectMapper(), null, null, null, null, null,
-          null, null, null, null);
+          null, null, null, null, List.of());
 
   private void parse(String content) {
     ReflectionTestUtils.invokeMethod(
