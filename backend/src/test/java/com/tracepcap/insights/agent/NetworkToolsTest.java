@@ -128,4 +128,19 @@ class NetworkToolsTest {
         List<com.tracepcap.story.chat.dto.ChatTurnDto.ChatStepDto>>() {});
     assertThat(back).containsExactly(step);
   }
+
+  @Test
+  void deviceSnapshotsUseTheSameNumbersAsTheOtherTools() throws Exception {
+    NetworkDeviceService devices = mock(NetworkDeviceService.class);
+    var d = com.tracepcap.monitor.dto.NetworkDeviceDto.builder().mac("aa:bb:cc:dd:ee:ff")
+        .addresses(List.of(com.tracepcap.monitor.dto.NetworkDeviceDto.Address.builder()
+            .ip("10.0.0.9").firstSnapshot(1).lastSnapshot(2).build()))
+        .build();
+    when(devices.list(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+        .thenReturn(com.tracepcap.common.dto.PagedResponse.of(List.of(d), 1, 1, 20));
+    var reg = new NetworkTools(mock(NetworkChangeEventRepository.class), mock(SnapshotService.class), devices)
+        .registry(new ChatToolRegistry(List.of()));
+    var r = reg.find("devices").orElseThrow().run(CTX, JSON.readTree("{}"));
+    assertThat(JSON.writeValueAsString(r.data())).contains("10.0.0.9 (snapshots 1–2)");
+  }
 }

@@ -39,6 +39,6 @@ public class InsightJobController {
       @PathVariable UUID networkId, @RequestBody(required = false) GenerateInsightRequest request) {
     permissionService.require(PermissionAction.ASK_AI);
     String name = insights.networkName(networkId);
-    return jobs.submit(KIND, networkId, name, () -> insights.generateInsights(networkId, request));
+    return jobs.submit(KIND, networkId, name, () -> insights.generateInsights(networkId, request, true));
   }
 }

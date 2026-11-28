@@ -111,7 +111,7 @@ public class NetworkTools {
         if (e.getNotes() != null && !e.getNotes().isBlank()) r.put("analystNote", e.getNotes());
         rows.add(r);
       }
-      return Result.of(total + (total == 1 ? " change" : " changes") + (byType.isEmpty() ? "" : " " + byType),
+      return Result.of(com.tracepcap.common.text.Humanize.plural(total, "change") + (byType.isEmpty() ? "" : " " + byType),
           Map.of("total", total, "byType", byType, "changes", rows));
     }
   }
@@ -146,7 +146,7 @@ public class NetworkTools {
         if (s.getNotes() != null) r.put("analystNotes", s.getNotes());
         rows.add(r);
       }
-      return Result.of(rows.size() + (rows.size() == 1 ? " snapshot" : " snapshots"), Map.of("snapshots", rows));
+      return Result.of(com.tracepcap.common.text.Humanize.plural(rows.size(), "snapshot"), Map.of("snapshots", rows));
     }
   }
 
@@ -183,7 +183,8 @@ public class NetworkTools {
         List<String> addrs = new ArrayList<>();
         if (d.getAddresses() != null) {
           for (var a : d.getAddresses()) {
-            addrs.add(a.getIp() + " (snapshots " + (a.getFirstSnapshot() + 1) + "–" + (a.getLastSnapshot() + 1) + ")");
+            // Already numbered from 1 by NetworkDeviceService, as change_events and in_snapshot are.
+            addrs.add(a.getIp() + " (snapshots " + a.getFirstSnapshot() + "–" + a.getLastSnapshot() + ")");
           }
         }
         r.put("addresses", addrs);
@@ -193,7 +194,7 @@ public class NetworkTools {
         }
         rows.add(r);
       }
-      return Result.of(page.getTotal() + (page.getTotal() == 1 ? " device" : " devices"),
+      return Result.of(com.tracepcap.common.text.Humanize.plural(page.getTotal(), "device"),
           Map.of("total", page.getTotal(), "devices", rows));
     }
   }

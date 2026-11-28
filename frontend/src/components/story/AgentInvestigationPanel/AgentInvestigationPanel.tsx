@@ -37,8 +37,8 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
       kind="How it works"
       title="Investigation"
       source="the LLM, using read-only lookups"
-      docs="features/story-mode"
-      docsAnchor="investigation-panel"
+      docs={about === 'network' ? 'features/network-monitor' : 'features/story-mode'}
+      docsAnchor={about === 'network' ? 'how-it-investigates' : 'investigation-panel'}
     >
       {about === 'network' ? (
         <p className="mb-2">

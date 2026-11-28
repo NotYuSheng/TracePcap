@@ -73,6 +73,15 @@ public class NetworkInsightService {
 
   // Not @Transactional: LLM call can take minutes
   public NetworkInsightDto generateInsights(UUID networkId, GenerateInsightRequest req) {
+    return generateInsights(networkId, req, false);
+  }
+
+  /**
+   * As above; {@code investigate} first runs the agent over the network's tools (#626). Only the
+   * background job asks for it: the investigation takes minutes, which the legacy synchronous
+   * endpoint mustn't hold a request open for.
+   */
+  public NetworkInsightDto generateInsights(UUID networkId, GenerateInsightRequest req, boolean investigate) {
     log.info("Generating insights for network: {}", networkId);
 
     NetworkEntity network = networkRepository.findById(networkId)
@@ -112,7 +121,7 @@ public class NetworkInsightService {
     // tools, drilling into snapshots; the insight is written from what it established. A model
     // that can't call tools, or an investigation that made no lookups, leaves the one-call insight.
     com.tracepcap.story.service.AgentInvestigator.Result agent = null;
-    if (agentInvestigator.available() && !snapshots.isEmpty()) {
+    if (investigate && agentInvestigator.available() && !snapshots.isEmpty()) {
       try {
         agent = agentInvestigator.investigate(
             networkTools.registry(agentInvestigator.captureTools()),
@@ -128,9 +137,13 @@ public class NetworkInsightService {
       }
     }
     if (agent != null) {
-      StringBuilder withAgent = new StringBuilder(userPrompt);
-      com.tracepcap.story.service.StoryService.appendAgentInvestigation(withAgent, agent);
-      userPrompt = withAgent.toString();
+      // Before the closing "respond with JSON" line, so that stays the last thing the model reads.
+      StringBuilder investigation = new StringBuilder();
+      com.tracepcap.story.service.StoryService.appendAgentInvestigation(investigation, agent);
+      int closing = userPrompt.lastIndexOf(CLOSING_LINE);
+      userPrompt = closing >= 0
+          ? userPrompt.substring(0, closing) + investigation + userPrompt.substring(closing)
+          : userPrompt + investigation + "\n" + CLOSING_LINE;
     }
 
     NetworkInsightEntity saved;
@@ -346,7 +359,7 @@ public class NetworkInsightService {
       sb.append("\n");
     }
 
-    sb.append("Respond ONLY with valid JSON as specified in the system prompt.");
+    sb.append(CLOSING_LINE);
     return sb.toString();
   }
 
@@ -406,6 +419,9 @@ public class NetworkInsightService {
        "summary": "two or three sentences: what the investigation established"}
       """;
 
+  /** The user prompt's last line; the investigation goes in before it. */
+  static final String CLOSING_LINE = "Respond ONLY with valid JSON as specified in the system prompt.";
+
   /** The insight's JSON with the agent's steps and conclusions added, for the page to show. */
   private String withAgent(String json, com.tracepcap.story.service.AgentInvestigator.Result agent) {
     if (agent == null) return json;
@@ -416,7 +432,8 @@ public class NetworkInsightService {
       data.put("agentStopped", agent.stopped());
       return LENIENT_MAPPER.writeValueAsString(data);
     } catch (Exception e) {
-      log.debug("Couldn't add the investigation to the insight: {}", e.getMessage());
+      log.warn("Couldn't add the investigation ({} lookups) to the insight; its reply wasn't JSON: {}",
+          agent.steps().size(), e.getMessage());
       return json;
     }
   }
