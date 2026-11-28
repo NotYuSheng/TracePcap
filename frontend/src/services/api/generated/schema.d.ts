@@ -4632,6 +4632,9 @@ export interface components {
             title?: string;
         };
         NetworkInsightDto: {
+            agentHypotheses?: components["schemas"]["AgentHypothesis"][];
+            agentSteps?: components["schemas"]["ChatStepDto"][];
+            agentStopped?: string;
             anomalies?: components["schemas"]["Anomaly"][];
             audience?: string;
             correlations?: components["schemas"]["Correlation"][];
