@@ -29,7 +29,7 @@ A filter comes back as a card, already checked against this capture: **Valid · 
 The Tools
 ---------
 
-**Tools · 8** in the chat's header lists them. All are read-only, and all work only on the capture
+**Tools · 10** in the chat's header lists them. All are read-only, and all work only on the capture
 you are looking at: the capture is fixed by the server, never chosen by the model.
 
 .. list-table::
@@ -56,6 +56,14 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        says what was looked up and the answer, not which client asked.
    * - **Where traffic goes**
      - Traffic by organisation or country.
+   * - **IDS alerts**
+     - Suricata's alerts, grouped by signature: severity, how often it fired, between whom, first
+       and last time, and a sample request. Filter by address, signature text or severity. Empty
+       when Suricata was off.
+   * - **Files transferred**
+     - Files carried in the traffic: name, type, size, SHA-256, the URL it came from, and whether
+       the protocol delimited it or it was guessed from bytes. Never the contents. Empty when file
+       extraction was off.
    * - **Check a filter**
      - Whether a Wireshark display filter is valid on this capture, and how many packets match.
 
