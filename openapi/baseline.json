@@ -51,6 +51,23 @@
         },
         "type": "object"
       },
+      "AgentHypothesis": {
+        "properties": {
+          "confidence": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "hypothesis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AiJobDto": {
         "properties": {
           "createdAt": {
@@ -5973,6 +5990,21 @@
       },
       "StoryResponse": {
         "properties": {
+          "agentHypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHypothesis"
+            },
+            "type": "array"
+          },
+          "agentSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ChatStepDto"
+            },
+            "type": "array"
+          },
+          "agentStopped": {
+            "type": "string"
+          },
           "aggregates": {
             "$ref": "#/components/schemas/StoryAggregates"
           },

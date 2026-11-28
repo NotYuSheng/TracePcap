@@ -192,6 +192,14 @@ llm:
 
 # Application-specific Configuration
 tracepcap:
+  # The story's investigation agent (#622): it tests hypotheses with the capture chat's tools
+  # before the narrative is written. Caps enforced server-side; on a local 7B model each round is
+  # a model call, so keep them small.
+  story:
+    agent:
+      max-rounds: 4
+      max-calls: 10
+      max-seconds: 300
   # Authentication (OIDC/Keycloak). Off by default — the app runs fully open.
   # Enable + point at a Keycloak realm to gate the API behind a JWT. See docker-compose.prod.yml.
   auth:

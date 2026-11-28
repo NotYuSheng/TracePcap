@@ -25,6 +25,7 @@ import { StoryChat } from '@components/story/StoryChat';
 import { AggregatesPanel } from '@components/story/AggregatesPanel';
 import { FindingsPanel } from '@components/story/FindingsPanel';
 import { InvestigationPanel } from '@components/story/InvestigationPanel';
+import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
 import { TrafficTimeline } from '@components/timeline/TrafficTimeline';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import './StoryPage.css';
@@ -163,7 +164,13 @@ export const StoryPage = () => {
     const t: { id: EvidenceTab; label: string; count?: number }[] = [];
     if (story?.findings?.length) t.push({ id: 'findings', label: 'Findings', count: story.findings.length });
     if (story?.aggregates) t.push({ id: 'aggregates', label: 'Traffic intelligence' });
-    if (story?.investigationSteps?.length)
+    if (story?.agentSteps?.length || story?.agentHypotheses?.length)
+      t.push({
+        id: 'investigation',
+        label: 'LLM investigation',
+        count: story.agentHypotheses?.length || story.agentSteps?.length || 0,
+      });
+    else if (story?.investigationSteps?.length)
       t.push({ id: 'investigation', label: 'LLM investigation', count: story.investigationSteps.length });
     if (!loadingTimeline && timelineData.length > 0) t.push({ id: 'traffic', label: 'Traffic over time' });
     return t;
@@ -451,9 +458,16 @@ export const StoryPage = () => {
               <div className="story-tab-body" role="tabpanel">
                 {activeTab === 'findings' && story.findings && <FindingsPanel findings={story.findings} />}
                 {activeTab === 'aggregates' && story.aggregates && <AggregatesPanel aggregates={story.aggregates} />}
-                {activeTab === 'investigation' && story.investigationSteps && (
-                  <InvestigationPanel steps={story.investigationSteps} />
-                )}
+                {activeTab === 'investigation' &&
+                  (story.agentSteps?.length || story.agentHypotheses?.length ? (
+                    <AgentInvestigationPanel
+                      hypotheses={story.agentHypotheses ?? []}
+                      steps={story.agentSteps ?? []}
+                      stopped={story.agentStopped}
+                    />
+                  ) : (
+                    story.investigationSteps && <InvestigationPanel steps={story.investigationSteps} />
+                  ))}
                 {activeTab === 'traffic' && (
                   <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
                 )}

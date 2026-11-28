@@ -52,6 +52,7 @@ public class StoryService {
   private final com.tracepcap.knowledge.service.CaseKnowledgeService caseKnowledgeService;
   private final com.tracepcap.knowledge.service.InvestigationOrchestrator investigationOrchestrator;
   private final List<com.tracepcap.story.spi.AnalystAnnotationSource> annotationSources;
+  private final AgentInvestigator agentInvestigator;
 
   /**
    * Generate a story for a PCAP file using LLM
@@ -175,23 +176,51 @@ public class StoryService {
         log.warn("Failed to fetch timeline bins for story: {}", e.getMessage());
       }
 
-      // Phase 1: LLM generates hypotheses + queries
+      // Investigate: an agent loop that tests hypotheses with the tools (#622). A model that can't
+      // call tools, or an agent that found nothing, falls back to the fixed two-phase chain.
+      AgentInvestigator.Result agent = null;
+      boolean skipPhase1 = false;
+      if (agentInvestigator.available()) {
+        try {
+          String context = buildBasePromptContext(file, analysis, additionalContext, aggregates, findings, maxFindings, maxRiskMatrix)
+              .replace(NARRATIVE_OPENING, "This is a network traffic capture, with the findings below.\n\n");
+          StringBuilder withTimeline = new StringBuilder(context);
+          appendTimelineBins(withTimeline, timelineBins);
+          agent = agentInvestigator.investigate(fileId, networkId, withTimeline.toString());
+          if (agent.modelFailed()) {
+            // The model failed before any lookup; the two-phase chain would ask it again.
+            log.warn("Story agent couldn't reach the model for {}; writing without an investigation", fileId);
+            skipPhase1 = true;
+            agent = null;
+          } else if (!agent.toolsOffered() || !agent.found()) {
+            log.info("Story agent made no lookups for {} (stopped: {}); using the two-phase chain", fileId, agent.stopped());
+            agent = null;
+          }
+        } catch (Exception e) {
+          log.warn("Story agent failed for {}, using the two-phase chain: {}", fileId, e.getMessage());
+          agent = null;
+        }
+      }
+
+      // Phase 1 (fallback): LLM generates hypotheses + queries
       List<InvestigationStep> investigationSteps = List.of();
-      try {
-        investigationSteps = investigate(fileId, file, analysis, additionalContext, aggregates,
-            findings, timelineBins, maxFindings, maxRiskMatrix);
-        log.info(
-            "Investigation complete: {} steps for file: {}", investigationSteps.size(), fileId);
-      } catch (Exception e) {
-        log.warn(
-            "Investigation phase failed, falling back to direct narrative: {}", e.getMessage());
+      if (agent == null && !skipPhase1) {
+        try {
+          investigationSteps = investigate(fileId, file, analysis, additionalContext, aggregates,
+              findings, timelineBins, maxFindings, maxRiskMatrix);
+          log.info(
+              "Investigation complete: {} steps for file: {}", investigationSteps.size(), fileId);
+        } catch (Exception e) {
+          log.warn(
+              "Investigation phase failed, falling back to direct narrative: {}", e.getMessage());
+        }
       }
 
       // Phase 2: LLM writes narrative with investigation results
-      String storyContent = llmClient.generateCompletion(
-          buildSystemPrompt(),
-          buildNarrativeUserPrompt(file, analysis, additionalContext, aggregates, findings, timelineBins, investigationSteps, maxFindings, maxRiskMatrix)
-      );
+      StringBuilder narrativePrompt = new StringBuilder(
+          buildNarrativeUserPrompt(file, analysis, additionalContext, aggregates, findings, timelineBins, investigationSteps, maxFindings, maxRiskMatrix));
+      if (agent != null) appendAgentInvestigation(narrativePrompt, agent);
+      String storyContent = llmClient.generateCompletion(buildSystemPrompt(), narrativePrompt.toString());
 
       // Parse LLM response and attach aggregates + findings
       StoryResponse storyResponse = parseStoryContent(storyContent, storyId, fileId);
@@ -199,6 +228,11 @@ public class StoryService {
       storyResponse.setFindings(findings);
       markNetwork(storyResponse, networkId);
       storyResponse.setInvestigationSteps(investigationSteps.isEmpty() ? null : investigationSteps);
+      if (agent != null) {
+        storyResponse.setAgentSteps(agent.steps().isEmpty() ? null : agent.steps());
+        storyResponse.setAgentHypotheses(agent.hypotheses().isEmpty() ? null : agent.hypotheses());
+        storyResponse.setAgentStopped(agent.stopped());
+      }
       addNarratorSections(storyResponse, fileId, analysis, findings, aggregates, additionalContext);
 
       // Create and save story entity with content
@@ -284,6 +318,46 @@ public class StoryService {
 
     var phase1 = parseHypothesesAndQueries(response.content());
     return investigationService.executeQueries(fileId, phase1.queries(), phase1.hypotheses());
+  }
+
+  /** The base context's first line; the investigating agent gets it without "write a narrative". */
+  static final String NARRATIVE_OPENING =
+      "Analyze this network traffic capture and write a narrative from the findings below:\n\n";
+
+  /** At most this many tool steps are listed in the narrative prompt. */
+  static final int AGENT_STEPS_IN_PROMPT = 15;
+
+  /**
+   * What the investigating agent did and concluded (#622), for the narrative: each hypothesis with
+   * its status and evidence, and the tool steps' one-line results. The narrative writes from these,
+   * still bound by the deterministic findings above them.
+   */
+  static void appendAgentInvestigation(StringBuilder prompt, AgentInvestigator.Result agent) {
+    prompt.append("\n## Investigation (an agent tested hypotheses with lookups against this capture)\n");
+    prompt.append(
+        "Use what it established. A SUPPORTED hypothesis is backed by the evidence given; REFUTED was"
+            + " tested and isn't so; OPEN couldn't be settled, so present it as an open question."
+            + " The deterministic findings above still win if this disagrees with them.\n");
+    for (var h : agent.hypotheses()) {
+      prompt.append("- [").append(h.getStatus()).append(", ").append(h.getConfidence()).append("] ")
+          .append(h.getHypothesis()).append('\n');
+      if (h.getEvidence() != null && !h.getEvidence().isBlank()) {
+        prompt.append("    evidence: ").append(h.getEvidence()).append('\n');
+      }
+    }
+    if (agent.summary() != null && !agent.summary().isBlank()) {
+      prompt.append("Summary: ").append(agent.summary()).append('\n');
+    }
+    if (!agent.steps().isEmpty()) {
+      prompt.append("Lookups it made:\n");
+      agent.steps().stream().limit(AGENT_STEPS_IN_PROMPT).forEach(st -> prompt.append("- ")
+          .append(st.getLabel()).append(st.getArguments() == null ? "" : " " + st.getArguments())
+          .append(": ").append(st.getStatus().equals("DONE") ? st.getSummary() : "failed").append('\n'));
+    }
+    if ("error".equals(agent.stopped()) || "time".equals(agent.stopped()) || "context".equals(agent.stopped())) {
+      prompt.append("(The investigation was cut short; treat what it didn't reach as unexamined.)\n");
+    }
+    prompt.append('\n');
   }
 
   /**
@@ -729,7 +803,7 @@ public class StoryService {
 
     StringBuilder prompt = new StringBuilder();
     prompt.append(
-        "Analyze this network traffic capture and write a narrative from the findings below:\n\n");
+        NARRATIVE_OPENING);
 
     appendConfirmedFindings(prompt, fileId);
     appendAnnotations(prompt, annotations(fileId));

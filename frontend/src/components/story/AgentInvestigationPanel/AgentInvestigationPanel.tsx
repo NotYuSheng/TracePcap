@@ -1,0 +1,101 @@
+import { Badge, Button, Card } from '@govtechsg/sgds-react';
+import { InfoPopover } from '@components/common/InfoPopover';
+import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { ChatSteps } from '@components/story/StoryChat/ChatSteps';
+import type { AgentHypothesis } from '@/types';
+import type { ChatStep } from '@/features/chat/chatService';
+import { plural } from '@/utils/formatters';
+
+interface AgentInvestigationPanelProps {
+  hypotheses: AgentHypothesis[];
+  steps: ChatStep[];
+  /** Why the agent stopped: answered, rounds, calls, time or error. */
+  stopped?: string | null;
+}
+
+const STATUS: Record<string, { bg: string; label: string; icon: string }> = {
+  // Neutral colours: a supported hypothesis can be benign ("it's the nightly backup").
+  SUPPORTED: { bg: 'primary', label: 'Supported', icon: 'bi-check-circle' },
+  REFUTED: { bg: 'secondary', label: 'Ruled out', icon: 'bi-x-circle' },
+  OPEN: { bg: 'light text-dark border', label: 'Open', icon: 'bi-question-circle' },
+};
+
+const STOPPED: Record<string, string> = {
+  rounds: 'It reached its limit on rounds of lookups.',
+  calls: 'It reached its limit on lookups.',
+  time: 'It ran out of time, so some hypotheses may be unexamined.',
+  error: 'It was cut short by an error; what it found before that is kept.',
+  context: "Its lookups filled the model's context, so it stopped there; what it found is kept.",
+};
+
+function AgentInfo() {
+  const popover = (
+    <InfoPopover
+      id="info-agent-investigation"
+      kind="How it works"
+      title="Investigation"
+      source="the LLM, using read-only lookups"
+      docs="features/story-mode"
+      docsAnchor="investigation-panel"
+    >
+      <p className="mb-2">
+        Before writing the story, the model forms hypotheses from the deterministic findings, then
+        tests them with the same read-only lookups the capture chat uses: hosts, conversations, DNS,
+        traffic over time. Each result decides its next look.
+      </p>
+      <p className="mb-0">
+        It stops when the hypotheses are settled or a limit is reached (rounds, lookups, time). The
+        deterministic findings still win where they disagree.
+      </p>
+    </InfoPopover>
+  );
+  return (
+    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
+      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About the investigation">
+        <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
+      </Button>
+    </EscapableOverlayTrigger>
+  );
+}
+
+/** The story's investigation (#622): the hypotheses the agent tested, what it concluded, its lookups. */
+export function AgentInvestigationPanel({ hypotheses, steps, stopped }: AgentInvestigationPanelProps) {
+  const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
+  return (
+    <Card data-testid="agent-investigation">
+      <Card.Header className="d-flex align-items-center justify-content-between">
+        <h6 className="mb-0 d-flex align-items-center">
+          <i className="bi bi-search me-2" aria-hidden="true"></i>
+          LLM investigation
+          <AgentInfo />
+        </h6>
+        <div className="d-flex gap-2">
+          <Badge bg="secondary">{plural(hypotheses.length, 'hypothesis', 'hypotheses')}</Badge>
+          <Badge bg="primary">{plural(steps.length, 'lookup')}</Badge>
+        </div>
+      </Card.Header>
+      <Card.Body>
+        {stopped && STOPPED[stopped] && <p className="small text-muted mb-3">{STOPPED[stopped]}</p>}
+        {hypotheses.length > 0 && (
+          <ul className="list-unstyled mb-3">
+            {hypotheses.map((h, i) => {
+              const s = STATUS[h.status] ?? STATUS.OPEN;
+              return (
+                <li key={i} className="mb-2">
+                  <Badge bg={s.bg} className="me-2">
+                    <i className={`bi ${s.icon} me-1`} aria-hidden="true" />
+                    {s.label}
+                  </Badge>
+                  <span className="text-muted small me-2">{h.confidence.toLowerCase()} confidence</span>
+                  <span>{h.hypothesis}</span>
+                  {h.evidence && <div className="small text-muted ms-1 mt-1">{h.evidence}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <ChatSteps steps={steps} running={false} elapsedMs={totalMs} />
+      </Card.Body>
+    </Card>
+  );
+}

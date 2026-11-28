@@ -390,11 +390,43 @@ there before the story is written, too. See :doc:`capture-chat`.
 Investigation Panel
 ~~~~~~~~~~~~~~~~~~~
 
-The **Investigation** panel shows the results of Phase 1: the hypotheses the
-LLM formed, the structured queries it generated, and the conversation evidence
-retrieved for each. Each query returns up to 10 conversations sorted by total
-bytes descending. A maximum of 5 queries are executed per generation; queries
-with no filters set are skipped automatically.
+Before the story is written, the model investigates the capture. It forms two to four
+hypotheses from the deterministic findings, then tests them with the same read-only lookups
+the capture chat uses (hosts, conversations, address history, DNS lookups, findings, traffic
+destinations and over time), and lets each result decide its next look. It stops when the
+hypotheses are settled or a limit is reached.
+
+The **Investigation** panel shows each hypothesis with what the investigation concluded:
+
+- **Supported**: the lookups back it; the evidence is shown.
+- **Ruled out**: it was tested and isn't so.
+- **Open**: the lookups couldn't settle it; the story presents it as an open question.
+
+Below them, the lookups it made, in order, with what each found. The deterministic findings
+still win where the investigation disagrees with them.
+
+The limits are enforced by the server, not asked of the model. Each round is one model call,
+so on a local model they decide how long a story takes:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Setting (``application.yml``)
+     - Default
+     - Meaning
+   * - ``tracepcap.story.agent.max-rounds``
+     - 4
+     - Rounds of lookups before the model must conclude
+   * - ``tracepcap.story.agent.max-calls``
+     - 10
+     - Lookups in all
+   * - ``tracepcap.story.agent.max-seconds``
+     - 300
+     - Time for the investigation, past which it concludes with what it has
+
+A model whose server doesn't support tool calling (``LLM_TOOL_CALLING=off``) gets the earlier
+two-step investigation instead: it writes up to 5 conversation queries before seeing any
+evidence, and the panel lists each query with the conversations it returned.
 
 Privacy
 -------
