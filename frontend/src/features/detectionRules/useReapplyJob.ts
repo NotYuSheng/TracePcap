@@ -8,7 +8,10 @@ export interface ReapplyJobState {
   error: string | null;
   /** Starts Re-apply for one capture, or (no argument) every out-of-date one. */
   start: (fileId?: string) => Promise<void>;
-  /** Follow a job that was already running (e.g. found on load). */
+  /**
+   * Follow a job that was already running (e.g. found on load). A job still running is kept, so
+   * finding another doesn't drop its progress or result.
+   */
   follow: (job: ReapplyJob) => void;
 }
 
@@ -54,5 +57,11 @@ export function useReapplyJob(onFinished?: (job: ReapplyJob) => void): ReapplyJo
     };
   }, [id, running]);
 
-  return { job, error, start, follow: setJob };
+  const follow = useCallback(
+    (found: ReapplyJob) =>
+      setJob(current => (current && current.status === 'RUNNING' && current.id !== found.id ? current : found)),
+    []
+  );
+
+  return { job, error, start, follow };
 }

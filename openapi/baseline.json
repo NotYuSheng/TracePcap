@@ -5474,12 +5474,22 @@
             "format": "uuid",
             "type": "string"
           },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
             "type": "string"
           },
           "reclassified": {

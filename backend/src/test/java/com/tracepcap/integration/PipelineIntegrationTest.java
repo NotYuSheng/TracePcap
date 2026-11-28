@@ -1468,10 +1468,12 @@ class PipelineIntegrationTest {
 
     // Switching a rule off hides its matches at once; on brings them back.
     putRule(r2, "{\"name\":\"" + tag + "-b\",\"severity\":\"low\",\"enabled\":false,\"match\":{\"protocol\":\"UDP\",\"dstPort\":5999}}");
+    awaitRuleFollowUps(); // labels are rewritten in the background (#1377)
     assertThat(labels(fileId)).containsExactly(tag + "-a");
     // Renaming relabels at once (and, being an edit, makes it stale again).
     putRule(r1, "{\"name\":\"" + tag + "-renamed\",\"severity\":\"critical\",\"match\":{\"dstPort\":5999},"
         + "\"payloadContains\":[{\"ascii\":\"" + tag + "\"}]}");
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).containsExactly(tag + "-renamed");
 
     // Retention deleted the packets: the payload rule can't be re-checked, so its match is dropped.
@@ -1486,8 +1488,10 @@ class PipelineIntegrationTest {
 
     // Deleting a rule removes its matches and its label.
     putRule(r2, "{\"name\":\"" + tag + "-b\",\"severity\":\"low\",\"enabled\":true,\"match\":{\"protocol\":\"UDP\",\"dstPort\":5999}}");
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).containsExactly(tag + "-b");
     rest.exchange("/api/v1/detection-rules/" + r2, HttpMethod.DELETE, null, Void.class);
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).isEmpty();
     assertThat(jdbc.queryForObject("SELECT count(*) FROM rule_matches WHERE file_id = ?::uuid", Long.class, fileId)).isZero();
 
@@ -1514,7 +1518,8 @@ class PipelineIntegrationTest {
     assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     assertThat(created.getBody().get("scope").asText()).isEqualTo("CAPTURE");
     String id = created.getBody().get("id").asText();
-    assertThat(labels(a)).containsExactly(tag); // checked at once, no Re-apply
+    awaitRuleFollowUps(); // checked in the background, no Re-apply (#1377)
+    assertThat(labels(a)).containsExactly(tag);
     assertThat(labels(b)).doesNotContain(tag);
     assertThat(ruleStatus(a).get("staleRules")).isEmpty();
 
@@ -1536,6 +1541,7 @@ class PipelineIntegrationTest {
     assertThat(promoted.getBody().get("promotedFrom").asText()).isEqualTo(id);
     assertThat(rest.getForEntity("/api/v1/detection-rules/" + id, JsonNode.class).getStatusCode())
         .isEqualTo(HttpStatus.NOT_FOUND);
+    awaitRuleFollowUps();
     assertThat(labels(a)).containsExactly(tag);
     assertThat(ruleStatus(a).get("staleRules")).isEmpty();
     assertThat(ruleStatus(b).get("staleRules").toString()).contains(tag);
@@ -1815,8 +1821,14 @@ class PipelineIntegrationTest {
     assertThat(job3.get("reclassifiedCount").asInt()).isZero();
     assertThat(rest.getForEntity(override, JsonNode.class).getBody().get("staleSince").isNull()).isTrue();
 
-    // Deleting the rule takes its vote with it.
+    // Deleting the rule takes its vote with it, re-scored by a background job (#1377).
     rest.exchange("/api/v1/detection-rules/" + ruleId, HttpMethod.DELETE, null, Void.class);
+    JsonNode rescored = awaitJob(jdbc.queryForObject(
+        "SELECT id::text FROM rule_reapply_jobs WHERE kind = 'RESCORE' AND ?::uuid = ANY (file_ids)"
+            + " ORDER BY created_at DESC LIMIT 1",
+        String.class, file));
+    assertThat(rescored.get("status").asText()).isEqualTo("DONE");
+    assertThat(rescored.get("fileIds").toString()).contains(file);
     assertThat(deviceType(file, "10.99.0.2")).isNotEqualTo("Badge Reader");
 
     jdbc.update("DELETE FROM detection_rules WHERE name LIKE ?", tag + "%");
@@ -1949,6 +1961,17 @@ class PipelineIntegrationTest {
 
   private JsonNode ruleStatus(String fileId) {
     return rest.getForEntity("/api/v1/files/" + fileId + "/rule-status", JsonNode.class).getBody();
+  }
+
+  /** Waits for the background jobs rule changes leave behind (#1377): labels, device types. */
+  private void awaitRuleFollowUps() throws InterruptedException {
+    for (int i = 0; i < 240; i++) {
+      Integer running = jdbc.queryForObject(
+          "SELECT count(*) FROM rule_reapply_jobs WHERE status = 'RUNNING' AND kind <> 'REAPPLY'", Integer.class);
+      if (running == 0) return;
+      Thread.sleep(250);
+    }
+    throw new AssertionError("rule follow-up jobs didn't finish");
   }
 
   private JsonNode awaitJob(String jobId) throws InterruptedException {

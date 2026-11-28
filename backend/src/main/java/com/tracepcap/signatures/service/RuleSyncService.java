@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Keeps rule matches in step with the rules (#925 phase 2).
@@ -47,6 +49,29 @@ public class RuleSyncService {
   private final com.tracepcap.monitor.repository.NetworkSnapshotRepository snapshotRepository;
   private final com.tracepcap.analysis.spi.RuleVoteRescorer rescorer;
   private final com.tracepcap.config.security.CurrentActor currentActor;
+  private final org.springframework.context.ApplicationEventPublisher events;
+
+  /**
+   * What a rule change left to do on each capture, published once the change commits (#1377).
+   * {@link RuleReapplyJobService} does it as a background job: on a 200k-host capture, rewriting
+   * the labels and re-scoring the device types takes minutes, which a request mustn't wait for.
+   */
+  public record RulesChanged(Map<FollowUp, List<UUID>> byFollowUp, List<UUID> recheckRules, String actor) {}
+
+  /**
+   * What a capture needs after a rule change, strongest first: each does what the ones below it
+   * do. The job kinds of the same names.
+   */
+  public enum FollowUp {
+    /** A capture rule was saved: check it (and only it) against its capture, then re-score. */
+    RECHECK,
+    /** A rule was switched on or off, or deleted: rewrite the labels and re-score device types. */
+    RESCORE,
+    /** A rule was renamed: rewrite the labels. */
+    RELABEL
+  }
+
+  private static final Object PENDING = new Object();
 
   /** The install-wide picture, for the Detection rules tab. */
   @Transactional(readOnly = true)
@@ -119,15 +144,46 @@ public class RuleSyncService {
   }
 
   /**
-   * Checks the given rules against one capture now, in the caller's transaction: used when a
-   * capture rule is saved, and for a promoted copy on its source capture (#925 phase 3).
+   * Does what a rule change left to do on one capture (#1377), in its own transaction under the
+   * capture's lock: the background half of the change.
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome followUp(
+      UUID fileId, FollowUp what, java.util.Collection<UUID> recheckRules, String actor) {
+    FileEntity file = fileRepository.findById(fileId).orElse(null);
+    if (file == null || file.getStatus() != FileEntity.FileStatus.COMPLETED) {
+      return com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
+    }
+    ruleSync.lockFile(fileId);
+    if (what == FollowUp.RECHECK) {
+      // Only the saved rules: the capture's other out-of-date rules wait for Re-apply, which takes
+      // the global rules permission.
+      List<DetectionRuleEntity> stale = new ArrayList<>(staleRules(enabledRules(fileId), ruleSync.evaluationsForFile(fileId)));
+      stale.removeIf(r -> recheckRules == null || !recheckRules.contains(r.getId()));
+      // check() rewrites the labels, and re-scores when a checked rule may vote.
+      if (!stale.isEmpty()) {
+        com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome checked = check(file, stale, actor);
+        if (stale.stream().anyMatch(r -> r.getScope() != DetectionRuleEntity.Scope.NETWORK)) return checked;
+      } else {
+        labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+      }
+      // A capture rule switched off, or a promoted original removed, still takes its vote away.
+      return rescoreVotes(fileId, actor);
+    }
+    labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+    return what == FollowUp.RESCORE
+        ? rescoreVotes(fileId, actor)
+        : com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
+  }
+
+  /**
+   * A capture rule was saved, or a promoted copy made from one: checks that rule against the
+   * capture in a background job once the caller's transaction commits (#1377). It used to run in
+   * the request, matching every conversation and rewriting every label.
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  public void checkNow(UUID fileId, List<DetectionRuleEntity> rules) {
-    FileEntity file = fileRepository.findById(fileId).orElse(null);
-    if (file == null || file.getStatus() != FileEntity.FileStatus.COMPLETED || rules.isEmpty()) return;
-    ruleSync.lockFile(fileId);
-    check(file, rules, currentActor.username());
+  public void recheckAfterCommit(UUID fileId, UUID ruleId) {
+    queue(fileId, FollowUp.RECHECK, ruleId);
   }
 
   private com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome check(
@@ -152,6 +208,48 @@ public class RuleSyncService {
   }
 
   /**
+   * Queues a capture's follow-up for once the caller's transaction commits (#1377). The captures
+   * one transaction touches go into one job per follow-up, each capture under the strongest it
+   * needs; a rolled-back change queues nothing.
+   */
+  /** What one transaction's rule changes left to do: per capture, and the rules to re-check. */
+  private record Pending(Map<UUID, FollowUp> files, java.util.Set<UUID> recheckRules) {}
+
+  private void queue(UUID fileId, FollowUp what) {
+    queue(fileId, what, null);
+  }
+
+  private void queue(UUID fileId, FollowUp what, UUID recheckRule) {
+    var pending = (Pending) TransactionSynchronizationManager.getResource(PENDING);
+    if (pending == null) {
+      Pending p = new Pending(new java.util.LinkedHashMap<>(), new java.util.LinkedHashSet<>());
+      String actor = currentActor.username(); // the worker thread has no request to ask
+      TransactionSynchronizationManager.bindResource(PENDING, p);
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void beforeCommit(boolean readOnly) {
+              // Published inside the change's transaction, so the job rows commit with it (or the
+              // change fails); the listener starts them once it commits.
+              if (p.files().isEmpty()) return;
+              Map<FollowUp, List<UUID>> byFollowUp = new java.util.EnumMap<>(FollowUp.class);
+              p.files().forEach((f, w) -> byFollowUp.computeIfAbsent(w, k -> new ArrayList<>()).add(f));
+              events.publishEvent(new RulesChanged(byFollowUp, List.copyOf(p.recheckRules()), actor));
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+              TransactionSynchronizationManager.unbindResourceIfPossible(PENDING);
+            }
+          });
+      pending = p;
+    }
+    // Enum order is strength order: keep the stronger.
+    pending.files().merge(fileId, what, (a, b) -> a.ordinal() <= b.ordinal() ? a : b);
+    if (recheckRule != null) pending.recheckRules().add(recheckRule);
+  }
+
+  /**
    * Re-scores the capture's hosts with the rules' current device-type votes (#925): every enabled
    * global and capture rule that carries one, over its current matches. Joins the transaction.
    */
@@ -171,17 +269,13 @@ public class RuleSyncService {
   }
 
   /**
-   * Rewrites the labels of every capture {@code ruleId} matched, after the rule was switched on or
-   * off, renamed, or (with the ids gathered before) deleted. Joins the caller's transaction.
+   * After a rule was switched on or off, renamed, or (with the ids gathered before) deleted: the
+   * labels of every capture it matched are rewritten, and (unless only its name changed) their
+   * device types re-scored, by a background job once the caller's transaction commits (#1377).
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  public void refreshLabels(List<UUID> fileIds) {
-    for (UUID f : fileIds) {
-      ruleSync.lockFile(f);
-      labelStore.replaceForFile(f, ruleSync.labelsForFile(f));
-      // A rule switched off or deleted takes its device-type vote with it (#925).
-      rescoreVotes(f, currentActor.username());
-    }
+  public void refreshLabels(List<UUID> fileIds, boolean votesChanged) {
+    for (UUID f : fileIds) queue(f, votesChanged ? FollowUp.RESCORE : FollowUp.RELABEL);
   }
 
   public List<UUID> filesMatchedBy(UUID ruleId) {

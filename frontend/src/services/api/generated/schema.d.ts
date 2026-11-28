@@ -5111,10 +5111,12 @@ export interface components {
             failed?: number;
             /** Format: uuid */
             fileId?: string;
+            fileIds?: string[];
             /** Format: date-time */
             finishedAt?: string;
             /** Format: uuid */
             id?: string;
+            kind?: string;
             reclassified?: {
                 [key: string]: Record<string, never>;
             }[];

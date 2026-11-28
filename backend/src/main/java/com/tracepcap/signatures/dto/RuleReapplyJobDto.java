@@ -15,8 +15,16 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class RuleReapplyJobDto {
   private UUID id;
+  /**
+   * REAPPLY: started from Re-apply. The rest follow a rule change (#1377): RECHECK (a capture rule
+   * was saved), RESCORE (a rule switched on or off, or deleted: labels and device types), RELABEL
+   * (a rule renamed: labels).
+   */
+  private String kind;
   /** The one capture it was started for, or null for every out-of-date capture. */
   private UUID fileId;
+  /** A rule change's captures (#1377); null for REAPPLY. */
+  private List<UUID> fileIds;
   /** RUNNING, DONE, FAILED, or INTERRUPTED (the backend restarted mid-run; start it again). */
   private String status;
   private int total;

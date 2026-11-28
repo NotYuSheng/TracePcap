@@ -5,6 +5,7 @@ import { Alert } from '@components/common/Alert';
 import { usePermission } from '@/features/me/useMe';
 import { RuleEditorModal } from '@/pages/System/RuleEditorModal';
 import { describeCriteria } from './describeCriteria';
+import { RuleSyncBanner } from './RuleSyncBanner';
 import {
   detectionRulesService,
   errorMessage,
@@ -109,6 +110,14 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
             {notice}
           </Alert>
         )}
+        {/* A saved rule is checked against the capture in the background (#1377): its progress. */}
+        <RuleSyncBanner
+          fileId={fileId}
+          canReapply={globalPerm.allowed}
+          reason={globalPerm.reason}
+          refreshKey={reload}
+          onReapplied={onChanged}
+        />
         {rules.length > 0 && (
           <ul className="list-unstyled mb-0 small">
             {rules.map(r => (
@@ -123,7 +132,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     run(
                       () =>
                         detectionRulesService.update(r.id, { ...toInput(r), enabled: !r.enabled }),
-                      r.enabled ? `${r.name} switched off.` : `${r.name} switched on and checked.`
+                      r.enabled ? `${r.name} switched off.` : `${r.name} switched on; checking it against this capture…`
                     )
                   }
                 />
@@ -180,8 +189,8 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
         onSaved={() =>
           changed(
             editing
-              ? 'Rule saved and checked against this capture.'
-              : 'Rule added and checked against this capture.'
+              ? 'Rule saved; checking it against this capture…'
+              : 'Rule added; checking it against this capture…'
           )
         }
       />
