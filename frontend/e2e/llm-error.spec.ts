@@ -72,6 +72,7 @@ test('Story chat shows an actionable alert when the LLM server is unreachable', 
   );
 
   await page.goto(`/analysis/${fileId}/story`);
+  await page.getByRole('button', { name: 'Ask about this capture' }).click();
   const box = page.getByRole('textbox', { name: 'Ask a question about this capture' });
   await box.fill('A filter for the HTTP traffic');
   await box.press('Enter');

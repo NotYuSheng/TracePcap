@@ -233,9 +233,10 @@ test('README demo walkthrough', async ({ page, request }) => {
   // things up: each tool shows as it runs, the filter comes back checked, and its packets open.
   await openSection(page, 'Story');
   await timeline.fastForward('Story being written', 2, async () => {
-    await expect(page.getByRole('heading', { name: 'The story', exact: true })).toBeVisible({ timeout: 15 * 60_000 });
+    await expect(page.getByRole('navigation', { name: 'Story sections' })).toBeVisible({ timeout: 15 * 60_000 });
   });
   await beat(page, READ);
+  await page.getByRole('button', { name: 'Ask about this capture' }).click();
   const ask = page.getByRole('textbox', { name: 'Ask a question about this capture' });
   await showType(ask, process.env.DEMO_QUESTION ?? 'What is the most serious thing here? Give me a Wireshark filter for it.');
   await beat(page);
