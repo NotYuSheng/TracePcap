@@ -39,6 +39,31 @@ public class AnalysisRecordService {
   }
 
   /**
+   * File extraction runs in memory after the analysis commits (#1372), so after a restart none is
+   * still running: say so, rather than leave the Files tab waiting.
+   */
+  @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+  public void failInterruptedExtractions() {
+    java.time.LocalDateTime bootedAt =
+        java.time.LocalDateTime.ofInstant(
+            java.time.Instant.ofEpochMilli(java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime()),
+            java.time.ZoneId.systemDefault());
+    int n =
+        fileRepository.failRunningExtractions(
+            "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt);
+    if (n > 0) log.warn("{} file extraction(s) were interrupted by a restart", n);
+  }
+
+  /**
+   * Records how file extraction ended (#1372), in its own transaction: called after the
+   * extraction's transaction rolled back.
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void markExtraction(UUID fileId, String status, String error) {
+    fileRepository.setExtractionStatus(fileId, status, error);
+  }
+
+  /**
    * Marks both the analysis record and its parent file as FAILED and immediately commits. Uses
    * REQUIRES_NEW so the update persists even when called from a catch block where the outer
    * transaction is being rolled back.

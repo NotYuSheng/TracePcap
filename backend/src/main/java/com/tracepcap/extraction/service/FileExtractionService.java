@@ -171,16 +171,11 @@ public class FileExtractionService implements FileExtractionStage {
   /**
    * Extracts files from the given PCAP and saves metadata to the database.
    *
-   * <p>Must be called within the same transaction that saved the conversations so that
-   * flushed-but-uncommitted conversation rows are visible to repository queries.
-   *
-   * <p>Intentionally <strong>not</strong> annotated {@code @Transactional}: it runs inside the
-   * caller's ({@code AnalysisService.analyzeFile}) transaction. An inner transactional boundary
-   * here would, on any thrown {@link RuntimeException}, mark the shared transaction rollback-only —
-   * and the caller's catch block (which treats extraction as optional/non-fatal) could not clear
-   * that, so the whole analysis would be rolled back at commit with an {@code
-   * UnexpectedRollbackException}. {@code REQUIRES_NEW} is not an option either, since the
-   * conversations this reads are still uncommitted in the caller's transaction.
+   * <p>Runs after the analysis committed, in a transaction of its own that the caller ({@code
+   * AnalysisService.analyzeFile}) opens (#1372). Extraction is optional: when it fails, only its own
+   * writes roll back. It used to run inside the analysis's transaction, where any failed query marked
+   * that transaction rollback-only and the caller's catch couldn't undo it, so the whole analysis
+   * was lost.
    *
    * @param file the persisted FileEntity
    * @param tempPcapFile the PCAP on local disk (will not be deleted here)

@@ -4033,6 +4033,7 @@ export interface components {
             /** Format: int32 */
             conversationLimitSkippedCount?: number;
             conversationLimitSkippedIds?: string[];
+            error?: string;
             matchLimitConversationIds?: string[];
             /** Format: int32 */
             maxFileSizeMb?: number;
@@ -4041,6 +4042,7 @@ export interface components {
             /** Format: int32 */
             maxStreamConversations?: number;
             sizeLimitFiles?: components["schemas"]["SkippedFile"][];
+            status?: string;
         };
         FailedTarget: {
             dstIp?: string;
