@@ -116,10 +116,15 @@ public class AdjudicatorRunner {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onAdjudicationOverridden(AdjudicationOverriddenEvent event) {
     String q = event.question();
-    run(
-        event.fileId(),
-        "human override of " + q,
-        adjudicators.stream().filter(a -> q.equals(a.question()) || a.reads().contains(q)).toList());
+    List<Adjudicator> affected =
+        adjudicators.stream().filter(a -> q.equals(a.question()) || a.reads().contains(q)).toList();
+    if (affected.isEmpty()) {
+      // Nothing answers or reads it (worked out when read, like the vantage point). If something
+      // should, its reads() is missing the question.
+      log.debug("Override of '{}' on file {}: no adjudicator answers or reads it", q, event.fileId());
+      return;
+    }
+    run(event.fileId(), "human override of " + q, affected);
   }
 
   /** Re-apply re-scored rule votes and machine classifications changed (#925): re-answer. */

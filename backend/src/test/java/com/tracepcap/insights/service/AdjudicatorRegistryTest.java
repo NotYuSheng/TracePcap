@@ -183,11 +183,11 @@ class AdjudicatorRegistryTest {
 
   /** Host identity folds the axis overrides into its vote, so it must say it reads them. */
   @Test
-  void hostIdentityReadsTheEvidenceAxes() throws Exception {
-    // Every collaborator null: reads() needs none, and this doesn't break when one is added.
-    var ctor = HostIdentityService.class.getDeclaredConstructors()[0];
-    var service = (HostIdentityService) ctor.newInstance(new Object[ctor.getParameterCount()]);
-    assertThat(service.reads())
+  void hostIdentityReadsTheEvidenceAxes() {
+    HostIdentityService service =
+        org.mockito.Mockito.mock(HostIdentityService.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+    assertThat(service.reads()).containsExactlyInAnyOrderElementsOf(HostIdentityService.AXIS_QUESTIONS);
+    assertThat(HostIdentityService.AXIS_QUESTIONS)
         .containsExactlyInAnyOrder("host-hardware", "host-service", "host-behaviour");
   }
 }

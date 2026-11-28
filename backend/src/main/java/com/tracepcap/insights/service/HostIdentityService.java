@@ -47,7 +47,11 @@ public class HostIdentityService implements Adjudicator {
     return QUESTION;
   }
 
-  /** The evidence axes: a human correcting one is folded into the identity vote (#499). */
+  /**
+   * The evidence axes: a human override of one is folded into the identity vote (#499). Evidence
+   * appended to an axis isn't read yet, so it re-runs this for nothing; harmless, and right once it
+   * is.
+   */
   @Override
   public java.util.Set<String> reads() {
     return java.util.Set.copyOf(AXIS_QUESTIONS);
@@ -73,7 +77,7 @@ public class HostIdentityService implements Adjudicator {
   static final String QUESTION = "host-identity";
 
   /** The evidence-axis question keys whose human overrides feed this vote (#499). */
-  private static final List<String> AXIS_QUESTIONS =
+  static final List<String> AXIS_QUESTIONS =
       List.of("host-hardware", "host-service", "host-behaviour");
 
   /** Weight a human axis-override contributes to its label in the identity vote — high, but not a
