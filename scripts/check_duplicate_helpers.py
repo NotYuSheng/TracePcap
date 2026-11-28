@@ -72,6 +72,7 @@ OWNERS = {
     "backend/src/main/java/com/tracepcap/common/net/IpLocality.java",
     "backend/src/main/java/com/tracepcap/common/net/Cidr.java",
     "backend/src/main/java/com/tracepcap/common/net/CidrBlock.java",
+    "backend/src/main/java/com/tracepcap/common/net/IpAddress.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityRules.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityPolicy.java",
     "frontend/src/utils/formatters/index.ts",

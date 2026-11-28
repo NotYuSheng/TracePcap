@@ -28,6 +28,7 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | Bytes, lengths of time, counted nouns | `common/text/Humanize` (`bytes`, `span`, `plural`) | `utils/formatters` (`formatBytes`, `formatSpan`, `formatDuration`, `formatNumber`) |
 | A CIDR typed into settings | `common/net/Cidr.normalise` (bare IP → /32, host bits zeroed, literals only) | — (the backend validates) |
 | Is this address inside a CIDR (IPv4 and IPv6) | `common/net/CidrBlock.contains`; in SQL `ip_inet(col) <<= CAST(? AS inet)` | `ipInCidr` in `utils/ipClassification.ts` |
+| An address in new code (SPI records, contributors) | `common/net/IpAddress` (`parse`/`of`, `isLocal(rules)`, `isHost`, `isUnspecified`, `isLinkLocal`, `isIn`): it asks the owners below; entities and DTOs keep `String`. No check yet: adoption is gradual, and today's SPI records hold `String` | — |
 | Reading, writing, sorting an address | `Cidr.addressBytes` / `Cidr.formatAddress` (RFC 5952) / `Cidr.ADDRESS_ORDER` | `parseIp` / `formatIp` / `networkOf` / `compareIps` in `utils/ipClassification.ts` |
 | Reading tshark fields: a packet's addresses (IPv4 and IPv6), booleans | `common/net/TsharkFields`: `command`/`withIpv6` + `fold`, never `ip.src` alone; `isTrue`, never `"1".equals` (tshark 4 writes `True`) | — |
 | An address with a port, for people (`[fd00::1]:443`) | `common/net/Endpoints.of` | `formatIpPort` in `utils/formatters` |
