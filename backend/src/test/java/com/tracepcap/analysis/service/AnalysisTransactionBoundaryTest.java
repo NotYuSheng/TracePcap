@@ -61,6 +61,14 @@ class AnalysisTransactionBoundaryTest {
     assertThat(tx.getTransactionManager()).isNotNull();
   }
 
+  @Test
+  void optionalWritesRunInATransactionOfTheirOwn() throws Exception {
+    // Inside the pipeline's, a failed optional write lost the whole analysis (#1388).
+    TransactionTemplate tx = serviceWithOnly(mock(PlatformTransactionManager.class)).optionalWriteTx();
+    assertThat(tx.getPropagationBehavior()).isEqualTo(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    assertThat(tx.isReadOnly()).isFalse();
+  }
+
   /**
    * Builds the service with every collaborator null except the transaction manager. Reflection
    * rather than a 25-argument call, so adding a dependency doesn't break this test.

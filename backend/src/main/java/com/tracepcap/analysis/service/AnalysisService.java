@@ -193,6 +193,22 @@ public class AnalysisService {
   }
 
   /**
+   * A transaction of its own, beside the pipeline's, for an optional write (#1388). Inside the
+   * pipeline's transaction a failed statement aborts it (Postgres) and marks it rollback-only (JPA),
+   * and the stage's catch can't undo either: the commit then throws and the whole analysis is lost.
+   * Only for tables keyed by the file alone, whose rows nothing in the pipeline writes first: they
+   * can't wait on the pipeline's uncommitted rows. Their readers later in the pipeline see them
+   * committed. If the analysis then fails, their rows stay with the FAILED file (as the hostname
+   * claims' always have) and go when it's deleted; a re-analysis is a new file. Package-private
+   * for the boundary test.
+   */
+  org.springframework.transaction.support.TransactionTemplate optionalWriteTx() {
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return tx;
+  }
+
+  /**
    * Runs the capture through the pipeline (#512 slice 7).
    *
    * <p>This was one 290-line method with the stages marked by comments, which meant the stage
@@ -594,27 +610,43 @@ public class AnalysisService {
         hostClassifications, windowsIdentityClaimsByIp,
         WindowsIdentityResolverService.fullNamesByIp(run.logons));
     try {
-      persistIpMacObservations(
-          run.file, run.parseResult.getHostMacObservations(), run.parseResult.getArpClaimWindows());
+      optionalWriteTx().executeWithoutResult(s -> persistIpMacObservations(
+          run.file, run.parseResult.getHostMacObservations(), run.parseResult.getArpClaimWindows()));
     } catch (Exception e) {
       // Quiet, low-false-positive supplementary signal — never fail the whole analysis for it.
       log.warn("Failed to persist IP/MAC observations for file {}: {}", fileId, e.getMessage());
     }
     try {
-      persistTtlWindows(fileId, run.parseResult.getHostTtlWindows());
+      optionalWriteTx().executeWithoutResult(s -> persistTtlWindows(fileId, run.parseResult.getHostTtlWindows()));
     } catch (Exception e) {
       log.warn("Failed to persist TTL windows for file {}: {}", fileId, e.getMessage());
     }
     // Which device held each address when (#918 item 3), from the ARP claims above and the DHCP
     // leases, plus any split/merge decisions (a re-analysis version inherits them).
+    // Each in a transaction of its own (#1388). The leases and adverts first, committed on their
+    // own: the capture's networks are read from them, so a failed recompute mustn't take them with
+    // it. Then recompute, which reads them and the IP/MAC observations above, committed by then.
     Map<String, Integer> occupancyCounts = Map.of();
     Map<String, List<String>> severalNetworks = Map.of();
     try {
-      hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
-      hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
-      hostOccupancyService.saveAdverts(fileId, run.routerAdverts);
-      occupancyCounts = hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet());
-      severalNetworks = hostOccupancyService.severalNetworks(fileId);
+      optionalWriteTx().executeWithoutResult(s -> {
+        hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
+        hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
+        hostOccupancyService.saveAdverts(fileId, run.routerAdverts);
+      });
+    } catch (Exception e) {
+      log.warn("Failed to save DHCP leases and router adverts for file {}: {}", fileId, e.getMessage());
+    }
+    try {
+      record Occupancy(Map<String, Integer> counts, Map<String, List<String>> severalNetworks) {}
+      Occupancy o =
+          optionalWriteTx()
+              .execute(
+                  s -> new Occupancy(
+                      hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet()),
+                      hostOccupancyService.severalNetworks(fileId)));
+      occupancyCounts = o.counts();
+      severalNetworks = o.severalNetworks();
     } catch (Exception e) {
       log.warn("Failed to compute host occupancies for file {}: {}", fileId, e.getMessage());
     }
