@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, ProgressBar } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
 import {
@@ -7,6 +7,7 @@ import {
   type RuleSyncStatus,
 } from './detectionRulesService';
 import { useReapplyJob } from './useReapplyJob';
+import { plural } from '@utils/formatters';
 
 interface RuleSyncBannerProps {
   /** One capture; omit for the whole install. */
@@ -68,16 +69,15 @@ const FOLLOW_UP: Record<string, { doing: string; did: string }> = {
 };
 
 function jobLine(job: ReapplyJob): string {
-  const captures = (n: number) => `${n} capture${n === 1 ? '' : 's'}`;
   const followUp = job.kind ? FOLLOW_UP[job.kind] : undefined;
   if (followUp) {
     if (job.status === 'RUNNING')
-      return `${followUp.doing}: ${job.done + job.failed} of ${job.total} captures…`;
+      return `${followUp.doing}: ${job.done + job.failed} of ${plural(job.total, 'capture')}…`;
     if (job.status === 'INTERRUPTED') return `${followUp.doing} was interrupted.`;
     if (job.status === 'FAILED')
       return `${followUp.doing} failed${job.error ? `: ${job.error}` : '.'}`;
     const failedFollowUp = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
-    return `${followUp.did} ${captures(job.done)}.${failedFollowUp}`;
+    return `${followUp.did} ${plural(job.done, 'capture')}.${failedFollowUp}`;
   }
   if (job.status === 'RUNNING')
     return `Re-applying rules: ${job.done + job.failed} of ${job.total} captures…`;
@@ -112,24 +112,39 @@ export function RuleSyncBanner({
     load.then(setStatus).catch(() => setStatus(null));
   }, [fileId, refreshKey, reload]);
 
-  // Pick up a job that's already running (started elsewhere, before a page reload, or by the rule
-  // edit that bumped refreshKey: switching a rule off or deleting it re-scores in the background).
+  // Pick up a job to show: the one running (started elsewhere, or before a page reload), or one a
+  // rule edit queued (#1377). The worker runs jobs in order, so the oldest running one is the one
+  // making progress. A follow-up the edit queued may already have finished on a small capture: one
+  // not seen before is shown too, and the page reloads for it. Looked up again when a followed job
+  // ends, so a follow-up queued behind it isn't missed.
+  const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     detectionRulesService
       .recentJobs()
       .then(jobs => {
-        const running = jobs.find(
+        const mine = jobs.filter(
           j =>
-            j.status === 'RUNNING' &&
-            (!fileId ||
-              (j.kind && j.kind !== 'REAPPLY'
-                ? (j.fileIds ?? []).includes(fileId)
-                : !j.fileId || j.fileId === fileId))
+            !fileId ||
+            (j.kind && j.kind !== 'REAPPLY'
+              ? (j.fileIds ?? []).includes(fileId)
+              : !j.fileId || j.fileId === fileId)
         );
-        if (running) follow(running);
+        const known = seen.current;
+        seen.current = new Set(jobs.map(j => j.id));
+        const running = mine.filter(j => j.status === 'RUNNING');
+        if (running.length > 0) {
+          follow(running[running.length - 1]);
+          return;
+        }
+        if (!known) return; // first look: nothing new yet
+        const fresh = mine.find(j => !known.has(j.id) && j.kind && j.kind !== 'REAPPLY');
+        if (fresh) {
+          follow(fresh);
+          onFinished();
+        }
       })
       .catch(() => undefined);
-  }, [fileId, follow, refreshKey]);
+  }, [fileId, follow, refreshKey, reload, onFinished]);
 
   if (!status) return null;
   const running = job?.status === 'RUNNING';

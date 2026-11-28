@@ -9,4 +9,6 @@ ALTER TABLE rule_reapply_jobs
         CHECK (kind IN ('REAPPLY', 'RECHECK', 'RESCORE', 'RELABEL')),
     -- A follow-up job's captures. A restart runs it again from these: nothing else would, since
     -- a rule switched off or deleted leaves no rule out of date for Re-apply to find.
-    ADD COLUMN file_ids UUID[];
+    ADD COLUMN file_ids UUID[],
+    -- A RECHECK job's saved rules: only they are checked, not the capture's other stale rules.
+    ADD COLUMN rule_ids UUID[];

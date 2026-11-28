@@ -132,7 +132,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     run(
                       () =>
                         detectionRulesService.update(r.id, { ...toInput(r), enabled: !r.enabled }),
-                      r.enabled ? `${r.name} switched off.` : `${r.name} switched on and checked.`
+                      r.enabled ? `${r.name} switched off.` : `${r.name} switched on; checking it against this capture…`
                     )
                   }
                 />
@@ -189,8 +189,8 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
         onSaved={() =>
           changed(
             editing
-              ? 'Rule saved and checked against this capture.'
-              : 'Rule added and checked against this capture.'
+              ? 'Rule saved; checking it against this capture…'
+              : 'Rule added; checking it against this capture…'
           )
         }
       />

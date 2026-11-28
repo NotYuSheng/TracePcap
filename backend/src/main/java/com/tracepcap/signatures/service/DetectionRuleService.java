@@ -271,7 +271,7 @@ public class DetectionRuleService {
     DetectionRuleDto dto = toDto(e);
     auditLog.record("detection-rule.create", AUDIT_TARGET, e.getId().toString(), null, auditView(dto));
     // Checked against its capture by a background job once this commits (#1377).
-    if (e.isEnabled()) ruleSync.recheckAfterCommit(fileId);
+    if (e.isEnabled()) ruleSync.recheckAfterCommit(fileId, e.getId());
     return dto;
   }
 
@@ -300,7 +300,7 @@ public class DetectionRuleService {
     auditLog.record("detection-rule.promote", AUDIT_TARGET, copy.getId().toString(), auditView(toDto(source)), after);
 
     UUID fileId = source.getFileId();
-    if (copy.isEnabled()) ruleSync.recheckAfterCommit(fileId);
+    if (copy.isEnabled()) ruleSync.recheckAfterCommit(fileId, copy.getId());
     if (!keepOriginal) {
       auditLog.record("detection-rule.delete", AUDIT_TARGET, source.getId().toString(), auditView(toDto(source)), null);
       repository.delete(source);
@@ -334,7 +334,7 @@ public class DetectionRuleService {
       // it's what the analyst is looking at. A disabled one just has its labels hidden. Either
       // way it happens in a background job once this commits (#1377): on a 200k-conversation
       // capture, matching and relabelling take minutes.
-      if (e.isEnabled()) ruleSync.recheckAfterCommit(e.getFileId());
+      if (e.isEnabled()) ruleSync.recheckAfterCommit(e.getFileId(), e.getId());
       else ruleSync.refreshLabels(List.of(e.getFileId()), true);
     } else {
       refreshLabelsIfShown(before, after);
@@ -458,8 +458,12 @@ public class DetectionRuleService {
    */
   private void refreshLabelsIfShown(DetectionRuleDto before, DetectionRuleDto after) {
     if (before.isEnabled() != after.isEnabled() || !before.getName().equals(after.getName())) {
-      ruleSync.refreshLabels(
-          ruleSync.filesMatchedBy(after.getId()), before.isEnabled() != after.isEnabled());
+      // Its votes change when it's switched on or off, or when the same edit changed them.
+      boolean votesChanged =
+          before.isEnabled() != after.isEnabled()
+              || !Objects.equals(before.getDeviceType(), after.getDeviceType())
+              || !Objects.equals(before.getDeviceTypeWeight(), after.getDeviceTypeWeight());
+      ruleSync.refreshLabels(ruleSync.filesMatchedBy(after.getId()), votesChanged);
     }
   }
 

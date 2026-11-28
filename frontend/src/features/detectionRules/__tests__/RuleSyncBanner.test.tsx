@@ -149,4 +149,21 @@ describe('RuleSyncBanner (#925 phase 2)', () => {
     await waitFor(() => expect(asked).toBe(true))
     expect(screen.queryByText(/Updating labels/)).not.toBeInTheDocument()
   })
+
+  it('shows a follow-up that finished before the banner looked, and reloads for it (#1377)', async () => {
+    let jobs: unknown[] = []
+    let reloaded = 0
+    server.use(
+      http.get('*/files/f1/rule-status', () => HttpResponse.json(status())),
+      http.get('*/rule-reapply-jobs', () => HttpResponse.json(jobs))
+    )
+    const { rerender } = render(
+      <RuleSyncBanner fileId="f1" canReapply refreshKey={0} onReapplied={() => reloaded++} />
+    )
+    await waitFor(() => expect(screen.queryByTestId('rule-sync-banner')).not.toBeInTheDocument())
+    jobs = [{ id: 'q1', kind: 'RECHECK', fileId: 'f1', fileIds: ['f1'], status: 'DONE', total: 1, done: 1, failed: 0, requestedBy: 'alice', createdAt: '' }]
+    rerender(<RuleSyncBanner fileId="f1" canReapply refreshKey={1} onReapplied={() => reloaded++} />)
+    expect(await screen.findByText('Checked the saved rule on 1 capture.')).toBeInTheDocument()
+    expect(reloaded).toBe(1)
+  })
 })
