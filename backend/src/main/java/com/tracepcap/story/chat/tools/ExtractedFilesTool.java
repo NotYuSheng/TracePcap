@@ -31,9 +31,11 @@ class ExtractedFilesTool implements ChatTool {
   public LlmToolSpec spec() {
     return new LlmToolSpec(name(),
         "Files carried in this capture's traffic, from file extraction: the name, MIME type,"
-            + " size, SHA-256, the URL it came from when known, and how it was found ('http' and"
-            + " similar are real transfers; 'magic_bytes' is bytes that looked like a file, which"
-            + " may be wrong). Never the file's contents. Empty when extraction was off.",
+            + " size, SHA-256, the URL it came from when known, and how it was found (foundBy"
+            + " 'tshark_http' is a real HTTP transfer, reassembled; 'magic_bytes' is bytes in a raw"
+            + " stream that looked like a file, which may be wrong). stored=false: seen but not kept"
+            + " (over the size limit, say), so there is no hash. Never the file's contents. Empty"
+            + " when extraction was off.",
         LlmToolSpec.schema()
             .property("name", "string", "Part of the file name, e.g. '.exe'.")
             .property("mimeType", "string", "Part of the MIME type, e.g. 'application/x-dosexec'.")
@@ -51,7 +53,6 @@ class ExtractedFilesTool implements ChatTool {
     int total = 0;
     long bytes = 0;
     for (ExtractedFileFacts f : files.extractedFiles(ctx.fileId())) {
-      if (f.skipped()) continue;
       if (name != null && (f.filename() == null || !lower(f.filename()).contains(name))) continue;
       if (mime != null && (f.mimeType() == null || !lower(f.mimeType()).contains(mime))) continue;
       if (transfersOnly && !f.realTransfer()) continue;
@@ -64,6 +65,7 @@ class ExtractedFilesTool implements ChatTool {
       r.put("size", f.size());
       r.put("sha256", f.sha256());
       r.put("foundBy", f.method());
+      if (f.skipped()) r.put("stored", false);
       if (f.sourceUrl() != null) r.put("url", f.sourceUrl());
       rows.add(r);
     }

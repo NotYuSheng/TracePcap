@@ -59,11 +59,13 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
    * - **IDS alerts**
      - Suricata's alerts, grouped by signature: severity, how often it fired, between whom, first
        and last time, and a sample request. Filter by address, signature text or severity. Empty
-       when Suricata was off.
+       when Suricata was off. Records stop at 100 each way per connection, so a count on a
+       busy connection says *at least*.
    * - **Files transferred**
      - Files carried in the traffic: name, type, size, SHA-256, the URL it came from, and whether
-       the protocol delimited it or it was guessed from bytes. Never the contents. Empty when file
-       extraction was off.
+       the protocol delimited it or it was guessed from bytes. Files seen but not stored (over the
+       size limit) are listed too, without a hash. Never the contents. Empty when file extraction
+       was off.
    * - **Check a filter**
      - Whether a Wireshark display filter is valid on this capture, and how many packets match.
 

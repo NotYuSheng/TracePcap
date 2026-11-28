@@ -61,10 +61,26 @@ class IdsAndFilesToolsTest {
     var tool = new ExtractedFilesTool(lookup);
 
     var all = tool.run(CTX, JSON.readTree("{}"));
-    assertThat(all.summary()).isEqualTo("2 files, 2.50 KB");
+    // A file seen but not stored (too large) is listed, marked so.
+    assertThat(all.summary()).isEqualTo("3 files, 2.50 KB");
+    assertThat(JSON.writeValueAsString(all.data())).contains("\"name\":\"huge.iso\"").contains("\"stored\":false");
     var exes = tool.run(CTX, JSON.readTree("{\"mimeType\":\"dosexec\",\"transfersOnly\":true}"));
     assertThat(exes.summary()).startsWith("1 file");
     assertThat(JSON.writeValueAsString(exes.data())).contains("http://evil.example/update.exe").contains("\"foundBy\":\"http\"");
     assertThat(tool.run(CTX, JSON.readTree("{\"name\":\".pdf\"}")).summary()).isEqualTo("no files matching");
+  }
+
+  @Test
+  void countsOnCutOffConnectionsAreLowerBounds_andAnySpellingOfAnAddressMatches() throws Exception {
+    IdsAlertLookup lookup = mock(IdsAlertLookup.class);
+    IdsAlertFacts a = new IdsAlertFacts(UUID.randomUUID(), LocalDateTime.of(2026, 1, 1, 10, 0), "fd00::1", 1, "fd00::2", 80,
+        7, 1, null, "Scan", 2, null, null, null, Map.of(), null, null, null, null, null);
+    when(lookup.forFile(FILE)).thenReturn(List.of(a));
+    when(lookup.countsForFile(FILE)).thenReturn(List.of(
+        new IdsAlertLookup.AlertCount(a.conversationId(), "fd00::1", "fd00::2", 5000, 100)));
+    var r = new IdsAlertsTool(lookup).run(CTX, JSON.readTree("{\"ip\":\"FD00:0:0::1\"}"));
+    assertThat(r.summary()).isEqualTo("at least 1 alert from 1 signature, most severe sid 7");
+    assertThat(JSON.writeValueAsString(r.data()))
+        .contains("\"atLeast\":true").contains("\"alertsFiredInAll\":5000").contains("\"signature\":\"sid 7\"");
   }
 }

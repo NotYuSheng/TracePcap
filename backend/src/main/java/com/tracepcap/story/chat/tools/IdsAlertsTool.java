@@ -34,7 +34,8 @@ class IdsAlertsTool implements ChatTool {
         "Suricata IDS alerts on this capture, grouped by signature: the rule, its category and"
             + " severity (1 is the most severe), how many times it fired, the hosts on each side,"
             + " the first and last time, and one sample (the HTTP request when there was one)."
-            + " An alert is a rule matching, not proof of an attack. Empty when Suricata was off.",
+            + " An alert is a rule matching, not proof of an attack. Records stop at 100 each way"
+            + " per connection, so a count marked atLeast is a lower bound. Empty when Suricata was off.",
         LlmToolSpec.schema()
             .property("ip", "string", "Only alerts with this address on either side.")
             .property("signature", "string", "Part of the signature text, e.g. 'ET MALWARE'.")
@@ -44,36 +45,64 @@ class IdsAlertsTool implements ChatTool {
   }
 
   public Result run(ChatToolContext ctx, JsonNode args) {
-    String ip = ToolArgs.text(args, "ip");
+    // Any spelling of the address matches the stored one (RFC 5952 for IPv6).
+    com.tracepcap.common.net.IpAddress ip =
+        ToolArgs.text(args, "ip") == null ? null : com.tracepcap.common.net.IpAddress.parse(ToolArgs.text(args, "ip")).orElse(null);
+    if (ToolArgs.text(args, "ip") != null && ip == null) {
+      throw new IllegalArgumentException("Not an IP address: " + ToolArgs.text(args, "ip"));
+    }
     String sig = ToolArgs.text(args, "signature");
     Integer maxSeverity = ToolArgs.integer(args, "maxSeverity");
     int limit = ToolArgs.limit(args, 15, 40);
+    // Connections whose records were cut off (#1284): counts on them are lower bounds.
+    java.util.Set<java.util.UUID> truncated = new java.util.HashSet<>();
+    int firedTotal = 0;
+    for (var c : alerts.countsForFile(ctx.fileId())) {
+      firedTotal += c.total();
+      if (c.truncated()) truncated.add(c.conversationId());
+    }
     Map<Long, Group> groups = new LinkedHashMap<>();
     int matched = 0;
     for (IdsAlertFacts a : alerts.forFile(ctx.fileId())) {
-      if (ip != null && !ip.equals(a.srcIp()) && !ip.equals(a.dstIp())) continue;
+      if (ip != null && !sameIp(ip, a.srcIp()) && !sameIp(ip, a.dstIp())) continue;
       if (sig != null && (a.signature() == null
           || !a.signature().toLowerCase(Locale.ROOT).contains(sig.toLowerCase(Locale.ROOT)))) continue;
       if (maxSeverity != null && (a.severity() == null || a.severity() > maxSeverity)) continue;
       matched++;
-      groups.computeIfAbsent(a.sid(), k -> new Group(a)).add(a);
+      Group g = groups.computeIfAbsent(a.sid(), k -> new Group(a));
+      g.add(a);
+      if (truncated.contains(a.conversationId())) g.atLeast = true;
     }
     List<Group> sorted = new ArrayList<>(groups.values());
     sorted.sort(Comparator.comparing((Group g) -> g.first.severity() == null ? 9 : g.first.severity())
         .thenComparing(g -> -g.count));
     List<Map<String, Object>> rows = new ArrayList<>();
     for (Group g : sorted.subList(0, Math.min(limit, sorted.size()))) rows.add(g.row());
+    boolean cut = !truncated.isEmpty();
     String summary = matched == 0
         ? "no alerts" + (ip != null || sig != null || maxSeverity != null ? " matching" : "")
-        : matched + (matched == 1 ? " alert" : " alerts") + " from " + groups.size()
+        : (cut ? "at least " : "") + matched + (matched == 1 ? " alert" : " alerts") + " from " + groups.size()
             + (groups.size() == 1 ? " signature" : " signatures")
-            + (sorted.isEmpty() ? "" : ", most severe " + sorted.get(0).first.signature());
-    return Result.of(summary, Map.of("alerts", matched, "signatures", groups.size(), "bySignature", rows));
+            + (sorted.isEmpty() ? "" : ", most severe " + sorted.get(0).name());
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put("alerts", matched);
+    data.put("signatures", groups.size());
+    if (cut) {
+      data.put("recordsCutOff", true);
+      data.put("alertsFiredInAll", firedTotal);
+    }
+    data.put("bySignature", rows);
+    return Result.of(summary, data);
+  }
+
+  private static boolean sameIp(com.tracepcap.common.net.IpAddress want, String stored) {
+    return stored != null && com.tracepcap.common.net.IpAddress.parse(stored).map(want::equals).orElse(false);
   }
 
   private static final class Group {
     final IdsAlertFacts first;
     int count;
+    boolean atLeast;
     final java.util.Set<String> sources = new java.util.TreeSet<>();
     final java.util.Set<String> targets = new java.util.TreeSet<>();
     java.time.LocalDateTime firstAt;
@@ -93,13 +122,18 @@ class IdsAlertsTool implements ChatTool {
       }
     }
 
+    String name() {
+      return first.signature() != null ? first.signature() : "sid " + first.sid();
+    }
+
     Map<String, Object> row() {
       Map<String, Object> r = new LinkedHashMap<>();
-      r.put("signature", first.signature());
+      r.put("signature", name());
       r.put("sid", first.sid());
       r.put("category", first.category());
       r.put("severity", first.severity());
       r.put("count", count);
+      if (atLeast) r.put("atLeast", true);
       r.put("from", sources);
       r.put("to", targets);
       r.put("first", firstAt == null ? null : firstAt.toString());
