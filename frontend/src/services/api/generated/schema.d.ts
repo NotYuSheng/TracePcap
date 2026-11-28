@@ -5115,6 +5115,7 @@ export interface components {
             finishedAt?: string;
             /** Format: uuid */
             id?: string;
+            kind?: string;
             reclassified?: {
                 [key: string]: Record<string, never>;
             }[];

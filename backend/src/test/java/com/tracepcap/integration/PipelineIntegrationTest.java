@@ -1815,8 +1815,15 @@ class PipelineIntegrationTest {
     assertThat(job3.get("reclassifiedCount").asInt()).isZero();
     assertThat(rest.getForEntity(override, JsonNode.class).getBody().get("staleSince").isNull()).isTrue();
 
-    // Deleting the rule takes its vote with it.
+    // Deleting the rule takes its vote with it, re-scored by a background job (#1377).
     rest.exchange("/api/v1/detection-rules/" + ruleId, HttpMethod.DELETE, null, Void.class);
+    String rescoreJob = jdbc.queryForObject(
+        "SELECT id::text FROM rule_reapply_jobs WHERE kind = 'RESCORE' AND file_id = ?::uuid"
+            + " ORDER BY created_at DESC LIMIT 1",
+        String.class, file);
+    JsonNode rescored = awaitJob(rescoreJob);
+    assertThat(rescored.get("kind").asText()).isEqualTo("RESCORE");
+    assertThat(rescored.get("status").asText()).isEqualTo("DONE");
     assertThat(deviceType(file, "10.99.0.2")).isNotEqualTo("Badge Reader");
 
     jdbc.update("DELETE FROM detection_rules WHERE name LIKE ?", tag + "%");

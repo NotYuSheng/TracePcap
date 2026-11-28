@@ -5482,6 +5482,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "type": "string"
+          },
           "reclassified": {
             "items": {
               "additionalProperties": {

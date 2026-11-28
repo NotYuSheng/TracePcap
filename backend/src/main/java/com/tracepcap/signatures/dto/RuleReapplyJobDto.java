@@ -15,6 +15,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class RuleReapplyJobDto {
   private UUID id;
+  /**
+   * REAPPLY: re-checks out-of-date rules, started from Re-apply. RESCORE: re-scores device-type
+   * votes after a rule was switched on or off, renamed or deleted (#1377).
+   */
+  private String kind;
   /** The one capture it was started for, or null for every out-of-date capture. */
   private UUID fileId;
   /** RUNNING, DONE, FAILED, or INTERRUPTED (the backend restarted mid-run; start it again). */

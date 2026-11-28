@@ -113,4 +113,24 @@ describe('RuleSyncBanner (#925 phase 2)', () => {
     render(<RuleSyncBanner canReapply />)
     expect(await screen.findByText(/Re-applying rules: 2 of 4/)).toBeInTheDocument()
   })
+
+  it('picks up the re-scoring a rule edit started, and says what it is (#1377)', async () => {
+    let jobs: unknown[] = []
+    server.use(
+      http.get('*/detection-rules/status', () => HttpResponse.json(status())),
+      http.get('*/rule-reapply-jobs', () => HttpResponse.json(jobs)),
+      http.get('*/rule-reapply-jobs/r1', () =>
+        HttpResponse.json({ id: 'r1', kind: 'RESCORE', status: 'DONE', total: 1, done: 1, failed: 0, requestedBy: 'alice', createdAt: '' })
+      )
+    )
+    const { rerender } = render(<RuleSyncBanner canReapply refreshKey={0} />)
+    await waitFor(() => expect(screen.queryByTestId('rule-sync-banner')).not.toBeInTheDocument())
+    // The rule was deleted: the page bumps refreshKey, and the banner finds the job it queued.
+    jobs = [{ id: 'r1', kind: 'RESCORE', status: 'RUNNING', total: 1, done: 0, failed: 0, requestedBy: 'alice', createdAt: '' }]
+    rerender(<RuleSyncBanner canReapply refreshKey={1} />)
+    expect(await screen.findByText(/Updating device types from the rule change: 0 of 1/)).toBeInTheDocument()
+    expect(
+      await screen.findByText('Updated device types on 1 capture after the rule change.', {}, { timeout: 4000 })
+    ).toBeInTheDocument()
+  })
 })

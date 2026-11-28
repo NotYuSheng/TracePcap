@@ -80,6 +80,11 @@ export interface RuleSyncStatus {
 /** Mirrors RuleReapplyJobDto. */
 export interface ReapplyJob {
   id: string;
+  /**
+   * REAPPLY: started from Re-apply. RESCORE: re-scores device types after a rule was switched on
+   * or off, renamed or deleted (#1377).
+   */
+  kind?: 'REAPPLY' | 'RESCORE';
   fileId?: string | null;
   status: 'RUNNING' | 'DONE' | 'FAILED' | 'INTERRUPTED';
   total: number;

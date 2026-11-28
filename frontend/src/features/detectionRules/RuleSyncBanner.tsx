@@ -61,6 +61,15 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
 }
 
 function jobLine(job: ReapplyJob): string {
+  const captures = (n: number) => `${n} capture${n === 1 ? '' : 's'}`;
+  if (job.kind === 'RESCORE') {
+    if (job.status === 'RUNNING')
+      return `Updating device types from the rule change: ${job.done + job.failed} of ${job.total} captures…`;
+    if (job.status === 'INTERRUPTED')
+      return 'Updating device types after a rule change was interrupted by a restart. Re-apply to finish.';
+    const failedRescore = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
+    return `Updated device types on ${captures(job.done)} after the rule change.${failedRescore}`;
+  }
   if (job.status === 'RUNNING')
     return `Re-applying rules: ${job.done + job.failed} of ${job.total} captures…`;
   if (job.status === 'INTERRUPTED')
@@ -94,7 +103,8 @@ export function RuleSyncBanner({
     load.then(setStatus).catch(() => setStatus(null));
   }, [fileId, refreshKey, reload]);
 
-  // Pick up a job that's already running (started elsewhere, or before a page reload).
+  // Pick up a job that's already running (started elsewhere, before a page reload, or by the rule
+  // edit that bumped refreshKey: switching a rule off or deleting it re-scores in the background).
   useEffect(() => {
     detectionRulesService
       .recentJobs()
@@ -105,7 +115,7 @@ export function RuleSyncBanner({
         if (running) follow(running);
       })
       .catch(() => undefined);
-  }, [fileId, follow]);
+  }, [fileId, follow, refreshKey]);
 
   if (!status) return null;
   const running = job?.status === 'RUNNING';
@@ -130,7 +140,7 @@ export function RuleSyncBanner({
           className="py-2 small d-flex flex-wrap align-items-center gap-2"
         >
           <span className="me-auto">{jobLine(job)}</span>
-          {fileId && job.status === 'DONE' && (
+          {fileId && job.status === 'DONE' && job.kind !== 'RESCORE' && (
             <Button size="sm" variant="outline-primary" onClick={() => window.location.reload()}>
               Show updated matches
             </Button>
