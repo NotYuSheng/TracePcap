@@ -72,7 +72,7 @@ public class HumanOverrideService {
     log.info(
         "Human override: {} '{}' for {} in file {} by {}",
         question, label, entityKey, fileId, saved.getActor());
-    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId));
+    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId, question));
     return saved;
   }
 
@@ -81,6 +81,6 @@ public class HumanOverrideService {
   public void clear(String question, UUID fileId, String entityKey) {
     repository.deleteByQuestionAndFileIdAndEntityKey(question, fileId, entityKey);
     log.info("Human override cleared: {} for {} in file {}", question, entityKey, fileId);
-    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId));
+    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId, question));
   }
 }
