@@ -167,6 +167,22 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
   }
 
   @Override
+  public java.util.Set<String> presentIps(UUID fileId, java.util.Collection<String> ips) {
+    if (ips == null || ips.isEmpty()) return java.util.Set.of();
+    return new java.util.HashSet<>(
+        com.tracepcap.common.db.InBatches.of(java.util.Set.copyOf(ips), batch -> repository.findIpsIn(fileId, batch)));
+  }
+
+  @Override
+  public java.util.Set<String> presentMacs(UUID fileId, java.util.Collection<String> macs) {
+    if (macs == null || macs.isEmpty()) return java.util.Set.of();
+    java.util.Set<String> lower = new java.util.HashSet<>();
+    macs.forEach(m -> lower.add(m.toLowerCase(java.util.Locale.ROOT)));
+    return new java.util.HashSet<>(
+        com.tracepcap.common.db.InBatches.of(lower, batch -> repository.findMacsIn(fileId, batch)));
+  }
+
+  @Override
   public long hostCount(UUID fileId) {
     return repository.countByFileId(fileId);
   }

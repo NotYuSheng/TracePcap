@@ -11,8 +11,8 @@ public interface HumanOverrideRepository extends JpaRepository<HumanOverrideEnti
   /** Every override for one question in one file — an adjudicator loads this to apply precedence. */
   List<HumanOverrideEntity> findByQuestionAndFileId(String question, UUID fileId);
 
-  /** Every answer set for a capture, whatever the question (#625). */
-  List<HumanOverrideEntity> findByFileIdOrderByIdAsc(UUID fileId);
+  /** A capture's newest answers, whatever the question (#625); bounded, for a prompt. */
+  List<HumanOverrideEntity> findFirst50ByFileIdOrderByUpdatedAtDesc(UUID fileId);
 
   /** The same, oldest first: where two overrides share an entity, the same one is picked each time. */
   List<HumanOverrideEntity> findByQuestionAndFileIdOrderByIdAsc(String question, UUID fileId);

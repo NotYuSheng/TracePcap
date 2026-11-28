@@ -5,6 +5,7 @@ import com.tracepcap.story.spi.AnalystAnnotationSource;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
  * them self-reinforcing (#507).
  */
 @Component
+@Order(1)
 @RequiredArgsConstructor
 class ConfirmedRoleAnnotations implements AnalystAnnotationSource {
 
