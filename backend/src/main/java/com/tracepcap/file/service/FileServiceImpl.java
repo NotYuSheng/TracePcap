@@ -463,6 +463,12 @@ public class FileServiceImpl implements FileService {
         fileRepository
             .findById(fileId)
             .orElseThrow(() -> new ResourceNotFoundException("File", "id", fileId));
+    // Extraction runs after the analysis completes (#1372); deleting under it would leave its
+    // carved files in storage with nothing pointing at them.
+    if (FileEntity.EXTRACTION_RUNNING.equals(fileEntity.getExtractionStatus())) {
+      throw new com.tracepcap.common.exception.ConflictException(
+          "Files are still being extracted from this capture. Delete it once extraction finishes.");
+    }
 
     // Delete from MinIO
     storageService.deleteFile(fileEntity.getMinioPath());

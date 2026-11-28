@@ -2173,7 +2173,6 @@ class PipelineIntegrationTest {
         .isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
-  /** Polls a file until it leaves "processing" (or 2 minutes pass) and returns its status. */
   /**
    * File extraction is optional (#1372): when it fails on a database error, the analysis still
    * completes, and the capture says extraction failed. It used to run inside the analysis's
@@ -2189,7 +2188,8 @@ class PipelineIntegrationTest {
             + " RAISE EXCEPTION 'extraction write rejected (test)'; END $$ LANGUAGE plpgsql");
     jdbc.execute(
         "CREATE TRIGGER test_fail_extraction BEFORE UPDATE ON files FOR EACH ROW"
-            + " WHEN (NEW.extraction_status = 'DONE') EXECUTE FUNCTION test_fail_extraction()");
+            + " WHEN (NEW.extraction_status = 'DONE' AND NEW.file_name LIKE 'xfail-%')"
+            + " EXECUTE FUNCTION test_fail_extraction()");
     try {
       String file = uploadBytes(tag + ".pcap", udpPcap(tag), true).getBody().get("fileId").asText();
       assertThat(awaitAnalysis(file)).isEqualTo("completed");
@@ -2200,7 +2200,8 @@ class PipelineIntegrationTest {
         Thread.sleep(250);
       }
       assertThat(warnings.get("status").asText()).isEqualTo("FAILED");
-      assertThat(warnings.get("error").asText()).contains("extraction write rejected");
+      assertThat(warnings.get("error").asText()).as("a message for people, not the SQL").contains("went wrong")
+          .doesNotContain("extraction write rejected");
       // The analysis's own rows are all there.
       assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE file_id = ?::uuid", Integer.class, file))
           .isPositive();
@@ -2212,6 +2213,7 @@ class PipelineIntegrationTest {
     }
   }
 
+  /** Polls a file until it leaves "processing" (or 2 minutes pass) and returns its status. */
   private String awaitAnalysis(String fileId) throws InterruptedException {
     String status = "processing";
     long deadline = System.currentTimeMillis() + 120_000;

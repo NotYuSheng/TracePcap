@@ -244,8 +244,7 @@ public class AnalysisService {
         prepareExtractors(run);
 
         // One transaction for every write. The batch flush in the streaming parse
-        // (EntityManager.flush) throws without one. AFTER_COMMIT listeners (analysis trigger,
-        // identity adjudication) fire when it commits.
+        // (EntityManager.flush) throws without one.
         pipelineTx()
             .executeWithoutResult(
                 status -> {
@@ -265,11 +264,12 @@ public class AnalysisService {
                   occupancyClassificationService.classifyFile(run.fileId);
                   completeFile(run);
                 });
+        // The analysis is complete and committed; the Files tab reports extraction itself.
+        analysisProgressService.clear(fileId);
         // Optional stages, after the commit (#1372). Inside the transaction, a failed query in
         // one marked it rollback-only, and the stage's catch couldn't undo that: the whole
-        // analysis was lost to an optional step. Each now fails on its own.
-        warmGeoCache(run);
-        extractEmbeddedFiles(run);
+        // analysis was lost to an optional step. Nothing here may fail the committed analysis.
+        afterCommit(run);
 
         log.info(
             "[{}] Analysis complete: total {}ms",
@@ -909,6 +909,44 @@ public class AnalysisService {
     }
   }
 
+  /**
+   * The optional stages, then the completion event (#1372). Nothing here may reach the caller's
+   * failure path: the analysis is committed, and marking it FAILED now would be a lie. The event
+   * goes last, so the auto story and identity adjudication see the extracted files.
+   */
+  private void afterCommit(Run run) {
+    try {
+      warmGeoCache(run);
+    } catch (Throwable t) {
+      log.warn("[{}] Geo enrichment pre-warm failed: {}", run.fileId, t.toString());
+    }
+    try {
+      extractEmbeddedFiles(run);
+    } catch (Throwable t) {
+      log.error("[{}] File extraction failed", run.fileId, t);
+      recordExtractionFailure(run.fileId);
+    }
+    try {
+      // AFTER_COMMIT listeners (identity adjudication, the auto story) need a transaction to
+      // commit; the pipeline never learns who is listening (#512 slice 5).
+      pipelineTx().executeWithoutResult(s -> eventPublisher.publishEvent(new AnalysisCompletedEvent(run.fileId)));
+    } catch (Throwable t) {
+      log.error("[{}] Couldn't announce the completed analysis", run.fileId, t);
+    }
+  }
+
+  /** What the Files tab shows when extraction failed; the details are in the log. */
+  static final String EXTRACTION_FAILED_MESSAGE =
+      "Something went wrong while extracting files from this capture. The backend log has the details.";
+
+  private void recordExtractionFailure(UUID fileId) {
+    try {
+      analysisRecordService.markExtraction(fileId, FileEntity.EXTRACTION_FAILED, EXTRACTION_FAILED_MESSAGE);
+    } catch (Exception markEx) {
+      log.error("[{}] Couldn't record the extraction failure: {}", fileId, markEx.getMessage());
+    }
+  }
+
   // ── Stage 7: carve embedded files ───────────────────────────────────────────
 
   /**
@@ -939,17 +977,8 @@ public class AnalysisService {
               });
       log.info("[{}] [7/7] File extraction: {}ms", run.fileId, System.currentTimeMillis() - t);
     } catch (Exception e) {
-      log.warn(
-          "[{}] [7/7] File extraction failed ({}ms): {}",
-          run.fileId,
-          System.currentTimeMillis() - t,
-          e.getMessage());
-      try {
-        analysisRecordService.markExtraction(
-            run.fileId, FileEntity.EXTRACTION_FAILED, e.getMessage() != null ? e.getMessage() : e.toString());
-      } catch (Exception markEx) {
-        log.error("[{}] Couldn't record the extraction failure: {}", run.fileId, markEx.getMessage());
-      }
+      log.warn("[{}] [7/7] File extraction failed ({}ms)", run.fileId, System.currentTimeMillis() - t, e);
+      recordExtractionFailure(run.fileId);
     }
   }
 
@@ -963,6 +992,7 @@ public class AnalysisService {
     // Extraction runs after this commits (#1372); until it ends, the Files tab says it's running.
     file.setExtractionStatus(file.isEnableFileExtraction() ? FileEntity.EXTRACTION_RUNNING : null);
     file.setExtractionError(null);
+    file.setExtractionStartedAt(file.isEnableFileExtraction() ? java.time.LocalDateTime.now() : null);
     file.setPacketCount(
         parseResult.getPacketCount() != null ? parseResult.getPacketCount().intValue() : null);
     file.setTotalBytes(parseResult.getTotalBytes());
@@ -970,10 +1000,7 @@ public class AnalysisService {
     file.setEndTime(parseResult.getEndTime());
     file.setDuration(run.analysis.getDurationMs());
     fileRepository.save(file);
-
-    // AFTER_COMMIT listeners (identity adjudication in insights) fire once this tx lands —
-    // the pipeline never learns who is listening (#512 slice 5).
-    eventPublisher.publishEvent(new AnalysisCompletedEvent(run.fileId));
+    // AnalysisCompletedEvent is published after the optional stages (afterCommit), not here.
   }
 
   @Transactional(readOnly = true)

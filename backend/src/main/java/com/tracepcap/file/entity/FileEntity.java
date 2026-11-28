@@ -117,6 +117,10 @@ public class FileEntity {
   @Column(name = "extraction_status", length = 20)
   private String extractionStatus;
 
+  /** When extraction started, so a restart fails only the ones it cut short. */
+  @Column(name = "extraction_started_at")
+  private LocalDateTime extractionStartedAt;
+
   /** Why extraction failed, when {@link #extractionStatus} is FAILED. */
   @Column(name = "extraction_error", columnDefinition = "text")
   private String extractionError;

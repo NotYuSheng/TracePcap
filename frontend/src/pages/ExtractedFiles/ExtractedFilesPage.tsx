@@ -29,6 +29,8 @@ interface AnalysisOutletContext {
 
 /** How often the tab checks whether extraction has finished (#1372). */
 const EXTRACTION_POLL_MS = 3000;
+/** How long it keeps checking before saying it's taking a while. */
+const EXTRACTION_POLL_LIMIT_MS = 10 * 60 * 1000;
 
 type SortField = 'filename' | 'mimeType' | 'fileSize' | 'extractionMethod';
 type SortDir = 'asc' | 'desc';
@@ -262,9 +264,18 @@ export const ExtractedFilesPage = () => {
   // Extraction runs after the analysis completes (#1372): while it's running, check back and
   // reload the list once it ends.
   const extracting = warnings?.status === 'RUNNING';
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!extracting) return;
+    // Stop asking after a while: a huge capture can take this long, and a status that never ends
+    // shouldn't keep every open tab polling.
+    const started = Date.now();
     const timer = setInterval(() => {
+      if (Date.now() - started > EXTRACTION_POLL_LIMIT_MS) {
+        setSlow(true);
+        clearInterval(timer);
+        return;
+      }
       getExtractionWarnings(fileId)
         .then(w => {
           if (w.status !== 'RUNNING') setReload(n => n + 1);
@@ -388,6 +399,7 @@ export const ExtractedFilesPage = () => {
           <i className="bi bi-hourglass-split me-2" aria-hidden="true"></i>
           Still extracting files from this capture. The rest of the analysis is ready; this list
           fills in when extraction finishes.
+          {slow && ' This is taking a while; reload the page to check again.'}
         </Alert>
       )}
       {warnings?.status === 'FAILED' && (
