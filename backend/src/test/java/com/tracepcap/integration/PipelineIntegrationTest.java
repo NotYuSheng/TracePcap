@@ -2225,6 +2225,11 @@ class PipelineIntegrationTest {
         "CREATE OR REPLACE FUNCTION test_fail_ttl() RETURNS trigger AS $$ BEGIN"
             + " IF EXISTS (SELECT 1 FROM files WHERE id = NEW.file_id AND file_name LIKE 'optfail-%') THEN"
             + " RAISE EXCEPTION 'ttl write rejected (test)'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
+    // The same capture without the trigger writes TTL windows, so the trigger below has one to reject.
+    String control = uploadBytes("optok-" + tag + ".pcap", udpPcap("optok-" + tag)).getBody().get("fileId").asText();
+    assertThat(awaitAnalysis(control)).isEqualTo("completed");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM host_ttl_windows WHERE file_id = ?::uuid", Integer.class, control))
+        .as("the capture produces TTL windows to fail on").isPositive();
     jdbc.execute("CREATE TRIGGER test_fail_ttl BEFORE INSERT ON host_ttl_windows FOR EACH ROW EXECUTE FUNCTION test_fail_ttl()");
     try {
       String file = uploadBytes(tag + ".pcap", udpPcap(tag)).getBody().get("fileId").asText();

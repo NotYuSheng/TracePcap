@@ -83,12 +83,40 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
           Map.entry("9", "NOTAUTH"));
 
   private final DnsQueryLogRepository dnsQueryLogRepository;
+
+  /**
+   * A transaction of its own for the write (#1388): inside the analysis's, a failed insert aborted
+   * it and the catch below couldn't undo that, so the whole analysis was lost to an optional log.
+   * Null in unit tests, which write in the caller's.
+   */
+  private final org.springframework.transaction.support.TransactionTemplate ownTx;
+
+  private static org.springframework.transaction.support.TransactionTemplate requiresNew(
+      org.springframework.transaction.PlatformTransactionManager tm) {
+    var tx = new org.springframework.transaction.support.TransactionTemplate(tm);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return tx;
+  }
+
+  private void write(Runnable save) {
+    if (ownTx == null) save.run();
+    else ownTx.executeWithoutResult(s -> save.run());
+  }
   // The thresholds are editable in the app (#915 phase 5), so they're read per analysis.
   private final RuntimePolicy runtimePolicy;
 
   public DnsQueryLogExtractor(DnsQueryLogRepository dnsQueryLogRepository, RuntimePolicy runtimePolicy) {
+    this(dnsQueryLogRepository, runtimePolicy, null);
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public DnsQueryLogExtractor(
+      DnsQueryLogRepository dnsQueryLogRepository,
+      RuntimePolicy runtimePolicy,
+      org.springframework.transaction.PlatformTransactionManager transactionManager) {
     this.dnsQueryLogRepository = dnsQueryLogRepository;
     this.runtimePolicy = runtimePolicy;
+    this.ownTx = transactionManager == null ? null : requiresNew(transactionManager);
   }
 
   @Override
@@ -142,7 +170,7 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
     }
     if (!rows.isEmpty()) {
       try {
-        dnsQueryLogRepository.saveAll(rows);
+        write(() -> dnsQueryLogRepository.saveAll(rows));
       } catch (Exception ex) {
         log.warn("Failed to persist {} DNS query log row(s): {}", rows.size(), ex.getMessage());
       }

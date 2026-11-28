@@ -198,7 +198,9 @@ public class AnalysisService {
    * and the stage's catch can't undo either: the commit then throws and the whole analysis is lost.
    * Only for tables keyed by the file alone, whose rows nothing in the pipeline writes first: they
    * can't wait on the pipeline's uncommitted rows. Their readers later in the pipeline see them
-   * committed. Package-private for the boundary test.
+   * committed. If the analysis then fails, their rows stay with the FAILED file (as the hostname
+   * claims' always have) and go when it's deleted; a re-analysis is a new file. Package-private
+   * for the boundary test.
    */
   org.springframework.transaction.support.TransactionTemplate optionalWriteTx() {
     var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
@@ -621,23 +623,28 @@ public class AnalysisService {
     }
     // Which device held each address when (#918 item 3), from the ARP claims above and the DHCP
     // leases, plus any split/merge decisions (a re-analysis version inherits them).
-    // All of it in one transaction of its own (#1388): recompute reads the leases, adverts and
-    // IP/MAC observations written above, all committed by then.
+    // Each in a transaction of its own (#1388). The leases and adverts first, committed on their
+    // own: the capture's networks are read from them, so a failed recompute mustn't take them with
+    // it. Then recompute, which reads them and the IP/MAC observations above, committed by then.
     Map<String, Integer> occupancyCounts = Map.of();
     Map<String, List<String>> severalNetworks = Map.of();
+    try {
+      optionalWriteTx().executeWithoutResult(s -> {
+        hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
+        hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
+        hostOccupancyService.saveAdverts(fileId, run.routerAdverts);
+      });
+    } catch (Exception e) {
+      log.warn("Failed to save DHCP leases and router adverts for file {}: {}", fileId, e.getMessage());
+    }
     try {
       record Occupancy(Map<String, Integer> counts, Map<String, List<String>> severalNetworks) {}
       Occupancy o =
           optionalWriteTx()
               .execute(
-                  s -> {
-                    hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
-                    hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
-                    hostOccupancyService.saveAdverts(fileId, run.routerAdverts);
-                    return new Occupancy(
-                        hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet()),
-                        hostOccupancyService.severalNetworks(fileId));
-                  });
+                  s -> new Occupancy(
+                      hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet()),
+                      hostOccupancyService.severalNetworks(fileId)));
       occupancyCounts = o.counts();
       severalNetworks = o.severalNetworks();
     } catch (Exception e) {
