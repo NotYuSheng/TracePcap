@@ -72,8 +72,8 @@ public class HostOccupancyService {
   // ── Analysis ────────────────────────────────────────────────────────────────
 
   /**
-   * Stores the capture's DHCP leases. Joins the analysis transaction; a failure here is logged by
-   * the caller and mustn't roll the analysis back.
+   * Stores the capture's DHCP leases. The analysis calls this in a transaction of its own (#1388),
+   * so a failure here rolls back only the occupancy writes, not the analysis.
    */
   @Transactional(noRollbackFor = RuntimeException.class)
   public void saveLeases(UUID fileId, List<DhcpLeaseResolverService.Lease> found) {

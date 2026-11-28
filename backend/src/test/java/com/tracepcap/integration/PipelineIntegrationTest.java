@@ -2213,6 +2213,34 @@ class PipelineIntegrationTest {
     }
   }
 
+  /**
+   * An optional write failing doesn't lose the analysis (#1388). The TTL windows are optional and
+   * used to be written inside the analysis's transaction, where a failed insert aborted it and the
+   * commit then threw. A trigger stands in for the failure.
+   */
+  @Test
+  void optionalWriteFailure_leavesTheAnalysisCompleted() throws Exception {
+    String tag = "optfail-" + UUID.randomUUID().toString().substring(0, 8);
+    jdbc.execute(
+        "CREATE OR REPLACE FUNCTION test_fail_ttl() RETURNS trigger AS $$ BEGIN"
+            + " IF EXISTS (SELECT 1 FROM files WHERE id = NEW.file_id AND file_name LIKE 'optfail-%') THEN"
+            + " RAISE EXCEPTION 'ttl write rejected (test)'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
+    jdbc.execute("CREATE TRIGGER test_fail_ttl BEFORE INSERT ON host_ttl_windows FOR EACH ROW EXECUTE FUNCTION test_fail_ttl()");
+    try {
+      String file = uploadBytes(tag + ".pcap", udpPcap(tag)).getBody().get("fileId").asText();
+      assertThat(awaitAnalysis(file)).isEqualTo("completed");
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_ttl_windows WHERE file_id = ?::uuid", Integer.class, file))
+          .as("the failed write rolled back alone").isZero();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_classifications WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+    } finally {
+      jdbc.execute("DROP TRIGGER IF EXISTS test_fail_ttl ON host_ttl_windows");
+      jdbc.execute("DROP FUNCTION IF EXISTS test_fail_ttl()");
+    }
+  }
+
   /** Polls a file until it leaves "processing" (or 2 minutes pass) and returns its status. */
   private String awaitAnalysis(String fileId) throws InterruptedException {
     String status = "processing";
