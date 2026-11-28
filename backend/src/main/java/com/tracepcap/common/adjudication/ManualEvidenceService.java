@@ -65,7 +65,7 @@ public class ManualEvidenceService {
     log.info(
         "Manual evidence: {} '{}' (+{}) for {} in file {} by {}",
         question, label, clamped, entityKey, fileId, saved.getActor());
-    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId));
+    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId, question));
     return saved;
   }
 
@@ -84,7 +84,7 @@ public class ManualEvidenceService {
     e.setReason(reason);
     ManualEvidenceEntity saved = repository.save(e);
     log.info("Manual evidence {} edited by {} in file {}", id, saved.getActor(), saved.getFileId());
-    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(saved.getFileId()));
+    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(saved.getFileId(), question));
     return saved;
   }
 
@@ -94,7 +94,7 @@ public class ManualEvidenceService {
     ManualEvidenceEntity e = loadOwnedOrThrow(question, fileId, entityKey, id);
     repository.delete(e);
     log.info("Manual evidence {} deleted by {} in file {}", id, currentActor.username(), fileId);
-    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId));
+    eventPublisher.publishEvent(new AdjudicationOverriddenEvent(fileId, question));
   }
 
   /**

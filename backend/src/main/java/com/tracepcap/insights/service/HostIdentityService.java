@@ -47,6 +47,12 @@ public class HostIdentityService implements Adjudicator {
     return QUESTION;
   }
 
+  /** The evidence axes: a human correcting one is folded into the identity vote (#499). */
+  @Override
+  public java.util.Set<String> reads() {
+    return java.util.Set.copyOf(AXIS_QUESTIONS);
+  }
+
   @Override
   public Tier tier() {
     // Weighted votes and a margin threshold — arithmetic, not a language model. The *inputs* are

@@ -109,10 +109,17 @@ public class AdjudicatorRunner {
     runAll(event.fileId(), "node-role change");
   }
 
-  /** A human overrode an adjudicated question: re-answer so the override takes effect at once. */
+  /**
+   * A human overrode an adjudicated question: re-answer so the override takes effect at once. Only
+   * the adjudicators that answer that question or read it (#1329).
+   */
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onAdjudicationOverridden(AdjudicationOverriddenEvent event) {
-    runAll(event.fileId(), "human override");
+    String q = event.question();
+    run(
+        event.fileId(),
+        "human override of " + q,
+        adjudicators.stream().filter(a -> q.equals(a.question()) || a.reads().contains(q)).toList());
   }
 
   /** Re-apply re-scored rule votes and machine classifications changed (#925): re-answer. */
@@ -128,7 +135,11 @@ public class AdjudicatorRunner {
   }
 
   private void runAll(UUID fileId, String trigger) {
-    for (Adjudicator adjudicator : adjudicators) {
+    run(fileId, trigger, adjudicators);
+  }
+
+  private void run(UUID fileId, String trigger, List<Adjudicator> which) {
+    for (Adjudicator adjudicator : which) {
       try {
         // Its own transaction: a rollback here cannot reach a peer's committed answer.
         perAdjudicator.executeWithoutResult(status -> adjudicator.adjudicate(fileId));
