@@ -11,6 +11,8 @@ interface AgentInvestigationPanelProps {
   steps: ChatStep[];
   /** Why the agent stopped: answered, rounds, calls, time or error. */
   stopped?: string | null;
+  /** What it investigated: one capture's story, or a monitored network's changes (#626). */
+  about?: 'story' | 'network';
 }
 
 const STATUS: Record<string, { bg: string; label: string; icon: string }> = {
@@ -28,7 +30,7 @@ const STOPPED: Record<string, string> = {
   context: "Its lookups filled the model's context, so it stopped there; what it found is kept.",
 };
 
-function AgentInfo() {
+function AgentInfo({ about }: { about: 'story' | 'network' }) {
   const popover = (
     <InfoPopover
       id="info-agent-investigation"
@@ -38,11 +40,20 @@ function AgentInfo() {
       docs="features/story-mode"
       docsAnchor="investigation-panel"
     >
-      <p className="mb-2">
-        Before writing the story, the model forms hypotheses from the deterministic findings, then
-        tests them with the same read-only lookups the capture chat uses: hosts, conversations, DNS,
-        traffic over time. Each result decides its next look.
-      </p>
+      {about === 'network' ? (
+        <p className="mb-2">
+          Before writing the insight, the model forms hypotheses about what changed across the
+          snapshots, then tests them with read-only lookups: the changes, the snapshots, the devices,
+          and a look inside one snapshot's capture (a host, its conversations, IDS alerts, files).
+          Each result decides its next look.
+        </p>
+      ) : (
+        <p className="mb-2">
+          Before writing the story, the model forms hypotheses from the deterministic findings, then
+          tests them with the same read-only lookups the capture chat uses: hosts, conversations,
+          DNS, IDS alerts, files, traffic over time. Each result decides its next look.
+        </p>
+      )}
       <p className="mb-0">
         It stops when the hypotheses are settled or a limit is reached (rounds, lookups, time). The
         deterministic findings still win where they disagree.
@@ -59,7 +70,7 @@ function AgentInfo() {
 }
 
 /** The story's investigation (#622): the hypotheses the agent tested, what it concluded, its lookups. */
-export function AgentInvestigationPanel({ hypotheses, steps, stopped }: AgentInvestigationPanelProps) {
+export function AgentInvestigationPanel({ hypotheses, steps, stopped, about = 'story' }: AgentInvestigationPanelProps) {
   const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
   return (
     <Card data-testid="agent-investigation">
@@ -67,7 +78,7 @@ export function AgentInvestigationPanel({ hypotheses, steps, stopped }: AgentInv
         <h6 className="mb-0 d-flex align-items-center">
           <i className="bi bi-search me-2" aria-hidden="true"></i>
           LLM investigation
-          <AgentInfo />
+          <AgentInfo about={about} />
         </h6>
         <div className="d-flex gap-2">
           <Badge bg="secondary">{plural(hypotheses.length, 'hypothesis', 'hypotheses')}</Badge>

@@ -24,6 +24,12 @@ public class NetworkInsightDto {
   private List<Anomaly> anomalies;
   private List<Correlation> correlations;
   private List<String> recommendations;
+  /** The investigating agent's lookups (#626); null on insights written in one call. */
+  private List<com.tracepcap.story.chat.dto.ChatTurnDto.ChatStepDto> agentSteps;
+  /** What it concluded about each hypothesis it tested. */
+  private List<com.tracepcap.story.dto.AgentHypothesis> agentHypotheses;
+  /** Why it stopped: answered, rounds, calls, time, context or error. */
+  private String agentStopped;
 
   @Data
   @Builder

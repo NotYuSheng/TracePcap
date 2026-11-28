@@ -332,8 +332,8 @@ public class StoryService {
    * its status and evidence, and the tool steps' one-line results. The narrative writes from these,
    * still bound by the deterministic findings above them.
    */
-  static void appendAgentInvestigation(StringBuilder prompt, AgentInvestigator.Result agent) {
-    prompt.append("\n## Investigation (an agent tested hypotheses with lookups against this capture)\n");
+  public static void appendAgentInvestigation(StringBuilder prompt, AgentInvestigator.Result agent) {
+    prompt.append("\n## Investigation (an agent tested hypotheses with lookups against the data)\n");
     prompt.append(
         "Use what it established. A SUPPORTED hypothesis is backed by the evidence given; REFUTED was"
             + " tested and isn't so; OPEN couldn't be settled, so present it as an open question."

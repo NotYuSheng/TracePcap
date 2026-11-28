@@ -56,6 +56,7 @@ public class AgentInvestigator {
 
   private final LlmClient llm;
   private final AgentLoop loop;
+  private final ChatToolRegistry captureTools;
   private final ObjectMapper json;
   private final AgentLoop.Budget budget;
 
@@ -68,6 +69,7 @@ public class AgentInvestigator {
       @Value("${tracepcap.story.agent.max-seconds:300}") int maxSeconds) {
     this.llm = llm;
     this.loop = new AgentLoop(llm, registry, json);
+    this.captureTools = registry;
     this.json = json;
     // Smaller tool results than the chat's: ten of them sit in the context with the findings.
     this.budget = new AgentLoop.Budget(maxRounds, maxCalls, maxSeconds * 1000L, RESULT_CHARS);
@@ -92,12 +94,33 @@ public class AgentInvestigator {
    * far come back with {@code stopped = "error"}.
    */
   public Result investigate(UUID fileId, UUID networkId, String context) {
+    return investigate(loop, new ChatTool.ChatToolContext(fileId, networkId), SYSTEM_PROMPT,
+        context + "\n\nInvestigate this capture now: form hypotheses, test them with the tools, then reply with the JSON.",
+        "Story investigation of " + fileId);
+  }
+
+  /** The capture tools, for a caller that runs one of them inside its own tools (a snapshot drill-down). */
+  public ChatToolRegistry captureTools() {
+    return captureTools;
+  }
+
+  /**
+   * The same hypothesis loop over other tools (#626): a monitored network's, say. {@code
+   * systemPrompt} must ask for the same JSON as {@link #SYSTEM_PROMPT}.
+   */
+  public Result investigate(
+      ChatToolRegistry tools, ChatTool.ChatToolContext ctx, String systemPrompt, String userTurn, String what) {
+    return investigate(new AgentLoop(llm, tools, json), ctx, systemPrompt, userTurn, what);
+  }
+
+  private Result investigate(
+      AgentLoop loop, ChatTool.ChatToolContext ctx, String systemPrompt, String userTurn, String what) {
     List<ChatTurnDto.ChatStepDto> steps = new CopyOnWriteArrayList<>();
     List<Turn> convo = new ArrayList<>();
-    convo.add(Turn.system(SYSTEM_PROMPT));
-    convo.add(Turn.user(context + "\n\nInvestigate this capture now: form hypotheses, test them with the tools, then reply with the JSON."));
+    convo.add(Turn.system(systemPrompt));
+    convo.add(Turn.user(userTurn));
     try {
-      var outcome = loop.run(convo, new ChatTool.ChatToolContext(fileId, networkId), budget,
+      var outcome = loop.run(convo, ctx, budget,
           "You have used the tools you can. Reply now with ONLY the JSON, from what you found.",
           new AgentLoop.Listener() {
             @Override
@@ -107,15 +130,15 @@ public class AgentInvestigator {
             }
           });
       Parsed p = parse(outcome.content());
-      log.info("Story investigation of {}: {} tool step(s), {} hypothes(es), stopped on {}",
-          fileId, outcome.steps().size(), p.hypotheses().size(), outcome.stopped());
+      log.info("{}: {} tool step(s), {} hypothes(es), stopped on {}",
+          what, outcome.steps().size(), p.hypotheses().size(), outcome.stopped());
       return new Result(outcome.steps(), p.hypotheses(), p.summary(), outcome.toolsOffered(), outcome.stopped());
     } catch (com.tracepcap.common.exception.ContextLengthExceededException e) {
       // The lookups filled the context: keep what they found; the narrative is a fresh call.
-      log.warn("Story investigation of {} filled the context after {} step(s)", fileId, steps.size());
+      log.warn("{} filled the context after {} step(s)", what, steps.size());
       return new Result(List.copyOf(steps), List.of(), null, true, "context");
     } catch (RuntimeException e) {
-      log.warn("Story investigation of {} stopped after {} step(s): {}", fileId, steps.size(), e.getMessage());
+      log.warn("{} stopped after {} step(s): {}", what, steps.size(), e.getMessage());
       return new Result(List.copyOf(steps), List.of(), null, !steps.isEmpty(), "error");
     }
   }
