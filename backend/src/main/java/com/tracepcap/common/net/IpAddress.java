@@ -1,6 +1,8 @@
 package com.tracepcap.common.net;
 
-import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -15,36 +17,51 @@ import java.util.Optional;
  * what's stored and sent. Converting at the seam is {@link #parse} one way and {@link #text()} the
  * other.
  *
- * @param text the address as it's written: IPv4 dotted, IPv6 in RFC 5952 form ({@code fd00::1}),
- *     so two spellings of one address are one value
+ * <p><b>{@link #text()} is canonical, not what was stored.</b> Two spellings of one address are one
+ * value: {@code FD00:0::1} is {@code fd00::1}, and an IPv4-mapped {@code ::ffff:10.0.0.1} is
+ * {@code 10.0.0.1}, as {@code InetAddress} reads it. So don't look rows up with {@code text()}
+ * against a column that holds raw tshark strings; use the row's own string for that.
+ *
+ * <p>A zone id is part of the value: {@code fe80::1%eth0} and {@code fe80::1%eth1} are two
+ * machines on two links (#1357).
+ *
+ * <p>Serialises to JSON as its text, and reads back from any spelling.
  */
-public record IpAddress(String text) implements Comparable<IpAddress> {
+public final class IpAddress implements Comparable<IpAddress> {
 
-  /** Only through {@link #of} or {@link #parse}, which write it in canonical form. */
-  public IpAddress {
-    Objects.requireNonNull(text, "text");
-    byte[] b = Cidr.addressBytes(text);
-    if (b == null) throw new IllegalArgumentException("Not an IP address: " + text);
-    if (!Cidr.formatAddress(b).equals(text)) {
-      throw new IllegalArgumentException(
-          "Not in canonical form: " + text + " (use IpAddress.of, which writes " + Cidr.formatAddress(b) + ")");
-    }
+  private final String text;
+  private final byte[] bytes;
+
+  private IpAddress(String text, byte[] bytes) {
+    this.text = text;
+    this.bytes = bytes;
   }
 
   /** The address an address literal names, or empty for anything else (a name, a MAC, a CIDR). */
   public static Optional<IpAddress> parse(String raw) {
     byte[] b = Cidr.addressBytes(raw);
-    return b == null ? Optional.empty() : Optional.of(new IpAddress(Cidr.formatAddress(b)));
+    if (b == null) return Optional.empty();
+    String a = raw.trim();
+    int zone = a.indexOf('%');
+    String text = Cidr.formatAddress(b) + (zone >= 0 && b.length == 16 ? a.substring(zone) : "");
+    return Optional.of(new IpAddress(text, b));
   }
 
   /** The address an address literal names; throws {@link IllegalArgumentException} for anything else. */
+  @JsonCreator
   public static IpAddress of(String raw) {
     return parse(raw).orElseThrow(() -> new IllegalArgumentException("Not an IP address: " + raw));
   }
 
+  /** IPv4 dotted, or IPv6 in RFC 5952 form ({@code fd00::1}), with its zone id if it had one. */
+  @JsonValue
+  public String text() {
+    return text;
+  }
+
   /** IPv6 (16 bytes), not IPv4. An IPv4-mapped address reads as IPv4. */
   public boolean isIpv6() {
-    return text.indexOf(':') >= 0;
+    return bytes.length == 16;
   }
 
   /** Inside the network, by these rules: the operator's ranges first, then the RFC ones. */
@@ -52,7 +69,10 @@ public record IpAddress(String text) implements Comparable<IpAddress> {
     return rules.isLocal(text);
   }
 
-  /** One machine: not unspecified, broadcast or multicast. See {@link IpLocality#isHostAddress}. */
+  /**
+   * One machine: not unspecified, broadcast, multicast or reserved ({@code 224.0.0.0/3} and up).
+   * See {@link IpLocality#isHostAddress}.
+   */
   public boolean isHost() {
     return IpLocality.isHostAddress(text);
   }
@@ -74,18 +94,33 @@ public record IpAddress(String text) implements Comparable<IpAddress> {
 
   /** Inside {@code block}. */
   public boolean isIn(CidrBlock block) {
-    return block.contains(text);
+    return block.contains(bytes);
   }
 
   /** The address's bytes: 4 for IPv4, 16 for IPv6. A copy. */
   public byte[] bytes() {
-    return Cidr.addressBytes(text);
+    return bytes.clone();
   }
 
-  /** In order of value, IPv4 before IPv6, as {@link Cidr#ADDRESS_ORDER} sorts. */
+  /**
+   * In order of value, IPv4 before IPv6, as {@link Cidr#ADDRESS_ORDER} sorts; then by zone. From
+   * the bytes it already holds, so sorting a scan capture's addresses parses nothing.
+   */
   @Override
   public int compareTo(IpAddress other) {
-    return Cidr.ADDRESS_ORDER.compare(text, other.text);
+    if (bytes.length != other.bytes.length) return Integer.compare(bytes.length, other.bytes.length);
+    int c = Arrays.compareUnsigned(bytes, other.bytes);
+    return c != 0 ? c : text.compareTo(other.text);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof IpAddress other && text.equals(other.text);
+  }
+
+  @Override
+  public int hashCode() {
+    return text.hashCode();
   }
 
   @Override

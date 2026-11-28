@@ -15,7 +15,15 @@ class IpAddressTest {
     assertThat(IpAddress.of("FD00:0:0::1")).isEqualTo(IpAddress.of("fd00::1"));
     assertThat(IpAddress.of("fd00:0000::0001").text()).isEqualTo("fd00::1");
     assertThat(IpAddress.of("10.0.0.01")).isEqualTo(IpAddress.of("10.0.0.1"));
-    assertThat(IpAddress.of("fe80::1%eth0").text()).isEqualTo("fe80::1");
+    assertThat(IpAddress.of("FE80::1%eth0").text()).isEqualTo("fe80::1%eth0");
+  }
+
+  @Test
+  void aZoneIsPartOfTheValue() {
+    // The same link-local address on two links is two machines (#1357).
+    assertThat(IpAddress.of("fe80::1%eth0")).isNotEqualTo(IpAddress.of("fe80::1%eth1"));
+    assertThat(IpAddress.of("fe80::1%eth0")).isNotEqualTo(IpAddress.of("fe80::1"));
+    assertThat(IpAddress.of("fe80::1%eth0").isLinkLocal()).isTrue();
   }
 
   @Test
@@ -26,8 +34,6 @@ class IpAddressTest {
     assertThat(IpAddress.parse(null)).isEmpty();
     assertThat(IpAddress.parse(" ")).isEmpty();
     assertThatThrownBy(() -> IpAddress.of("10.1")).isInstanceOf(IllegalArgumentException.class);
-    // The constructor takes only canonical text, so a record can't hold two spellings.
-    assertThatThrownBy(() -> new IpAddress("FD00::1")).hasMessageContaining("fd00::1");
   }
 
   @Test
@@ -59,6 +65,13 @@ class IpAddressTest {
     assertThat(IpAddress.of("10.0.0.1").isIpv6()).isFalse();
     assertThat(IpAddress.of("::ffff:10.0.0.1")).as("IPv4-mapped reads as IPv4").isEqualTo(IpAddress.of("10.0.0.1"));
     assertThat(IpAddress.of("10.0.0.1").bytes()).hasSize(4);
+  }
+
+  @Test
+  void serialisesAsItsText() throws Exception {
+    var json = new com.fasterxml.jackson.databind.ObjectMapper();
+    assertThat(json.writeValueAsString(IpAddress.of("fd00::1"))).isEqualTo("\"fd00::1\"");
+    assertThat(json.readValue("\"FD00:0::1\"", IpAddress.class)).isEqualTo(IpAddress.of("fd00::1"));
   }
 
   @Test
