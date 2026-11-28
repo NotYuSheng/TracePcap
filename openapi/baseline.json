@@ -4097,6 +4097,21 @@
       },
       "NetworkInsightDto": {
         "properties": {
+          "agentHypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHypothesis"
+            },
+            "type": "array"
+          },
+          "agentSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ChatStepDto"
+            },
+            "type": "array"
+          },
+          "agentStopped": {
+            "type": "string"
+          },
           "anomalies": {
             "items": {
               "$ref": "#/components/schemas/Anomaly"
