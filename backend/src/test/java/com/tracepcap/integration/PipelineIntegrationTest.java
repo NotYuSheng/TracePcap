@@ -608,6 +608,7 @@ class PipelineIntegrationTest {
             url,
             HttpMethod.PUT,
             json("{\"themeMode\":\"dark\",\"conversationColumns\":[\"source\",\"users\"],"
+                + "\"displayTimeZone\":\"Asia/Singapore\","
                 + "\"nodeLabelConfig\":{\"fields\":[{\"field\":\"ip\",\"enabled\":true}]}}"),
             JsonNode.class);
     assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -616,11 +617,16 @@ class PipelineIntegrationTest {
     assertThat(back.get("themeMode").asText()).isEqualTo("dark");
     assertThat(back.get("conversationColumns")).hasSize(2);
     assertThat(back.path("nodeLabelConfig").path("fields").get(0).get("field").asText()).isEqualTo("ip");
+    assertThat(back.get("displayTimeZone").asText()).isEqualTo("Asia/Singapore");
     assertThat(back.get("shared").asBoolean()).isTrue();
 
     ResponseEntity<JsonNode> bad =
         rest.exchange(url, HttpMethod.PUT, json("{\"themeMode\":\"neon\"}"), JsonNode.class);
     assertThat(bad.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    // A display zone that isn't one (#1403)
+    ResponseEntity<JsonNode> badZone =
+        rest.exchange(url, HttpMethod.PUT, json("{\"displayTimeZone\":\"Mars/Olympus\"}"), JsonNode.class);
+    assertThat(badZone.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
   /**

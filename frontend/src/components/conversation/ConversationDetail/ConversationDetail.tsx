@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { Fragment, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
@@ -794,12 +795,7 @@ export const ConversationDetail = ({
                               {outgoing ? '→' : '←'}
                             </td>
                             <td className="cd-packet-time">
-                              {new Date(packet.timestamp).toLocaleTimeString('en-GB', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                second: '2-digit',
-                                fractionalSecondDigits: 3,
-                              } as Intl.DateTimeFormatOptions)}
+                              {formatClock(packet.timestamp, { ms: true })}
                             </td>
                             <td className="text-end cd-packet-len">{packet.size} B</td>
                             <td className="cd-packet-info">

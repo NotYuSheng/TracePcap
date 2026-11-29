@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/formatters/time';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Modal, Button, Form } from '@govtechsg/sgds-react';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -127,7 +128,7 @@ export function SubnetDiagramModal({ subnet, snapshots, onHide, defaultSnapId }:
             </Form.Select>
             {selectedSnap?.startTime && (
               <small className="text-muted">
-                {new Date(selectedSnap.startTime as unknown as string).toLocaleDateString('en-GB')}
+                {formatDate(selectedSnap.startTime as unknown as string)}
               </small>
             )}
             <small className="text-muted ms-auto">

@@ -1,3 +1,5 @@
+import { formatClock, formatDate } from '@/utils/formatters/time';
+
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -9,7 +11,6 @@ import { monitorService } from '@/features/monitor/services/monitorService';
 import type { Network } from '@/features/monitor/types/monitor.types';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
-import { parseDateTime } from '@/utils/dateUtils';
 import { markTone, matchesFilter, networkStatus, type NetworkFilter } from './networkStatus';
 import './MonitorPage.css';
 import { CreateNetworkModal } from '@/components/monitor/CreateNetworkModal/CreateNetworkModal';
@@ -247,10 +248,7 @@ export const MonitorPage = () => {
                             <>
                               <div>
                                 {last.capturedAt
-                                  ? new Date(parseDateTime(last.capturedAt)).toLocaleDateString(
-                                      undefined,
-                                      { day: 'numeric', month: 'short', year: 'numeric' }
-                                    )
+                                  ? formatDate(last.capturedAt)
                                   : '—'}
                               </div>
                               <div className="small text-muted text-truncate monitor-file">
@@ -344,7 +342,7 @@ export const MonitorPage = () => {
               Critical change
             </span>
             {lastUpdated && (
-              <span className="ms-auto">Updated {lastUpdated.toLocaleTimeString()}</span>
+              <span className="ms-auto">Updated {formatClock(lastUpdated)}</span>
             )}
           </div>
         </>

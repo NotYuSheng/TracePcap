@@ -45,7 +45,6 @@ import com.tracepcap.story.dto.StoryResponse;
 import com.tracepcap.story.service.StoryService;
 import java.io.OutputStream;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -81,10 +80,6 @@ public class ReportService {
   /** Internet addresses listed per organisation in the hosts table. */
   private static final int INTERNET_ADDRESSES_SHOWN = 6;
 
-  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy");
-  private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
-  private static final DateTimeFormatter HMS = DateTimeFormatter.ofPattern("HH:mm:ss");
-  private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm 'UTC'");
 
   private final FileRepository fileRepository;
   private final AnalysisSummaryLookup analysisSummaryLookup;
@@ -110,12 +105,13 @@ public class ReportService {
       Set<String> internet,
       ReportNames names,
       StoryResponse story,
-      List<ExtractedFileEntity> extracted) {}
+      List<ExtractedFileEntity> extracted,
+      ReportClock clock) {}
 
   @Transactional(readOnly = true)
   public void generateReport(UUID fileId, ReportRequest request, OutputStream out) {
     ReportRequest req = request != null ? request : new ReportRequest();
-    Facts facts = gather(fileId, req.getNetworkId());
+    Facts facts = gather(fileId, req.getNetworkId(), ReportClock.of(req.getTimeZone()));
     Set<Section> sections = req.effectiveSections();
 
     Document doc = new Document(PageSize.A4, 40, 40, 54, 44);
@@ -126,12 +122,12 @@ public class ReportService {
       String footer = file.getFileName()
           + (hash != null && hash.length() > 16 ? "  ·  SHA-256 " + hash.substring(0, 8) + "…" + hash.substring(hash.length() - 8) : "");
       writer.setPageEvent(new ReportPdf.Furniture(
-          "TracePcap · capture report · " + LocalDateTime.now().format(STAMP), footer));
+          "TracePcap · capture report · " + facts.clock().stamp(LocalDateTime.now()), footer));
       doc.open();
 
       List<ReportFindings.Finding> findings = ReportFindings.build(
           facts.flagged(), facts.conversations().size(), facts.names(), facts.shared(), facts.networks(),
-          sections.contains(Section.APPENDIX));
+          sections.contains(Section.APPENDIX), facts.clock());
 
       summaryPage(doc, facts, findings, sections, req);
       if (sections.contains(Section.HOSTS)) {
@@ -176,7 +172,7 @@ public class ReportService {
 
   // ── Gathering ────────────────────────────────────────────────────────────────
 
-  private Facts gather(UUID fileId, UUID networkId) {
+  private Facts gather(UUID fileId, UUID networkId, ReportClock clock) {
     FileEntity file = fileRepository.findById(fileId)
         .orElseThrow(() -> new ResourceNotFoundException("File not found: " + fileId));
     CaptureSummary summary = analysisSummaryLookup.summaryFor(fileId).orElse(null);
@@ -208,7 +204,7 @@ public class ReportService {
     ReportNames names = new ReportNames(hosts, shared, networks, orgByIp);
     StoryResponse story = safe(() -> storyService.getStoryByFileId(fileId).orElse(null), null);
     List<ExtractedFileEntity> extracted = extractedFileRepository.findByFileIdOrderByCreatedAtAsc(fileId);
-    return new Facts(file, summary, all, flagged, hosts, networks, shared, moves, orgs, internet, names, story, extracted);
+    return new Facts(file, summary, all, flagged, hosts, networks, shared, moves, orgs, internet, names, story, extracted, clock);
   }
 
   private static <T> T safe(java.util.function.Supplier<T> s, T fallback) {
@@ -273,12 +269,13 @@ public class ReportService {
     CaptureSummary s = f.summary();
     List<String> parts = new ArrayList<>();
     if (s != null && s.startTime() != null) {
-      String when = s.startTime().format(DAY) + ", " + s.startTime().format(HM);
+      ReportClock clock = f.clock();
+      String when = clock.day(s.startTime()) + ", " + clock.hm(s.startTime());
       if (s.endTime() != null) {
-        when += " to " + (s.endTime().toLocalDate().equals(s.startTime().toLocalDate())
-            ? s.endTime().format(HM) : s.endTime().format(DAY) + ", " + s.endTime().format(HM));
+        when += " to " + (clock.sameDay(s.startTime(), s.endTime())
+            ? clock.hm(s.endTime()) : clock.day(s.endTime()) + ", " + clock.hm(s.endTime()));
       }
-      when += " UTC";
+      when += " " + clock.label();
       if (s.durationMs() != null) when += " (" + Humanize.span(s.durationMs()) + ")";
       parts.add(when);
     }
@@ -379,8 +376,8 @@ public class ReportService {
         for (int i = 0; i < holders.size(); i++) {
           var o = holders.get(i);
           String when = o.getNetwork() != null ? "on " + o.getNetwork()
-              : i == 0 ? (o.getEndsAt() != null ? "until " + o.getEndsAt().format(HMS) + " UTC" : null)
-              : (o.getStartsAt() != null ? "from " + o.getStartsAt().format(HMS) + " UTC" : null);
+              : i == 0 ? (o.getEndsAt() != null ? "until " + f.clock().hms(o.getEndsAt()) + " " + f.clock().label() : null)
+              : (o.getStartsAt() != null ? "from " + f.clock().hms(o.getStartsAt()) + " " + f.clock().label() : null);
           var cls = o.getClassification();
           rows.add(new HostRow(o.getHostname() != null ? o.getHostname() : "—", i > 0 ? "same address" : null, false,
               h.ip() + (when != null ? "  " + when : ""), o.getMac(),
@@ -603,7 +600,7 @@ public class ReportService {
     List<ConversationFacts> busiest = f.conversations().stream()
         .sorted(Comparator.comparingLong((ConversationFacts c) -> c.flow().totalBytes()).reversed())
         .limit(BUSIEST).toList();
-    doc.add(conversationTable(busiest, f.names(), false));
+    doc.add(conversationTable(busiest, f.names(), false, f.clock()));
 
     List<ClusterNodeDto> orgs = orgsBySize(f);
     if (!orgs.isEmpty()) {
@@ -627,17 +624,18 @@ public class ReportService {
     }
   }
 
-  private PdfPTable conversationTable(List<ConversationFacts> rows, ReportNames names, boolean withFlags) {
+  private PdfPTable conversationTable(
+      List<ConversationFacts> rows, ReportNames names, boolean withFlags, ReportClock clock) {
     PdfPTable t = withFlags
-        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When (UTC)", "From", "To", "App", "Bytes", "Flags")
-        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When (UTC)", "From", "To", "App", "Packets", "Bytes");
+        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When (" + clock.label() + ")", "From", "To", "App", "Bytes", "Flags")
+        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When (" + clock.label() + ")", "From", "To", "App", "Packets", "Bytes");
     for (ConversationFacts c : rows) {
       var fl = c.flow();
       String from = ReportFindings.initiator(c);
       boolean fwd = from.equals(fl.srcIp());
       String to = fwd ? fl.dstIp() : fl.srcIp();
       Integer port = fwd ? fl.dstPort() : fl.srcPort();
-      t.addCell(cell(fl.startTime() != null ? fl.startTime().format(HMS) : "—", ReportPdf.mono()));
+      t.addCell(cell(fl.startTime() != null ? clock.hms(fl.startTime()) : "—", ReportPdf.mono()));
       t.addCell(cell(names.label(from, fl.startTime()), ReportPdf.small()));
       t.addCell(cell(names.label(to, fl.startTime()) + (port != null ? " :" + port : ""), ReportPdf.small()));
       t.addCell(cell(ReportFindings.app(c), ReportPdf.small()));
@@ -683,7 +681,7 @@ public class ReportService {
           .sorted(Comparator.comparing((ConversationFacts c) -> c.flow().startTime(), Comparator.nullsLast(Comparator.naturalOrder())))
           .toList();
       ReportPdf.subheading(doc, e.getKey() + " · " + rows.size());
-      doc.add(conversationTable(rows.subList(0, Math.min(APPENDIX_ROWS_PER_FLAG, rows.size())), f.names(), true));
+      doc.add(conversationTable(rows.subList(0, Math.min(APPENDIX_ROWS_PER_FLAG, rows.size())), f.names(), true, f.clock()));
       if (rows.size() > APPENDIX_ROWS_PER_FLAG) {
         para(doc, "And " + (rows.size() - APPENDIX_ROWS_PER_FLAG) + " more; filter the Conversations tab by this flag to see them.", ReportPdf.muted());
       }

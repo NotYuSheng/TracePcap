@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card } from '@govtechsg/sgds-react';
@@ -18,13 +19,7 @@ interface CaptureFacts {
 type Membership = { fileId: string; networkId: string; networkName: string };
 
 function when(ms: number): string {
-  return new Date(ms).toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTime(ms, { seconds: false });
 }
 
 /**

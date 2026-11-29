@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/formatters/time';
 import type { AnalysisSummary as AnalysisSummaryType } from '@/types';
 import './AnalysisSummary.css';
 import { formatBytes, formatDuration, formatNumber } from '@/utils/formatters';
@@ -96,7 +97,7 @@ export const AnalysisSummary = ({ summary, extractedFilesCount }: AnalysisSummar
           </div>
           <div className="card-content">
             <div className="card-label">Uploaded</div>
-            <div className="card-value">{new Date(summary.uploadTime).toLocaleDateString('en-GB')}</div>
+            <div className="card-value">{formatDate(summary.uploadTime)}</div>
           </div>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
@@ -27,8 +29,7 @@ import { TrafficTimeline } from '@components/timeline/TrafficTimeline';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import './StoryPage.css';
 
-const written = (ms: number) =>
-  new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const written = (ms: number) => formatDateTime(ms, { year: false, seconds: false });
 
 /**
  * Story mode as one document (canvas Story I): the verdict as the headline with where the checks

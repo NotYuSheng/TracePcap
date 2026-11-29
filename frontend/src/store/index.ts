@@ -8,10 +8,13 @@ import { createThemeSlice } from './slices/themeSlice';
 import type { ThemeSlice, ThemeMode } from './slices/themeSlice';
 import { createNodeLabelSlice, normalizeNodeLabelConfig } from './slices/nodeLabelSlice';
 import type { NodeLabelSlice } from './slices/nodeLabelSlice';
+import { createTimeZoneSlice } from './slices/timeZoneSlice';
+import type { TimeZoneSlice } from './slices/timeZoneSlice';
+import { setDisplayTimeZone } from '@/utils/formatters/time';
 
 export type { ThemeMode };
 
-type StoreState = UploadSlice & AnalysisSlice & ThemeSlice & NodeLabelSlice;
+type StoreState = UploadSlice & AnalysisSlice & ThemeSlice & NodeLabelSlice & TimeZoneSlice;
 
 export const useStore = create<StoreState>()(
   devtools(
@@ -21,6 +24,7 @@ export const useStore = create<StoreState>()(
         ...createAnalysisSlice(...a),
         ...createThemeSlice(...a),
         ...createNodeLabelSlice(...a),
+        ...createTimeZoneSlice(...a),
       }),
       {
         name: 'tracepcap-storage',
@@ -30,6 +34,7 @@ export const useStore = create<StoreState>()(
           analysisSummaries: state.analysisSummaries,
           themeMode: state.themeMode,
           nodeLabelConfig: state.nodeLabelConfig,
+          displayTimeZone: state.displayTimeZone,
         }),
         // Coerce any legacy persisted shape (customText was a string; fields added since the
         // config was saved) into the current shape. Done in merge — which produces the hydrated
@@ -49,3 +54,9 @@ export const useStore = create<StoreState>()(
     }
   )
 );
+
+// The time formatters read the display zone from here, so they stay plain functions (#1403).
+setDisplayTimeZone(useStore.getState().displayTimeZone);
+useStore.subscribe((s, prev) => {
+  if (s.displayTimeZone !== prev.displayTimeZone) setDisplayTimeZone(s.displayTimeZone);
+});

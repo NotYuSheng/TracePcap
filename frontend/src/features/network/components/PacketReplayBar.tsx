@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { useMemo, useRef } from 'react';
 import { Popover } from '@govtechsg/sgds-react';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
@@ -21,9 +22,7 @@ interface Props {
 }
 
 function clockMs(ms: number): string {
-  const d = new Date(ms);
-  const t = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-  return `${t}.${String(d.getMilliseconds()).padStart(3, '0')}`;
+  return formatClock(ms, { ms: true });
 }
 
 /**

@@ -1,3 +1,5 @@
+import { formatDate } from '@/utils/formatters/time';
+
 /**
  * One status per capture, for where it is in its life, plus quiet notes for everything else
  * (the "File statuses" proposal). Colour is kept for what needs the analyst: amber to act soon,
@@ -98,7 +100,7 @@ export function notesOf(file: StatusFile, ctx: StatusContext): CaptureNote[] {
   if (file.keepForever && ctx.keptWith.length === 0 && file.source !== 'MONITOR') {
     notes.push({ key: 'forever', label: 'Kept until deleted', tone: 'kept' });
   } else if (file.expiresAt != null && ctx.keptWith.length === 0 && file.source !== 'MONITOR') {
-    const day = new Date(file.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const day = formatDate(file.expiresAt, { year: false });
     notes.push({ key: 'until', label: `Kept until ${day}`, tone: 'kept' });
   }
   if (file.source === 'MONITOR' && ctx.keptWith.length === 0) {

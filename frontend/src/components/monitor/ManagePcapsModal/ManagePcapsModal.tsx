@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
 import { Button, Modal } from '@govtechsg/sgds-react';
@@ -18,7 +19,7 @@ function formatCaptureDate(start: string | null): string {
   if (!start) return '—';
   const ms = parseDateTime(start as unknown as string | number[]);
   if (Number.isNaN(ms) || ms === 0) return '—';
-  return new Date(ms).toLocaleString('en-GB');
+  return formatDateTime(ms);
 }
 
 function getStartMs(snap: NetworkSnapshot): number {

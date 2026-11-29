@@ -1,11 +1,7 @@
+import { formatCalendarDate } from '@/utils/formatters/time';
 import { Badge } from '@govtechsg/sgds-react';
 import { useSuricataStatus } from '@/features/suricata/useSuricataStatus';
 
-/** "21 Nov 2026" from "2026-11-21". */
-function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 function age(days: number): string {
   if (days <= 0) return 'today';
@@ -21,7 +17,7 @@ function age(days: number): string {
 export function SuricataRulesetNote({ className }: { className?: string }) {
   const s = useSuricataStatus();
   if (!s) return null;
-  const date = s.rulesetDate ? formatDate(s.rulesetDate) : null;
+  const date = s.rulesetDate ? formatCalendarDate(s.rulesetDate) : null;
   return (
     <div className={`small text-muted ${className ?? ''}`} data-testid="suricata-ruleset">
       <i className="bi bi-shield-check me-1" aria-hidden="true" />

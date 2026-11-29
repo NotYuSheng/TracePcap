@@ -1,3 +1,4 @@
+import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@govtechsg/sgds-react';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
@@ -36,9 +37,7 @@ interface Props {
 }
 
 function clock(ms: number, withDate: boolean, seconds = false): string {
-  const d = new Date(ms);
-  const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) };
-  return withDate ? d.toLocaleString(undefined, { month: 'short', day: 'numeric', ...opts }) : d.toLocaleTimeString(undefined, opts);
+  return withDate ? formatDateTime(ms, { year: false, seconds, zone: false }) : formatClock(ms, { seconds });
 }
 
 const duration = formatSpan;
@@ -73,7 +72,7 @@ export function TimeScrubber({
   const [widthShare, setWidthShare] = useState(0.1);
   const [speed, setSpeed] = useState(1);
   const span = Math.max(1, bounds.to - bounds.from);
-  const multiDay = new Date(bounds.from).toDateString() !== new Date(bounds.to).toDateString();
+  const multiDay = formatDate(bounds.from) !== formatDate(bounds.to);
   const histogram = useMemo(() => bytesHistogram(edges, bounds, BUCKETS), [edges, bounds]);
   const peak = Math.max(1, ...histogram);
   const chartRef = useRef<HTMLDivElement>(null);

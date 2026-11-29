@@ -345,10 +345,11 @@ TracePcap stores every time in UTC: when a file was uploaded, and when each pack
 conversation and alert in it happened. The backend runs in UTC whatever ``TZ`` says, so
 ``TZ`` (``Asia/Singapore`` in the compose files) changes nothing that is stored, and you
 can change it at any time. The API sends times as instants (``2020-07-07T09:46:33Z``), and
-the browser shows them in its own zone.
+each person sees them on the clock they pick under Settings → Personal → *Show times in*
+(this browser's zone by default).
 
-Times the server writes as text say UTC: the PDF report, the CSV export, and what the LLM
-is given.
+PDF reports and CSV exports are written on the reader's chosen clock and say which zone
+they're in. What the LLM is given is UTC, and says so.
 
 Upgrading moves the times stored before this change from the zone the backend ran in (its
 ``TZ`` at the time of the upgrade) to UTC, once (migration V93). Keep ``TZ`` as it was until

@@ -1,10 +1,10 @@
+import { formatClock } from '@/utils/formatters/time';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState } from 'react';
 import { Badge, Button, Card } from '@govtechsg/sgds-react';
 import type { InvestigationStep } from '@/types';
 import { formatBytes } from '@/utils/formatters';
-import { parseDateTime } from '@/utils/dateUtils';
 
 interface InvestigationPanelProps {
   steps: InvestigationStep[];
@@ -119,7 +119,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                         <td>{conv.appName ?? '-'}</td>
                         <td>{conv.totalBytes != null ? formatBytes(conv.totalBytes) : '-'}</td>
                         <td className="text-muted">
-                          {conv.startTime ? new Date(parseDateTime(conv.startTime)).toLocaleTimeString('en-GB') : '-'}
+                          {conv.startTime ? formatClock(conv.startTime) : '-'}
                         </td>
                         <td>
                           {conv.flowRisks && conv.flowRisks.length > 0 ? (

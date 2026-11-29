@@ -1,8 +1,8 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Button } from '@govtechsg/sgds-react';
 import { useNavigate } from 'react-router-dom';
 import type { AbsentEntity } from '@/features/monitor/types/monitor.types';
-import { parseDateTime } from '@/utils/dateUtils';
 
 interface LastSeenModalProps {
   show: boolean;
@@ -22,7 +22,7 @@ export const LastSeenModal = ({ show, onHide, entity }: LastSeenModalProps) => {
     : 'protocol';
 
   const formattedDate = entity.lastSeenStartTime
-    ? new Date(parseDateTime(entity.lastSeenStartTime as unknown as string | number[])).toLocaleString('en-GB')
+    ? formatDateTime(entity.lastSeenStartTime as unknown as string | number[])
     : 'Unknown';
 
   return (

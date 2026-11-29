@@ -1,3 +1,7 @@
+import { formatClock, formatDateTime } from './time';
+
+export * from './time';
+
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
 
 /**
@@ -73,36 +77,11 @@ export const formatDuration = (ms: number): string => {
   return `${seconds}s`;
 };
 
-/**
- * Format timestamp to readable date/time
- * @param timestamp - Unix timestamp in milliseconds
- * @returns Formatted string (e.g., "31 Jan 2026, 14:30:45")
- */
-export const formatTimestamp = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleString('en-GB', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-};
+/** "31 Jan 2026, 14:30:45 GMT+8", in the display zone ({@link formatDateTime}). */
+export const formatTimestamp = (timestamp: number): string => formatDateTime(timestamp);
 
-/**
- * Format timestamp to time only
- * @param timestamp - Unix timestamp in milliseconds
- * @returns Formatted string (e.g., "14:30:45")
- */
-export const formatTime = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-};
+/** "14:30:45", in the display zone ({@link formatClock}). */
+export const formatTime = (timestamp: number): string => formatClock(timestamp);
 
 /**
  * Format number with thousand separators

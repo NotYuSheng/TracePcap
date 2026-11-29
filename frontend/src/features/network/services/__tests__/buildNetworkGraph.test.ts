@@ -116,8 +116,9 @@ describe('buildNetworkGraph', () => {
 describe('buildNetworkGraph: an address more than one device held (#918 slice 2)', () => {
   // 10.0.0.50 is a laptop until 11:00, then a phone. Times are wall-clock arrays, as the API sends.
   const boundary = [2026, 11, 10, 11, 0, 0]
-  const before = new Date(2026, 10, 10, 10, 30, 0).getTime()
-  const after = new Date(2026, 10, 10, 11, 30, 0).getTime()
+  // The API's times are a UTC clock (#1403)
+  const before = Date.UTC(2026, 10, 10, 10, 30, 0)
+  const after = Date.UTC(2026, 10, 10, 11, 30, 0)
   const reused = [
     {
       ip: '10.0.0.50',

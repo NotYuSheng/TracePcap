@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -52,7 +53,7 @@ export function FilterPacketsDrawer({ fileId, filter, onHide }: { fileId: string
           <tbody>
             {packets.map(p => (
               <tr key={p.id}>
-                <td className="font-monospace">{new Date(p.timestamp).toISOString().slice(11, 23)}</td>
+                <td className="font-monospace">{formatClock(p.timestamp, { ms: true })}</td>
                 <td className="font-monospace">{p.source?.ip}{p.source?.port ? `:${p.source.port}` : ''}</td>
                 <td className="font-monospace">{p.destination?.ip}{p.destination?.port ? `:${p.destination.port}` : ''}</td>
                 <td>{p.protocol?.name}</td>

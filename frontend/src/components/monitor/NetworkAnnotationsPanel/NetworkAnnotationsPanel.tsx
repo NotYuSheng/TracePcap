@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Button } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
@@ -74,7 +75,7 @@ function AnnotationRow({
       <div style={{ flex: 1 }}>
         <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{annotation.body}</div>
         <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
-          {new Date(annotation.createdAt).toLocaleString('en-GB')}
+          {formatDateTime(annotation.createdAt)}
           {annotation.updatedAt !== annotation.createdAt && ' (edited)'}
         </div>
       </div>

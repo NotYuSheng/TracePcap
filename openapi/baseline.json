@@ -1029,6 +1029,9 @@
           },
           "nodeLimitNote": {
             "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -5002,6 +5005,11 @@
             "minItems": 0,
             "type": "array"
           },
+          "displayTimeZone": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
           "nodeLabelConfig": {
             "additionalProperties": {
               "type": "object"
@@ -5302,6 +5310,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -8581,6 +8592,15 @@
           {
             "in": "query",
             "name": "outcomes",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The zone to write times in (an IANA name or UTC, #1403); UTC when absent",
+            "in": "query",
+            "name": "timeZone",
             "required": false,
             "schema": {
               "type": "string"

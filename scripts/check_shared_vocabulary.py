@@ -150,6 +150,22 @@ RULES.append({
     "exempt": set(),
 })
 
+RULES.append({
+    "name": "a time formatted for people by hand",
+    "why": "times are shown on the clock each person picks in Settings (#1403); a component"
+    " formatting its own reads the browser's zone and disagrees with the rest of the page",
+    "owner": "frontend utils/formatters/time.ts (formatDateTime, formatDate, formatClock)",
+    # Date methods that read the browser's zone, and toLocaleString with a date locale/options.
+    "pattern": re.compile(
+        r"""\.toLocale(?:Date|Time)String\(|\.toDateString\(\)"""
+        r"""|\.get(?:FullYear|Month|Date|Hours|Minutes|Seconds)\(\)"""
+        r"""|\.toLocaleString\(\s*(?:undefined|\[\]|['"]en-GB['"])"""
+    ),
+    "owners": {"frontend/src/utils/formatters/time.ts"},
+    "exempt": set(),
+    "dirs": ["frontend/src"],
+})
+
 SCAN_DIRS = ["backend/src/main/java", "frontend/src"]
 SCAN_SUFFIXES = {".java", ".ts", ".tsx"}
 
@@ -160,7 +176,7 @@ COMMENT = re.compile(r"^\s*(//|/\*|\*|#)")
 def scan(root: Path) -> list[str]:
     failures = []
     for rule in RULES:
-        for scan_dir in SCAN_DIRS:
+        for scan_dir in rule.get("dirs", SCAN_DIRS):
             base = root / scan_dir
             if not base.exists():
                 continue

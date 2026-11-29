@@ -29,6 +29,13 @@ public class PreferencesDto {
   @Size(max = 50)
   private List<@Size(max = 64) String> conversationColumns;
 
+  /**
+   * Which clock times are shown on (#1403): "browser" (the viewer's own zone), "UTC", or an IANA
+   * zone name such as "Asia/Singapore". Null is "browser".
+   */
+  @Size(max = 64)
+  private String displayTimeZone;
+
   /** True when login is off and everyone using the install shares these. Ignored on write. */
   private boolean shared;
 }

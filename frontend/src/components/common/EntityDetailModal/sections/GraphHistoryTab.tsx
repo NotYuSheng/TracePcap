@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import {
@@ -121,7 +122,7 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                       )}
                     </td>
                     <td className="small">
-                      {entry.startTime ? new Date(entry.startTime).toLocaleString('en-GB') : '—'}
+                      {entry.startTime ? formatDateTime(entry.startTime) : '—'}
                     </td>
                     <td className="text-end small">
                       {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}

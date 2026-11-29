@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Table } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
@@ -75,7 +76,7 @@ export function CaptureHistoryTable({ history, historyLoading, historyError, onC
                 >
                   <Table.DataCell className="small">{entry.fileName}</Table.DataCell>
                   <Table.DataCell className="small text-muted">
-                    {entry.startTime ? new Date(entry.startTime).toLocaleString('en-GB') : '—'}
+                    {entry.startTime ? formatDateTime(entry.startTime) : '—'}
                   </Table.DataCell>
                   <Table.DataCell className="text-end small text-muted">
                     {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}

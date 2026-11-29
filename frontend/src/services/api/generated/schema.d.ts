@@ -3545,6 +3545,7 @@ export interface components {
             forceDirectedImage?: string;
             hierarchicalImage?: string;
             nodeLimitNote?: string;
+            timeZone?: string;
         };
         CompletenessResponse: {
             label?: string;
@@ -4945,6 +4946,7 @@ export interface components {
         };
         PreferencesDto: {
             conversationColumns?: string[];
+            displayTimeZone?: string;
             nodeLabelConfig?: {
                 [key: string]: Record<string, never>;
             };
@@ -5057,6 +5059,7 @@ export interface components {
             /** Format: uuid */
             networkId?: string;
             sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
+            timeZone?: string;
         };
         ReusedAddress: {
             ip?: string;
@@ -6345,6 +6348,8 @@ export interface operations {
                 srcIp?: string;
                 dstIp?: string;
                 outcomes?: string;
+                /** @description The zone to write times in (an IANA name or UTC, #1403); UTC when absent */
+                timeZone?: string;
             };
             header?: never;
             path: {

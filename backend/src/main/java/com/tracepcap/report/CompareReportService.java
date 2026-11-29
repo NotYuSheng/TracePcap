@@ -25,7 +25,6 @@ import com.tracepcap.file.repository.FileRepository;
 import java.awt.Color;
 import java.io.OutputStream;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -49,8 +48,6 @@ public class CompareReportService {
   private static final Color C_TEXT       = new Color(30,  41,  59);
   private static final Color C_RISK_BG    = new Color(254, 226, 226);
 
-  private static final DateTimeFormatter DT_FMT =
-      DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss 'UTC'");
 
   private final FileRepository fileRepository;
   private final AnalysisSummaryLookup analysisSummaryLookup;
@@ -81,7 +78,7 @@ public class CompareReportService {
       document.open();
 
       int sec = 1;
-      addCover(document, files, labels);
+      addCover(document, files, labels, ReportClock.of(request.getTimeZone()));
       addComparisonOverview(document, fileIds, labels, sec++);
 
       // Combined security findings across all files
@@ -124,7 +121,7 @@ public class CompareReportService {
   // Section: Cover
   // ══════════════════════════════════════════════════════════════════════════
 
-  private void addCover(Document doc, List<FileEntity> files, List<String> labels)
+  private void addCover(Document doc, List<FileEntity> files, List<String> labels, ReportClock clock)
       throws Exception {
     Font appF   = new Font(Font.HELVETICA, 11, Font.BOLD,   new Color(100, 116, 139));
     Font titleF = new Font(Font.HELVETICA, 22, Font.BOLD,   C_HEADER_BG);
@@ -139,7 +136,7 @@ public class CompareReportService {
     doc.add(title);
 
     Paragraph gen = centred(
-        new Paragraph("Report generated: " + LocalDateTime.now().format(DT_FMT), metaF));
+        new Paragraph("Report generated: " + clock.stamp(LocalDateTime.now()), metaF));
     gen.setSpacingBefore(6);
     doc.add(gen);
 

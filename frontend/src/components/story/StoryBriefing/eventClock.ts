@@ -1,7 +1,5 @@
-/** An event's time on the viewer's clock, like the rest of the app's times. */
+import { formatClock, formatDateTime } from '@/utils/formatters/time';
+
+/** An event's time on the display clock (Settings), like the rest of the app's times. */
 export const eventClock = (ms: number, withDate: boolean) =>
-  new Date(ms).toLocaleString('en-GB', {
-    ...(withDate ? { day: 'numeric', month: 'short' } : {}),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  withDate ? formatDateTime(ms, { year: false, seconds: false, zone: false }) : formatClock(ms, { seconds: false });
