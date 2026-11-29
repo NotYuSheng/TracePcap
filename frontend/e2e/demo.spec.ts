@@ -211,21 +211,21 @@ test('README demo walkthrough', async ({ page, request }) => {
   await page.waitForTimeout(2_000);
   await showComponent(page.getByRole('heading', { name: 'Traffic' }));
   await beat(page, FEATURE);
+  // Structural steps assert rather than skip (#589): a capture spanning any time always has the
+  // play button, and the map always has hosts. A broken selector must fail the recording, not
+  // leave a quietly shorter demo.
   const play = page.getByRole('button', { name: 'Play through the capture' });
-  if (await play.isVisible().catch(() => false)) {
-    await showClick(page, play);
-    await page.waitForTimeout(3_500);
-  }
+  await expect(play).toBeVisible();
+  await showClick(page, play);
+  await page.waitForTimeout(3_500);
   const nodes = await graphNodePoints(page, 3);
-  if (nodes.length) {
-    await page.mouse.move(nodes[0].x, nodes[0].y, { steps: 14 });
-    await page.waitForTimeout(CURSOR);
-    await page.mouse.click(nodes[0].x, nodes[0].y);
-    if (await page.getByRole('dialog').first().isVisible({ timeout: 4_000 }).catch(() => false)) {
-      await beat(page, FEATURE * 1.5);
-      await closeDialogs(page);
-    }
-  }
+  expect(nodes.length, 'hosts on the network map').toBeGreaterThan(0);
+  await page.mouse.move(nodes[0].x, nodes[0].y, { steps: 14 });
+  await page.waitForTimeout(CURSOR);
+  await page.mouse.click(nodes[0].x, nodes[0].y);
+  await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 4_000 });
+  await beat(page, FEATURE * 1.5);
+  await closeDialogs(page);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // ── 5. Story, and the chat with its tools ─────────────────────────────────────────────────
@@ -260,6 +260,7 @@ test('README demo walkthrough', async ({ page, request }) => {
   await beat(page, READ);
   await showClick(page, page.getByRole('button', { name: /^Used \d+ tools?/ }).last());
   await beat(page, FEATURE);
+  // Conditional on purpose: the button is there only when the model's answer came with a filter.
   const show = page.getByRole('button', { name: 'Show packets' }).first();
   if (await show.isVisible().catch(() => false)) {
     await showClick(page, show);
