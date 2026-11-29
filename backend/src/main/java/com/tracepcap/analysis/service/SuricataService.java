@@ -139,14 +139,16 @@ public class SuricataService implements Extractor {
       Map<String, List<KerberosRecords.Reply>> kerberos,
       java.util.concurrent.atomic.AtomicInteger kerberosCount,
       Map<String, JsonNode> kerberosRequests,
-      Map<String, Integer> alertTotals) {
+      Map<String, Integer> alertTotals,
+      Map<String, HttpRecord> http) {
     static Eve empty() {
       return new Eve(new HashMap<>(), new HashMap<>(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(),
           new java.util.concurrent.atomic.AtomicReference<>(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>(),
-          new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>());
+          new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>(),
+          new HashMap<>());
     }
   }
 
@@ -270,15 +272,37 @@ public class SuricataService implements Extractor {
       String version,
       String ja3,
       String ja3s,
-      com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert) {
+      com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert,
+      String ja4) {
 
     /** Without the parsed certificate (#1235). */
     TlsRecord(
         String sni, String subject, String issuer, java.time.LocalDateTime notBefore,
         java.time.LocalDateTime notAfter, String version, String ja3, String ja3s) {
-      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, null);
+      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, null, null);
+    }
+
+    /** Without JA4 (#599). */
+    TlsRecord(
+        String sni, String subject, String issuer, java.time.LocalDateTime notBefore,
+        java.time.LocalDateTime notAfter, String version, String ja3, String ja3s,
+        com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert) {
+      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, cert, null);
     }
   }
+
+  /**
+   * What one flow's {@code http} records said (#599): the first Host header (a conversation has one
+   * hostname, and an earlier source wins anyway) and its User-Agents, which fill what tshark didn't
+   * find. Suricata adds agents only while the conversation has fewer than {@link #MAX_HTTP_AGENTS};
+   * what tshark found is kept as it is.
+   */
+  record HttpRecord(String hostname, Set<String> userAgents) {}
+
+  static final int MAX_HTTP_AGENTS = 10;
+
+  /** A User-Agent longer than this is cut, and agents are compared cut and trimmed (#599). */
+  static final int HTTP_AGENT_MAX = 2048;
 
   private static final String SURICATA_BINARY = "suricata";
 
@@ -288,6 +312,9 @@ public class SuricataService implements Extractor {
    * something asks for it, which would silently drop the client JA3 that #599 reads.
    */
   static final String JA3_ON = "app-layer.protocols.tls.ja3-fingerprints=yes";
+
+  /** JA4 as well (#599): the image's {@code tls} custom list asks for it, and this computes it. */
+  static final String JA4_ON = "app-layer.protocols.tls.ja4-fingerprints=yes";
 
   /**
    * Inspects TCP streams that were already open when the capture began (#1266). Suricata's default
@@ -315,7 +342,7 @@ public class SuricataService implements Extractor {
    * different alerts depending on which path happened to run it.
    */
   static final List<String> SHARED_SETTINGS = List.of(
-      "--set", JA3_ON, "--set", MIDSTREAM_ON,
+      "--set", JA3_ON, "--set", JA4_ON, "--set", MIDSTREAM_ON,
       "--set", NO_CHECKSUM_DROP_PCAP, "--set", NO_CHECKSUM_DROP_STREAM);
 
   /** Suricata writes its JSON event log here, relative to the {@code -l} output directory. */
@@ -341,6 +368,7 @@ public class SuricataService implements Extractor {
   void apply(Eve eve, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     int filled = 0;
+    int httpFilled = 0;
     // One flow key can match several conversations (DHCP clients split by MAC): each SMB/RPC
     // operation goes to the first, so none is stored and counted twice.
     Set<SmbRpcRecords.Op> opsGiven = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -375,11 +403,14 @@ public class SuricataService implements Extractor {
       }
       TlsRecord tls = resolve(eve.tls(), conv);
       if (tls != null && fillTls(conv, tls)) filled++;
+      HttpRecord http = resolve(eve.http(), conv);
+      if (http != null && fillHttp(conv, http)) httpFilled++;
     }
     long enriched = conversations.stream().filter(c -> !c.getSuricataAlerts().isEmpty()).count();
     log.info(
-        "Suricata flagged {}/{} conversations with IDS alerts; TLS records filled facts on {}",
-        enriched, conversations.size(), filled);
+        "Suricata flagged {}/{} conversations with IDS alerts; TLS records filled facts on {},"
+            + " HTTP records on {}",
+        enriched, conversations.size(), filled, httpFilled);
   }
 
   /**
@@ -390,6 +421,7 @@ public class SuricataService implements Extractor {
     boolean any = false;
     if (conv.getJa3Client() == null && t.ja3() != null) { conv.setJa3Client(t.ja3()); any = true; }
     if (conv.getJa3Server() == null && t.ja3s() != null) { conv.setJa3Server(t.ja3s()); any = true; }
+    if (conv.getJa4Client() == null && t.ja4() != null) { conv.setJa4Client(t.ja4()); any = true; }
     if (isBlank(conv.getHostname()) && t.sni() != null) { conv.setHostname(t.sni()); any = true; }
     if (conv.getTlsSubject() == null && t.subject() != null) { conv.setTlsSubject(t.subject()); any = true; }
     if (conv.getTlsIssuer() == null && t.issuer() != null) { conv.setTlsIssuer(t.issuer()); any = true; }
@@ -399,6 +431,30 @@ public class SuricataService implements Extractor {
     // The certificate's own detail (#1235): only Suricata has it, so it's set whenever present.
     if (conv.getTlsCert() == null && t.cert() != null) { conv.setTlsCert(t.cert()); any = true; }
     return any;
+  }
+
+  /**
+   * Fills the conversation's HTTP facts tshark didn't find (#599): the Host when it has no hostname,
+   * and User-Agents it hadn't seen. Returns whether anything was filled.
+   */
+  static boolean fillHttp(PcapParserService.ConversationInfo conv, HttpRecord h) {
+    boolean any = false;
+    if (isBlank(conv.getHostname()) && h.hostname() != null) { conv.setHostname(h.hostname()); any = true; }
+    for (String agent : h.userAgents()) {
+      if (conv.getHttpUserAgents().size() >= MAX_HTTP_AGENTS) break;
+      // tshark's agents are stored as sent: compare in Suricata's form so one isn't listed twice.
+      boolean known = conv.getHttpUserAgents().stream().anyMatch(a -> sameAgent(a, agent));
+      if (!known) { conv.getHttpUserAgents().add(agent); any = true; }
+    }
+    return any;
+  }
+
+  private static boolean sameAgent(String a, String b) {
+    if (a == null || b == null) return false;
+    String x = a.strip(), y = b.strip();
+    if (x.length() > HTTP_AGENT_MAX) x = x.substring(0, HTTP_AGENT_MAX);
+    if (y.length() > HTTP_AGENT_MAX) y = y.substring(0, HTTP_AGENT_MAX);
+    return x.equals(y);
   }
 
   private static boolean isBlank(String s) {
@@ -550,6 +606,7 @@ public class SuricataService implements Extractor {
     // Cheap pre-check: most lines are flow records, which we don't read.
     if (!line.contains("\"event_type\":\"alert\"") && !line.contains("\"event_type\":\"tls\"")
         && !line.contains("\"event_type\":\"anomaly\"") && !line.contains("\"event_type\":\"stats\"")
+        && !line.contains("\"event_type\":\"http\"")
         && !SmbRpcRecords.mayBe(line) && !KerberosRecords.mayBe(line)) return;
     try {
       JsonNode root = objectMapper.readTree(line);
@@ -573,6 +630,10 @@ public class SuricataService implements Extractor {
       }
       if ("tls".equals(type)) {
         parseTls(root, result.tls());
+        return;
+      }
+      if ("http".equals(type)) {
+        parseHttp(root, result.http());
         return;
       }
       if ("anomaly".equals(type)) {
@@ -719,8 +780,27 @@ public class SuricataService implements Extractor {
             hash(tls.path("ja3s")),
             TlsCertificateParser.parse(
                 tls.path("certificate").asText(null),
-                tls.path("chain").isArray() ? tls.path("chain").size() : 1));
+                tls.path("chain").isArray() ? tls.path("chain").size() : 1),
+            text(tls, "ja4", ConversationEntity.JA4_MAX_LENGTH));
     out.merge(flowKey(srcIp, srcPort, dstIp, dstPort, null), parsed, SuricataService::firstSeen);
+  }
+
+  /** One {@code http} record: its Host and User-Agent, added to its flow's (#599). */
+  private static void parseHttp(JsonNode root, Map<String, HttpRecord> out) {
+    JsonNode http = root.path("http");
+    String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
+    if (http.isMissingNode() || srcIp == null || dstIp == null) return;
+    Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
+    Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
+    String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
+    HttpRecord r = out.computeIfAbsent(key, k -> new HttpRecord(
+        text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH), new LinkedHashSet<>()));
+    String agent = text(http, "http_user_agent", HTTP_AGENT_MAX);
+    if (agent != null && r.userAgents().size() < MAX_HTTP_AGENTS) r.userAgents().add(agent);
+    if (r.hostname() == null) {
+      String host = text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH);
+      if (host != null) out.put(key, new HttpRecord(host, r.userAgents()));
+    }
   }
 
   private static TlsRecord firstSeen(TlsRecord a, TlsRecord b) {
@@ -733,7 +813,8 @@ public class SuricataService implements Extractor {
         a.version() != null ? a.version() : b.version(),
         a.ja3() != null ? a.ja3() : b.ja3(),
         a.ja3s() != null ? a.ja3s() : b.ja3s(),
-        a.cert() != null ? a.cert() : b.cert());
+        a.cert() != null ? a.cert() : b.cert(),
+        a.ja4() != null ? a.ja4() : b.ja4());
   }
 
   /**
