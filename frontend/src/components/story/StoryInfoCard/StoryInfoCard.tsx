@@ -131,13 +131,16 @@ export function StoryHowItWorks() {
       <h3 className="h6 mt-3 mb-1">What the LLM does</h3>
       <ol className="text-muted mb-2 ps-3">
         <li>
-          <strong>Investigates.</strong> It forms two to four explanations from the findings and tests them with
-          read-only lookups: hosts, conversations, who held an address, DNS lookups, IDS alerts, transferred files,
-          findings, where traffic goes and traffic over time. Each result decides its next look. It stops when the
-          explanations are settled or at a limit the server sets (by default 4 rounds, 10 lookups or 5 minutes).
+          <strong>Investigates.</strong> When the model can call tools, it forms two to four explanations from the
+          findings and tests them with read-only lookups: hosts, conversations, who held an address, DNS lookups, IDS
+          alerts, transferred files, findings, where traffic goes and traffic over time. Each result decides its next
+          look. It stops when the explanations are settled or at the server&apos;s limits (by default 4 rounds and 10
+          lookups, and 5 minutes checked between rounds). A model without tool calling runs one conversation search
+          instead.
         </li>
         <li>
-          <strong>Writes.</strong> From everything below plus what its lookups found: the verdict in one sentence,
+          <strong>Writes.</strong> From everything below, plus the explanations it tested and a one-line summary of
+          each lookup: the verdict in one sentence,
           the parts of the story (each with its point in one sentence, up to three numbers it rests on, and how
           serious it is), the events with their times, and three questions to ask next. It gives an event no time
           rather than guess one.
@@ -147,8 +150,8 @@ export function StoryHowItWorks() {
       <h3 className="h6 mt-3 mb-1">What is sent to the LLM</h3>
       <ul className="text-muted mb-2 ps-3">
         <li>
-          <strong>Confirmed answers</strong>: the deterministic answers to the standard questions (victim, C2,
-          malware, signed-in user) with their grades, as ground truth it must name and must not contradict; the
+          <strong>Confirmed answers</strong>: the deterministic answers to the standard questions (such as victim,
+          C2, malware, signed-in user, downloads and lateral movement) with their grades, as ground truth it must name and must not contradict; the
           alternatives the checks ruled out; analyst annotations.
         </li>
         <li>File details, a traffic summary, the protocol and category breakdowns, and packets over time.</li>
@@ -162,9 +165,10 @@ export function StoryHowItWorks() {
           candidates.
         </li>
         <li>
-          <strong>What its lookups return</strong>: host names, devices and MACs; conversations, with the TLS
-          server name (SNI) where there is one; DNS names looked up and their answers; IDS alert signatures;
-          transferred files by name, URL, type and hash.
+          <strong>What its lookups return</strong>, to the investigating step: host names, devices and MACs;
+          conversations, with the TLS server name (SNI) where there is one; DNS names looked up and their answers;
+          IDS alert signatures, with a sample HTTP request (method, host, URL) where there was one; transferred files
+          by name, URL, type and hash. The writing step gets a one-line summary of each.
         </li>
         <li>Anything you add as additional context under Regenerate.</li>
       </ul>
@@ -176,8 +180,9 @@ export function StoryHowItWorks() {
       <p className="text-muted mb-0">
         The counts of checks under the headline and in <em>What&apos;s open</em>, the traffic strip and its chart,
         <em> Traffic make-up</em> and <em>Every finding</em> are computed, not written. The findings under each part
-        are placed by matching the finding to the part&apos;s text (its type, an nDPI risk&apos;s name, a port), not by
-        the LLM; a finding no part talks about stays in <em>Every finding</em>.
+        are placed by matching each finding to the part&apos;s text (its type, an nDPI risk&apos;s name, a port), among
+        the parts that name one of its hosts; the LLM writes that text but doesn&apos;t choose the findings. A finding
+        no part talks about stays in <em>Every finding</em>.
       </p>
     </div>
   );
