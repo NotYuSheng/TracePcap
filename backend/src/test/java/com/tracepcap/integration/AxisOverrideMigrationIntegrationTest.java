@@ -2,7 +2,6 @@ package com.tracepcap.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +49,7 @@ class AxisOverrideMigrationIntegrationTest {
   }
 
   @Autowired private JdbcTemplate jdbc;
+  @Autowired private javax.sql.DataSource dataSource;
 
   @Test
   void axisOverridesBecomeIdentityEvidenceAndAxisRowsGo() throws Exception {
@@ -62,17 +62,22 @@ class AxisOverrideMigrationIntegrationTest {
     jdbc.update(override, "host-hardware", file, "10.0.0.1", "Router", "MAC is a Cisco", "alice");
     jdbc.update(override, "host-behaviour", file, "10.0.0.2", "Server", null, "bob");
     jdbc.update(override, "host-identity", file, "10.0.0.3", "Laptop", null, "carol");
+    // Carried forward to this snapshot: derived, so it goes rather than becoming evidence.
+    jdbc.update("INSERT INTO human_overrides (question, file_id, entity_key, label, actor, origin)"
+        + " VALUES ('host-service', ?, '10.0.0.6', 'Web Server', 'frank', 'CARRIED_FORWARD')", file);
+    // Stale: its warning moves into the reason.
+    jdbc.update("INSERT INTO human_overrides (question, file_id, entity_key, label, actor, stale_since,"
+        + " stale_fields) VALUES ('host-hardware', ?, '10.0.0.7', 'Printer', 'gina', now(),"
+        + " '[\"MAC changed\"]'::jsonb)", file);
     String evidence = "INSERT INTO manual_evidence (question, file_id, entity_key, label, weight, reason, actor)"
         + " VALUES (?, ?, ?, ?, ?, ?, ?)";
     jdbc.update(evidence, "host-service", file, "10.0.0.4", "Web Server", 30, "never read", "dave");
     jdbc.update(evidence, "host-identity", file, "10.0.0.5", "IoT Device", 20, "kept", "erin");
 
     // Flyway already ran V95 on an empty table; run it again over these rows.
-    try (var in = getClass().getResourceAsStream("/db/migration/V95__axis_overrides_to_identity_evidence.sql")) {
-      String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-      for (String stmt : sql.replaceAll("(?m)^--.*$", "").split(";")) {
-        if (!stmt.isBlank()) jdbc.execute(stmt);
-      }
+    try (var conn = dataSource.getConnection()) {
+      org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(conn,
+          new org.springframework.core.io.ClassPathResource("db/migration/V95__axis_overrides_to_identity_evidence.sql"));
     }
 
     assertThat(jdbc.queryForList(
@@ -84,6 +89,7 @@ class AxisOverrideMigrationIntegrationTest {
     assertThat(ev).containsExactly(
         "host-identity|10.0.0.1|Router|80|Moved from the Hardware correction: MAC is a Cisco|alice",
         "host-identity|10.0.0.2|Server|80|Moved from the Behaviour correction|bob",
-        "host-identity|10.0.0.5|IoT Device|20|kept|erin");
+        "host-identity|10.0.0.5|IoT Device|20|kept|erin",
+        "host-identity|10.0.0.7|Printer|80|Moved from the Hardware correction (it was flagged stale: MAC changed)|gina");
   }
 }
