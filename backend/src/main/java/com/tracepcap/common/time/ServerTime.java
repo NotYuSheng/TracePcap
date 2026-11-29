@@ -42,7 +42,10 @@ public final class ServerTime {
 
   /** The zone the JVM started in, before {@link #pinToUtc}: where rows stored before V93 were. */
   public static ZoneId startedIn() {
-    return ZoneId.of(System.getProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID()));
+    // Through TimeZone, which knows every id the JVM accepted at start ("PST", "CTT", custom
+    // offsets) where ZoneId.of alone would throw for some.
+    return java.util.TimeZone.getTimeZone(System.getProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID()))
+        .toZoneId();
   }
 
   public static Instant toInstant(LocalDateTime at) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tracepcap.common.time.ServerTime;
 import db.migration.V93__store_times_in_utc;
+import db.migration.V94__store_times_in_utc_json_and_identities;
 import java.sql.Connection;
 import javax.sql.DataSource;
 import org.flywaydb.core.api.migration.Context;
@@ -198,5 +199,68 @@ class UtcMigrationIntegrationTest {
       assertThat(columns.get("conversations")).contains("start_time", "end_time")
           .doesNotContain("tls_not_before", "tls_not_after");
     }
+  }
+
+  private void migrateV94From(String zone) throws Exception {
+    String saved = System.getProperty(ServerTime.STARTED_IN_PROPERTY);
+    System.setProperty(ServerTime.STARTED_IN_PROPERTY, zone);
+    try (Connection c = dataSource.getConnection()) {
+      Context ctx = Mockito.mock(Context.class);
+      Mockito.when(ctx.getConnection()).thenReturn(c);
+      new V94__store_times_in_utc_json_and_identities().migrate(ctx);
+    } finally {
+      if (saved == null) System.clearProperty(ServerTime.STARTED_IN_PROPERTY);
+      else System.setProperty(ServerTime.STARTED_IN_PROPERTY, saved);
+    }
+  }
+
+  /** V94: times inside the audit log's JSON, once, and a saved identity's device key (#1413 review). */
+  @Test
+  void v94MovesJsonTimesOnceAndIdentityKeys() throws Exception {
+    jdbc.update("DELETE FROM audit_log WHERE actor = 'v94'");
+    jdbc.update(
+        "INSERT INTO audit_log (actor, action, target_type, after_value) VALUES ('v94', 'UPDATE', 'SUBNET',"
+            + " CAST(? AS jsonb))",
+        "{\"updatedAt\":\"2026-11-01T17:00:00.5\",\"nested\":[{\"at\":\"2026-11-01T17:00\"}],"
+            + "\"already\":\"2026-11-01T09:00:00Z\",\"label\":\"zz\"}");
+    identityWithoutAFile("v94", "INSERT INTO host_identities (file_id, ip, primary_label, basis, confidence)"
+              + " VALUES (gen_random_uuid(), '10.0.0.8@2020-07-07T17:46:33.400', 'v94', 'INFERRED', 80)");
+
+    migrateV94From("Asia/Singapore");
+
+    String after = jdbc.queryForObject("SELECT after_value::text FROM audit_log WHERE actor = 'v94'", String.class);
+    assertThat(after)
+        .contains("\"updatedAt\": \"2026-11-01T09:00:00.500Z\"", "\"at\": \"2026-11-01T09:00Z\"",
+            "\"already\": \"2026-11-01T09:00:00Z\"", "\"label\": \"zz\"");
+    assertThat(jdbc.queryForObject("SELECT ip FROM host_identities WHERE primary_label = 'v94'", String.class))
+        .isEqualTo("10.0.0.8@2020-07-07T09:46:33.400");
+    // A JSON time already moved has a Z: moving again leaves it, so a restart part-way is safe
+    var sgt = java.time.ZoneId.of("Asia/Singapore");
+    String once = V94__store_times_in_utc_json_and_identities.moved("{\"t\":\"2026-11-01T17:00\"}", sgt);
+    assertThat(V94__store_times_in_utc_json_and_identities.moved(once, sgt)).isEqualTo(once);
+  }
+
+  /** A restart after the identity keys moved doesn't move them again. */
+  @Test
+  void v94DoesntMoveIdentityKeysTwice() throws Exception {
+    identityWithoutAFile("v94b", "INSERT INTO host_identities (file_id, ip, primary_label, basis, confidence)"
+              + " VALUES (gen_random_uuid(), '10.0.0.9@2020-07-07T09:46', 'v94b', 'INFERRED', 80)");
+    jdbc.execute("CREATE TABLE IF NOT EXISTS v94_moved (what text PRIMARY KEY)");
+    jdbc.update("INSERT INTO v94_moved (what) VALUES ('identity keys') ON CONFLICT DO NOTHING");
+
+    migrateV94From("Asia/Singapore");
+
+    assertThat(jdbc.queryForObject("SELECT ip FROM host_identities WHERE primary_label = 'v94b'", String.class))
+        .isEqualTo("10.0.0.9@2020-07-07T09:46");
+  }
+
+  /** A saved identity on a stand-in file of its own (the identity's file must exist). */
+  private void identityWithoutAFile(String label, String insert) {
+    java.util.UUID file = java.util.UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status)"
+            + " VALUES (?, ?, 0, 'none', now(), 'COMPLETED')", file, "v94-" + label + ".pcap");
+    jdbc.update("DELETE FROM host_identities WHERE primary_label = ?", label);
+    jdbc.update(insert.replace("gen_random_uuid()", "'" + file + "'"));
   }
 }
