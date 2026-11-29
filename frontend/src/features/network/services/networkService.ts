@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import type { Conversation, AnalysisSummary, HostClassification, HostIdentity } from '@/types';
 import type { NodeRole } from '@/features/insights/types/insights.types';
 import type {
@@ -762,7 +763,7 @@ export function linkMovedDevices(nodes: GraphNode[], moves?: DeviceMove[]): Devi
     byKey.set(n.data.occupancy?.key ?? n.id, n);
     if (!n.data.occupancy) byKey.set(n.data.ip, n);
   }
-  const fmt = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const fmt = (ms: number) => formatClock(ms, { seconds: false });
   const links: DeviceLink[] = [];
   for (const m of moves) {
     const at = parseDateTime(m.arrived);

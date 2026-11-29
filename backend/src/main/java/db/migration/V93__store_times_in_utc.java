@@ -107,7 +107,7 @@ public class V93__store_times_in_utc extends BaseJavaMigration {
       }
       for (String column : KEY_COLUMNS) {
         if (done.contains("key:" + column)) continue;
-        moveKeys(c, column, from);
+        moveKeys(c, column, shift);
       }
       c.setAutoCommit(true);
       try (Statement st = c.createStatement()) {
@@ -165,7 +165,13 @@ public class V93__store_times_in_utc extends BaseJavaMigration {
     }
   }
 
-  private static void moveKeys(Connection c, String column, ZoneId from) throws Exception {
+  /**
+   * Moves the {@code @<start>} of every device key in {@code column}. The new start comes from
+   * Postgres with the same {@code shift} the columns use, so a key and the occupancy it names
+   * agree even in an hour a daylight-saving change repeats. The rename goes through a temporary
+   * {@code #v93} suffix, so a key never lands on another key's old value under a unique index.
+   */
+  private static void moveKeys(Connection c, String column, String shift) throws Exception {
     String[] tc = column.split("\\.");
     String table = quote(tc[0]);
     String col = quote(tc[1]);
@@ -174,23 +180,45 @@ public class V93__store_times_in_utc extends BaseJavaMigration {
       c.commit();
       return;
     }
-    Map<String, String> moved = new LinkedHashMap<>();
+    List<String> keys = new ArrayList<>();
     try (Statement st = c.createStatement();
         ResultSet rs = st.executeQuery("SELECT DISTINCT " + col + " FROM " + table + " WHERE " + col + " LIKE '%@%'")) {
-      while (rs.next()) {
-        String key = rs.getString(1);
-        String to = movedKey(key, from);
+      while (rs.next()) keys.add(rs.getString(1));
+    }
+    Map<String, String> moved = new LinkedHashMap<>();
+    try (PreparedStatement ps = c.prepareStatement("SELECT " + shift.formatted("CAST(? AS timestamp)"))) {
+      for (String key : keys) {
+        String to =
+            movedKey(
+                key,
+                start -> {
+                  try {
+                    ps.setObject(1, start);
+                    try (ResultSet rs = ps.executeQuery()) {
+                      rs.next();
+                      return rs.getObject(1, LocalDateTime.class);
+                    }
+                  } catch (java.sql.SQLException e) {
+                    throw new IllegalStateException(e);
+                  }
+                });
         if (to != null && !to.equals(key)) moved.put(key, to);
       }
     }
     int n = 0;
     try (Statement st = c.createStatement();
-        PreparedStatement ps = c.prepareStatement("UPDATE " + table + " SET " + col + " = ? WHERE " + col + " = ?")) {
+        PreparedStatement aside = c.prepareStatement("UPDATE " + table + " SET " + col + " = ? WHERE " + col + " = ?");
+        PreparedStatement land = c.prepareStatement("UPDATE " + table + " SET " + col + " = ? WHERE " + col + " = ?")) {
       st.execute("ALTER TABLE " + table + " DISABLE TRIGGER USER");
+      for (String key : moved.keySet()) {
+        aside.setString(1, key + "#v93");
+        aside.setString(2, key);
+        aside.executeUpdate();
+      }
       for (var e : moved.entrySet()) {
-        ps.setString(1, e.getValue());
-        ps.setString(2, e.getKey());
-        n += ps.executeUpdate();
+        land.setString(1, e.getValue());
+        land.setString(2, e.getKey() + "#v93");
+        n += land.executeUpdate();
       }
       st.execute("ALTER TABLE " + table + " ENABLE TRIGGER USER");
       markDone(c, "key:" + column, n);
@@ -202,8 +230,8 @@ public class V93__store_times_in_utc extends BaseJavaMigration {
     }
   }
 
-  /** {@code ip@<start>} with its start moved from {@code from} to UTC; null when it isn't a device key. */
-  public static String movedKey(String key, ZoneId from) {
+  /** {@code ip@<start>} with its start moved by {@code move}; null when it isn't a device key. */
+  public static String movedKey(String key, java.util.function.UnaryOperator<LocalDateTime> move) {
     if (key == null) return null;
     Matcher m = KEY_START.matcher(key);
     if (!m.matches()) return null;
@@ -214,7 +242,7 @@ public class V93__store_times_in_utc extends BaseJavaMigration {
       return null;
     }
     // Written as DeviceKeys writes a key: LocalDateTime.toString.
-    return m.group(1) + "@" + start.atZone(from).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    return m.group(1) + "@" + move.apply(start);
   }
 
   /**

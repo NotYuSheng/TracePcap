@@ -1,3 +1,4 @@
+import { formatClock, formatDate } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState, useMemo } from 'react';
 import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
@@ -42,7 +43,7 @@ const GRANULARITY_OPTIONS: { label: string; seconds: number }[] = [
 function formatSnapLabel(snap: NetworkSnapshot): string {
   if (snap.startTime) {
     const ms = parseDateTime(snap.startTime as unknown as string | number[]);
-    return new Date(ms).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
+    return formatDate(ms, { year: false });
   }
   return snap.fileName;
 }
@@ -147,7 +148,7 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
       for (const pt of points) {
         if (first) boundaries.push(bins.length);
         bins.push({
-          label: new Date(pt.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+          label: formatClock(pt.timestamp, { seconds: false }),
           snapLabel,
           timestamp: pt.timestamp,
           packets: pt.packetCount,

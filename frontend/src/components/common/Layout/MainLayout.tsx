@@ -1,5 +1,5 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Button, Container, Navbar, Nav } from '@govtechsg/sgds-react';
 import { Activity } from 'lucide-react';
@@ -89,6 +89,8 @@ export const MainLayout = () => {
   const backendReady = useBackendReady();
   const themeMode = useStore(s => s.themeMode);
   const cycleTheme = useStore(s => s.cycleTheme);
+  // Times are formatted as pages render, so a new display zone redraws the page (#1403).
+  const displayTimeZone = useStore(s => s.displayTimeZone);
   const isDark = useResolvedDark(themeMode);
   const location = useLocation();
   const isMonitorActive = location.pathname.startsWith('/monitor');
@@ -119,7 +121,9 @@ export const MainLayout = () => {
 
   const mainContent =
     backendReady === true ? (
-      <Outlet />
+      <Fragment key={displayTimeZone}>
+        <Outlet />
+      </Fragment>
     ) : (
       <div className="d-flex flex-column align-items-center justify-content-center gap-3 py-5 text-muted">
         <Spinner animation="border" className="text-primary" />

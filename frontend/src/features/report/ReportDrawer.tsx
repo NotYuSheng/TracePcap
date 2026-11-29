@@ -1,3 +1,4 @@
+import { displayTimeZone } from '@/utils/formatters/time';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
 import { SideDrawer } from '@components/common/SideDrawer';
@@ -136,7 +137,7 @@ export function ReportDrawer({
       const order = ROWS.map(r => r.key).filter(k => chosen.has(k));
       const response = await apiClient.post(
         API_ENDPOINTS.REPORT_DOWNLOAD(fileId),
-        { sections: order, mapImage, mapCaption: caption, networkId },
+        { sections: order, mapImage, mapCaption: caption, networkId, timeZone: displayTimeZone() },
         { responseType: 'blob' }
       );
       const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));

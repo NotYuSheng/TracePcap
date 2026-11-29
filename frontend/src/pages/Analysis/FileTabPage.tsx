@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useState } from 'react';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
@@ -8,7 +10,6 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
-import { parseDateTime } from '@/utils/dateUtils';
 
 /** Mirrors FileMetadataDto (the fields this tab shows). */
 interface FileVersion {
@@ -181,7 +182,7 @@ export function FileTabPage() {
             {current.fileName}
             {current.packetCount != null && <> · {current.packetCount.toLocaleString()} packets</>}
             {current.uploadedAt && (
-              <> · analysed {new Date(parseDateTime(current.uploadedAt)).toLocaleString()}</>
+              <> · analysed {formatDateTime(current.uploadedAt)}</>
             )}
           </p>
         </Card.Body>
@@ -204,7 +205,7 @@ export function FileTabPage() {
                 {versions.map(v => (
                   <tr key={v.fileId} className={v.fileId === fileId ? 'table-active' : undefined}>
                     <td>
-                      {v.uploadedAt ? new Date(parseDateTime(v.uploadedAt)).toLocaleString() : '—'}
+                      {v.uploadedAt ? formatDateTime(v.uploadedAt) : '—'}
                       <div className="text-muted">
                         {v.version ? 'Re-analysis' : 'Original upload'}
                       </div>

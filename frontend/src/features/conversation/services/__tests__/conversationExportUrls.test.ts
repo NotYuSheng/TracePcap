@@ -46,11 +46,13 @@ describe('conversation export URLs', () => {
     expect(url.startsWith('/api/v1/')).toBe(true)
   })
 
-  it('omits the query string entirely when no filters are set', () => {
+  it('sends only the display zone when no filters are set', () => {
     const url = conversationService.getExportUrl(FILE_ID, filters())
 
-    // A bare "?" would be harmless but is worth pinning: the builder appends it conditionally.
-    expect(url).not.toContain('?')
+    // The CSV's times are written on the reader's clock (#1403); nothing else is sent.
+    const params = new URL(url, 'http://localhost').searchParams
+    expect([...params.keys()]).toEqual(['timeZone'])
+    expect(params.get('timeZone')).toBeTruthy()
   })
 
   it('serialises list filters as comma-joined values', () => {

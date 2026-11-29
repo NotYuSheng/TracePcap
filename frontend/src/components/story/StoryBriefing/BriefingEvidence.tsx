@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/formatters/time';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@govtechsg/sgds-react';
 import { InfoPopover } from '@components/common/InfoPopover';
@@ -253,7 +254,7 @@ export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[
   const step = Math.max(1000, data.length > 1 ? data[1].timestamp - data[0].timestamp : 60_000);
   const end = Math.max(data[data.length - 1].timestamp + step, start + step);
   const peak = Math.max(1, ...data.map(d => d.packetCount));
-  const multiDay = new Date(start).toDateString() !== new Date(end).toDateString();
+  const multiDay = formatDate(start) !== formatDate(end);
   return (
     <div className="briefing-strip-wrap">
       <div

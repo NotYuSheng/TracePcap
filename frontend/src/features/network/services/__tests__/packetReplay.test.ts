@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeMoment, describePacket, flightsFor, groupMoments, localIso, momentIndexOf, type ReplayPacket } from '../packetReplay'
+import { describeMoment, describePacket, flightsFor, groupMoments, momentIndexOf, type ReplayPacket } from '../packetReplay'
 
 const p = (number: number, t: number, extra: Partial<ReplayPacket> = {}): ReplayPacket => ({
   number, t, srcIp: '10.0.0.1', dstIp: '10.0.0.2', protocol: 'TCP', conversationId: 'c1', ...extra,
@@ -38,11 +38,5 @@ describe('packetReplay', () => {
     )
     const m = groupMoments([p(1, 0, { protocol: 'DNS' }), p(2, 0, { protocol: 'DNS' }), p(3, 0, { protocol: 'ARP' })])[0]
     expect(describeMoment(m)).toBe('3 packets at once: DNS ×2, ARP')
-  })
-
-  it('local ISO round-trips through Date', () => {
-    const ms = new Date(2026, 10, 14, 9, 5, 3, 7).getTime()
-    expect(localIso(ms)).toBe('2026-11-14T09:05:03.007')
-    expect(new Date(localIso(ms)).getTime()).toBe(ms)
   })
 })

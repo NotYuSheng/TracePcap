@@ -1,3 +1,4 @@
+import { displayTimeZone } from '@/utils/formatters/time';
 import type { GraphLayoutType } from '@/features/network/types';
 import { FullscreenToggle } from '@components/common/FullscreenToggle';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -315,6 +316,7 @@ export const ComparePage = () => {
           hierarchicalImage: images.hierarchical,
           activeFilters: activeFilterLabels,
           nodeLimitNote,
+          timeZone: displayTimeZone(),
         },
         { responseType: 'blob' }
       );

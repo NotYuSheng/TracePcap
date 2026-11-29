@@ -11,6 +11,8 @@ export interface Preferences {
   themeMode?: ThemeMode | null;
   nodeLabelConfig?: NodeLabelConfig | null;
   conversationColumns?: string[] | null;
+  /** "browser", "UTC" or an IANA zone name (#1403). */
+  displayTimeZone?: string | null;
   shared?: boolean;
 }
 

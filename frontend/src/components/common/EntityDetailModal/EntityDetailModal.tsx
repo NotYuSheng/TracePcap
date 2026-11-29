@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Modal } from '@govtechsg/sgds-react';
 import '@components/common/SideDrawer/SideDrawer.css';
@@ -131,11 +132,11 @@ export function EntityDetailModal({
                   <div key={`${m.direction}${m.ip}${m.at}`}>
                     {m.direction === 'to' ? (
                       <>
-                        This device moved to <span className="font-monospace">{m.ip}</span> at {new Date(m.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        This device moved to <span className="font-monospace">{m.ip}</span> at {formatClock(m.at, { zone: true })}
                       </>
                     ) : (
                       <>
-                        This device was on <span className="font-monospace">{m.ip}</span> before {new Date(m.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        This device was on <span className="font-monospace">{m.ip}</span> before {formatClock(m.at, { zone: true })}
                       </>
                     )}
                     {m.hostname && <> (as {m.hostname})</>}

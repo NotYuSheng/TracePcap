@@ -1,3 +1,4 @@
+import { BROWSER_ZONE, displayTimeZonePreference, formatDate, zoneLabel } from '@/utils/formatters/time';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AgentHypothesis,
@@ -69,16 +70,8 @@ const partSeverity = (s: NarrativeSection): Severity | null =>
 
 const RANK: Record<Severity, number> = { normal: 0, suspicious: 1, critical: 2 };
 
-/** The viewer's zone as a short name ("GMT+8"), to say which clock the times are on. */
-const zoneName = () =>
-  new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' })
-    .formatToParts(new Date())
-    .find(p => p.type === 'timeZoneName')?.value ?? 'local';
-
-const localDay = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-};
+/** The day an event falls on, on the display clock. */
+const localDay = (ms: number) => formatDate(ms);
 
 const sectionId = (title: string, i: number) =>
   `story-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'part'}-${i}`;
@@ -253,7 +246,8 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             <aside className="briefing-margin">
               <div className="briefing-mnote">
                 <span className="briefing-eyebrow">Times</span>
-                Your local time ({zoneName()})
+                {displayTimeZonePreference() === BROWSER_ZONE ? 'Your local time' : 'Shown in'} ({zoneLabel()}). Change it
+                in Settings.
               </div>
             </aside>
           </div>

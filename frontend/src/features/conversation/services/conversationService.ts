@@ -1,3 +1,4 @@
+import { displayTimeZone } from '@/utils/formatters/time';
 import { apiClient } from '@/services/api/client';
 import { directApiUrl } from '@/services/api/directUrl';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -354,6 +355,7 @@ export const conversationService = {
       params.set('countries', filters.countries.join(','));
     if (filters.sortBy) params.set('sortBy', filters.sortBy);
     if (filters.sortBy) params.set('sortDir', filters.sortDir);
+    params.set('timeZone', displayTimeZone());
     const qs = params.toString();
     return directApiUrl(`${API_ENDPOINTS.CONVERSATIONS_EXPORT(fileId)}${qs ? '?' + qs : ''}`);
   },

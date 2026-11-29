@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import type { Conversation } from '@/types';
 import { formatBytes } from '@/utils/formatters';
 import { getAppColor, getTextColor } from '@/utils/appColors';
@@ -54,7 +55,7 @@ export function ConversationListCompact({
                   </span>
                 )}
                 <span className="ccl-size">
-                  {formatBytes(c.totalBytes)} · {new Date(c.startTime).toLocaleTimeString('en-GB')}
+                  {formatBytes(c.totalBytes)} · {formatClock(c.startTime)}
                 </span>
               </span>
             </button>

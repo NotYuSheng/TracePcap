@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 /**
  * Turns an audit entry's before/after values into a short, readable list of what changed (#915):
  * only the fields that differ on an update, every field on a creation or removal. Nested values
@@ -60,8 +62,8 @@ export function show(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v === 'string' && /^(type|subnet|network|domain):/.test(v)) return groupIdText(v);
   if (typeof v === 'string' && ISO_TIME.test(v)) {
-    const d = new Date(v);
-    if (!Number.isNaN(d.getTime())) return d.toLocaleString();
+    const text = formatDateTime(v);
+    if (text) return text;
   }
   if (Array.isArray(v)) return v.length ? v.map(show).join(', ') : '—';
   if (typeof v === 'object') return JSON.stringify(v);

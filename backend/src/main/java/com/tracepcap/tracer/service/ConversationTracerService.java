@@ -8,7 +8,6 @@ import com.tracepcap.analysis.spi.PacketLookup.PacketFacts;
 import com.tracepcap.common.exception.LlmException;
 import com.tracepcap.story.service.LlmClient;
 import com.tracepcap.tracer.dto.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +31,6 @@ public class ConversationTracerService {
         }
       });
 
-  private static final DateTimeFormatter TS_FMT =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS 'UTC'");
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -51,7 +48,7 @@ public class ConversationTracerService {
       steps.add(TracerStep.builder()
           .stepIndex(i)
           .packetNumber(p.packetNumber())
-          .timestamp(p.timestamp() != null ? p.timestamp().format(TS_FMT) : null)
+          .timestamp(p.timestamp() != null ? com.tracepcap.common.time.ServerTime.iso(p.timestamp()) : null)
           .direction(direction)
           .protocol(p.protocol())
           .size(p.packetSize())

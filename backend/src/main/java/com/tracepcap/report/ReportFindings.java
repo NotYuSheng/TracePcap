@@ -5,7 +5,6 @@ import com.tracepcap.analysis.dto.segments.NetworkSegmentsResponse;
 import com.tracepcap.analysis.spi.ConversationLookup.ConversationFacts;
 import com.tracepcap.common.net.IpLocality;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -39,7 +38,6 @@ final class ReportFindings {
   /** A flag on at least this share of all conversations is "on many": the lowest level. */
   static final double MANY_SHARE = 0.2;
 
-  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss 'UTC'");
 
   /** What some nDPI risks mean, in a sentence. Others are named as they are. */
   private static final Map<String, String> MEANING =
@@ -75,7 +73,8 @@ final class ReportFindings {
       ReportNames names,
       List<HostOccupancyResponse.ReusedAddress> sharedAddresses,
       NetworkSegmentsResponse networks,
-      boolean appendixIncluded) {
+      boolean appendixIncluded,
+      ReportClock clock) {
     List<Finding> out = new ArrayList<>();
 
     // Each flag and the conversations carrying it.
@@ -93,7 +92,7 @@ final class ReportFindings {
       List<ConversationFacts> convs = e.getValue();
       boolean many = totalConversations > 0 && convs.size() >= MANY_SHARE * totalConversations;
       if (convs.size() <= TOLD_ONE_BY_ONE && !many) {
-        for (ConversationFacts c : convs) out.add(one(flag, c, names, level(flag, convs.size(), many)));
+        for (ConversationFacts c : convs) out.add(one(flag, c, names, level(flag, convs.size(), many), clock));
       } else {
         out.add(summary(flag, convs, totalConversations, names, level(flag, convs.size(), many), many, appendixIncluded));
       }
@@ -110,10 +109,10 @@ final class ReportFindings {
         if (h.getNetwork() != null) {
           parts.add(who + " on " + h.getNetwork());
         } else if (i == 0) {
-          parts.add(who + (h.getEndsAt() != null ? " until " + time(h.getEndsAt()) : ""));
+          parts.add(who + (h.getEndsAt() != null ? " until " + time(h.getEndsAt(), clock) : ""));
         } else {
           parts.add((i == holders.size() - 1 ? "then " : "") + who
-              + (h.getStartsAt() != null ? " from " + time(h.getStartsAt()) : ""));
+              + (h.getStartsAt() != null ? " from " + time(h.getStartsAt(), clock) : ""));
         }
       }
       String evidence = holders.stream().map(HostOccupancyResponse.Occupancy::getStartSource)
@@ -155,7 +154,7 @@ final class ReportFindings {
     return count <= SPECIFIC_MAX ? Level.HIGH : Level.MEDIUM;
   }
 
-  private static Finding one(Flag flag, ConversationFacts c, ReportNames names, Level level) {
+  private static Finding one(Flag flag, ConversationFacts c, ReportNames names, Level level, ReportClock clock) {
     var f = c.flow();
     LocalDateTime at = f.startTime();
     String from = initiator(c);
@@ -167,7 +166,7 @@ final class ReportFindings {
     body.append(names.describe(from, at)).append(" opened ").append(app).append(" to ")
         .append(names.describe(to, at));
     if (port != null) body.append(" on port ").append(port);
-    if (at != null) body.append(" at ").append(time(at));
+    if (at != null) body.append(" at ").append(time(at, clock));
     body.append('.');
     String meaning = flag.source() == Source.NDPI ? MEANING.get(flag.name()) : null;
     if (meaning != null) body.append(' ').append(meaning);
@@ -253,7 +252,8 @@ final class ReportFindings {
         + (where != null ? " on " + where : "");
   }
 
-  static String time(LocalDateTime t) {
-    return t == null ? "" : t.format(TIME);
+  /** "17:15:00 GMT+8", on the reader's clock. */
+  static String time(LocalDateTime t, ReportClock clock) {
+    return t == null ? "" : clock.hms(t) + " " + clock.label(t);
   }
 }

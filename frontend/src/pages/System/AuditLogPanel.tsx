@@ -1,3 +1,5 @@
+import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -17,11 +19,9 @@ const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 300;
 
 function when(at: string): string {
-  const d = new Date(at);
-  const today = new Date();
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return `Today ${time}`;
-  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`;
+  const time = formatClock(at, { seconds: false });
+  if (formatDate(at) === formatDate(Date.now())) return `Today ${time}`;
+  return `${formatDate(at, { year: false })} ${time}`;
 }
 
 /** The details of one entry: what changed field by field, who, when, what it was about. */
@@ -51,7 +51,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
       </div>
       <dl className="audit-details-facts">
         <dt>When</dt>
-        <dd>{new Date(entry.at).toLocaleString()}</dd>
+        <dd>{formatDateTime(entry.at)}</dd>
         <dt>Who</dt>
         <dd>{entry.actor}</dd>
         <dt>About</dt>

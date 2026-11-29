@@ -73,7 +73,13 @@ public final class ServerTime {
 
   /** A stored time as an ISO instant ("2020-07-07T09:46:33.959Z"), as the API sends it. */
   public static String iso(LocalDateTime at) {
-    return at.atZone(zone()).toOffsetDateTime().toString();
+    return at.atZone(zone()).format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+  }
+
+  /** A stored time with {@code zone}'s offset ("2020-07-07T17:46:33.959+08:00"), for an export. */
+  public static String iso(LocalDateTime at, ZoneId zone) {
+    // Always with seconds, as a spreadsheet or script reading an export expects
+    return at.atZone(zone()).withZoneSameInstant(zone).format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
   }
 
   /**
@@ -86,5 +92,29 @@ public final class ServerTime {
     } catch (DateTimeParseException noOffset) {
       return LocalDateTime.parse(t);
     }
+  }
+
+  /** Whether {@code id} names a zone ("UTC", "Asia/Singapore"), for a person's display choice. */
+  public static boolean isZone(String id) {
+    try {
+      ZoneId.of(id);
+      return true;
+    } catch (java.time.DateTimeException e) {
+      return false;
+    }
+  }
+
+  /**
+   * The zone a person chose to read times in, for text the server writes for them (a report, an
+   * export); UTC when they chose none, or "browser" (the server can't see the browser's zone, so
+   * the client sends it resolved).
+   */
+  public static ZoneId viewerZone(String id) {
+    return id != null && !id.isBlank() && isZone(id) ? ZoneId.of(id) : ZoneOffset.UTC;
+  }
+
+  /** A stored time on the clock of {@code zone}, for text written for a person. */
+  public static LocalDateTime inZone(LocalDateTime at, ZoneId zone) {
+    return at == null ? null : LocalDateTime.ofInstant(toInstant(at), zone);
   }
 }

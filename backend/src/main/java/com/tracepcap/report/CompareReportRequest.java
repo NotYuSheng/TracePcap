@@ -17,4 +17,6 @@ public class CompareReportRequest {
   private String hierarchicalImage;
   private List<String> activeFilters;
   private String nodeLimitNote;
+  /** The zone the reader chose to read times in (#1403), an IANA name or "UTC"; null prints UTC. */
+  private String timeZone;
 }

@@ -1,3 +1,4 @@
+import { formatClock, formatDate } from '@/utils/formatters/time';
 import { useState, useMemo } from 'react';
 import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
 import {
@@ -122,14 +123,9 @@ export const TrafficTimeline = ({
   const xAxisTickFormatter = useMemo(() => {
     const secs = effectiveInterval(data);
     return (ts: number) => {
-      const date = new Date(ts);
-      if (secs !== null && secs >= 86400) {
-        return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      }
-      if (secs !== null && secs >= 3600) {
-        return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-      }
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      if (secs !== null && secs >= 86400) return formatDate(ts, { year: false });
+      if (secs !== null && secs >= 3600) return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
+      return formatClock(ts, { seconds: false });
     };
   }, [data]);
 

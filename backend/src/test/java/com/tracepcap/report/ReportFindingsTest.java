@@ -77,7 +77,7 @@ class ReportFindingsTest {
     flagged.add(conv("10.20.20.51", "10.20.30.41", 23, "Telnet", T0.plusMinutes(25), "unsafe_protocol", "malicious_fingerprint"));
     for (int i = 0; i < 9; i++) flagged.add(conv("10.20.20.51", "140.82.112.6", 443, "TLS", T0.plusMinutes(i), "malicious_fingerprint"));
 
-    var findings = ReportFindings.build(flagged, 20, names(), List.of(), null, true);
+    var findings = ReportFindings.build(flagged, 20, names(), List.of(), null, true, ReportClock.UTC);
 
     assertThat(findings).hasSize(2);
     var telnet = findings.get(0);
@@ -95,7 +95,7 @@ class ReportFindingsTest {
 
   @Test
   void anAddressThatChangedHands_andADeviceNobodyAnswered() {
-    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false);
+    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false, ReportClock.UTC);
 
     assertThat(findings).extracting(ReportFindings.Finding::title).containsExactly(
         "One address, 2 devices: 10.20.20.51", "A device asked for an address and got none");
@@ -103,6 +103,20 @@ class ReportFindingsTest {
         .isEqualTo("Galaxy-A55 (8c:71:f8:b0:00:01) until 17:15:00 UTC, then Visitors-iPhone (a4:83:e7:b0:00:02) from 17:15:00 UTC. From ARP.");
     assertThat(findings.get(1).body())
         .isEqualTo("raspberrypi (b8:27:eb:5e:00:01) sent 6 DHCP requests on devices.office.example (VLAN 30). No DHCP server answered.");
+  }
+
+  /** A report is written on the reader's clock and says so (#1403): stored 17:15 UTC is 01:15 GMT+8. */
+  @Test
+  void timesAreOnTheReadersClock() {
+    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false, ReportClock.of("Asia/Singapore"));
+    assertThat(findings.get(0).body()).contains("until 01:15:00 GMT+8", "from 01:15:00 GMT+8");
+    // London says its offset by season, never a bare "BT"
+    var london = ReportClock.of("Europe/London");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 7, 7, 9, 0))).isEqualTo("GMT+1");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT");
+    assertThat(ReportClock.of("Asia/Kolkata").label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT+5:30");
+    assertThat(ReportClock.of("not a zone").label()).isEqualTo("UTC");
+    assertThat(ReportClock.of(null).label()).isEqualTo("UTC");
   }
 
   @Test

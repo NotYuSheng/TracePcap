@@ -2,14 +2,13 @@
 // path its sections already use.
 export { formatBytes, formatNumber } from '@/utils/formatters';
 
+import { formatDate } from '@/utils/formatters/time';
 import type { CSSProperties } from 'react';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
-import { parseDateTime } from '@/utils/dateUtils';
 
 export function formatSnapTime(snap: NetworkSnapshot): string {
   if (!snap.startTime) return snap.fileName;
-  const ms = parseDateTime(snap.startTime);
-  return new Date(ms).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: 'numeric' });
+  return formatDate(snap.startTime);
 }
 
 export function stringHue(s: string): number {

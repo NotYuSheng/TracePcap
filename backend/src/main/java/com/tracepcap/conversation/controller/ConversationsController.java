@@ -292,9 +292,13 @@ public class ConversationsController {
       @RequestParam(required = false) String srcIp,
       @RequestParam(required = false) String dstIp,
       @RequestParam(required = false) String outcomes,
+      @Parameter(description = "The zone to write times in (an IANA name or UTC, #1403); UTC when absent")
+          @RequestParam(required = false)
+          String timeZone,
       HttpServletResponse response)
       throws IOException {
     permissionService.require(PermissionAction.EXPORT_PACKETS);
+    java.time.ZoneId zone = com.tracepcap.common.time.ServerTime.viewerZone(timeZone);
 
     ConversationFilterParams params =
         buildFilterParams(
@@ -345,8 +349,8 @@ public class ConversationsController {
           r.getPacketCount(),
           r.getTotalBytes(),
           r.getDurationMs(),
-          r.getStartTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getStartTime())) : "",
-          r.getEndTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getEndTime())) : "",
+          r.getStartTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getStartTime(), zone)) : "",
+          r.getEndTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getEndTime(), zone)) : "",
           escapeCsv(flowRisksValue),
           escapeCsv(customSigsValue),
           escapeCsv(suricataAlertsValue));

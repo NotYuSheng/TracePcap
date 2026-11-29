@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Form } from '@govtechsg/sgds-react';
@@ -30,14 +32,7 @@ interface CapturePaneProps {
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
 }
 
-const when = (s: NetworkSnapshot) =>
-  new Date(s.startTime ?? s.addedAt).toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const when = (s: NetworkSnapshot) => formatDateTime(s.startTime ?? s.addedAt, { seconds: false });
 
 /**
  * One capture of a monitored network, beside the Timeline's list: its network map (the analysis

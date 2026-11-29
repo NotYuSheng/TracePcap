@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import type { AiJob } from './aiJobs.types';
 
 /** "next in line", "2nd in line", … */
@@ -24,7 +25,7 @@ export function runningFor(job: AiJob, now: number): number {
 
 export function clock(iso?: string | null): string {
   if (!iso) return '';
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return formatClock(iso, { seconds: false });
 }
 
 export const KIND_LABEL: Record<string, string> = {
