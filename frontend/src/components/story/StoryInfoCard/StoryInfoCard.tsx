@@ -116,50 +116,70 @@ function CapControl({
   );
 }
 
-/** What the story is built from and what is sent to the LLM: the "How it works" explainer. */
+/** What the story is built from, what the LLM does and sees, and what on the page isn't the LLM's. */
 export function StoryHowItWorks() {
   return (
-    <>
-          <p className="text-muted small mb-2">
-        The story is built in stages. Deterministic analysis runs first and produces the ground
-        truth; the LLM only investigates and narrates <em>on top of</em> those findings — it does
-        not detect, and is instructed never to contradict them.
+    <div className="small">
+      <p className="text-muted mb-2">
+        The story is built in stages. Deterministic analysis runs first and produces the ground truth; the LLM only
+        investigates and narrates <em>on top of</em> those findings. It does not detect, and is told never to
+        contradict them.
       </p>
 
       <PipelineDiagram />
 
-      <p className="text-muted small mb-2 mt-3">
-        The following data is sent to the configured LLM (for both the investigation and the
-        narrative) to ground it in what was already established deterministically:
-      </p>
-      <ul className="small text-muted mb-3">
+      <h3 className="h6 mt-3 mb-1">What the LLM does</h3>
+      <ol className="text-muted mb-2 ps-3">
         <li>
-          <strong>Confirmed findings</strong> — the deterministic answers to the standard
-          investigation questions (victim, C2, malware, signed-in user), each with its confidence
-          grade. Sent as authoritative ground truth the model must name and must not contradict.
-        </li>
-        <li>File metadata, traffic summary, protocol breakdown, category distribution</li>
-        <li>
-          <strong>Deterministic findings (full dataset)</strong> — pre-computed by 8 detectors
-          covering: nDPI risk flags, beacon/C2 patterns, TLS anomalies, volume anomalies,
-          fan-out/scanning, long sessions, unknown application traffic, and port-protocol
-          mismatches
+          <strong>Investigates.</strong> It forms two to four explanations from the findings and tests them with
+          read-only lookups: hosts, conversations, who held an address, DNS lookups, IDS alerts, transferred files,
+          findings, where traffic goes and traffic over time. Each result decides its next look. It stops when the
+          explanations are settled or at a limit the server sets (by default 4 rounds, 10 lookups or 5 minutes).
         </li>
         <li>
-          <strong>Full-dataset aggregates</strong> — top external ASNs, protocol risk matrix,
-          TLS counts, beacon candidates
+          <strong>Writes.</strong> From everything below plus what its lookups found: the verdict in one sentence,
+          the parts of the story (each with its point in one sentence, up to three numbers it rests on, and how
+          serious it is), the events with their times, and three questions to ask next. It gives an event no time
+          rather than guess one.
         </li>
-      </ul>
-      <p className="text-muted small mb-2">
-        <strong>Not sent to the LLM:</strong>
-      </p>
-      <ul className="small text-muted mb-3">
-        <li>Packet payloads and HTTP bodies</li>
-        <li>DNS query names and TLS SNI</li>
-        <li>Raw conversation lists (replaced by structured findings)</li>
-      </ul>
+      </ol>
 
-    </>
+      <h3 className="h6 mt-3 mb-1">What is sent to the LLM</h3>
+      <ul className="text-muted mb-2 ps-3">
+        <li>
+          <strong>Confirmed answers</strong>: the deterministic answers to the standard questions (victim, C2,
+          malware, signed-in user) with their grades, as ground truth it must name and must not contradict; the
+          alternatives the checks ruled out; analyst annotations.
+        </li>
+        <li>File details, a traffic summary, the protocol and category breakdowns, and packets over time.</li>
+        <li>
+          <strong>Deterministic findings</strong>: from 8 detectors (nDPI risks, beacons, TLS anomalies, volume,
+          fan-out, long sessions, unknown applications, port mismatches), the most serious first, up to the limit
+          set under Regenerate.
+        </li>
+        <li>
+          <strong>Full-capture aggregates</strong>: outside networks, the protocol risk matrix, TLS counts, beacon
+          candidates.
+        </li>
+        <li>
+          <strong>What its lookups return</strong>: host names, devices and MACs; conversations, with the TLS
+          server name (SNI) where there is one; DNS names looked up and their answers; IDS alert signatures;
+          transferred files by name, URL, type and hash.
+        </li>
+        <li>Anything you add as additional context under Regenerate.</li>
+      </ul>
+      <p className="text-muted mb-1">
+        <strong>Never sent:</strong> packet payloads, HTTP bodies, or the contents of transferred files.
+      </p>
+
+      <h3 className="h6 mt-3 mb-1">What on the page isn&apos;t the LLM&apos;s</h3>
+      <p className="text-muted mb-0">
+        The counts of checks under the headline and in <em>What&apos;s open</em>, the traffic strip and its chart,
+        <em> Traffic make-up</em> and <em>Every finding</em> are computed, not written. The findings under each part
+        are placed by matching the finding to the part&apos;s text (its type, an nDPI risk&apos;s name, a port), not by
+        the LLM; a finding no part talks about stays in <em>Every finding</em>.
+      </p>
+    </div>
   );
 }
 

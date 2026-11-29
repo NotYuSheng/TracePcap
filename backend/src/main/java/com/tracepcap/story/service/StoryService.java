@@ -988,8 +988,10 @@ public class StoryService {
     prompt.append("\n");
 
     prompt.append("## Analysis Limitations\n");
-    prompt.append("- Packet payloads and HTTP bodies not available\n");
-    prompt.append("- DNS query names and TLS SNI not captured\n");
+    prompt.append("- Packet payloads and HTTP bodies not available; a transferred file is known only by its name, URL, type and hash\n");
+    // The investigation's lookups can return DNS names and TLS server names (SNI); the summary
+    // above doesn't list them, so their absence here says nothing about the capture.
+    prompt.append("- DNS names and TLS server names (SNI) appear only where the investigation's lookups returned them; don't conclude anything from their absence elsewhere\n");
     prompt.append("- Benign (non-risk) conversations not individually listed\n\n");
 
     if (additionalContext != null && !additionalContext.isBlank()) {
