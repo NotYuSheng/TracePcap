@@ -28,37 +28,49 @@ export const MAX_ASPECT = 3;
 export function hierarchicalLayout(nodes: string[], edges: LayoutEdge[]): Positions {
   const known = new Set(nodes);
   const links = edges.filter(e => e.source !== e.target && known.has(e.source) && known.has(e.target));
-  const clusters = components(nodes, links).map(c => layOutCluster(c, links));
+  const clusters = components(nodes, links).map(c =>
+    c.nodes.length === 1
+      ? { pos: { [c.nodes[0]]: { x: 0, y: 0 } }, width: NODE_SIZE, height: NODE_SIZE }
+      : layOutCluster(c),
+  );
   return spread(pack(clusters));
 }
 
-/** The graph's connected clusters, largest first. */
-function components(nodes: string[], edges: LayoutEdge[]): string[][] {
+interface Component {
+  nodes: string[];
+  edges: LayoutEdge[];
+}
+
+/** The graph's connected clusters with their own edges, largest first. */
+function components(nodes: string[], edges: LayoutEdge[]): Component[] {
   const adjacent = new Map<string, string[]>(nodes.map(n => [n, []]));
   for (const e of edges) {
     adjacent.get(e.source)!.push(e.target);
     adjacent.get(e.target)!.push(e.source);
   }
-  const seen = new Set<string>();
-  const out: string[][] = [];
+  const clusterOf = new Map<string, number>();
+  const out: Component[] = [];
   for (const start of nodes) {
-    if (seen.has(start)) continue;
-    seen.add(start);
-    const cluster: string[] = [];
+    if (clusterOf.has(start)) continue;
+    const id = out.length;
+    const cluster: Component = { nodes: [], edges: [] };
+    out.push(cluster);
+    clusterOf.set(start, id);
     const stack = [start];
     while (stack.length) {
       const n = stack.pop()!;
-      cluster.push(n);
+      cluster.nodes.push(n);
       for (const m of adjacent.get(n)!) {
-        if (!seen.has(m)) {
-          seen.add(m);
+        if (!clusterOf.has(m)) {
+          clusterOf.set(m, id);
           stack.push(m);
         }
       }
     }
-    out.push(cluster);
   }
-  return out.sort((a, b) => b.length - a.length);
+  // One pass over the edges, not one per cluster: a scan has thousands of clusters.
+  for (const e of edges) out[clusterOf.get(e.source)!].edges.push(e);
+  return out.sort((a, b) => b.nodes.length - a.nodes.length);
 }
 
 interface Cluster {
@@ -67,24 +79,28 @@ interface Cluster {
   height: number;
 }
 
-function layOutCluster(cluster: string[], edges: LayoutEdge[]): Cluster {
-  const members = new Set(cluster);
+/** Min and max of x and y. A loop, not Math.max(...xs): that throws past ~120k arguments. */
+function bounds(ps: Iterable<{ x: number; y: number }>) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of ps) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function layOutCluster({ nodes, edges }: Component): Cluster {
   const g = new dagre.graphlib.Graph({ multigraph: true });
   g.setGraph({ rankdir: 'TB', nodesep: NODE_GAP, ranksep: ROW_GAP, ranker: 'longest-path' });
   g.setDefaultEdgeLabel(() => ({}));
-  for (const n of cluster) g.setNode(n, { width: NODE_SIZE, height: NODE_SIZE });
-  edges.forEach((e, i) => {
-    if (members.has(e.source)) g.setEdge(e.source, e.target, {}, String(i));
-  });
+  for (const n of nodes) g.setNode(n, { width: NODE_SIZE, height: NODE_SIZE });
+  edges.forEach((e, i) => g.setEdge(e.source, e.target, {}, String(i)));
   dagre.layout(g);
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const n of cluster) {
-    const { x, y } = g.node(n);
-    minX = Math.min(minX, x); minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-  }
+  const { minX, minY, maxX, maxY } = bounds(nodes.map(n => g.node(n)));
   const pos: Positions = {};
-  for (const n of cluster) {
+  for (const n of nodes) {
     const { x, y } = g.node(n);
     pos[n] = { x: x - minX, y: y - minY };
   }
@@ -93,8 +109,12 @@ function layOutCluster(cluster: string[], edges: LayoutEdge[]): Cluster {
 
 /** Clusters left to right, wrapping into rows about as wide as the whole is roughly square. */
 function pack(clusters: Cluster[]): Positions {
-  const area = clusters.reduce((a, c) => a + c.width * c.height, 0);
-  const rowWidth = Math.max(Math.sqrt(area) * 1.6, ...clusters.map(c => c.width));
+  let area = 0, widest = 0;
+  for (const c of clusters) {
+    area += c.width * c.height;
+    widest = Math.max(widest, c.width);
+  }
+  const rowWidth = Math.max(Math.sqrt(area) * 1.6, widest);
   const out: Positions = {};
   let x = 0, y = 0, rowHeight = 0;
   for (const c of clusters) {
@@ -103,7 +123,7 @@ function pack(clusters: Cluster[]): Positions {
       y += rowHeight + CLUSTER_GAP;
       rowHeight = 0;
     }
-    for (const [n, p] of Object.entries(c.pos)) out[n] = { x: p.x + x, y: p.y + y };
+    for (const n in c.pos) out[n] = { x: c.pos[n].x + x, y: c.pos[n].y + y };
     x += c.width + CLUSTER_GAP;
     rowHeight = Math.max(rowHeight, c.height);
   }
@@ -111,11 +131,10 @@ function pack(clusters: Cluster[]): Positions {
 }
 
 function spread(pos: Positions): Positions {
-  const ps = Object.values(pos);
-  if (ps.length < 2) return pos;
-  const width = Math.max(...ps.map(p => p.x)) - Math.min(...ps.map(p => p.x));
-  const height = Math.max(...ps.map(p => p.y)) - Math.min(...ps.map(p => p.y));
-  if (height === 0 || width / height <= MAX_ASPECT) return pos;
+  const { minX, minY, maxX, maxY } = bounds(Object.values(pos));
+  const width = maxX - minX, height = maxY - minY;
+  if (!(height > 0) || width / height <= MAX_ASPECT) return pos;
   const f = width / MAX_ASPECT / height;
-  return Object.fromEntries(Object.entries(pos).map(([n, p]) => [n, { x: p.x, y: p.y * f }]));
+  for (const n in pos) pos[n] = { x: pos[n].x, y: pos[n].y * f };
+  return pos;
 }

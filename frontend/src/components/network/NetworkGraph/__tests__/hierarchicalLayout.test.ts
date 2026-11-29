@@ -41,6 +41,13 @@ describe('hierarchicalLayout', () => {
     expect(width / height).toBeCloseTo(MAX_ASPECT, 5);
   });
 
+  it('lays out a scan-sized graph of lone hosts without running out of arguments', () => {
+    const nodes = Array.from({ length: 150_000 }, (_, i) => `h${i}`);
+    const p = hierarchicalLayout(nodes, [{ source: 'h0', target: 'h1' }]);
+    expect(Object.keys(p)).toHaveLength(150_000);
+    expect(p.h0.y).toBeLessThan(p.h1.y);
+  });
+
   it('returns nothing for an empty graph', () => {
     expect(hierarchicalLayout([], [])).toEqual({});
   });

@@ -476,7 +476,8 @@ function applyHierarchicalLayout(graph: Graph, worker: Worker): Promise<void> {
       for (const [n, p] of Object.entries(e.data.positions)) {
         if (!graph.hasNode(n)) continue;
         graph.setNodeAttribute(n, 'x', p.x);
-        graph.setNodeAttribute(n, 'y', p.y);
+        // dagre's y grows downward, sigma's upward: negate so clients sit above their servers.
+        graph.setNodeAttribute(n, 'y', -p.y);
       }
       resolve();
     };
@@ -1225,7 +1226,11 @@ export const NetworkGraph = memo(function NetworkGraph({
         applyGroupedLayout(sigma, nodesRef.current, groupingRef.current, groupLayoutRef, edgeRoutingRef.current);
         sigma.refresh();
       } else if (layoutType === 'hierarchicalTd') {
-        applyHierarchicalLayout(graph, layoutWorkerRef.current!).then(() => !cancelled && sigma.refresh());
+        setLayouting(true);
+        applyHierarchicalLayout(graph, layoutWorkerRef.current!)
+          .then(() => !cancelled && sigma.refresh())
+          .catch(err => !cancelled && console.error('[NetworkGraph] hierarchical layout failed:', err))
+          .finally(() => !cancelled && setLayouting(false));
       } else {
         circular.assign(graph, { scale: 1 });
         noverlap.assign(graph, { maxIterations: 50, settings: { margin: 6 } });
@@ -1253,6 +1258,9 @@ export const NetworkGraph = memo(function NetworkGraph({
         if (cancelled) return;
         console.error('[NetworkGraph] hierarchical layout failed:', err);
         setLayouting(false);
+        // Show what there is and let a waiting report capture go on, rather than time out.
+        revealCanvas();
+        requestAnimationFrame(() => onLayoutCompleteRef.current?.());
       });
     } else {
       // Circular layout — synchronous, applied before first render so there
@@ -1275,6 +1283,8 @@ export const NetworkGraph = memo(function NetworkGraph({
       delete (window as unknown as { __sigma?: Sigma }).__sigma;
       layoutWorkerRef.current?.terminate();
       layoutWorkerRef.current = null;
+      // An unfinished layout's promise never settles once its worker is gone: clear its spinner.
+      setLayouting(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, layoutType, primarySource, darkMode, containerReady]);
