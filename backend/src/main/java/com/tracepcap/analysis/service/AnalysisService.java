@@ -1035,7 +1035,9 @@ public class AnalysisService {
     // AnalysisCompletedEvent is published after the optional stages (afterCommit), not here.
   }
 
-  @Transactional(readOnly = true)
+  // One snapshot for all its queries: a re-analysis rewriting the file mid-request mustn't mix
+  // old and new rows into one summary.
+  @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
   public AnalysisSummaryResponse getAnalysisSummary(UUID fileId) {
     AnalysisResultEntity analysis =
         analysisResultRepository
@@ -1179,6 +1181,9 @@ public class AnalysisService {
               .port(row[1] == null ? null : ((Number) row[1]).intValue())
               .build());
     }
+    uniqueHosts.sort(
+        java.util.Comparator.comparing(
+            AnalysisSummaryResponse.UniqueHost::getIp, com.tracepcap.common.net.Cidr.ADDRESS_ORDER));
 
     return AnalysisSummaryResponse.builder()
         .analysisId(analysis.getId())

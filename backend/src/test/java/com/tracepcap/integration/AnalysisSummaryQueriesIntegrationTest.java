@@ -83,8 +83,8 @@ class AnalysisSummaryQueriesIntegrationTest {
     conv(file, "10.0.0.1", 5000, "10.0.0.2", 443, 3, "TLS", "Web", "TLSv1.2", 10, 1000, null, null);
     conv(file, "10.0.0.1", 5001, "10.0.0.3", 53, 1, "DNS", "Network", "DNS", 2, 100,
         new String[] {"risky"}, new String[] {"rule-b", "rule-a"});
-    conv(file, "10.0.0.2", 6000, "10.0.0.1", 22, 2, "TLS", "Web", "", 5, 500, new String[] {}, new String[] {"rule-a"});
-    conv(file, "10.0.0.4", 7000, "10.0.0.1", 80, 4, " ", null, null, 1, 10, null, null);
+    conv(file, "10.0.0.2", 6000, "10.0.0.1", 22, 2, "TLS", "Web", "", 5, 500, new String[] {}, new String[] {"rule-a", null});
+    conv(file, "10.0.0.4", 7000, "10.0.0.1", 80, 4, " ", "\t", "\n", 1, 10, null, null);
     conv(other, "10.9.9.9", 1, "10.9.9.8", 2, 0, "TLS", "Web", "TLS", 99, 9999, new String[] {"x"}, new String[] {"z"});
 
     assertThat(conversations.sumTrafficByApp(file))

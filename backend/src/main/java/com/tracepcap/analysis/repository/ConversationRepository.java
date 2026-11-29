@@ -121,7 +121,7 @@ public interface ConversationRepository
   @Query(
       value =
           "SELECT app_name, SUM(packet_count), SUM(total_bytes) FROM conversations"
-              + " WHERE file_id = :fileId AND app_name IS NOT NULL AND btrim(app_name) <> ''"
+              + " WHERE file_id = :fileId AND app_name IS NOT NULL AND app_name !~ '^\\s*$'"
               + " GROUP BY app_name ORDER BY app_name",
       nativeQuery = true)
   List<Object[]> sumTrafficByApp(@Param("fileId") UUID fileId);
@@ -130,7 +130,7 @@ public interface ConversationRepository
   @Query(
       value =
           "SELECT category, SUM(packet_count), SUM(total_bytes) FROM conversations"
-              + " WHERE file_id = :fileId AND category IS NOT NULL AND btrim(category) <> ''"
+              + " WHERE file_id = :fileId AND category IS NOT NULL AND category !~ '^\\s*$'"
               + " GROUP BY category",
       nativeQuery = true)
   List<Object[]> sumTrafficByCategory(@Param("fileId") UUID fileId);
@@ -139,7 +139,7 @@ public interface ConversationRepository
   @Query(
       value =
           "SELECT DISTINCT tshark_protocol FROM conversations"
-              + " WHERE file_id = :fileId AND tshark_protocol IS NOT NULL AND btrim(tshark_protocol) <> ''",
+              + " WHERE file_id = :fileId AND tshark_protocol IS NOT NULL AND tshark_protocol !~ '^\\s*$'",
       nativeQuery = true)
   List<String> findDistinctTsharkProtocols(@Param("fileId") UUID fileId);
 
@@ -157,13 +157,13 @@ public interface ConversationRepository
   @Query(
       value =
           "SELECT DISTINCT s FROM conversations c, unnest(c.custom_signatures) AS s"
-              + " WHERE c.file_id = :fileId ORDER BY s",
+              + " WHERE c.file_id = :fileId AND s IS NOT NULL ORDER BY s",
       nativeQuery = true)
   List<String> findTriggeredCustomRules(@Param("fileId") UUID fileId);
 
   /**
    * Every address in the file with one port it used: [ip, port]. The port is from the address's
-   * earliest conversation.
+   * earliest conversation. Sorted as text: the caller sorts them as addresses.
    */
   @Query(
       value =
