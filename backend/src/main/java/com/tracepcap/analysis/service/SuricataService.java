@@ -409,12 +409,31 @@ public class SuricataService implements Extractor {
     // A pcapng mixing link types reads as 0 packets: one run per type, records merged (#1273).
     try (CaptureLinkTypes.Parts parts = CaptureLinkTypes.readableParts(pcapFile)) {
       for (File part : parts.files()) {
+        if (Thread.currentThread().isInterrupted()) break;
         CaptureStats before = result.stats().getAndSet(null);
         runSuricataOn(part, result);
         result.stats().set(CaptureStats.sum(before, result.stats().get()));
       }
+      if (parts.files().size() > 1) dropRepeats(result);
     }
     return result;
+  }
+
+  /**
+   * Traffic captured on two interfaces of different kinds (a router's ingress and egress) is in two
+   * parts, so the same alert or anomaly comes back from both runs: keep one of each, and count
+   * each alert once.
+   */
+  static void dropRepeats(Eve eve) {
+    eve.alertEvents().forEach((key, events) -> {
+      List<AlertEvent> distinct = new ArrayList<>(new LinkedHashSet<>(events));
+      int repeats = events.size() - distinct.size();
+      if (repeats == 0) return;
+      events.clear();
+      events.addAll(distinct);
+      eve.alertTotals().computeIfPresent(key, (k, n) -> Math.max(distinct.size(), n - repeats));
+    });
+    eve.anomalies().replaceAll((key, list) -> new ArrayList<>(new LinkedHashSet<>(list)));
   }
 
   /** One Suricata run over one capture, its records added to {@code result}. */

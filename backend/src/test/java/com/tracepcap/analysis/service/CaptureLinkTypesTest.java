@@ -2,6 +2,7 @@ package com.tracepcap.analysis.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tracepcap.analysis.service.CaptureLinkTypes.Key;
 import com.tracepcap.analysis.service.SuricataService.CaptureStats;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -53,10 +54,10 @@ class CaptureLinkTypesTest {
     Path f = write(pcapng(ByteOrder.LITTLE_ENDIAN,
         idb(ETHERNET), idb(RAW_IP), idb(ETHERNET),
         epb(0, "a"), epb(1, "b"), epb(2, "c"), epb(1, "d")));
-    Map<Integer, Long> written = CaptureLinkTypes.split(f.toFile(), dir);
-    assertThat(written).containsExactly(Map.entry(ETHERNET, 2L), Map.entry(RAW_IP, 2L));
-    assertThat(epbInterfaces(CaptureLinkTypes.part(dir, ETHERNET))).containsExactly(0, 1);
-    assertThat(epbInterfaces(CaptureLinkTypes.part(dir, RAW_IP))).containsExactly(0, 0);
+    Map<Key, Long> written = split(f);
+    assertThat(written).containsExactly(Map.entry(le(ETHERNET), 2L), Map.entry(le(RAW_IP), 2L));
+    assertThat(epbInterfaces(CaptureLinkTypes.part(dir, le(ETHERNET)))).containsExactly(0, 1);
+    assertThat(epbInterfaces(CaptureLinkTypes.part(dir, le(RAW_IP)))).containsExactly(0, 0);
   }
 
   @Test
@@ -79,16 +80,16 @@ class CaptureLinkTypesTest {
         idb(ETHERNET), idb(LINUX_SLL), epb(0, "one"), epb(1, "two"), epb(0, "three"));
     Path cut = write(Arrays.copyOf(whole, whole.length - 10));
     assertThat(CaptureLinkTypes.linkTypes(cut.toFile())).containsExactly(ETHERNET, LINUX_SLL);
-    assertThat(CaptureLinkTypes.split(cut.toFile(), dir))
-        .containsExactly(Map.entry(ETHERNET, 1L), Map.entry(LINUX_SLL, 1L));
+    assertThat(split(cut))
+        .containsExactly(Map.entry(le(ETHERNET), 1L), Map.entry(le(LINUX_SLL), 1L));
   }
 
   @Test
   void aBigEndianSectionIsRead() throws Exception {
     Path f = write(pcapng(ByteOrder.BIG_ENDIAN, idb(ETHERNET), idb(RAW_IP), epb(1, "x"), epb(0, "y")));
     assertThat(CaptureLinkTypes.linkTypes(f.toFile())).containsExactly(ETHERNET, RAW_IP);
-    assertThat(CaptureLinkTypes.split(f.toFile(), dir))
-        .containsExactly(Map.entry(ETHERNET, 1L), Map.entry(RAW_IP, 1L));
+    assertThat(split(f))
+        .containsExactly(Map.entry(new Key(ETHERNET, true), 1L), Map.entry(new Key(RAW_IP, true), 1L));
   }
 
   @Test
@@ -97,8 +98,47 @@ class CaptureLinkTypesTest {
     byte[] one = pcapng(ByteOrder.LITTLE_ENDIAN, idb(ETHERNET), idb(RAW_IP), epb(0, "e1"));
     byte[] two = pcapng(ByteOrder.LITTLE_ENDIAN, idb(RAW_IP), epb(0, "r2"));
     Path f = write(concat(one, two));
-    assertThat(CaptureLinkTypes.split(f.toFile(), dir))
-        .containsExactly(Map.entry(ETHERNET, 1L), Map.entry(RAW_IP, 1L));
+    assertThat(split(f))
+        .containsExactly(Map.entry(le(ETHERNET), 1L), Map.entry(le(RAW_IP), 1L));
+  }
+
+  @Test
+  void oneLinkTypeWithTwoSnapshotLengthsIsRewrittenToTheLargest() throws Exception {
+    // libpcap refuses a second interface whose snapshot length differs: 0 packets.
+    Path f = write(pcapng(ByteOrder.LITTLE_ENDIAN,
+        idb(ETHERNET, 65535), idb(ETHERNET, 262144), epb(0, "a"), epb(1, "b")));
+    assertThat(CaptureLinkTypes.readableWhole(CaptureLinkTypes.interfaces(f.toFile()))).isFalse();
+    try (var parts = CaptureLinkTypes.readableParts(f.toFile())) {
+      assertThat(parts.files()).hasSize(1);
+      var ifaces = CaptureLinkTypes.interfaces(parts.files().get(0));
+      assertThat(ifaces).extracting(CaptureLinkTypes.Iface::snaplen).containsExactly(262144L, 262144L);
+      assertThat(CaptureLinkTypes.readableWhole(ifaces)).isTrue();
+    }
+  }
+
+  @Test
+  void sectionsInTwoByteOrdersGoToSeparateParts() throws Exception {
+    // libpcap refuses a file whose sections differ in byte order.
+    byte[] le = pcapng(ByteOrder.LITTLE_ENDIAN, idb(ETHERNET), epb(0, "l"));
+    byte[] be = pcapng(ByteOrder.BIG_ENDIAN, idb(ETHERNET), epb(0, "b"));
+    Path f = write(concat(le, be));
+    assertThat(split(f))
+        .containsExactly(Map.entry(le(ETHERNET), 1L), Map.entry(new Key(ETHERNET, true), 1L));
+    try (var parts = CaptureLinkTypes.readableParts(f.toFile())) {
+      assertThat(parts.files()).hasSize(2);
+    }
+  }
+
+  @Test
+  void anAlertSeenInTwoPartsIsKeptAndCountedOnce() {
+    SuricataService.Eve eve = SuricataService.Eve.empty();
+    var alert = new SuricataService.AlertEvent(null, "10.0.0.1", 1, "10.0.0.2", 2, 1L, 1, 1, "sig",
+        null, 1, Map.of(), null, null, null, null, null);
+    eve.alertEvents().put("k", new ArrayList<>(List.of(alert, alert)));
+    eve.alertTotals().put("k", 2);
+    SuricataService.dropRepeats(eve);
+    assertThat(eve.alertEvents().get("k")).containsExactly(alert);
+    assertThat(eve.alertTotals().get("k")).isEqualTo(1);
   }
 
   @Test
@@ -115,8 +155,23 @@ class CaptureLinkTypesTest {
   private record Block(int type, byte[] body) {}
 
   private static Block idb(int linkType) {
+    return idb(linkType, 65535);
+  }
+
+  private static Block idb(int linkType, int snaplen) {
     return new Block(1, ByteBuffer.allocate(8).putShort((short) linkType).putShort((short) 0)
-        .putInt(65535).array());
+        .putInt(snaplen).array());
+  }
+
+  private static Key le(int linkType) {
+    return new Key(linkType, false);
+  }
+
+  private Map<Key, Long> split(Path f) throws Exception {
+    var ifaces = CaptureLinkTypes.interfaces(f.toFile());
+    Map<Key, Long> snaplens = new java.util.HashMap<>();
+    ifaces.forEach(i -> snaplens.merge(i.key(), i.snaplen(), Math::max));
+    return CaptureLinkTypes.split(f.toFile(), dir, snaplens);
   }
 
   private static Block epb(int iface, String payload) {
