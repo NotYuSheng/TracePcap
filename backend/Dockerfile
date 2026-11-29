@@ -63,6 +63,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Stage 3: Runtime
 FROM eclipse-temurin:21-jre-jammy
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/NotYuSheng/TracePcap"
 
 ARG TARGETARCH
 # Signing key of Launchpad's ~oisf/suricata-8.0 PPA (api.launchpad.net …/suricata-8.0 → signing_key_fingerprint).

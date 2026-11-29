@@ -23,6 +23,8 @@ COPY frontend ./
 ARG VITE_API_BASE_URL=/api/v1
 ARG VITE_SUPPORTED_FILE_TYPES=.pcap,.pcapng,.cap
 ARG VITE_NETWORK_DIAGRAM_CONVERSATION_LIMIT=false
+# The footer's Source link (AGPL section 13): point it at your fork if you run a modified copy.
+ARG VITE_SOURCE_URL=https://github.com/NotYuSheng/TracePcap
 # No default here: when unset, the APP_VERSION file is used (see the build step below).
 ARG VITE_APP_VERSION
 # OIDC/Keycloak auth (off by default; enabled via docker-compose.prod.yml)
@@ -33,6 +35,7 @@ ARG VITE_OIDC_REALM=tracepcap
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_SUPPORTED_FILE_TYPES=${VITE_SUPPORTED_FILE_TYPES}
 ENV VITE_NETWORK_DIAGRAM_CONVERSATION_LIMIT=${VITE_NETWORK_DIAGRAM_CONVERSATION_LIMIT}
+ENV VITE_SOURCE_URL=${VITE_SOURCE_URL}
 ENV VITE_APP_VERSION=${VITE_APP_VERSION}
 ENV VITE_AUTH_ENABLED=${VITE_AUTH_ENABLED}
 ENV VITE_OIDC_AUTHORITY=${VITE_OIDC_AUTHORITY}
@@ -47,6 +50,8 @@ RUN VITE_APP_VERSION="${VITE_APP_VERSION:-$(tr -d '[:space:]' < /tmp/APP_VERSION
 
 # Stage 2: Serve with nginx and proxy to backend
 FROM nginx:alpine
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/NotYuSheng/TracePcap"
 
 # Install gettext for envsubst (used in entrypoint script) and tzdata for timezone
 # Retried: a CI runner's TLS fetch of the Alpine index fails now and then (#956), and one bad
