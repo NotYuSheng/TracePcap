@@ -148,8 +148,11 @@ Known analysis limitations (embedded in every prompt)
 
 The LLM is explicitly told the following constraints at generation time:
 
-- Packet payloads and HTTP bodies are not available.
-- DNS query names and TLS SNI are not captured.
+- Packet payloads and HTTP bodies are not available; a transferred file is
+  known only by its name, URL, type and hash.
+- DNS names and TLS server names (SNI) are not listed in full (they appear
+  only where an answer, a finding or a lookup names one), so the model mustn't
+  conclude anything from their absence.
 - Benign (non-risk) conversations are not individually listed.
 
 These limitations also bound what the LLM can reliably state in its output.
