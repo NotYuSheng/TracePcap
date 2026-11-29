@@ -213,4 +213,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Branch from `dev` and open pull requests
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+TracePcap is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), Copyright (c) 2026 Ong Yu Sheng.
+If you run a modified TracePcap as a service, AGPL section 13 requires you to offer the people using it your modified source.
+
+Releases up to and including v0.5.0 were published under the MIT licence, and those copies stay MIT.
