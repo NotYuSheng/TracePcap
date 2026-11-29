@@ -507,13 +507,12 @@ public class WindowsIdentityResolverService {
     return values.isEmpty() ? null : values.get(0);
   }
 
-  /** Same conversion as PcapParserService, so login times line up with conversation times. */
+  /** Stored like every capture time ({@link com.tracepcap.common.time.ServerTime}). */
   private static LocalDateTime epochToLocal(String epoch) {
     if (epoch == null) return null;
     try {
       double sec = Double.parseDouble(epoch);
-      return LocalDateTime.ofInstant(
-          java.time.Instant.ofEpochMilli((long) (sec * 1000)), java.time.ZoneId.systemDefault());
+      return com.tracepcap.common.time.ServerTime.ofEpochSeconds(sec);
     } catch (NumberFormatException e) {
       return null;
     }

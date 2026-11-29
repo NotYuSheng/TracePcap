@@ -1,4 +1,5 @@
 package com.tracepcap.file.controller;
+import com.tracepcap.common.time.ServerTime;
 import com.tracepcap.governance.AuditedAccess;
 import com.tracepcap.governance.AuditContext;
 
@@ -20,9 +21,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.io.InputStream;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -136,10 +135,10 @@ public class FileController {
             excludeFileIds,
             uploadedBefore == null
                 ? null
-                : LocalDateTime.ofInstant(Instant.ofEpochMilli(uploadedBefore), ZoneId.systemDefault()),
+                : ServerTime.ofEpochMilli(uploadedBefore),
             expiringBefore == null
                 ? null
-                : LocalDateTime.ofInstant(Instant.ofEpochMilli(expiringBefore), ZoneId.systemDefault()),
+                : ServerTime.ofEpochMilli(expiringBefore),
             expiringBefore == null ? null : runtimePolicy.getInt(EditablePolicy.FILE_RETENTION_HOURS));
     Page<FileMetadataDto> files = fileService.getAllFiles(pageable, filter);
     files.getContent().forEach(f -> f.setFavourite(favourites.contains(UUID.fromString(f.getFileId()))));
@@ -185,7 +184,7 @@ public class FileController {
     LocalDateTime at =
         request.getExpiresAt() == null
             ? null
-            : LocalDateTime.ofInstant(Instant.ofEpochMilli(request.getExpiresAt()), ZoneId.systemDefault());
+            : ServerTime.ofEpochMilli(request.getExpiresAt());
     FileMetadataDto dto = fileService.setExpiry(fileId, request.isKeepForever(), at);
     dto.setFavourite(favouriteService.favouriteIds().contains(fileId));
     return dto;

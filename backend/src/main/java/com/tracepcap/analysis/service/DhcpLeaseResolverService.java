@@ -1,13 +1,12 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.time.ServerTime;
 import com.tracepcap.common.net.IpLocality;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -303,7 +302,7 @@ public class DhcpLeaseResolverService {
     LocalDateTime at;
     try {
       double epoch = Double.parseDouble(f[0].trim());
-      at = LocalDateTime.ofInstant(Instant.ofEpochMilli((long) (epoch * 1000)), ZoneId.systemDefault());
+      at = ServerTime.ofEpochSeconds(epoch);
     } catch (NumberFormatException e) {
       return;
     }
@@ -357,7 +356,7 @@ public class DhcpLeaseResolverService {
     LocalDateTime at;
     try {
       double epoch = Double.parseDouble(first(f[0]));
-      at = LocalDateTime.ofInstant(Instant.ofEpochMilli((long) (epoch * 1000)), ZoneId.systemDefault());
+      at = ServerTime.ofEpochSeconds(epoch);
     } catch (NumberFormatException e) {
       return true;
     }

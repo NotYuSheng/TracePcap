@@ -338,6 +338,18 @@ and MinIO) with a queue of a few hundred is a reasonable starting point.
        538 KB test capture the fixed floor alone was ~94% of total analysis time;
        on a large capture it is a much smaller share.
 
+Time Zone
+---------
+
+``TZ`` (``Asia/Singapore`` in the compose files and the backend image) is the zone the
+backend stores every time in: when a file was uploaded, and when each packet, conversation
+and alert in it happened. Times reach the browser as that zone's clock, or as instants
+where the API sends milliseconds.
+
+Pick it before the first upload and leave it. Changing ``TZ`` on a deployment that already
+holds data shifts every time stored before the change by the difference between the two
+zones.
+
 Nginx
 -----
 

@@ -1485,15 +1485,11 @@ public class StoryService {
   /**
    * When a timeline event happened, in epoch milliseconds. The model is asked for the time as the
    * prompt's traffic timeline and findings give it: "yyyy-MM-ddTHH:mm:ss" with no zone, in the
-   * server's zone, which is how capture times are stored (PcapParserService and SuricataService
-   * convert with the system zone). An explicit offset or "Z", or a number (epoch seconds or
+   * server's zone, which is how capture times are stored ({@link
+   * com.tracepcap.common.time.ServerTime}). An explicit offset or "Z", or a number (epoch seconds or
    * milliseconds), is read as given. Anything else is no time, never 1970.
    */
   static Long eventTime(Object value) {
-    return eventTime(value, java.time.ZoneId.systemDefault());
-  }
-
-  static Long eventTime(Object value, java.time.ZoneId captureZone) {
     if (value instanceof Number n) {
       long v = n.longValue();
       if (v <= 0) return null;
@@ -1512,7 +1508,7 @@ public class StoryService {
       // no offset: the capture's stored clock
     }
     try {
-      return java.time.LocalDateTime.parse(t).atZone(captureZone).toInstant().toEpochMilli();
+      return com.tracepcap.common.time.ServerTime.toEpochMilli(java.time.LocalDateTime.parse(t));
     } catch (java.time.format.DateTimeParseException e) {
       log.warn("Invalid timeline timestamp: {}", text);
       return null;

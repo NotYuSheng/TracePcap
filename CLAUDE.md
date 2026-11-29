@@ -38,6 +38,7 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | Looking rows up by a caller-sized list of keys (`IN`) | `common/db/InBatches.of(keys, repo::findAllByXIn)`: Postgres binds at most 65,535 parameters, and a scan capture has 200k addresses | — |
 | Every row of a file, mapped to facts | `common/db/InPages.of` over keyset pages (`findByFileIdOrderByIdAsc` / `…AndIdGreaterThan…`, indexed on `(file_id, id)`): never load a whole file's entities and then map them | — |
 | Well-known ports | `common/net/ServicePorts` | `utils/portUtils.ts` |
+| A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is in the server's zone (`TZ`), capture times included; never `ZoneOffset.UTC` or a zone of your own (#1403) | — |
 | Severity colours | — | `utils/severityColors.ts` |
 
 Three checks hold this in place; when you add a shared concept, add it to the table **and** to a check, or it erodes:

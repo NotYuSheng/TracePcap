@@ -1047,17 +1047,11 @@ public class AnalysisService {
 
     // Convert time to Unix timestamps (milliseconds)
     Long startTimeMs =
-        analysis.getStartTime() != null
-            ? analysis.getStartTime().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(analysis.getStartTime());
     Long endTimeMs =
-        analysis.getEndTime() != null
-            ? analysis.getEndTime().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(analysis.getEndTime());
     Long uploadTimeMs =
-        file.getUploadedAt() != null
-            ? file.getUploadedAt().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(file.getUploadedAt());
 
     // Build protocol distribution
     List<AnalysisSummaryResponse.ProtocolStat> protocolDistribution = new ArrayList<>();
@@ -1186,17 +1180,11 @@ public class AnalysisService {
                         .appName(conv.getAppName())
                         .hostname(conv.getHostname())
                         .startTime(
-                            conv.getStartTime() != null
-                                ? conv.getStartTime()
-                                    .toInstant(java.time.ZoneOffset.UTC)
-                                    .toEpochMilli()
-                                : null)
+                            com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(
+                                conv.getStartTime()))
                         .endTime(
-                            conv.getEndTime() != null
-                                ? conv.getEndTime()
-                                    .toInstant(java.time.ZoneOffset.UTC)
-                                    .toEpochMilli()
-                                : null)
+                            com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(
+                                conv.getEndTime()))
                         .packetCount(conv.getPacketCount())
                         .totalBytes(conv.getTotalBytes())
                         .flowRisks(
