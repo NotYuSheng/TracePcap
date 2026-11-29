@@ -10,21 +10,39 @@ import java.time.format.DateTimeParseException;
 /**
  * The one way between a {@link LocalDateTime} and an instant (#1403).
  *
- * <p>Every {@code LocalDateTime} in TracePcap is a wall-clock time in the server's zone ({@code TZ},
- * {@code Asia/Singapore} in the image): the ones {@code LocalDateTime.now()} stamps, and the
- * packet, conversation and alert times read from a capture. Reading one back as UTC put every
- * capture time eight hours late, so conversions go through here and nowhere else ({@code
- * SharedConceptTest}).
- *
- * <p>Changing {@code TZ} on a deployment that already holds data shifts what it has stored.
+ * <p>Every {@code LocalDateTime} in TracePcap is a UTC wall-clock time: the ones {@code
+ * LocalDateTime.now()} stamps, and the packet, conversation and alert times read from a capture.
+ * {@link #pinToUtc} makes the JVM's zone UTC before anything runs, whatever {@code TZ} the
+ * container has, so {@code now()} and the database session (pgjdbc sends the JVM's zone) agree.
+ * Which zone a person sees is a display choice, made in the browser. Conversions go through here
+ * and nowhere else ({@code SharedConceptTest}).
  */
 public final class ServerTime {
 
   private ServerTime() {}
 
+  /** The system property holding the zone the JVM started in, before {@link #pinToUtc}. */
+  public static final String STARTED_IN_PROPERTY = "tracepcap.started-in-zone";
+
   /** The zone every stored {@code LocalDateTime} is in. */
   public static ZoneId zone() {
-    return ZoneId.systemDefault();
+    return ZoneOffset.UTC;
+  }
+
+  /**
+   * Makes UTC the JVM's zone, keeping the zone it started in (the container's {@code TZ}) for the
+   * migration that moves rows stored before UTC (V93). Call first thing in {@code main}.
+   */
+  public static void pinToUtc() {
+    if (System.getProperty(STARTED_IN_PROPERTY) == null) {
+      System.setProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID());
+    }
+    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+  }
+
+  /** The zone the JVM started in, before {@link #pinToUtc}: where rows stored before V93 were. */
+  public static ZoneId startedIn() {
+    return ZoneId.of(System.getProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID()));
   }
 
   public static Instant toInstant(LocalDateTime at) {
@@ -53,27 +71,13 @@ public final class ServerTime {
     return ofEpochMilli((long) (seconds * 1000));
   }
 
-  /**
-   * A wall-clock time that a tool printed in UTC (nDPI's and Suricata's certificate dates), as a
-   * stored time.
-   */
-  public static LocalDateTime ofUtc(LocalDateTime utc) {
-    return of(utc.toInstant(ZoneOffset.UTC));
-  }
-
-  /** The UTC wall clock of a stored time, for text that says "UTC". */
-  public static LocalDateTime inUtc(LocalDateTime at) {
-    return LocalDateTime.ofInstant(toInstant(at), ZoneOffset.UTC);
-  }
-
-  /** A stored time with the server's offset ("2020-07-07T17:46:33.959+08:00"), as the API sends it. */
+  /** A stored time as an ISO instant ("2020-07-07T09:46:33.959Z"), as the API sends it. */
   public static String iso(LocalDateTime at) {
     return at.atZone(zone()).toOffsetDateTime().toString();
   }
 
   /**
-   * A time someone typed or sent: with an offset or "Z" it is that instant; without one, a time in
-   * the server's zone. A space may stand for the "T". Throws {@link DateTimeParseException}.
+   * A time someone typed or sent: with an offset or "Z" it is that instant; without one, UTC. A space may stand for the "T". Throws {@link DateTimeParseException}.
    */
   public static LocalDateTime parse(String text) {
     String t = text.strip().replaceFirst("^(\\d{4}-\\d{2}-\\d{2})\\s+", "$1T");

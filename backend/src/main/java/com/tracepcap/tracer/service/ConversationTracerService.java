@@ -33,7 +33,7 @@ public class ConversationTracerService {
       });
 
   private static final DateTimeFormatter TS_FMT =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS 'UTC'");
 
   // ── Public API ────────────────────────────────────────────────────────────
 

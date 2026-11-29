@@ -84,7 +84,7 @@ public class ReportService {
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy");
   private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter HMS = DateTimeFormatter.ofPattern("HH:mm:ss");
-  private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm");
+  private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm 'UTC'");
 
   private final FileRepository fileRepository;
   private final AnalysisSummaryLookup analysisSummaryLookup;
@@ -278,6 +278,7 @@ public class ReportService {
         when += " to " + (s.endTime().toLocalDate().equals(s.startTime().toLocalDate())
             ? s.endTime().format(HM) : s.endTime().format(DAY) + ", " + s.endTime().format(HM));
       }
+      when += " UTC";
       if (s.durationMs() != null) when += " (" + Humanize.span(s.durationMs()) + ")";
       parts.add(when);
     }

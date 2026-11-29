@@ -53,7 +53,7 @@ public class NetworkInsightService {
   private final com.tracepcap.story.service.AgentInvestigator agentInvestigator;
   private final com.tracepcap.insights.agent.NetworkTools networkTools;
 
-  private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+  private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'");
 
   public Optional<NetworkInsightDto> getLatestInsight(UUID networkId) {
     return insightRepository.findTopByNetworkIdOrderByGeneratedAtDesc(networkId)

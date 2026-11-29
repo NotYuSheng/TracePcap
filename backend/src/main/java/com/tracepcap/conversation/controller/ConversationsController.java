@@ -19,7 +19,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +42,6 @@ public class ConversationsController {
   private final ConversationQueryService conversationQueryService;
   private final SessionReconstructionService sessionReconstructionService;
 
-  private static final DateTimeFormatter CSV_DT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   /** Get conversations for a file with optional filtering, sorting, and pagination */
   @GetMapping("/{fileId}")
@@ -347,8 +345,8 @@ public class ConversationsController {
           r.getPacketCount(),
           r.getTotalBytes(),
           r.getDurationMs(),
-          r.getStartTime() != null ? escapeCsv(CSV_DT.format(r.getStartTime())) : "",
-          r.getEndTime() != null ? escapeCsv(CSV_DT.format(r.getEndTime())) : "",
+          r.getStartTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getStartTime())) : "",
+          r.getEndTime() != null ? escapeCsv(com.tracepcap.common.time.ServerTime.iso(r.getEndTime())) : "",
           escapeCsv(flowRisksValue),
           escapeCsv(customSigsValue),
           escapeCsv(suricataAlertsValue));

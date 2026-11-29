@@ -21,6 +21,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class TracepcapApplication {
 
   public static void main(String[] args) {
+    com.tracepcap.common.time.ServerTime.pinToUtc();
     SpringApplication.run(TracepcapApplication.class, args);
   }
 }

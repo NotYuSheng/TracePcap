@@ -629,8 +629,7 @@ public class SuricataService implements Extractor {
       java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ");
 
   /**
-   * Eve's {@code timestamp} ("2024-11-26T05:08:49.123456+0000") in the server's zone, as every stored
-   * time is ({@link com.tracepcap.common.time.ServerTime}); null if absent.
+   * Eve's {@code timestamp} ("2024-11-26T05:08:49.123456+0000") in UTC, as every stored time is ({@link com.tracepcap.common.time.ServerTime}); null if absent.
    */
   static java.time.LocalDateTime eveTime(String ts) {
     if (ts == null || ts.isBlank()) return null;
@@ -715,8 +714,8 @@ public class SuricataService implements Extractor {
     String v = node.path(field).asText("").trim();
     if (v.isEmpty()) return null;
     try {
-      // eve prints certificate dates in UTC
-      return com.tracepcap.common.time.ServerTime.ofUtc(java.time.LocalDateTime.parse(v));
+      // eve prints certificate dates in UTC, as every time is stored
+      return java.time.LocalDateTime.parse(v);
     } catch (java.time.format.DateTimeParseException e) {
       return null;
     }

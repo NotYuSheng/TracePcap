@@ -830,8 +830,9 @@ public class StoryService {
         analysis.durationMs() != null
             ? String.format("- Duration: %d ms\n", analysis.durationMs())
             : "- Duration: not available (capture has no timestamped packets)\n");
-    prompt.append(String.format("- Start Time: %s\n", analysis.startTime()));
-    prompt.append(String.format("- End Time: %s\n", analysis.endTime()));
+    prompt.append(String.format("- Start Time: %s UTC\n", analysis.startTime()));
+    prompt.append(String.format("- End Time: %s UTC\n", analysis.endTime()));
+    prompt.append("- Every time in this prompt is UTC; say \"UTC\" when a sentence gives one.\n");
     long totalConversations =
         agg.getCoverage() != null ? agg.getCoverage().getTotalConversations() : 0;
     prompt.append(String.format("- Total Conversations: %d\n\n", totalConversations));
@@ -1138,7 +1139,7 @@ public class StoryService {
   /** Append timeline bins section to a prompt builder */
   private void appendTimelineBins(StringBuilder prompt, List<TimelineDataDto> bins) {
     if (bins == null || bins.isEmpty()) return;
-    prompt.append("## Traffic Timeline (up to 50 time windows)\n");
+    prompt.append("## Traffic Timeline (up to 50 time windows, UTC)\n");
     prompt.append("| time | packets | bytes | notes |\n");
     prompt.append("|------|---------|-------|-------|\n");
     for (TimelineDataDto bin : bins) {
@@ -1484,9 +1485,8 @@ public class StoryService {
 
   /**
    * When a timeline event happened, in epoch milliseconds. The model is asked for the time as the
-   * prompt's traffic timeline and findings give it: "yyyy-MM-ddTHH:mm:ss" with no zone, in the
-   * server's zone, which is how capture times are stored ({@link
-   * com.tracepcap.common.time.ServerTime}). An explicit offset or "Z", or a number (epoch seconds or
+   * prompt's traffic timeline and findings give it: "yyyy-MM-ddTHH:mm:ss" with no zone, in UTC,
+   * which is how capture times are stored ({@link com.tracepcap.common.time.ServerTime}). An explicit offset or "Z", or a number (epoch seconds or
    * milliseconds), is read as given. Anything else is no time, never 1970.
    */
   static Long eventTime(Object value) {

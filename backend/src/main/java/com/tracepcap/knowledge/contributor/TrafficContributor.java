@@ -37,7 +37,7 @@ public class TrafficContributor implements KnowledgeContributor {
   /** External-entity attribute: first contact, ISO-8601 UTC, to the second ("2026-11-10T18:22:07Z"). */
   public static final String FIRST_SEEN = "firstSeen";
 
-  /** Capture times are stored in the server's zone; answers speak UTC, as answer keys do. */
+  /** An answer's time: ISO-8601 UTC, to the second, as answer keys are. */
   static String utc(java.time.LocalDateTime at) {
     return com.tracepcap.common.time.ServerTime.toInstant(at)
         .truncatedTo(java.time.temporal.ChronoUnit.SECONDS)

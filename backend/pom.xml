@@ -32,6 +32,8 @@
              ubuntu-26.04 runners rejects anything below 1.40 (#871). -->
         <testcontainers.version>1.21.4</testcontainers.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <!-- JaCoCo fills it in; empty when it is skipped, so surefire's @{argLine} still resolves -->
+        <argLine></argLine>
         <!-- -Djacoco.skip.check=true to build without a Docker daemon; see the check execution. -->
         <jacoco.skip.check>false</jacoco.skip.check>
     </properties>
@@ -176,6 +178,14 @@
 
     <build>
         <plugins>
+            <!-- Tests run with the JVM pinned to UTC, as main() pins it (ServerTime.pinToUtc, #1403) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} -Duser.timezone=UTC</argLine>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

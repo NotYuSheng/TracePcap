@@ -66,16 +66,11 @@ class StoryServiceLlmOutputTest {
 
   @Test
   void aTimeWithoutAZoneIsReadInTheCaptureZone() {
-    java.util.TimeZone saved = java.util.TimeZone.getDefault();
-    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Singapore"));
-    try {
-      assertThat(StoryService.eventTime("2020-07-07T17:46:33"))
-          .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
-      assertThat(StoryService.eventTime("2020-07-07 09:46:33 Z"))
-          .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
-    } finally {
-      java.util.TimeZone.setDefault(saved);
-    }
+    // Stored times, and so the prompt's, are UTC (#1403)
+    assertThat(StoryService.eventTime("2020-07-07T09:46:33"))
+        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+    assertThat(StoryService.eventTime("2020-07-07 17:46:33 +08:00"))
+        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
   }
 
   @Test

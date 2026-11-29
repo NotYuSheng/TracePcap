@@ -341,14 +341,18 @@ and MinIO) with a queue of a few hundred is a reasonable starting point.
 Time Zone
 ---------
 
-``TZ`` (``Asia/Singapore`` in the compose files and the backend image) is the zone the
-backend stores every time in: when a file was uploaded, and when each packet, conversation
-and alert in it happened. Times reach the browser as that zone's clock, or as instants
-where the API sends milliseconds.
+TracePcap stores every time in UTC: when a file was uploaded, and when each packet,
+conversation and alert in it happened. The backend runs in UTC whatever ``TZ`` says, so
+``TZ`` (``Asia/Singapore`` in the compose files) changes nothing that is stored, and you
+can change it at any time. The API sends times as instants (``2020-07-07T09:46:33Z``), and
+the browser shows them in its own zone.
 
-Pick it before the first upload and leave it. Changing ``TZ`` on a deployment that already
-holds data shifts every time stored before the change by the difference between the two
-zones.
+Times the server writes as text say UTC: the PDF report, the CSV export, and what the LLM
+is given.
+
+Upgrading moves the times stored before this change from the zone the backend ran in (its
+``TZ`` at the time of the upgrade) to UTC, once (migration V93). Keep ``TZ`` as it was until
+that upgrade has run.
 
 Nginx
 -----

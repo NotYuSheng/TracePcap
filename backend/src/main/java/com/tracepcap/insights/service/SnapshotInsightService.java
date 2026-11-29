@@ -39,7 +39,7 @@ public class SnapshotInsightService {
   private final com.tracepcap.common.settings.LlmSettings llmSettings;
   private final ObjectMapper objectMapper;
 
-  private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+  private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'");
 
   public Optional<NetworkInsightDto> getLatestInsight(UUID snapshotId) {
     return snapshotInsightRepository.findTopBySnapshotIdOrderByGeneratedAtDesc(snapshotId)

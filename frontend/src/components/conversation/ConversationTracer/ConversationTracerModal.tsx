@@ -515,7 +515,7 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                         <td>{s.protocol}</td>
                         <td>{s.size}B</td>
                         <td style={{ fontFamily: 'monospace', fontSize: 10 }}>
-                          {s.timestamp ? s.timestamp.split(' ')[1] : '—'}
+                          {s.timestamp ? s.timestamp.split(' ').slice(1).join(' ') : '—'}
                         </td>
                         <td
                           style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
