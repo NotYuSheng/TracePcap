@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@govtechsg/sgds-react';
 import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots } from '@/types';
-import { summarySentence, worthALookNext } from '@/features/insights/categoryStatus';
+import { statusCounts, summarySentence, worthALookNext } from '@/features/insights/categoryStatus';
 import { plural } from '@/utils/formatters';
 import { GOAL_QUESTION } from '@/features/story/services/storyService';
 import { QUESTION_META } from '@/features/story/questionMeta';
@@ -53,6 +53,11 @@ interface StorySummaryProps {
   /** Hosts read against the honeypot signatures; null from older backends. */
   honeypots?: Honeypots | null;
   loading: boolean;
+  /**
+   * Inside the story's briefing, which states the counts under its headline: leave out the sentence
+   * and bar, and the card's frame, so it reads as one of the story's parts.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -62,7 +67,7 @@ interface StorySummaryProps {
  */
 export function StorySummary({
   fileId, goals, additional, categories, context = null, onContextChanged = () => {}, honeypots = null,
-  loading,
+  loading, bare = false,
 }: StorySummaryProps) {
   const [showMoreOpen, setShowMoreOpen] = useState(false);
   const [showRuledOut, setShowRuledOut] = useState(false);
@@ -106,17 +111,26 @@ export function StorySummary({
 
   const cats = categories ?? [];
   const counted = cats.filter(c => c.axis !== 'CONTEXT');
-  const counts = Object.fromEntries(ORDER.map(s => [s, counted.filter(c => c.status === s).length])) as Record<Status, number>;
+  const { counts } = statusCounts(cats);
   const next = worthALookNext(cats);
   const nextShown = showMoreOpen ? next : next.slice(0, NEXT_SHOWN);
   const ruledOut = counted.filter(c => c.status === 'RULED_OUT');
   const unseen = counted.filter(c => c.status === 'NOT_OBSERVABLE');
 
   return (
-    <section className="story-summary" aria-label="Where the investigation stands" data-testid="story-summary">
+    <section
+      className={`story-summary${bare ? ' story-summary-bare' : ''}`}
+      aria-label="Where the investigation stands"
+      data-testid="story-summary"
+    >
       {context && <CaptureContextLine fileId={fileId} context={context} onChanged={onContextChanged} />}
       {honeypots && <HoneypotLine fileId={fileId} honeypots={honeypots} onChanged={onContextChanged} />}
-      {categories && counted.length > 0 && (
+      {bare && counted.length > 0 && (
+        <Button variant="link" size="sm" className="story-summary-all p-0" onClick={() => setShowAll(true)}>
+          Every category ({counted.length}) →
+        </Button>
+      )}
+      {!bare && categories && counted.length > 0 && (
         <>
           <div className="story-summary-scope">{plural(counted.length, 'category', 'categories')} checked</div>
           <p className="story-summary-sentence" data-testid="story-summary-sentence">{summarySentence(counts)}</p>

@@ -1,26 +1,46 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AgentHypothesis, CategoryStatus, NarrativeSection, Story, StoryTimelineEvent } from '@/types';
+import type {
+  AgentHypothesis,
+  CategoryStatus,
+  Finding,
+  NarrativeSection,
+  Story,
+  StoryTimelineEvent,
+  TimelineDataPoint,
+} from '@/types';
 import { plural } from '@/utils/formatters';
+import { statusCounts } from '@/features/insights/categoryStatus';
+import { InvestigationPanel } from '@components/story/InvestigationPanel';
 import { renderNarrative } from './renderNarrative';
 import { eventClock } from './eventClock';
+import { matchFindings } from './matchFindings';
+import {
+  EveryFinding,
+  FindingsExplainer,
+  MakeupExplainer,
+  PartFindings,
+  Tested,
+  TrafficMakeup,
+  TrafficStrip,
+} from './BriefingEvidence';
 import './StoryBriefing.css';
 
 type Severity = 'critical' | 'suspicious' | 'normal';
 
 interface StoryBriefingProps {
   story: Story;
-  /** The investigation's categories, for the outline's coverage bar. */
+  /** The investigation's categories: the counts under the headline and in the outline. */
   categories: CategoryStatus[] | null;
   /** The row above the headline: when it was written, the rules it used, Regenerate. */
   head: ReactNode;
-  /** Where the investigation stands (StorySummary), shown as "What was checked". */
-  coverage: ReactNode;
-  /** The evidence tabs; omitted when there is none. */
-  evidence?: ReactNode;
+  /** Where the checks stand (StorySummary, bare): what's answered, open, ruled out, unseen; omitted when there's nothing to say. */
+  checks?: ReactNode;
+  /** Packets over the capture, for the strip under "What happened"; empty while loading. */
+  traffic?: TimelineDataPoint[];
+  /** The full traffic chart (protocols, granularity), opened from under the strip. */
+  trafficChart?: ReactNode;
   /** Opens the chat with this text ready to send. */
   onAsk: (prompt: string) => void;
-  /** Opens the evidence on the investigation's lookups. */
-  onShowLookups?: () => void;
 }
 
 interface Part {
@@ -37,6 +57,8 @@ const SEVERITY_LABEL: Record<Severity, string> = {
 };
 
 const NO_HYPOTHESES: AgentHypothesis[] = [];
+const NO_FINDINGS: Finding[] = [];
+const NO_TRAFFIC: TimelineDataPoint[] = [];
 
 /** The narrative's retelling of the ruled-out explanations, which the prompt titles this way. */
 const ALTERNATIVES = /^alternatives?( explanations?)? (considered|ruled out)/i;
@@ -46,12 +68,6 @@ const partSeverity = (s: NarrativeSection): Severity | null =>
   s.severity ?? (s.type === 'anomaly' ? 'suspicious' : null);
 
 const RANK: Record<Severity, number> = { normal: 0, suspicious: 1, critical: 2 };
-
-const HYPOTHESIS: Record<AgentHypothesis['status'], string> = {
-  SUPPORTED: 'Supported',
-  REFUTED: 'Ruled out',
-  OPEN: 'Open',
-};
 
 /** The viewer's zone as a short name ("GMT+8"), to say which clock the times are on. */
 const zoneName = () =>
@@ -72,6 +88,12 @@ function worst(levels: (Severity | null | undefined)[]): Severity | null {
   for (const l of levels) if (l && (!w || RANK[l] > RANK[w])) w = l;
   return w;
 }
+
+/** Events in time order when every one has a time; otherwise in the order the story gave them. */
+const ordered = (events: StoryTimelineEvent[]) =>
+  events.every(e => e.timestamp != null)
+    ? [...events].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
+    : events;
 
 /** The numbers a section rests on and the hosts it names, beside its text. */
 function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => void }) {
@@ -99,18 +121,17 @@ function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => vo
   );
 }
 
-function Events({ events }: { events: StoryTimelineEvent[] }) {
-  const timed = events.every(e => e.timestamp != null);
-  // Sort only when every event has a time; otherwise keep the order the story gave them.
-  const ordered = timed ? [...events].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0)) : events;
-  const days = new Set(ordered.filter(e => e.timestamp != null).map(e => localDay(e.timestamp as number)));
+/** The story's events, numbered to match the pins on the traffic strip when it is shown. */
+function Events({ events, numbered }: { events: StoryTimelineEvent[]; numbered: boolean }) {
+  const days = new Set(events.filter(e => e.timestamp != null).map(e => localDay(e.timestamp as number)));
   const withDate = days.size > 1;
   return (
     <ol className="briefing-events">
-      {ordered.map((e, i) => (
+      {events.map((e, i) => (
         <li key={i} className={`briefing-event briefing-event-${e.type}`}>
           {e.timestamp != null ? (
             <time className="briefing-event-time" dateTime={new Date(e.timestamp).toISOString()}>
+              {numbered && <span className={`briefing-event-n briefing-pin-${e.type}`}>{i + 1}</span>}
               {eventClock(e.timestamp, withDate)}
             </time>
           ) : (
@@ -131,47 +152,39 @@ function Events({ events }: { events: StoryTimelineEvent[] }) {
   );
 }
 
-/** Where the outline's coverage bar stands: answered, ruled out, open, not observable. */
-function Coverage({ categories, onShow }: { categories: CategoryStatus[]; onShow: () => void }) {
-  const count = (s: CategoryStatus['status']) => categories.filter(c => c.status === s).length;
-  const parts = [
-    { key: 'answered', n: count('ANSWERED') },
-    { key: 'out', n: count('RULED_OUT') },
-    { key: 'open', n: count('OPEN') },
-    { key: 'none', n: count('NOT_OBSERVABLE') },
-  ];
-  const open = parts[2].n;
+const COVERAGE_PARTS = [
+  { key: 'answered', status: 'ANSWERED' },
+  { key: 'out', status: 'RULED_OUT' },
+  { key: 'open', status: 'OPEN' },
+  { key: 'none', status: 'NOT_OBSERVABLE' },
+] as const;
+
+/** Where the checks stand as one bar: answered, ruled out, open, not observable. */
+function CoverageBar({ counts }: { counts: Record<CategoryStatus['status'], number> }) {
   return (
-    <div className="briefing-coverage">
-      <span className="briefing-eyebrow">Coverage</span>
-      <div
-        className="briefing-coverage-bar"
-        role="img"
-        aria-label={`${parts[0].n} answered, ${parts[1].n} ruled out, ${open} open, ${parts[3].n} not observable`}
-      >
-        {parts.map(p =>
-          p.n > 0 ? <span key={p.key} className={`briefing-cov-${p.key}`} style={{ flexGrow: p.n }} /> : null
-        )}
-      </div>
-      <div className="briefing-coverage-text">
-        {open > 0 ? `${open} of ${categories.length} checks still open.` : `All ${categories.length} checks settled.`}{' '}
-        <button type="button" className="briefing-link" onClick={onShow}>
-          Show all
-        </button>
-      </div>
+    <div
+      className="briefing-coverage-bar"
+      role="img"
+      aria-label={`${counts.ANSWERED} answered, ${counts.RULED_OUT} ruled out, ${counts.OPEN} open, ${counts.NOT_OBSERVABLE} not observable`}
+    >
+      {COVERAGE_PARTS.map(p =>
+        counts[p.status] > 0 ? <span key={p.key} className={`briefing-cov-${p.key}`} style={{ flexGrow: counts[p.status] }} /> : null
+      )}
     </div>
   );
 }
 
 /**
- * The story as a briefing you read down (canvas Story H): an outline with each part's severity on
- * the left; the verdict as the headline; each part opens with its point in one sentence before the
- * detail, with the numbers it rests on in the margin. Stories written before the model gave
- * headlines and ledes still read: the summary leads, and parts without a lede show their text.
+ * The story as one document you read down (canvas Story I): an outline with each part's severity on
+ * the left; the verdict as the headline with where the checks stand under it; each part opens with
+ * its point in one sentence, its numbers in the margin, and the findings it rests on under its text.
+ * The traffic strip carries the events; the investigation's verdicts open to their lookups; the
+ * open checks and every finding close it. Stories written before headlines and ledes still read.
  */
-export function StoryBriefing({ story, categories, head, coverage, evidence, onAsk, onShowLookups }: StoryBriefingProps) {
+export function StoryBriefing({ story, categories, head, checks, traffic = NO_TRAFFIC, trafficChart, onAsk }: StoryBriefingProps) {
   const hypotheses = story.agentHypotheses ?? NO_HYPOTHESES;
-  const lookups = story.agentSteps?.length ?? 0;
+  const findings = story.findings ?? NO_FINDINGS;
+  const coverage = useMemo(() => (categories?.length ? statusCounts(categories) : null), [categories]);
 
   const parts = useMemo<Part[]>(() => {
     const sections = story.narrative ?? [];
@@ -181,12 +194,13 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
     const rest = sections.filter(
       (s, i) => i !== summaryIndex && !(hypotheses.length > 0 && ALTERNATIVES.test(s.title.trim()))
     );
-    const events = story.timeline ?? [];
-    const verdictSeverity = worst([
-      ...sections.map(partSeverity),
-      ...events.map(e => e.type),
-    ]);
+    const events = ordered(story.timeline ?? []);
+    const byPart = matchFindings(rest, findings);
+    const partOf = new Map<Finding, string>();
+    byPart.forEach((fs, s) => fs.forEach(f => partOf.set(f, s.title)));
+    const verdictSeverity = worst([...sections.map(partSeverity), ...events.map(e => e.type)]);
     const ask = (title: string) => () => onAsk(`About "${title}": `);
+    const go = (id: string) => () => document.getElementById(id)?.scrollIntoView({ block: 'start' });
 
     const out: Part[] = [];
     out.push({
@@ -201,6 +215,21 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
             )}
             <h1 className="briefing-headline">{story.headline ?? summary?.lede ?? 'What this capture shows'}</h1>
             {story.headline && summary?.lede && <p className="briefing-lede">{summary.lede}</p>}
+            {coverage && coverage.total > 0 && (
+              <div className="briefing-stand">
+                <span className="briefing-stand-label">{plural(coverage.total, 'check')}</span>
+                <CoverageBar counts={coverage.counts} />
+                <span className="briefing-stand-text">
+                  <b>{coverage.counts.ANSWERED}</b> answered · <b>{coverage.counts.OPEN}</b> open ·{' '}
+                  <b>{coverage.counts.RULED_OUT}</b> ruled out · <b>{coverage.counts.NOT_OBSERVABLE}</b> can&apos;t be seen
+                </span>
+                {checks && (
+                  <button type="button" className="briefing-link" onClick={go('story-checked')}>
+                    What&apos;s open
+                  </button>
+                )}
+              </div>
+            )}
             {summary && <div className="briefing-body">{renderNarrative(summary.content)}</div>}
           </div>
           {summary && <Margin section={summary} onAsk={ask('the summary')} />}
@@ -208,7 +237,8 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
       ),
     });
 
-    if (events.length > 0) {
+    const showStrip = traffic.length > 1;
+    if (events.length > 0 || showStrip) {
       out.push({
         id: 'story-what-happened',
         title: 'What happened',
@@ -217,7 +247,8 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
           <div className="briefing-sec">
             <div className="briefing-text">
               <h2 className="briefing-h">What happened</h2>
-              <Events events={events} />
+              {showStrip && <TrafficStrip data={traffic} events={events} chart={trafficChart} />}
+              {events.length > 0 && <Events events={events} numbered={showStrip} />}
             </div>
             <aside className="briefing-margin">
               <div className="briefing-mnote">
@@ -231,6 +262,7 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
     }
 
     rest.forEach((s, i) => {
+      const own = byPart.get(s);
       out.push({
         id: sectionId(s.title, i),
         title: s.title,
@@ -241,6 +273,7 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
               <h2 className="briefing-h">{s.title}</h2>
               {s.lede && <p className="briefing-lede">{s.lede}</p>}
               <div className="briefing-body">{renderNarrative(s.content)}</div>
+              {own && own.length > 0 && <PartFindings findings={own} />}
             </div>
             <Margin section={s} onAsk={ask(s.title)} />
           </div>
@@ -248,7 +281,27 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
       });
     });
 
-    if (hypotheses.length > 0) {
+    if (story.aggregates) {
+      out.push({
+        id: 'story-make-up',
+        title: 'Traffic make-up',
+        node: (
+          <div className="briefing-sec briefing-sec-wide">
+            <h2 className="briefing-h">
+              Traffic make-up <MakeupExplainer />
+            </h2>
+            <p className="briefing-lede briefing-lede-quiet">Computed from every conversation, not by the LLM.</p>
+            <TrafficMakeup aggregates={story.aggregates} />
+          </div>
+        ),
+      });
+    }
+
+    const steps = story.agentSteps ?? [];
+    const legacy = story.investigationSteps ?? [];
+    if (hypotheses.length > 0 || steps.length > 0 || legacy.length > 0) {
+      const held = hypotheses.filter(h => h.status === 'SUPPORTED').length;
+      const out_ = hypotheses.filter(h => h.status === 'REFUTED').length;
       out.push({
         id: 'story-tested',
         title: 'What was tested',
@@ -256,66 +309,88 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
           <div className="briefing-sec">
             <div className="briefing-text">
               <h2 className="briefing-h">What was tested</h2>
-              <p className="briefing-lede">
-                The investigation checked {plural(hypotheses.length, 'explanation')} against the capture.
-              </p>
-              <ul className="briefing-hyps">
-                {hypotheses.map((h, i) => (
-                  <li key={i} className="briefing-hyp">
-                    <span className={`briefing-tag briefing-hyp-${h.status.toLowerCase()}`}>{HYPOTHESIS[h.status]}</span>
-                    <div>
-                      <div className="briefing-hyp-text">{h.hypothesis}</div>
-                      {h.evidence && <div className="briefing-hyp-evidence">{h.evidence}</div>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              {hypotheses.length > 0 && (
+                <p className="briefing-lede">
+                  The investigation checked {plural(hypotheses.length, 'explanation')} against the capture: {held} held,{' '}
+                  {out_} {out_ === 1 ? 'was' : 'were'} ruled out
+                  {hypotheses.length - held - out_ > 0 ? `, ${hypotheses.length - held - out_} still open` : ''}.
+                </p>
+              )}
+              {hypotheses.length > 0 || steps.length > 0 ? (
+                <Tested hypotheses={hypotheses} steps={steps} stopped={story.agentStopped} />
+              ) : (
+                <div className="briefing-legacy">
+                  <InvestigationPanel steps={legacy} />
+                </div>
+              )}
             </div>
             <aside className="briefing-margin">
-              {lookups > 0 && (
+              {steps.length > 0 && (
                 <div className="briefing-mnote">
-                  <b>{plural(lookups, 'lookup')}</b>
+                  <b>{plural(steps.length, 'lookup')}</b>
                   {story.agentStopped && story.agentStopped !== 'answered' ? 'stopped at a limit' : 'until it was settled'}
                 </div>
               )}
-              {onShowLookups && (
-                <button type="button" className="briefing-ask" onClick={onShowLookups}>
-                  See each lookup <span aria-hidden="true">→</span>
-                </button>
-              )}
+              <button type="button" className="briefing-ask" onClick={ask('what was tested')}>
+                Ask about this section <span aria-hidden="true">→</span>
+              </button>
             </aside>
           </div>
         ),
       });
     }
 
-    out.push({
+    if (checks) out.push({
       id: 'story-checked',
-      title: 'What was checked',
+      title: "What's open",
       node: (
-        <div className="briefing-sec briefing-sec-wide">
-          <h2 className="briefing-h">What was checked</h2>
-          {coverage}
+        <div className="briefing-sec">
+          <div className="briefing-text">
+            <h2 className="briefing-h">What&apos;s open</h2>
+            {coverage && coverage.total > 0 && (
+              <p className="briefing-lede">
+                {coverage.counts.OPEN > 0
+                  ? `${coverage.counts.OPEN} of ${plural(coverage.total, 'check')} have no answer yet.`
+                  : `All ${plural(coverage.total, 'check')} are settled.`}
+              </p>
+            )}
+            <div className="briefing-checks">{checks}</div>
+          </div>
+          <aside className="briefing-margin">
+            {coverage && coverage.total > 0 && (
+              <div className="briefing-mnote">
+                <b>{coverage.counts.ANSWERED} answered</b>
+                {coverage.counts.RULED_OUT} ruled out, {coverage.counts.NOT_OBSERVABLE} can&apos;t be seen in this capture
+              </div>
+            )}
+          </aside>
         </div>
       ),
     });
 
-    if (evidence) {
+    if (findings.length > 0) {
+      const placed = partOf.size;
       out.push({
-        id: 'story-evidence',
-        title: 'Evidence',
+        id: 'story-findings',
+        title: 'Every finding',
         node: (
           <div className="briefing-sec briefing-sec-wide">
-            <h2 className="briefing-h">Evidence</h2>
-            {evidence}
+            <h2 className="briefing-h">
+              Every finding <FindingsExplainer />
+            </h2>
+            <p className="briefing-lede briefing-lede-quiet">
+              {plural(findings.length, 'finding')} from the detectors
+              {placed > 0 ? `; ${placed} ${placed === 1 ? 'is' : 'are'} shown under the part of the story that talks about ${placed === 1 ? 'it' : 'them'}` : ''}.
+            </p>
+            <EveryFinding findings={findings} partOf={partOf} />
           </div>
         ),
       });
     }
     return out;
-  }, [story, hypotheses, lookups, coverage, evidence, onAsk, onShowLookups]);
+  }, [story, hypotheses, findings, coverage, checks, traffic, trafficChart, onAsk]);
 
-  // The outline marks the part being read: the last one whose top has passed under the header.
+  // The outline marks the part being read: the first one under the header.
   const [active, setActive] = useState(parts[0]?.id);
   const refs = useRef<Record<string, HTMLElement | null>>({});
   const ids = parts.map(p => p.id).join('|');
@@ -362,7 +437,22 @@ export function StoryBriefing({ story, categories, head, coverage, evidence, onA
             <span className="briefing-outline-text">{p.title}</span>
           </button>
         ))}
-        {categories && categories.length > 0 && <Coverage categories={categories} onShow={() => go('story-checked')} />}
+        {coverage && coverage.total > 0 && (
+          <div className="briefing-coverage">
+            <span className="briefing-eyebrow">Coverage</span>
+            <CoverageBar counts={coverage.counts} />
+            <div className="briefing-coverage-text">
+              {coverage.counts.OPEN > 0
+                ? `${coverage.counts.OPEN} of ${coverage.total} checks still open.`
+                : `All ${coverage.total} checks settled.`}{' '}
+              {checks && (
+                <button type="button" className="briefing-link" onClick={() => go('story-checked')}>
+                  What&apos;s open
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
       <div className="briefing-doc">

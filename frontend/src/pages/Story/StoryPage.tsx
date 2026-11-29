@@ -23,22 +23,17 @@ import { StoryHowItWorks, StoryPromptSettings } from '@components/story/StoryInf
 import { StoryChat } from '@components/story/StoryChat';
 import { ChatLauncher } from '@components/story/StoryChat/ChatLauncher';
 import { plural } from '@/utils/formatters';
-import { AggregatesPanel } from '@components/story/AggregatesPanel';
-import { FindingsPanel } from '@components/story/FindingsPanel';
-import { InvestigationPanel } from '@components/story/InvestigationPanel';
-import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
 import { TrafficTimeline } from '@components/timeline/TrafficTimeline';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import './StoryPage.css';
-
-type EvidenceTab = 'findings' | 'aggregates' | 'investigation' | 'traffic';
 
 const written = (ms: number) =>
   new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
- * Story mode as a briefing (canvas Story H): the verdict as the headline, each part with its point
- * first and its numbers in the margin, an outline beside it, then what was checked and the evidence.
+ * Story mode as one document (canvas Story I): the verdict as the headline with where the checks
+ * stand, each part with its point first, its numbers in the margin and its findings under it, the
+ * traffic strip carrying the events, then what was tested, what's open and every finding.
  * The chat opens from a round button at the bottom right. Settings live in the Regenerate drawer.
  */
 export const StoryPage = () => {
@@ -60,9 +55,10 @@ export const StoryPage = () => {
     cancelJob,
   } = storyState;
 
-  const [timelineData, setTimelineData] = useState<TimelineDataPoint[]>([]);
+  // Packets over time, kept with the capture they belong to: another capture's bars never show.
+  const [timeline, setTimeline] = useState<{ fileId: string; data: TimelineDataPoint[] } | null>(null);
+  const timelineData = useMemo(() => (timeline?.fileId === fileId ? timeline.data : []), [timeline, fileId]);
   const [granularity, setGranularity] = useState<number | 'auto'>('auto');
-  const [loadingTimeline, setLoadingTimeline] = useState(true);
   const [goals, setGoals] = useState<GoalOutcome[]>([]);
   const [additional, setAdditional] = useState<Answer[]>([]);
   const [categories, setCategories] = useState<CategoryStatus[] | null>(null);
@@ -72,21 +68,18 @@ export const StoryPage = () => {
   // role, to re-read it.
   const [investigationRev, setInvestigationRev] = useState(0);
   const loadedFileId = useRef<string | null>(null);
-  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  // The capture whose investigation has been read: another capture shows the loading state.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const goalsLoaded = loadedFor === fileId;
   const [showRegenerate, setShowRegenerate] = useState(false);
   const ai = usePermission('ASK_AI');
   const [showHowItWorks, setShowHowItWorks] = useState(false);
-  const [evidenceTab, setEvidenceTab] = useState<EvidenceTab | null>(null);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatDraft, setChatDraft] = useState<{ text: string; id: number } | null>(null);
   const askInChat = useCallback((text: string) => {
     setChatDraft({ text, id: Date.now() });
     setChatOpen(true);
-  }, []);
-  const showLookups = useCallback(() => {
-    setEvidenceTab('investigation');
-    document.getElementById('story-evidence')?.scrollIntoView({ block: 'start' });
   }, []);
 
   // The investigation as reported — every goal with its outcome — so a conclusion reached by
@@ -96,7 +89,6 @@ export const StoryPage = () => {
     // Only a new capture shows the loading state: re-reading after an override keeps the summary
     // (and the modal the analyst is in) on screen.
     const refresh = loadedFileId.current === fileId;
-    if (!refresh) setGoalsLoaded(false);
     loadedFileId.current = fileId;
     storyService
       .getInvestigationReport(fileId)
@@ -117,45 +109,23 @@ export const StoryPage = () => {
         setCaptureContext(null);
         setHoneypots(null);
       })
-      .finally(() => { if (alive) setGoalsLoaded(true); });
+      .finally(() => { if (alive) setLoadedFor(fileId); });
     return () => { alive = false; };
   }, [fileId, investigationRev]);
 
+  // Packets over time, for the strip under "What happened" and its full chart. A new granularity
+  // keeps the old bars up until the new ones arrive.
   useEffect(() => {
-    const fetchTimeline = async () => {
-      try {
-        setLoadingTimeline(true);
-        const data =
-          granularity === 'auto'
-            ? await timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
-            : await timelineService.getTimelineData(fileId, granularity);
-        setTimelineData(data);
-      } catch (err) {
-        console.error('Failed to load timeline:', err);
-      } finally {
-        setLoadingTimeline(false);
-      }
-    };
-    if (fileId) fetchTimeline();
+    if (!fileId) return;
+    let alive = true;
+    (granularity === 'auto'
+      ? timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
+      : timelineService.getTimelineData(fileId, granularity)
+    )
+      .then(data => { if (alive) setTimeline({ fileId, data }); })
+      .catch(err => console.error('Failed to load timeline:', err));
+    return () => { alive = false; };
   }, [fileId, granularity]);
-
-  // The evidence tabs that have something in them (above the early returns: hooks can't follow them).
-  const tabs = useMemo(() => {
-    const t: { id: EvidenceTab; label: string; count?: number }[] = [];
-    if (story?.findings?.length) t.push({ id: 'findings', label: 'Findings', count: story.findings.length });
-    if (story?.aggregates) t.push({ id: 'aggregates', label: 'Traffic intelligence' });
-    if (story?.agentSteps?.length || story?.agentHypotheses?.length)
-      t.push({
-        id: 'investigation',
-        label: 'LLM investigation',
-        count: story.agentHypotheses?.length || story.agentSteps?.length || 0,
-      });
-    else if (story?.investigationSteps?.length)
-      t.push({ id: 'investigation', label: 'LLM investigation', count: story.investigationSteps.length });
-    if (!loadingTimeline && timelineData.length > 0) t.push({ id: 'traffic', label: 'Traffic over time' });
-    return t;
-  }, [story, loadingTimeline, timelineData.length]);
-  const activeTab = tabs.find(t => t.id === evidenceTab)?.id ?? tabs[0]?.id;
 
   const settings = (
     <StoryPromptSettings
@@ -193,6 +163,37 @@ export const StoryPage = () => {
         <StoryHowItWorks />
       </Modal.Body>
     </Modal>
+  );
+
+  const rereadInvestigation = useCallback(() => setInvestigationRev(r => r + 1), []);
+  // In the briefing, where the checks stand is one of the story's parts; the counts sit under the
+  // headline. Left out when there is nothing to say (StorySummary would render nothing).
+  const hasChecks =
+    !goalsLoaded || !!categories?.length || additional.length > 0 || goals.some(g => g.answered && g.headline);
+  const checks = useMemo(
+    () =>
+      hasChecks ? (
+        <StorySummary
+          fileId={fileId}
+          goals={goals}
+          additional={additional}
+          categories={categories}
+          context={captureContext}
+          honeypots={honeypots}
+          onContextChanged={rereadInvestigation}
+          loading={!goalsLoaded}
+          bare
+        />
+      ) : undefined,
+    [hasChecks, fileId, goals, additional, categories, captureContext, honeypots, rereadInvestigation, goalsLoaded]
+  );
+
+  const trafficChart = useMemo(
+    () =>
+      timelineData.length > 0 ? (
+        <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
+      ) : undefined,
+    [timelineData, granularity]
   );
 
   // No story yet, and one is waiting for the model: say where it is in line.
@@ -405,54 +406,16 @@ export const StoryPage = () => {
     </>
   );
 
-  const evidence =
-    tabs.length > 0 && activeTab ? (
-      <Card className="story-card">
-        <div className="story-tabs" role="tablist" aria-label="What the story rests on">
-          {tabs.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === t.id}
-              className={`story-tab${activeTab === t.id ? ' active' : ''}`}
-              onClick={() => setEvidenceTab(t.id)}
-            >
-              {t.label}
-              {t.count !== undefined && <span className="story-tab-count">{t.count}</span>}
-            </button>
-          ))}
-        </div>
-        <div className="story-tab-body" role="tabpanel">
-          {activeTab === 'findings' && story.findings && <FindingsPanel findings={story.findings} />}
-          {activeTab === 'aggregates' && story.aggregates && <AggregatesPanel aggregates={story.aggregates} />}
-          {activeTab === 'investigation' &&
-            (story.agentSteps?.length || story.agentHypotheses?.length ? (
-              <AgentInvestigationPanel
-                hypotheses={story.agentHypotheses ?? []}
-                steps={story.agentSteps ?? []}
-                stopped={story.agentStopped}
-              />
-            ) : (
-              story.investigationSteps && <InvestigationPanel steps={story.investigationSteps} />
-            ))}
-          {activeTab === 'traffic' && (
-            <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
-          )}
-        </div>
-      </Card>
-    ) : undefined;
-
   return (
     <div className="story-page">
       <StoryBriefing
         story={story}
         categories={categories}
         head={head}
-        coverage={summary}
-        evidence={evidence}
+        checks={checks}
+        traffic={timelineData}
+        trafficChart={trafficChart}
         onAsk={askInChat}
-        onShowLookups={tabs.some(t => t.id === 'investigation') ? showLookups : undefined}
       />
       {chat}
 

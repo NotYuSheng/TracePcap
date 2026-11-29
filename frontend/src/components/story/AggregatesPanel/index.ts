@@ -1,1 +1,0 @@
-export { AggregatesPanel } from './AggregatesPanel';

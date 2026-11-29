@@ -537,6 +537,10 @@ Diamond-first layout):
 
 Answered categories lead the summary when there are any, each opening its *How we got here*.
 
+Once a story is written, this summary becomes one of its parts (*What's open*, see
+:doc:`../features/story-mode`): the sentence and bar move up under the story's headline as one
+line of counts, and the lists stay as they are. Before a story, it shows on its own as above.
+
 Delivery plan
 -------------
 
