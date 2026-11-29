@@ -18,6 +18,13 @@
     <name>TracePcap Backend</name>
     <description>PCAP file analysis and visualization backend</description>
 
+    <licenses>
+        <license>
+            <name>AGPL-3.0-only</name>
+            <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+        </license>
+    </licenses>
+
     <properties>
         <java.version>21</java.version>
         <minio.version>8.5.7</minio.version>

@@ -681,6 +681,11 @@ rebuild (``docker compose up -d --build``).
    * - ``VITE_SUPPORTED_FILE_TYPES``
      - ``.pcap,.pcapng,.cap``
      - Comma-separated list of accepted upload extensions.
+   * - ``VITE_SOURCE_URL``
+     - ``https://github.com/NotYuSheng/TracePcap``
+     - Where the footer's *Source (AGPL-3.0)* link points. TracePcap is AGPL-3.0: if you run a
+       modified copy as a service, section 13 requires you to offer its users your modified
+       source, so point this at your fork.
    * - ``VITE_NETWORK_DIAGRAM_CONVERSATION_LIMIT``
      - ``false``
      - Toggles the 500-conversation rendering cap in the Network Topology

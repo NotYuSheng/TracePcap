@@ -14,6 +14,9 @@ import { useEscapeLayerRoot } from '@/utils/useEscapeLayer';
 import { useStore } from '@/store';
 import type { ThemeMode } from '@/store';
 
+const SOURCE_URL: string =
+  import.meta.env.VITE_SOURCE_URL || 'https://github.com/NotYuSheng/TracePcap';
+
 function useBackendReady() {
   const [ready, setReady] = useState<boolean | null>(null);
 
@@ -190,7 +193,15 @@ export const MainLayout = () => {
       <footer className="main-footer mt-auto">
         <Container fluid className="main-navbar-inner d-flex justify-content-between flex-wrap gap-2 text-muted">
           <span>TracePcap · network traffic analysis</span>
-          <span className="opacity-75">{__APP_VERSION__}</span>
+          <span className="opacity-75">
+            {/* AGPL section 13: a modified copy run as a service must offer its source. Set
+                VITE_SOURCE_URL to your fork when you deploy one. */}
+            <a href={SOURCE_URL} className="text-muted" target="_blank" rel="noreferrer">
+              Source (AGPL-3.0)
+            </a>
+            {' · '}
+            {__APP_VERSION__}
+          </span>
         </Container>
       </footer>
     </div>
