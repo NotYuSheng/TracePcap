@@ -157,23 +157,36 @@ These limitations also bound what the LLM can reliably state in its output.
 The Story Page
 --------------
 
-The Story tab reads as a briefing, top to bottom, with an outline of its parts on the left (each
-marked red or amber when what it describes is critical or suspicious) that follows as you scroll:
+The Story tab reads as one document, top to bottom, with an outline of its parts on the left (each
+marked red or amber when what it describes is critical or suspicious) that follows as you scroll.
+What the story rests on sits beside or under the part it supports, in the same type and rows, not
+in tabs of its own:
 
 - **The verdict** comes first, as the page's headline: one plain sentence saying what happened, to
-  what and by whom, tagged *Critical* or *Suspicious* when the story found that. The summary follows
-  it, with the hosts it names in the margin.
-- **What happened** tells the timeline's events in order, each with its time on your clock, the
-  zone named beside it (the date too when the capture spans days); suspicious and critical ones have an amber or red edge. An
-  event the model gave no time for shows none.
+  what and by whom, tagged *Critical* or *Suspicious* when the story found that. Under it, one line
+  says where the checks stand ("21 checks · 2 answered · 12 open · 1 ruled out · 6 can't be seen"),
+  with a bar and a link to *What's open*. The summary follows, with the hosts it names in the
+  margin. The outline's *Coverage* box counts the same checks.
+- **What happened** opens with the capture's packets over time as a strip, with the timeline's
+  events pinned on it by number. *Show the full chart, by protocol* opens the full traffic chart
+  (with its granularity) below it. The events follow in order, each with its time on your clock,
+  the zone named beside it (the date too when the capture spans days); suspicious and critical ones
+  have an amber or red edge. An event the model gave no time for shows none, and no pin.
 - **Each part of the narrative** opens with its point in one sentence, then the detail. Beside it,
   in the margin, are the numbers it rests on ("246 exploit alerts") and the hosts it names, and
-  *Ask about this section*, which opens the chat with that part quoted. Stories written before this
-  layout have no opening sentences or margin numbers; regenerate to get them.
+  *Ask about this section*, which opens the chat with that part quoted. Under the text, *Evidence*
+  lists the deterministic findings that part talks about, most serious first (three, then *Show
+  more*); each row opens to its summary and numbers. A finding goes under the one part whose text
+  is about it (its type, such as "long session", or its own words: an nDPI risk's name, a port),
+  among the parts that name one of its hosts. The summary claims none, and a finding no part
+  talks about is only in *Every finding*. Stories written before this layout have no opening
+  sentences or margin numbers; regenerate to get them.
+- **Traffic make-up** is the capture as a whole, computed from every conversation (see `Traffic
+  Make-up`_).
 - **What was tested** lists the explanations the investigation checked, each *Supported*, *Ruled
-  out* or *Open* with its evidence, and links to each lookup. It replaces the narrative's own
-  *Alternatives considered*.
-- **What was checked** says where the investigation stands, summary first (see
+  out* or *Open* with its confidence and evidence (click one to read all of it), then *See each of
+  the N lookups*. It replaces the narrative's own *Alternatives considered*.
+- **What's open** says where the investigation stands (see
   :doc:`../architecture/investigation-framework`). A line first says what the
   capture can show: where it was taken, how complete it is and how long it spans
   ("On a honeypot or sensor (192.168.100.28) · inferred · complete · 24 h").
@@ -189,10 +202,10 @@ marked red or amber when what it describes is critical or suspicious) that follo
   fetched is reported as attacker tooling it caught, and the hosts that reached it
   answer *Scanner* ("7 hosts … reached the Cowrie honeypot …: a decoy has no real
   users, so this is scanning or an attack").
-  Then one sentence and one bar count the investigation's categories by status:
-  "Nothing is concluded yet. 17 are still open and 4 can't be seen in this
-  capture." Under it:
+  Under it:
 
+  - **Every category** opens every category with its status, by axis: capture
+    context, hosts and activities (with each ATT&CK tactic id).
   - **Answered**: each answer with its grade and confidence.
   - **Worth a look next**: the open categories, those with traffic in this capture
     first, each linking to that traffic's conversations. Three show, and the rest
@@ -200,15 +213,14 @@ marked red or amber when what it describes is critical or suspicious) that follo
   - **Ruled out** and **Not observable** fold away, each category with why ("no SMB
     or DCE-RPC in this capture", "happens on the host, and rarely shows on the
     wire").
-  - **Show all** opens every category with its status, by axis: capture context,
-    hosts and activities (with each ATT&CK tactic id).
 
-  It needs no LLM, so it shows before a story is written too.
-- **Evidence** holds what the story rests on, in tabs: *Findings*,
-  *Traffic intelligence*, *LLM investigation* and *Traffic over time*, each shown
-  only when the story produced it. *Findings* lists the most serious first, ten to
-  a page, with a search box (a host, a finding type, a word) and a chip per
-  severity.
+  It needs no LLM, so before a story is written it shows on its own, as a card
+  that also states the counts in one sentence and a bar ("Nothing is concluded
+  yet. 17 are still open and 4 can't be seen in this capture.").
+- **Every finding** closes the page: all the deterministic findings, most serious
+  first, with a search box (a host, a finding type, a word), a chip per severity,
+  and *Not in the story* for the ones no part shows. A finding a part shows says
+  which ("in “Long-lived sessions”").
 
 **Ask about this capture** opens from the round button at the bottom right, in a panel over the
 page, so the story stays readable behind it. The conversation is kept while it is closed; Escape
@@ -358,31 +370,30 @@ The model gives each event's time on the same clock as the traffic timeline and
 findings it was shown (the server's zone, as capture times are stored), and the
 backend reads it back in that zone; it leaves the time out rather than guess one.
 
-Aggregates Panel
-~~~~~~~~~~~~~~~~
+Traffic Make-up
+~~~~~~~~~~~~~~~
 
-Pre-computed statistics over the **full conversation dataset** are displayed
-in the **Traffic Intelligence** panel. These are computed independently of
-the LLM and reflect all conversations in the PCAP, not just the evidence
-sample sent to the LLM.
+Pre-computed statistics over the **full conversation dataset**, shown as the
+story's *Traffic make-up* part. These are computed independently of the LLM and
+reflect all conversations in the PCAP, not just the evidence sample sent to the
+LLM.
 
-The panel contains:
+It shows:
 
-- **Coverage banner** — total flows, total packets, percentage of flows
-  flagged as at-risk (coloured green/yellow/red at 0%/10% thresholds),
-  unknown-app percentage, and TLS anomaly count.
-- **Top External Destinations** — up to 7 external ASNs/orgs ranked by
-  outbound bytes, with flow count, data volume, and percentage of total bytes.
-- **Protocol Risk Overview** — per-protocol breakdown of total conversation
-  count vs. at-risk count. A conversation is *at risk* if its ``flow_risks``
-  array (populated by nDPI) is non-empty. The progress bar turns red when
-  >30% of that protocol's flows are at risk, yellow otherwise.
-- **TLS Certificate Health** — aggregate counts of self-signed, expired, and
-  unknown-CA TLS flows.
-- **Beacon Candidates** — up to 5 flows exhibiting periodic behaviour (CV
-  <0.3, ≥3 flows, mean interval ≥1 s), sorted by CV ascending.
+- **Outside networks**: up to 7 external ASNs/orgs ranked by bytes, each with its
+  country, flow count, data volume and share of the bytes (four show, the rest
+  under *All N networks*).
+- **Protocols, by flows with an nDPI risk**: per protocol, how many of its
+  conversations are *at risk* (their ``flow_risks``, populated by nDPI, are
+  non-empty), most at risk first (five show, the rest under *All N protocols*).
+- **Beacon-like timing**, when there is any: up to 5 flows with periodic
+  behaviour (CV < 0.3, ≥ 3 flows, mean interval ≥ 1 s), with their interval and
+  jitter.
+- A row of totals: flows and packets, the share of flows at risk, the share with
+  no application identified, TLS certificate anomalies (self-signed, expired,
+  unknown issuer) and the number of beacon candidates.
 
-The ⓘ icon in the panel header reveals important caveats:
+The ⓘ beside its heading explains the caveats:
 
 - **Beacon detection** uses the coefficient of variation (CV) of inter-arrival
   times across flows to the same destination. A low CV (< 0.1) suggests highly
@@ -392,8 +403,9 @@ The ⓘ icon in the panel header reveals important caveats:
   NotBefore, NotAfter) extracted at analysis time. Certificates are **not**
   re-validated at display time — an expired certificate shown here reflects the
   certificate's own stated expiry date, not a live OCSP/CRL check.
-- **ASN / geo data** is enriched via ipinfo.io at analysis time and may not
-  reflect recent IP address reassignments.
+- **ASN / geo data** comes from the bundled GeoIP database at analysis time
+  (ipinfo.io only when enabled) and may not reflect recent IP address
+  reassignments.
 
 Interactive LLM Q&A Chat
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -412,13 +424,13 @@ the capture chat uses (hosts, conversations, address history, DNS lookups, findi
 destinations and over time), and lets each result decide its next look. It stops when the
 hypotheses are settled or a limit is reached.
 
-The **Investigation** panel shows each hypothesis with what the investigation concluded:
+The story's *What was tested* part shows each hypothesis with what the investigation concluded:
 
 - **Supported**: the lookups back it; the evidence is shown.
 - **Ruled out**: it was tested and isn't so.
 - **Open**: the lookups couldn't settle it; the story presents it as an open question.
 
-Below them, the lookups it made, in order, with what each found. The deterministic findings
+Below them, *See each of the N lookups* lists the lookups it made, in order, with what each found. The deterministic findings
 still win where the investigation disagrees with them.
 
 The limits are enforced by the server, not asked of the model. Each round is one model call,

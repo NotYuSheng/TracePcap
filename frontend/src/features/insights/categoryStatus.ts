@@ -36,6 +36,17 @@ export function worthALookGroups(categories: CategoryStatus[]): WorthALookGroup[
   return [...groups.values()];
 }
 
+/**
+ * How many categories stand at each status. Capture context (where it was taken, how complete) is
+ * a frame, not a check, so it isn't counted: every count of "checks" on a page comes from here.
+ */
+export function statusCounts(categories: CategoryStatus[]): { total: number; counts: Record<Status, number> } {
+  const counted = categories.filter(c => c.axis !== 'CONTEXT');
+  const counts: Record<Status, number> = { ANSWERED: 0, RULED_OUT: 0, OPEN: 0, NOT_OBSERVABLE: 0 };
+  for (const c of counted) counts[c.status] += 1;
+  return { total: counted.length, counts };
+}
+
 /** "Nothing is concluded yet. 12 are still open, 4 were ruled out and 5 can't be seen in this capture." */
 export function summarySentence(counts: Record<Status, number>): string {
   const lead = counts.ANSWERED === 0

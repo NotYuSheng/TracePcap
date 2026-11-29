@@ -38,9 +38,6 @@ vi.mock('@components/story/StoryChat', () => ({
   StoryChat: ({ draft }: { draft?: { text: string } | null }) => <div>chat {draft?.text}</div>,
 }));
 vi.mock('@/features/detectionRules/useNetworkContext', () => ({ useNetworkContext: () => [null, () => {}] }));
-vi.mock('@components/story/AggregatesPanel', () => ({ AggregatesPanel: () => null }));
-vi.mock('@components/story/FindingsPanel', () => ({ FindingsPanel: () => null }));
-vi.mock('@components/story/InvestigationPanel', () => ({ InvestigationPanel: () => null }));
 vi.mock('@components/timeline/TrafficTimeline', () => ({ TrafficTimeline: () => null }));
 
 const storyState = (overrides: Record<string, unknown>) => ({

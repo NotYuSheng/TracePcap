@@ -20,69 +20,6 @@
   min-width: 0;
 }
 
-.story-card {
-  border-radius: 14px;
-}
-
-.story-card-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
-
-.story-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--tp-border, #eceef3);
-}
-
-.story-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--tp-text-muted, #525a68);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.story-tab.active {
-  border-bottom-color: #5925dc;
-  color: #3b1891;
-  font-weight: 600;
-}
-
-[data-theme='dark'] .story-tab.active {
-  color: #c9b8ff;
-  border-bottom-color: #a993ff;
-}
-
-.story-tab-count {
-  font-size: 0.7rem;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: var(--tp-bg-subtle, #f3f4f6);
-}
-
-.story-tab-body {
-  padding: 16px;
-}
-
-/* The tab bodies are existing panels that bring their own card; drop the double frame. */
-.story-tab-body > .card {
-  border: 0;
-  box-shadow: none;
-}
-
-.story-tab-body > .card > .card-body {
-  padding: 0;
-}
-
 .story-chat-header {
   padding: 14px 18px 12px;
   border-bottom: 1px solid var(--tp-border, #e4e7ec);
