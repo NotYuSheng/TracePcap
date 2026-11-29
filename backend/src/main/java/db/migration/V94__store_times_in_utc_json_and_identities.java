@@ -58,7 +58,9 @@ public class V94__store_times_in_utc_json_and_identities extends BaseJavaMigrati
 
   private static final int BATCH = 2_000;
 
-  private static final ObjectMapper JSON = new ObjectMapper();
+  /** Decimals stay exact: only the times in a document change. */
+  private static final ObjectMapper JSON =
+      new ObjectMapper().enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
   @Override
   public boolean canExecuteInTransaction() {
@@ -85,33 +87,60 @@ public class V94__store_times_in_utc_json_and_identities extends BaseJavaMigrati
         }
       }
       c.setAutoCommit(false);
-      if (!keysMoved) moveIdentityKeys(c);
-      moveJson(c, from, "audit_log", "bigint", String.valueOf(Long.MIN_VALUE), "before_value", "after_value");
-      moveJson(c, from, "network_change_events", "uuid", "00000000-0000-0000-0000-000000000000", "old_value", "new_value");
+      String shift = V93__store_times_in_utc.shiftSql(c, from);
+      if (!keysMoved) moveIdentityKeys(c, shift);
+      ShiftCache shifted = new ShiftCache(c, shift);
+      moveJson(c, shifted, "audit_log", "bigint", String.valueOf(Long.MIN_VALUE), "before_value", "after_value");
+      moveJson(c, shifted, "network_change_events", "uuid", "00000000-0000-0000-0000-000000000000", "old_value", "new_value");
       c.setAutoCommit(true);
       try (Statement st = c.createStatement()) {
         st.execute("DROP TABLE v94_moved");
       }
     } catch (Exception e) {
-      c.rollback();
+      if (!c.getAutoCommit()) c.rollback();
       throw e;
     } finally {
       c.setAutoCommit(autoCommit);
     }
   }
 
-  /** {@code host_identities.ip} device keys, by the same shift V93 used, through a temporary suffix. */
-  private static void moveIdentityKeys(Connection c) throws Exception {
-    String shift = V93__store_times_in_utc.shiftSql(c, ServerTime.startedIn());
-    List<String> keys = new ArrayList<>();
+  /**
+   * {@code host_identities.ip} device keys still on the old clock, by the same shift V93 used,
+   * through a temporary suffix. A key is old when no occupancy of its file has it, and its moved
+   * form is one an occupancy has: that tells it from a key written after V93 (already UTC), which
+   * an occupancy does have.
+   */
+  private static void moveIdentityKeys(Connection c, String shift) throws Exception {
+    Map<String, java.util.Set<String>> current = new LinkedHashMap<>();
     try (Statement st = c.createStatement();
-        ResultSet rs = st.executeQuery("SELECT DISTINCT ip FROM host_identities WHERE ip LIKE '%@%'")) {
-      while (rs.next()) keys.add(rs.getString(1));
+        ResultSet rs = st.executeQuery(
+            "SELECT file_id::text, ip, device_key, starts_at FROM ip_occupancies"
+                + " WHERE file_id IN (SELECT file_id FROM host_identities WHERE ip LIKE '%@%')")) {
+      while (rs.next()) {
+        String key = rs.getString(3);
+        if (key == null) {
+          LocalDateTime start = rs.getObject(4, LocalDateTime.class);
+          key = start == null ? rs.getString(2) : rs.getString(2) + "@" + start; // as DeviceKeys writes it
+        }
+        current.computeIfAbsent(rs.getString(1), k -> new java.util.HashSet<>()).add(key);
+      }
     }
-    Map<String, String> moved = new LinkedHashMap<>();
+    record Row(long id, String file, String key) {}
+    List<Row> rows = new ArrayList<>();
+    try (Statement st = c.createStatement();
+        ResultSet rs = st.executeQuery("SELECT id, file_id::text, ip FROM host_identities WHERE ip LIKE '%@%'")) {
+      while (rs.next()) rows.add(new Row(rs.getLong(1), rs.getString(2), rs.getString(3)));
+    }
+    Map<String, java.util.Set<String>> saved = new LinkedHashMap<>();
+    for (Row r : rows) saved.computeIfAbsent(r.file(), k -> new java.util.HashSet<>()).add(r.key());
+    Map<Long, String> moved = new LinkedHashMap<>();
+    int left = 0;
+    int shadowed = 0;
     try (PreparedStatement ps = c.prepareStatement("SELECT " + shift.formatted("CAST(? AS timestamp)"))) {
-      for (String key : keys) {
-        Matcher m = KEY_START.matcher(key);
+      for (Row r : rows) {
+        java.util.Set<String> keys = current.getOrDefault(r.file(), java.util.Set.of());
+        if (keys.contains(r.key())) continue; // written after V93: already UTC
+        Matcher m = KEY_START.matcher(r.key());
         if (!m.matches()) continue;
         LocalDateTime start;
         try {
@@ -120,36 +149,41 @@ public class V94__store_times_in_utc_json_and_identities extends BaseJavaMigrati
           continue;
         }
         ps.setObject(1, start);
+        String to;
         try (ResultSet rs = ps.executeQuery()) {
           rs.next();
-          moved.put(key, m.group(1) + "@" + rs.getObject(1, LocalDateTime.class));
+          to = m.group(1) + "@" + rs.getObject(1, LocalDateTime.class);
         }
+        if (!keys.contains(to)) left++;
+        // The device already has an identity saved since V93: the newer one stands
+        else if (saved.get(r.file()).contains(to)) shadowed++;
+        else moved.put(r.id(), to);
       }
     }
     try (Statement st = c.createStatement();
-        PreparedStatement aside = c.prepareStatement("UPDATE host_identities SET ip = ? WHERE ip = ?");
-        PreparedStatement land = c.prepareStatement("UPDATE host_identities SET ip = ? WHERE ip = ?")) {
+        PreparedStatement aside = c.prepareStatement("UPDATE host_identities SET ip = ip || '#v94' WHERE id = ?");
+        PreparedStatement land = c.prepareStatement("UPDATE host_identities SET ip = ? WHERE id = ?")) {
       st.execute("ALTER TABLE host_identities DISABLE TRIGGER USER");
-      for (String key : moved.keySet()) {
-        aside.setString(1, key + "#v94");
-        aside.setString(2, key);
+      for (Long id : moved.keySet()) {
+        aside.setLong(1, id);
         aside.executeUpdate();
       }
-      int n = 0;
       for (var e : moved.entrySet()) {
         land.setString(1, e.getValue());
-        land.setString(2, e.getKey() + "#v94");
-        n += land.executeUpdate();
+        land.setLong(2, e.getKey());
+        land.executeUpdate();
       }
       st.execute("ALTER TABLE host_identities ENABLE TRIGGER USER");
       st.execute("INSERT INTO v94_moved (what) VALUES ('identity keys')");
       c.commit();
-      if (n > 0) log.info("V94: moved the start in {} saved host identities to UTC", n);
+      if (!moved.isEmpty()) log.info("V94: moved the start in {} saved host identities to UTC", moved.size());
+      if (left > 0) log.warn("V94: left {} saved host identities whose device no occupancy names, on either clock", left);
+      if (shadowed > 0) log.warn("V94: left {} older saved host identities whose device has a newer one", shadowed);
     }
   }
 
   /** Every zone-less ISO string in two JSON columns of {@code table}, to UTC with a Z. */
-  private static void moveJson(Connection c, ZoneId from, String table, String idType, String first, String a, String b)
+  private static void moveJson(Connection c, java.util.function.UnaryOperator<LocalDateTime> from, String table, String idType, String first, String a, String b)
       throws Exception {
     String after = first;
     long total = 0;
@@ -183,21 +217,48 @@ public class V94__store_times_in_utc_json_and_identities extends BaseJavaMigrati
     if (total > 0) log.info("V94: moved the times inside {} rows of {} to UTC", total, table);
   }
 
-  /** A JSON document with every zone-less ISO string moved from {@code from} to UTC; null stays null. */
-  public static String moved(String json, ZoneId from) throws Exception {
+  /**
+   * A stored-time shift by Postgres (V93's {@code shiftSql}), so a time in JSON moves exactly as the
+   * same time in a column or key does, even in an hour a daylight-saving change repeats. Each
+   * distinct value is asked once.
+   */
+  static final class ShiftCache implements java.util.function.UnaryOperator<LocalDateTime> {
+    private final PreparedStatement ps;
+    private final Map<LocalDateTime, LocalDateTime> seen = new java.util.HashMap<>();
+
+    ShiftCache(Connection c, String shift) throws java.sql.SQLException {
+      this.ps = c.prepareStatement("SELECT " + shift.formatted("CAST(? AS timestamp)"));
+    }
+
+    @Override
+    public LocalDateTime apply(LocalDateTime t) {
+      return seen.computeIfAbsent(t, k -> {
+        try {
+          ps.setObject(1, k);
+          try (ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getObject(1, LocalDateTime.class);
+          }
+        } catch (java.sql.SQLException e) {
+          throw new IllegalStateException(e);
+        }
+      });
+    }
+  }
+
+  /** A JSON document with every zone-less ISO string moved to UTC by {@code from}; null stays null. */
+  public static String moved(String json, java.util.function.UnaryOperator<LocalDateTime> from) throws Exception {
     if (json == null) return null;
     JsonNode root = JSON.readTree(json);
     return JSON.writeValueAsString(walk(root, from));
   }
 
-  private static JsonNode walk(JsonNode node, ZoneId from) {
+  private static JsonNode walk(JsonNode node, java.util.function.UnaryOperator<LocalDateTime> from) {
     if (node.isTextual()) {
       String t = node.asText();
       if (!LOCAL_ISO.matcher(t).matches()) return node;
       try {
-        LocalDateTime utc =
-            LocalDateTime.parse(t).atZone(from).withLaterOffsetAtOverlap().withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
-        return TextNode.valueOf(utc + "Z");
+        return TextNode.valueOf(from.apply(LocalDateTime.parse(t)) + "Z");
       } catch (RuntimeException e) {
         return node;
       }

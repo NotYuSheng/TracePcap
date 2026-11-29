@@ -214,53 +214,123 @@ class UtcMigrationIntegrationTest {
     }
   }
 
-  /** V94: times inside the audit log's JSON, once, and a saved identity's device key (#1413 review). */
-  @Test
-  void v94MovesJsonTimesOnceAndIdentityKeys() throws Exception {
-    jdbc.update("DELETE FROM audit_log WHERE actor = 'v94'");
+  /** A stand-in file for V94's rows (an identity's file must exist); its rows go with it. */
+  private java.util.UUID standInFile(String name) {
+    java.util.UUID file = java.util.UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO audit_log (actor, action, target_type, after_value) VALUES ('v94', 'UPDATE', 'SUBNET',"
-            + " CAST(? AS jsonb))",
-        "{\"updatedAt\":\"2026-11-01T17:00:00.5\",\"nested\":[{\"at\":\"2026-11-01T17:00\"}],"
-            + "\"already\":\"2026-11-01T09:00:00Z\",\"label\":\"zz\"}");
-    identityWithoutAFile("v94", "INSERT INTO host_identities (file_id, ip, primary_label, basis, confidence)"
-              + " VALUES (gen_random_uuid(), '10.0.0.8@2020-07-07T17:46:33.400', 'v94', 'INFERRED', 80)");
+        "INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status)"
+            + " VALUES (?, ?, 0, 'none', now(), 'COMPLETED')", file, name);
+    return file;
+  }
 
-    migrateV94From("Asia/Singapore");
+  private void occupancy(java.util.UUID file, String ip, int idx, String deviceKey, String startsAt) {
+    jdbc.update(
+        "INSERT INTO ip_occupancies (file_id, ip, idx, device_key, starts_at) VALUES (?, ?, ?, ?, CAST(? AS timestamp))",
+        file, ip, idx, deviceKey, startsAt);
+  }
 
-    String after = jdbc.queryForObject("SELECT after_value::text FROM audit_log WHERE actor = 'v94'", String.class);
-    assertThat(after)
-        .contains("\"updatedAt\": \"2026-11-01T09:00:00.500Z\"", "\"at\": \"2026-11-01T09:00Z\"",
-            "\"already\": \"2026-11-01T09:00:00Z\"", "\"label\": \"zz\"");
-    assertThat(jdbc.queryForObject("SELECT ip FROM host_identities WHERE primary_label = 'v94'", String.class))
-        .isEqualTo("10.0.0.8@2020-07-07T09:46:33.400");
-    // A JSON time already moved has a Z: moving again leaves it, so a restart part-way is safe
-    var sgt = java.time.ZoneId.of("Asia/Singapore");
-    String once = V94__store_times_in_utc_json_and_identities.moved("{\"t\":\"2026-11-01T17:00\"}", sgt);
-    assertThat(V94__store_times_in_utc_json_and_identities.moved(once, sgt)).isEqualTo(once);
+  private void identity(java.util.UUID file, String key, String label) {
+    jdbc.update(
+        "INSERT INTO host_identities (file_id, ip, primary_label, basis, confidence) VALUES (?, ?, ?, 'INFERRED', 80)",
+        file, key, label);
+  }
+
+  private String identityKey(String label) {
+    return jdbc.queryForObject("SELECT ip FROM host_identities WHERE primary_label = ?", String.class, label);
+  }
+
+  private void dropStandIn(java.util.UUID file) {
+    jdbc.update("DELETE FROM host_identities WHERE file_id = ?", file);
+    jdbc.update("DELETE FROM ip_occupancies WHERE file_id = ?", file);
+    jdbc.update("DELETE FROM files WHERE id = ?", file);
+  }
+
+  /**
+   * V94 moves an identity key still on the old clock (no occupancy has it; its moved form one
+   * has), and leaves one written after V93, already UTC (an occupancy has it) (#1416 review).
+   */
+  @Test
+  void v94MovesOnlyIdentityKeysStillOnTheOldClock() throws Exception {
+    var file = standInFile("v94-keys.pcap");
+    try {
+      // Occupancies, moved by V93: one with its key stored, one worked out from its start
+      occupancy(file, "10.0.0.8", 1, "10.0.0.8@2020-07-07T09:46:33.400", "2020-07-07 09:46:33.4");
+      occupancy(file, "10.0.0.9", 1, null, "2020-07-07 10:00:00");
+      identity(file, "10.0.0.8@2020-07-07T17:46:33.400", "v94-old");      // before V93
+      identity(file, "10.0.0.9@2020-07-07T18:00", "v94-old-derived");     // before V93, key worked out
+      identity(file, "10.0.0.9@2020-07-07T10:00", "v94-new");             // after V93: already UTC
+      identity(file, "10.0.0.7@2020-07-07T17:00", "v94-orphan");          // names no device either way
+
+      migrateV94From("Asia/Singapore");
+
+      assertThat(identityKey("v94-old")).isEqualTo("10.0.0.8@2020-07-07T09:46:33.400");
+      assertThat(identityKey("v94-new")).isEqualTo("10.0.0.9@2020-07-07T10:00");
+      // Its device has the newer identity: the older one is left, not moved onto it
+      assertThat(identityKey("v94-old-derived")).isEqualTo("10.0.0.9@2020-07-07T18:00");
+      assertThat(identityKey("v94-orphan")).isEqualTo("10.0.0.7@2020-07-07T17:00");
+    } finally {
+      dropStandIn(file);
+    }
+  }
+
+  /** V94: zone-less times inside the audit log's JSON move once, and nothing else in it changes. */
+  @Test
+  void v94MovesJsonTimesOnce() throws Exception {
+    jdbc.update("DELETE FROM audit_log WHERE actor = 'v94'");
+    try {
+      jdbc.update(
+          "INSERT INTO audit_log (actor, action, target_type, after_value) VALUES ('v94', 'UPDATE', 'SUBNET',"
+              + " CAST(? AS jsonb))",
+          "{\"updatedAt\":\"2026-11-01T17:00:00.5\",\"nested\":[{\"at\":\"2026-11-01T17:00\"}],"
+              + "\"already\":\"2026-11-01T09:00:00Z\",\"label\":\"zz\",\"score\":0.12345678901234567890}");
+
+      migrateV94From("Asia/Singapore");
+
+      String after = jdbc.queryForObject("SELECT after_value::text FROM audit_log WHERE actor = 'v94'", String.class);
+      assertThat(after)
+          .contains("\"updatedAt\": \"2026-11-01T09:00:00.500Z\"", "\"at\": \"2026-11-01T09:00Z\"",
+              "\"already\": \"2026-11-01T09:00:00Z\"", "\"label\": \"zz\"", "0.1234567890123456789");
+      // A JSON time already moved has a Z: moving again leaves it, so a restart part-way is safe
+      java.util.function.UnaryOperator<java.time.LocalDateTime> minus8 = t -> t.minusHours(8);
+      String once = V94__store_times_in_utc_json_and_identities.moved("{\"t\":\"2026-11-01T17:00\"}", minus8);
+      assertThat(V94__store_times_in_utc_json_and_identities.moved(once, minus8)).isEqualTo(once);
+    } finally {
+      jdbc.update("DELETE FROM audit_log WHERE actor = 'v94'");
+    }
   }
 
   /** A restart after the identity keys moved doesn't move them again. */
   @Test
   void v94DoesntMoveIdentityKeysTwice() throws Exception {
-    identityWithoutAFile("v94b", "INSERT INTO host_identities (file_id, ip, primary_label, basis, confidence)"
-              + " VALUES (gen_random_uuid(), '10.0.0.9@2020-07-07T09:46', 'v94b', 'INFERRED', 80)");
-    jdbc.execute("CREATE TABLE IF NOT EXISTS v94_moved (what text PRIMARY KEY)");
-    jdbc.update("INSERT INTO v94_moved (what) VALUES ('identity keys') ON CONFLICT DO NOTHING");
+    var file = standInFile("v94-twice.pcap");
+    try {
+      occupancy(file, "10.0.0.8", 1, "10.0.0.8@2020-07-07T09:46", "2020-07-07 09:46:00");
+      identity(file, "10.0.0.8@2020-07-07T17:46", "v94b");
+      jdbc.execute("CREATE TABLE IF NOT EXISTS v94_moved (what text PRIMARY KEY)");
+      jdbc.update("INSERT INTO v94_moved (what) VALUES ('identity keys') ON CONFLICT DO NOTHING");
 
-    migrateV94From("Asia/Singapore");
+      migrateV94From("Asia/Singapore");
 
-    assertThat(jdbc.queryForObject("SELECT ip FROM host_identities WHERE primary_label = 'v94b'", String.class))
-        .isEqualTo("10.0.0.9@2020-07-07T09:46");
+      assertThat(identityKey("v94b")).isEqualTo("10.0.0.8@2020-07-07T17:46");
+    } finally {
+      dropStandIn(file);
+      jdbc.execute("DROP TABLE IF EXISTS v94_moved");
+    }
   }
 
-  /** A saved identity on a stand-in file of its own (the identity's file must exist). */
-  private void identityWithoutAFile(String label, String insert) {
-    java.util.UUID file = java.util.UUID.randomUUID();
-    jdbc.update(
-        "INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status)"
-            + " VALUES (?, ?, 0, 'none', now(), 'COMPLETED')", file, "v94-" + label + ".pcap");
-    jdbc.update("DELETE FROM host_identities WHERE primary_label = ?", label);
-    jdbc.update(insert.replace("gen_random_uuid()", "'" + file + "'"));
+  /** An id TimeZone doesn't know reads as GMT there: it must stop the upgrade, not skip it. */
+  @Test
+  void anUnknownStartedInZoneStopsTheUpgrade() {
+    String saved = System.getProperty(ServerTime.STARTED_IN_PROPERTY);
+    System.setProperty(ServerTime.STARTED_IN_PROPERTY, "Asia/Singapur");
+    try {
+      org.assertj.core.api.Assertions.assertThatThrownBy(ServerTime::startedIn)
+          .isInstanceOf(IllegalStateException.class).hasMessageContaining("Asia/Singapur");
+      System.setProperty(ServerTime.STARTED_IN_PROPERTY, "PST");
+      assertThat(ServerTime.startedIn().getId()).isEqualTo("America/Los_Angeles");
+    } finally {
+      if (saved == null) System.clearProperty(ServerTime.STARTED_IN_PROPERTY);
+      else System.setProperty(ServerTime.STARTED_IN_PROPERTY, saved);
+    }
   }
 }

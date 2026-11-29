@@ -4,7 +4,7 @@ import { Alert } from '@components/common/Alert';
 import { useStore, type ThemeMode } from '@/store';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
 import { preferencesService } from '@/features/preferences/preferencesService';
-import { BROWSER_ZONE, formatDateTime, knownTimeZones } from '@/utils/formatters/time';
+import { BROWSER_ZONE, formatDateTime, isTimeZone, knownTimeZones } from '@/utils/formatters/time';
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Match my device' },
@@ -28,7 +28,9 @@ export function PersonalSettingsTab() {
   const zones = useMemo(() => {
     const known = knownTimeZones().filter(z => z !== 'UTC');
     const saved = displayTimeZone;
-    return saved !== BROWSER_ZONE && saved !== 'UTC' && !known.includes(saved) ? [saved, ...known] : known;
+    return saved !== BROWSER_ZONE && saved !== 'UTC' && !known.includes(saved) && isTimeZone(saved)
+      ? [saved, ...known]
+      : known;
   }, [displayTimeZone]);
   const [shared, setShared] = useState<boolean | null>(null);
   const [showLabels, setShowLabels] = useState(false);
