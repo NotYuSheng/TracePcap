@@ -545,8 +545,7 @@ public class SuricataService implements Extractor {
       if (srcIp == null || dstIp == null) return;
       Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
       Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
-      String proto = root.path("proto").asText(null);
-
+      // Suricata names transports its own way: the key leaves the protocol out (see FlowKey).
       String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
       result.alerts().computeIfAbsent(key, k -> new LinkedHashSet<>()).add(formatted);
       // Every alert is counted; only the first of each flow's, and of the capture's, are kept (#1284).
@@ -801,7 +800,6 @@ public class SuricataService implements Extractor {
     return alerts;
   }
 
-
   /** Drains a process stream on a daemon thread so the subprocess never blocks on a full pipe. */
   private Thread drainAsync(java.io.InputStream stream, String label) {
     Thread t =
@@ -834,5 +832,4 @@ public class SuricataService implements Extractor {
     return msg != null && (msg.contains("No such file") || msg.contains("error=2"));
   }
 
-  /** The transport a flow record is matched by (TCP/UDP); the display label for older rows. */
 }

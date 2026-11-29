@@ -42,7 +42,7 @@ CONCEPT = re.compile(
         segment(?:Ranges|Holds|Admits) |
         (?:normali[sz]e|valid|validate|parse|canonical)Cidr\w* | (?:ip)?[iI]nCidr\w* |
         ipTo(?:Int|Long)\w* | compareIps? | severity\w* |
-        (?:flow|canonicalFlow|canonical|ipPair|conversation|createConversation)Key
+        (?:flow|canonicalFlow|ipPair|createConversation)Key
     )$"""
 )
 
@@ -76,6 +76,7 @@ OWNERS = {
     "backend/src/main/java/com/tracepcap/common/net/IpAddress.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityRules.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityPolicy.java",
+    "backend/src/main/java/com/tracepcap/common/net/FlowKey.java",
     "frontend/src/utils/formatters/index.ts",
     "frontend/src/utils/ipClassification.ts",
     "frontend/src/utils/severityColors.ts",

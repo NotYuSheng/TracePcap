@@ -701,7 +701,6 @@ public class PcapParserService {
     return label == null || "TCP".equals(label) || "UDP".equals(label);
   }
 
-
   // ---------------------------------------------------------------------------
   // Result classes
   // ---------------------------------------------------------------------------

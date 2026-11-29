@@ -469,7 +469,6 @@ public class NdpiService implements Extractor {
     return ip;
   }
 
-
   // Port constants for IANA-registered protocol assignments used in misclassification corrections
   private static final int PORT_UFTP = 1044; // IANA: UDP — UFTP (Unicast File Transfer Protocol)
   private static final int PORT_H225 = 1720; // IANA: TCP — H.225 call signaling

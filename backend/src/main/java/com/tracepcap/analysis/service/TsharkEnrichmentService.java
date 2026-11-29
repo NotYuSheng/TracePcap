@@ -440,7 +440,6 @@ public class TsharkEnrichmentService implements Extractor {
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
   }
 
-
   private Integer parsePort(String s) {
     if (s == null || s.isEmpty()) return null;
     try {
