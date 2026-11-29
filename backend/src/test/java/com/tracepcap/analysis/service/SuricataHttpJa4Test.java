@@ -76,6 +76,35 @@ class SuricataHttpJa4Test {
   }
 
   @Test
+  void suricataAddsAgentsOnlyWhileTheConversationHasFewerThanTen() {
+    var c = conv(50001, 80);
+    List<String> nine = new ArrayList<>();
+    for (int i = 0; i < 9; i++) nine.add("tshark-" + i);
+    c.setHttpUserAgents(nine);
+    var r = new SuricataService.HttpRecord(null, new java.util.LinkedHashSet<>(List.of("s1", "s2", "s3")));
+    SuricataService.fillHttp(c, r);
+    assertThat(c.getHttpUserAgents()).hasSize(10).contains("s1").doesNotContain("s2");
+  }
+
+  @Test
+  void anAgentTsharkStoredWithSpacesIsNotAddedAgain() {
+    var c = conv(50001, 80);
+    c.setHttpUserAgents(new ArrayList<>(List.of("curl/8.0 ")));
+    SuricataService.fillHttp(c, new SuricataService.HttpRecord(null, new java.util.LinkedHashSet<>(List.of("curl/8.0"))));
+    assertThat(c.getHttpUserAgents()).containsExactly("curl/8.0 ");
+  }
+
+  @Test
+  void aLaterRecordSuppliesTheHostWhenTheFirstHadNone() {
+    SuricataService.Eve eve = SuricataService.Eve.empty();
+    suricata.parseEveLine(http("", "a"), eve);
+    suricata.parseEveLine(http("later.example", "b"), eve);
+    var c = conv(50001, 80);
+    suricata.apply(eve, List.of(c));
+    assertThat(c.getHostname()).isEqualTo("later.example");
+  }
+
+  @Test
   void ja4IsTurnedOnInBothWaysOfRunningSuricata() {
     assertThat(SuricataService.SHARED_SETTINGS).contains(SuricataService.JA4_ON);
   }

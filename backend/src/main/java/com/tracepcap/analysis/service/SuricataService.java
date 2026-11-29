@@ -285,12 +285,17 @@ public class SuricataService implements Extractor {
   }
 
   /**
-   * What one flow's {@code http} records said (#599): the Host header and the User-Agents, which
-   * fill what tshark didn't find. At most {@link #MAX_HTTP_AGENTS} agents are kept.
+   * What one flow's {@code http} records said (#599): the first Host header (a conversation has one
+   * hostname, and an earlier source wins anyway) and its User-Agents, which fill what tshark didn't
+   * find. Suricata adds agents only while the conversation has fewer than {@link #MAX_HTTP_AGENTS};
+   * what tshark found is kept as it is.
    */
   record HttpRecord(String hostname, Set<String> userAgents) {}
 
   static final int MAX_HTTP_AGENTS = 10;
+
+  /** A User-Agent longer than this is cut, and agents are compared cut and trimmed (#599). */
+  static final int HTTP_AGENT_MAX = 2048;
 
   private static final String SURICATA_BINARY = "suricata";
 
@@ -430,9 +435,19 @@ public class SuricataService implements Extractor {
     if (isBlank(conv.getHostname()) && h.hostname() != null) { conv.setHostname(h.hostname()); any = true; }
     for (String agent : h.userAgents()) {
       if (conv.getHttpUserAgents().size() >= MAX_HTTP_AGENTS) break;
-      if (!conv.getHttpUserAgents().contains(agent)) { conv.getHttpUserAgents().add(agent); any = true; }
+      // tshark's agents are stored as sent: compare in Suricata's form so one isn't listed twice.
+      boolean known = conv.getHttpUserAgents().stream().anyMatch(a -> sameAgent(a, agent));
+      if (!known) { conv.getHttpUserAgents().add(agent); any = true; }
     }
     return any;
+  }
+
+  private static boolean sameAgent(String a, String b) {
+    if (a == null || b == null) return false;
+    String x = a.strip(), y = b.strip();
+    if (x.length() > HTTP_AGENT_MAX) x = x.substring(0, HTTP_AGENT_MAX);
+    if (y.length() > HTTP_AGENT_MAX) y = y.substring(0, HTTP_AGENT_MAX);
+    return x.equals(y);
   }
 
   private static boolean isBlank(String s) {
@@ -770,7 +785,7 @@ public class SuricataService implements Extractor {
     String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
     HttpRecord r = out.computeIfAbsent(key, k -> new HttpRecord(
         text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH), new LinkedHashSet<>()));
-    String agent = text(http, "http_user_agent", 2048);
+    String agent = text(http, "http_user_agent", HTTP_AGENT_MAX);
     if (agent != null && r.userAgents().size() < MAX_HTTP_AGENTS) r.userAgents().add(agent);
     if (r.hostname() == null) {
       String host = text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH);
