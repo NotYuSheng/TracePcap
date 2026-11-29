@@ -297,9 +297,13 @@ public class LlmConnectionTester {
       int storyTokens = reasoning ? STORY_REPLY_TOKENS * 3 : STORY_REPLY_TOKENS;
       long storySeconds = Math.round(storyTokens / perSecond);
       String speed = "about " + Math.round(perSecond) + " tokens a second";
-      if (storySeconds > timeoutSeconds) {
+      // Replies are streamed (#1422): LLM_TIMEOUT is the silence allowed, and one reply may run up to
+      // the overall cap (an hour, or LLM_TIMEOUT when longer). A server that can't stream is warned
+      // about when it's met, in the log.
+      long cap = LlmClient.replyCapSeconds(timeoutSeconds);
+      if (storySeconds > cap) {
         warnings.add("It writes " + speed + ", so a story (about " + n(storyTokens) + " tokens) may take "
-            + storySeconds + " s, past LLM_TIMEOUT of " + timeoutSeconds + " s. Raise LLM_TIMEOUT to "
+            + storySeconds + " s, past the " + cap + " s one reply may take. Raise LLM_TIMEOUT to "
             + n(storySeconds + 60) + " or more, or use a faster model or server.");
       } else {
         notes.add("It writes " + speed + ": a story takes about " + Humanize.span(storySeconds * 1000L) + ".");

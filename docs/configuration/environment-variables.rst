@@ -529,7 +529,10 @@ LLM
        busy server queues the request; a reply still being written never times out
        (up to an hour in all). For a server that rejects streaming, TracePcap stops
        asking and this is the timeout for the whole reply. Increase it if requests
-       wait long in the server's queue.
+       wait long in the server's queue. nginx waits ``LLM_TIMEOUT`` + 60 s for a
+       response, which only the legacy synchronous LLM endpoints (``POST /stories`` and
+       the like, kept for API clients) can reach; the app's LLM work runs as
+       background jobs.
    * - ``LLM_TOOL_CALLING``
      - ``auto``
      - Whether Story mode's investigation phase declares its query as a native

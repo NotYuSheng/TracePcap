@@ -16,7 +16,11 @@ class LlmStreamAssemblyTest {
   private static final long LATER = System.nanoTime() + 60_000_000_000L;
 
   private static JsonNode assemble(String sse, long deadline) throws Exception {
-    return JSON.readTree(LlmClient.completionFromStream(new BufferedReader(new StringReader(sse)), deadline));
+    return assemble(sse, deadline, 300);
+  }
+
+  private static JsonNode assemble(String sse, long deadline, int idleSeconds) throws Exception {
+    return JSON.readTree(LlmClient.completionFromStream(new BufferedReader(new StringReader(sse)), deadline, idleSeconds));
   }
 
   @Test
@@ -95,6 +99,68 @@ class LlmStreamAssemblyTest {
         data: {"error":{"message":"This model's maximum context length is 8192 tokens"}}
         """, LATER))
         .hasMessageContaining("maximum context length is 8192");
+  }
+
+  @Test
+  void aStreamCutOffPartwayIsNotAWholeReply() {
+    assertThatThrownBy(() -> assemble("""
+        data: {"choices":[{"delta":{"content":"{\\"summary\\": \\"half"}}]}
+        """, LATER))
+        .isInstanceOf(LlmClient.StreamFailure.class)
+        .hasMessageContaining("stopped partway");
+  }
+
+  @Test
+  void aChunkThatIsntJsonIsTheServersFaultNotAnOutage() {
+    assertThatThrownBy(() -> assemble("data: {not json\n", LATER))
+        .isInstanceOf(LlmClient.StreamFailure.class);
+  }
+
+  @Test
+  void keepAlivesAloneDontKeepAStalledServerWaitedOn() {
+    // idle 0: the comment after the first data chunk already counts as too long a silence.
+    assertThatThrownBy(() -> assemble(": ping\n: ping\n", LATER, 0))
+        .isInstanceOf(java.net.SocketTimeoutException.class)
+        .hasMessageContaining("keep-alives only");
+  }
+
+  @Test
+  void bothReasoningFieldsInOneDeltaAreCountedOnce() throws Exception {
+    JsonNode c = assemble("""
+        data: {"choices":[{"delta":{"reasoning_content":"think","reasoning":"think"}}]}
+        data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}
+        data: [DONE]
+        """, LATER);
+    assertThat(c.at("/choices/0/message/reasoning_content").asText()).isEqualTo("think");
+  }
+
+  @Test
+  void fragmentsWithoutAnIndexContinueTheCallTheyBelongTo() throws Exception {
+    JsonNode c = assemble("""
+        data: {"choices":[{"delta":{"tool_calls":[{"id":"c1","function":{"name":"get_host","arguments":"{\\"ip\\":"}}]}}]}
+        data: {"choices":[{"delta":{"tool_calls":[{"function":{"arguments":"\\"10.0.0.5\\"}"}}]}}]}
+        data: {"choices":[{"delta":{"tool_calls":[{"id":"c2","function":{"name":"dns_lookups","arguments":"{}"}}]}}]}
+        data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
+        """, LATER);
+    JsonNode calls = c.at("/choices/0/message/tool_calls");
+    assertThat(calls).hasSize(2);
+    assertThat(calls.get(0).at("/function/arguments").asText()).isEqualTo("{\"ip\":\"10.0.0.5\"}");
+    assertThat(calls.get(1).at("/function/name").asText()).isEqualTo("dns_lookups");
+  }
+
+  @Test
+  void anErrorThatOnlyEchoesTheRequestDoesntCountAsRefusingToStream() {
+    String echo = "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"tools\"],\"msg\":\"Field required\","
+        + "\"input\":{\"model\":\"m\",\"stream\":true}}]}";
+    assertThat(LlmClient.errorText(echo)).doesNotContain("stream");
+    assertThat(LlmClient.errorText("{\"error\":{\"message\":\"stream is not supported\"}}")).contains("stream");
+    assertThat(LlmClient.errorText("Unrecognized request argument supplied: stream_options")).contains("stream_options");
+  }
+
+  @Test
+  void aLongerLlmTimeoutRaisesTheOverallCap() {
+    assertThat(LlmClient.replyCapSeconds(300)).isEqualTo(3600);
+    assertThat(LlmClient.replyCapSeconds(5400)).isEqualTo(5400);
   }
 
   @Test
