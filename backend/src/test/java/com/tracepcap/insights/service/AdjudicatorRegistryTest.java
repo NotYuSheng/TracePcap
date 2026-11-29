@@ -181,13 +181,11 @@ class AdjudicatorRegistryTest {
     assertThat(reader.answered).as("its own question").containsExactly(fileId, fileId);
   }
 
-  /** Host identity folds the axis overrides into its vote, so it must say it reads them. */
+  /** Host identity reads only its own question since the axis overrides went (#536). */
   @Test
-  void hostIdentityReadsTheEvidenceAxes() {
+  void hostIdentityReadsOnlyItsOwnQuestion() {
     HostIdentityService service =
         org.mockito.Mockito.mock(HostIdentityService.class, org.mockito.Mockito.CALLS_REAL_METHODS);
-    assertThat(service.reads()).containsExactlyInAnyOrderElementsOf(HostIdentityService.AXIS_QUESTIONS);
-    assertThat(HostIdentityService.AXIS_QUESTIONS)
-        .containsExactlyInAnyOrder("host-hardware", "host-service", "host-behaviour");
+    assertThat(service.reads()).isEmpty();
   }
 }

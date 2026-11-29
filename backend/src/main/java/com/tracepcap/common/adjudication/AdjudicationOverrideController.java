@@ -69,6 +69,7 @@ public class AdjudicationOverrideController {
       @PathVariable String entityKey,
       @Valid @RequestBody OverrideRequest request) {
     editGate.requireEdit();
+    requireAnswered(question);
     HumanOverrideEntity saved =
         overrideService.override(question, fileId, entityKey, request.getLabel(), request.getRationale());
     return ResponseEntity.ok(toDto(saved));
@@ -108,6 +109,7 @@ public class AdjudicationOverrideController {
       @PathVariable String entityKey,
       @Valid @RequestBody EvidenceRequest request) {
     editGate.requireEdit();
+    requireAnswered(question);
     ManualEvidenceEntity saved =
         evidenceService.append(
             question, fileId, entityKey, request.getLabel(), request.getWeight(), request.getReason());
@@ -123,6 +125,7 @@ public class AdjudicationOverrideController {
       @PathVariable Long evidenceId,
       @Valid @RequestBody EvidenceRequest request) {
     editGate.requireEdit();
+    requireAnswered(question);
     ManualEvidenceEntity saved =
         evidenceService.update(
             question, fileId, entityKey, evidenceId,
@@ -167,5 +170,20 @@ public class AdjudicationOverrideController {
         .actor(e.getActor())
         .createdAt(e.getCreatedAt())
         .build();
+  }
+
+  /**
+   * The evidence-axis questions no adjudicator reads since #536: an override or evidence filed under
+   * one would be stored and change nothing, so it's refused.
+   */
+  static final java.util.Set<String> RETIRED_QUESTIONS =
+      java.util.Set.of("host-hardware", "host-service", "host-behaviour");
+
+  static void requireAnswered(String question) {
+    if (RETIRED_QUESTIONS.contains(question)) {
+      throw new com.tracepcap.common.exception.FieldValidationException(
+          "Question " + question + " is retired",
+          java.util.Map.of("question", "Corrections go on host-identity: the evidence axes are measured facts"));
+    }
   }
 }

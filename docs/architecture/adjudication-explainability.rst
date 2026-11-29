@@ -191,8 +191,11 @@ override and evidence affordance. That blurred the model: the axes are *measured
 manufacturer, TTL, confirmed service roles, who-initiated counts), not competing conclusions an
 analyst can disagree with — and their evidence rows were never read back into any vote. The axes now
 render as read-only fact rows beneath the Identity panel; all analyst input (override + evidence)
-lives on ``host-identity``, where it actually feeds the vote. The vestigial per-axis backend
-plumbing is tracked for removal in issue #536.
+lives on ``host-identity``, where it actually feeds the vote. The per-axis backend plumbing went in
+#536: migration V95 turned each analyst's axis override into ``host-identity`` evidence at the
+weight the old fold-in gave it (80), dropped the copies carried forward to later monitor
+snapshots, and deleted axis evidence, which nothing had read. The API now refuses overrides and
+evidence filed under the retired axis questions.
 
 
 Slices

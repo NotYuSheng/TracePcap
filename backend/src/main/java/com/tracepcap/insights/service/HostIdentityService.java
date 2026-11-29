@@ -47,16 +47,6 @@ public class HostIdentityService implements Adjudicator {
     return QUESTION;
   }
 
-  /**
-   * The evidence axes: a human override of one is folded into the identity vote (#499). Evidence
-   * appended to an axis isn't read yet, so it re-runs this for nothing; harmless, and right once it
-   * is.
-   */
-  @Override
-  public java.util.Set<String> reads() {
-    return java.util.Set.copyOf(AXIS_QUESTIONS);
-  }
-
   @Override
   public Tier tier() {
     // Weighted votes and a margin threshold — arithmetic, not a language model. The *inputs* are
@@ -75,26 +65,6 @@ public class HostIdentityService implements Adjudicator {
 
   /** The adjudicated question this module answers — also the key its human overrides are filed under. */
   static final String QUESTION = "host-identity";
-
-  /** The evidence-axis question keys whose human overrides feed this vote (#499). */
-  static final List<String> AXIS_QUESTIONS =
-      List.of("host-hardware", "host-service", "host-behaviour");
-
-  /** Weight a human axis-override contributes to its label in the identity vote — high, but not a
-   *  hard override (that is the direct host-identity "I disagree"). */
-  private static final int AXIS_OVERRIDE_WEIGHT = 80;
-
-  /** One human override on an evidence axis, tagged with the axis it corrected. */
-  private record AxisOverride(String question, String label, String actor) {}
-
-  private static String axisLabel(String question) {
-    return switch (question) {
-      case "host-hardware" -> "Hardware";
-      case "host-service" -> "Ports / Service";
-      case "host-behaviour" -> "Behaviour";
-      default -> question;
-    };
-  }
 
   private final HostClassificationLookup hostClassificationLookup;
   private final NodeRoleRepository nodeRoleRepository;
@@ -136,20 +106,6 @@ public class HostIdentityService implements Adjudicator {
       evidenceByIp.computeIfAbsent(e.getEntityKey(), k -> new ArrayList<>()).add(e);
     }
 
-    // Human overrides on the *evidence axes* (host-hardware / host-service / host-behaviour, #499):
-    // a person correcting an axis is a strong statement, so it is folded into the identity vote as
-    // heavily-weighted evidence — it cascades to the verdict without hard-overriding it (that is what
-    // the direct host-identity "I disagree" is for). Grouped by IP, tagged with the axis it came from.
-    Map<String, List<AxisOverride>> axisOverridesByIp = new HashMap<>();
-    for (String axisQuestion : AXIS_QUESTIONS) {
-      for (com.tracepcap.common.adjudication.HumanOverrideEntity o :
-          humanOverrideRepository.findByQuestionAndFileId(axisQuestion, fileId)) {
-        axisOverridesByIp
-            .computeIfAbsent(o.getEntityKey(), k -> new ArrayList<>())
-            .add(new AxisOverride(axisQuestion, o.getLabel(), o.getActor()));
-      }
-    }
-
     List<HostIdentityEntity> identities = new ArrayList<>(hosts.size());
     int contestedCount = 0;
     for (ClassifiedHost host : hosts) {
@@ -165,8 +121,7 @@ public class HostIdentityService implements Adjudicator {
             fromMachine(
                 fileId,
                 host,
-                evidenceByIp.getOrDefault(host.ip(), List.of()),
-                axisOverridesByIp.getOrDefault(host.ip(), List.of()));
+                evidenceByIp.getOrDefault(host.ip(), List.of()));
       }
       if (identity.isContested()) contestedCount++;
       identities.add(identity);
@@ -187,7 +142,7 @@ public class HostIdentityService implements Adjudicator {
    * The hosts to adjudicate (#918 slice 3): an address more than one device held is replaced by
    * its devices, each classified from its own traffic and keyed by {@link
    * com.tracepcap.analysis.spi.DeviceKeys} (the first device keeps the bare IP). So an analyst's
-   * label, evidence or axis correction on a device's key decides that device only.
+   * label or evidence on a device's key decides that device only.
    */
   static List<ClassifiedHost> withDevices(List<ClassifiedHost> addresses, List<ClassifiedHost> devices) {
     if (devices.isEmpty()) return addresses;
@@ -227,10 +182,9 @@ public class HostIdentityService implements Adjudicator {
   private HostIdentityEntity fromMachine(
       UUID fileId,
       ClassifiedHost host,
-      List<com.tracepcap.common.adjudication.ManualEvidenceEntity> evidence,
-      List<AxisOverride> axisOverrides) {
-    // No analyst evidence AND no axis override: keep the classifier's own confidence, fast path.
-    if (evidence.isEmpty() && axisOverrides.isEmpty()) {
+      List<com.tracepcap.common.adjudication.ManualEvidenceEntity> evidence) {
+    // No analyst evidence: keep the classifier's own confidence, fast path.
+    if (evidence.isEmpty()) {
       boolean contested =
           host.confidence() < CONTESTED_BELOW
               && host.runnerUpType() != null
@@ -247,8 +201,7 @@ public class HostIdentityService implements Adjudicator {
           .build();
     }
 
-    // Analyst evidence and/or a human axis-override present: fold everything into the vote as
-    // weighted signals. Start from the two machine candidates' scores, add each signal to its label,
+    // Analyst evidence present: fold it into the vote as weighted signals. Start from the two machine candidates' scores, add each signal to its label,
     // then re-decide. These inform — they never hard-override (that is the direct host-identity
     // "I disagree").
     Map<String, Integer> scores = new LinkedHashMap<>();
@@ -259,25 +212,6 @@ public class HostIdentityService implements Adjudicator {
     if (host.runnerUpType() != null && !host.runnerUpType().equals(host.deviceType())) {
       accumulate(
           scores, reasons, host.runnerUpType(), score(host.runnerUpScore()), host.runnerUpReasons());
-    }
-    // A human axis-override is a strong statement — weight it heavily so it usually wins, yet still
-    // shows in the candidate vote rather than silently replacing the machine (#499).
-    for (AxisOverride ao : axisOverrides) {
-      accumulate(
-          scores,
-          reasons,
-          ao.label(),
-          AXIS_OVERRIDE_WEIGHT,
-          List.of(
-              "analyst ("
-                  + (ao.actor() == null || ao.actor().isBlank() ? "an analyst" : ao.actor())
-                  + ") corrected "
-                  + axisLabel(ao.question())
-                  + " to "
-                  + ao.label()
-                  + " (+"
-                  + AXIS_OVERRIDE_WEIGHT
-                  + ")"));
     }
     for (com.tracepcap.common.adjudication.ManualEvidenceEntity e : evidence) {
       accumulate(
