@@ -524,8 +524,12 @@ LLM
        for a 32k model.
    * - ``LLM_TIMEOUT``
      - ``300``
-     - HTTP timeout in seconds for LLM API requests. Local models can be slow —
-       increase if you get timeout errors.
+     - Seconds the LLM may go silent. Replies are streamed (#1422), so this is the
+       longest gap between two pieces of a reply, or the wait for the first while a
+       busy server queues the request; a reply still being written never times out
+       (up to an hour in all). For a server that rejects streaming, TracePcap stops
+       asking and this is the timeout for the whole reply. Increase it if requests
+       wait long in the server's queue.
    * - ``LLM_TOOL_CALLING``
      - ``auto``
      - Whether Story mode's investigation phase declares its query as a native
