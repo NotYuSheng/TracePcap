@@ -42,7 +42,15 @@ public final class ServerTime {
 
   /** The zone the JVM started in, before {@link #pinToUtc}: where rows stored before V93 were. */
   public static ZoneId startedIn() {
-    return ZoneId.of(System.getProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID()));
+    // Through TimeZone, which knows every id the JVM accepted at start ("PST", "CTT", custom
+    // offsets) where ZoneId.of alone would throw for some. TimeZone reads an id it doesn't know as
+    // GMT; that must stop the upgrade, not pass for "already UTC".
+    String id = System.getProperty(STARTED_IN_PROPERTY, java.util.TimeZone.getDefault().getID());
+    java.util.TimeZone tz = java.util.TimeZone.getTimeZone(id);
+    if ("GMT".equals(tz.getID()) && !id.matches("(?i)(GMT|UTC|UT|Z|Etc/(GMT|UTC|UCT|Universal|Zulu)|Universal|Zulu|UCT|GMT0|Greenwich)")) {
+      throw new IllegalStateException("Unknown time zone '" + id + "' the server started in; set TZ to its IANA name");
+    }
+    return tz.toZoneId();
   }
 
   public static Instant toInstant(LocalDateTime at) {

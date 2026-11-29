@@ -16,11 +16,10 @@ import org.springframework.format.FormatterRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * How a stored time crosses the API (#1403). It goes out with the server's offset ({@code
- * 2020-07-07T17:46:33.959+08:00}). It comes in, as JSON or as a query parameter, with any offset,
- * or with none for the server's zone. Before this, it went out as a zone-less array, and the
- * browser read that on its own clock. A browser in another zone then put capture times hours off
- * the ones the API sends as milliseconds.
+ * How a stored time crosses the API (#1403). It goes out as a UTC instant ({@code
+ * 2020-07-07T09:46:33.959Z}). It comes in, as JSON or as a query parameter, with any offset, or
+ * with none for UTC. Before this, it went out as a zone-less array on the server's clock, and the
+ * browser read that on its own clock. Each person now picks the clock they read times on (#1413).
  */
 @Configuration
 public class ServerTimeWebConfig implements WebMvcConfigurer {

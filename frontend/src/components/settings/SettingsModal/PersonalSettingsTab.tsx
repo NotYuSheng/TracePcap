@@ -4,7 +4,7 @@ import { Alert } from '@components/common/Alert';
 import { useStore, type ThemeMode } from '@/store';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
 import { preferencesService } from '@/features/preferences/preferencesService';
-import { BROWSER_ZONE, formatDateTime, knownTimeZones } from '@/utils/formatters/time';
+import { BROWSER_ZONE, formatDateTime, isTimeZone, knownTimeZones } from '@/utils/formatters/time';
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Match my device' },
@@ -23,7 +23,15 @@ export function PersonalSettingsTab() {
   const displayTimeZone = useStore(s => s.displayTimeZone);
   const setDisplayTimeZone = useStore(s => s.setDisplayTimeZone);
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const zones = useMemo(() => knownTimeZones().filter(z => z !== 'UTC'), []);
+  // A saved zone this browser doesn't list (an alias such as Asia/Calcutta) is still offered, so the
+  // picker shows what times are actually in.
+  const zones = useMemo(() => {
+    const known = knownTimeZones().filter(z => z !== 'UTC');
+    const saved = displayTimeZone;
+    return saved !== BROWSER_ZONE && saved !== 'UTC' && !known.includes(saved) && isTimeZone(saved)
+      ? [saved, ...known]
+      : known;
+  }, [displayTimeZone]);
   const [shared, setShared] = useState<boolean | null>(null);
   const [showLabels, setShowLabels] = useState(false);
 
