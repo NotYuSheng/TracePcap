@@ -12,6 +12,8 @@ nothing, and java prints the arguments it was given. A fake cgroup tree is passe
 TRACEPCAP_CGROUP_ROOT. Run: python3 scripts/test_docker_entrypoint.py
 """
 
+from __future__ import annotations
+
 import os
 import subprocess
 import sys
@@ -66,7 +68,11 @@ def run(env_extra: dict, cgroup: dict | None):
 def prop(args, name):
     for a in args:
         if a.startswith(f"-D{name}="):
-            return int(a.split("=", 1)[1])
+            value = a.split("=", 1)[1]
+            try:
+                return int(value)
+            except ValueError:
+                return f"not a number: {value!r}"  # reported as a mismatch, not a traceback
     return None
 
 
@@ -79,7 +85,8 @@ def check(label, cond, detail=""):
 
 
 def case(label, app_mb, cgroup=None, effective_mb=None, heap_percent=None):
-    env = {"APP_MEMORY_MB": str(app_mb)}
+    env = {} if app_mb is None else {"APP_MEMORY_MB": str(app_mb)}
+    app_mb = 2048 if app_mb is None else app_mb  # the script's default
     if heap_percent is not None:
         env["JVM_HEAP_PERCENT"] = str(heap_percent)
     code, args, err = run(env, cgroup)
@@ -124,6 +131,15 @@ def main() -> int:
     a = case("default budget", 2048)
     check("default budget", prop(a, "MAX_UPLOAD_SIZE_BYTES") == 327 * MIB, "upload 327 MiB at 2048")
     check("default budget", prop(a, "ANALYSIS_TIMEOUT_SECONDS") == 900, "timeout 921 clamps to 900")
+    # No APP_MEMORY_MB at all: the script's default, 2048.
+    a = case("APP_MEMORY_MB unset", None)
+    check("APP_MEMORY_MB unset", "-Xmx1024m" in a and prop(a, "MAX_UPLOAD_SIZE_BYTES") == 327 * MIB,
+          "default budget 2048")
+    # A Kubernetes "1G" limit is 10^9 bytes, not a whole number of MiB: truncated to 953 MB.
+    case("cgroup v2, 10^9 bytes", 4096, {"memory.max": "1000000000"}, effective_mb=953)
+    # Both cgroup files present: v2's memory.max is read first.
+    case("cgroup v2 wins over v1", 4096,
+         {"memory.max": str(1500 * MIB), "memory/memory.limit_in_bytes": str(3500 * MIB)}, effective_mb=1500)
     # A cgroup limit wins over APP_MEMORY_MB, below it or above it, v2 and v1.
     case("cgroup v2 below APP_MEMORY_MB", 2048, {"memory.max": str(1024 * MIB)}, effective_mb=1024)
     case("cgroup v2 above APP_MEMORY_MB", 2048, {"memory.max": str(8192 * MIB)}, effective_mb=8192)

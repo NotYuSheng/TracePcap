@@ -34,6 +34,7 @@ on:
       - 'backend/src/main/resources/application.yml'
       - 'scripts/check_memory_budget.py'
       - 'scripts/test_docker_entrypoint.py'
+      - '.github/workflows/memory-budget.yml'
   workflow_dispatch:
 
 permissions:

@@ -38,6 +38,10 @@ fi
 # TRACEPCAP_CGROUP_ROOT exists for scripts/test_docker_entrypoint.py, which runs this script against
 # a fake cgroup tree (#791); nothing sets it in a real deployment.
 CGROUP_ROOT=${TRACEPCAP_CGROUP_ROOT:-/sys/fs/cgroup}
+if [ "${CGROUP_ROOT}" != "/sys/fs/cgroup" ]; then
+  echo "WARNING: reading the memory limit from ${CGROUP_ROOT} (TRACEPCAP_CGROUP_ROOT), not /sys/fs/cgroup." >&2
+  echo "         That is for tests: in a deployment, unset it or the container's real limit is ignored." >&2
+fi
 CGROUP_LIMIT_BYTES=""
 if [ -r "${CGROUP_ROOT}/memory.max" ]; then
   CGROUP_LIMIT_BYTES=$(cat "${CGROUP_ROOT}/memory.max")
