@@ -178,6 +178,13 @@ public class SuricataService implements Extractor {
           add(a.streamDepthReached, b.streamDepthReached), add(a.memcapDrops, b.memcapDrops));
     }
 
+    /** A run's counters less the {@code added} packets that were only there for Suricata (#1277). */
+    static CaptureStats withoutAdded(CaptureStats s, long added) {
+      if (s == null || added == 0 || s.packets == null) return s;
+      return new CaptureStats(Math.max(0, s.packets - added), s.invalidPackets, s.tcpSessions,
+          s.reassemblyGaps, s.streamDepthReached, s.memcapDrops);
+    }
+
     private static Long add(Long x, Long y) {
       return x == null ? y : y == null ? x : x + y;
     }
@@ -469,8 +476,11 @@ public class SuricataService implements Extractor {
       for (File part : parts.files()) {
         if (Thread.currentThread().isInterrupted()) break;
         CaptureStats before = result.stats().getAndSet(null);
-        runSuricataOn(part, result);
-        result.stats().set(CaptureStats.sum(before, result.stats().get()));
+        // Mid-stream connections get a handshake first, so Suricata can't turn them round (#1277).
+        try (MidstreamHandshakes.Primed primed = MidstreamHandshakes.prime(part)) {
+          runSuricataOn(primed.file(), result);
+          result.stats().set(CaptureStats.sum(before, CaptureStats.withoutAdded(result.stats().get(), primed.added())));
+        }
       }
       if (parts.files().size() > 1) dropRepeats(result);
     }
