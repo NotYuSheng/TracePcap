@@ -1,0 +1,938 @@
+{
+  "summary": {
+    "cases": 9,
+    "of": 10,
+    "runs": {
+      "all tools": {
+        "named": 23,
+        "of": 26,
+        "made_up": 0,
+        "lookups": 87,
+        "seconds": 2331
+      },
+      "no tools (two-phase chain)": {
+        "named": 20,
+        "of": 26,
+        "made_up": 0,
+        "lookups": 0,
+        "seconds": 2965
+      }
+    },
+    "tools": {
+      "get_host": {
+        "calls": 18,
+        "failed": 0,
+        "surfaced": 3
+      },
+      "ids_alerts": {
+        "calls": 9,
+        "failed": 0,
+        "surfaced": 2
+      },
+      "find_conversations": {
+        "calls": 23,
+        "failed": 1,
+        "surfaced": 0
+      },
+      "extracted_files": {
+        "calls": 4,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "traffic_over_time": {
+        "calls": 5,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "who_held_address": {
+        "calls": 12,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "dns_lookups": {
+        "calls": 6,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "get_findings": {
+        "calls": 4,
+        "failed": 0,
+        "surfaced": 3
+      },
+      "where_traffic_goes": {
+        "calls": 2,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "check_filter": {
+        "calls": 4,
+        "failed": 0,
+        "surfaced": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "case_id": "2024-08-15-warmcookie",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 361,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 3,
+            "OPEN": 1
+          },
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.8.15.133"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:1c:bf:03:54:82"
+              ]
+            },
+            "victim.hostname": {
+              "named": [
+                "DESKTOP-H8ALZBV"
+              ],
+              "missed": []
+            },
+            "user.account": {
+              "named": [
+                "plucero"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "WarmCookie"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "72.5.43.29"
+              ],
+              "missed": []
+            }
+          },
+          "named": 5,
+          "of": 6,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "find_conversations": {
+              "calls": 3,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "dns_lookups": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 395,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.8.15.133"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:1c:bf:03:54:82"
+              ]
+            },
+            "victim.hostname": {
+              "named": [],
+              "missed": [
+                "DESKTOP-H8ALZBV"
+              ]
+            },
+            "user.account": {
+              "named": [
+                "plucero"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "WarmCookie"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "72.5.43.29"
+              ],
+              "missed": []
+            }
+          },
+          "named": 4,
+          "of": 6,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "2025-01-22-fake-authenticator",
+      "status": "error",
+      "reason": "story job FAILED: {'message': 'Failed to reach the LLM service: I/O error on POST request for \"http://100.64.0.2/v1/chat/completions\": Read timed out', 'errorCode': 'LLM_TIMEOUT', 'promptText': None, 'promptTokens': None, 'contextLength': None}"
+    },
+    {
+      "case_id": "2026-01-31-lumma",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 340,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 3,
+            "OPEN": 1,
+            "REFUTED": 1
+          },
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.1.21.58"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:21:5d:c8:0e:f2"
+              ]
+            },
+            "victim.hostname": {
+              "named": [
+                "DESKTOP-ES9F3ML"
+              ],
+              "missed": []
+            },
+            "user.account": {
+              "named": [
+                "gwyatt"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "Lumma Stealer"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "153.92.1.49"
+              ],
+              "missed": []
+            }
+          },
+          "named": 5,
+          "of": 6,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "find_conversations": {
+              "calls": 3,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "dns_lookups": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "where_traffic_goes": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 445,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.1.21.58"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:21:5d:c8:0e:f2"
+              ]
+            },
+            "victim.hostname": {
+              "named": [],
+              "missed": [
+                "DESKTOP-ES9F3ML"
+              ]
+            },
+            "user.account": {
+              "named": [
+                "gwyatt"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "Lumma Stealer"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "153.92.1.49"
+              ],
+              "missed": []
+            }
+          },
+          "named": 4,
+          "of": 6,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "2026-11-10-netsupport",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 355,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 4
+          },
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.11.10.147"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:12:f0:e5:17:43"
+              ]
+            },
+            "victim.hostname": {
+              "named": [
+                "DESKTOP-5OMVI3L"
+              ],
+              "missed": []
+            },
+            "user.account": {
+              "named": [
+                "edward.winslow"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "NetSupport RAT"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "93.152.209.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 5,
+          "of": 6,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 4,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "dns_lookups": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "find_conversations": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "where_traffic_goes": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 440,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "victim.ip": {
+              "named": [
+                "10.11.10.147"
+              ],
+              "missed": []
+            },
+            "victim.mac": {
+              "named": [],
+              "missed": [
+                "00:12:f0:e5:17:43"
+              ]
+            },
+            "victim.hostname": {
+              "named": [],
+              "missed": [
+                "DESKTOP-5OMVI3L"
+              ]
+            },
+            "user.account": {
+              "named": [
+                "edward.winslow"
+              ],
+              "missed": []
+            },
+            "malware.family": {
+              "named": [
+                "NetSupport RAT"
+              ],
+              "missed": []
+            },
+            "c2.ip": {
+              "named": [
+                "93.152.209.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 4,
+          "of": 6,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-kerbrute",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 225,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 3
+          },
+          "facts": {
+            "kerberos_attack.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "find_conversations": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "check_filter": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 440,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "kerberos_attack.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-netshareenum",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 120,
+          "stopped": "answered",
+          "lookups": 8,
+          "hypotheses": {
+            "SUPPORTED": 2,
+            "REFUTED": 2
+          },
+          "facts": {},
+          "named": 0,
+          "of": 0,
+          "made_up": [],
+          "tools": {
+            "find_conversations": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "get_host": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "check_filter": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 175,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {},
+          "named": 0,
+          "of": 0,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-psexec",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 185,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 2,
+            "OPEN": 2
+          },
+          "facts": {
+            "lateral_movement.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "find_conversations": {
+              "calls": 4,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 195,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "lateral_movement.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-psloggedon",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 265,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 2,
+            "OPEN": 1,
+            "REFUTED": 1
+          },
+          "facts": {},
+          "named": 0,
+          "of": 0,
+          "made_up": [],
+          "tools": {
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "find_conversations": {
+              "calls": 4,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "dns_lookups": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 275,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {},
+          "named": 0,
+          "of": 0,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-skeleton-key",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 315,
+          "stopped": "calls",
+          "lookups": 10,
+          "hypotheses": {
+            "SUPPORTED": 4
+          },
+          "facts": {
+            "kerberos_attack.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "find_conversations": {
+              "calls": 2,
+              "failed": 1,
+              "surfaced": 0
+            },
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "dns_lookups": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 290,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "kerberos_attack.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    },
+    {
+      "case_id": "pcap-attack-smbexec",
+      "status": "scored",
+      "runs": {
+        "all tools": {
+          "seconds": 165,
+          "stopped": "answered",
+          "lookups": 9,
+          "hypotheses": {
+            "SUPPORTED": 3
+          },
+          "facts": {
+            "lateral_movement.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "find_conversations": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "check_filter": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            }
+          }
+        },
+        "no tools (two-phase chain)": {
+          "seconds": 310,
+          "stopped": null,
+          "lookups": 0,
+          "hypotheses": {},
+          "facts": {
+            "lateral_movement.hosts": {
+              "named": [
+                "172.16.66.1",
+                "172.16.66.36"
+              ],
+              "missed": []
+            }
+          },
+          "named": 2,
+          "of": 2,
+          "made_up": [],
+          "tools": {}
+        }
+      }
+    }
+  ]
+}

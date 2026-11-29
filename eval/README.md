@@ -123,8 +123,9 @@ It writes `agent-scorecard.md` and `agent-scorecard.json`:
 
 - **Key facts named**: the key's values (victim address, MAC, name, account, family, C2s, the
   hosts of a lateral move or Kerberos attack) the story names anywhere.
-- **Made-up addresses**: IPv4 addresses the story names that aren't in the capture at all. This is
-  the gate: it must stay **0**. Exit code 1 when it isn't.
+- **Made-up addresses**: IPv4 addresses the story names that no conversation in the capture has.
+  This is the gate: it must stay **0**. Exit code 1 when it isn't. An address seen only in a DNS
+  answer counts too, so read the story before calling one invented.
 - **Per tool**: calls, failures, and how often a lookup's result named a key fact the model hadn't
   asked about. With `--ablate`, a tool's row in "By run" is the story without it, so a drop in key
   facts named is what that tool adds.

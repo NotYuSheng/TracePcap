@@ -50,6 +50,9 @@ public class StoryJobController {
         () -> stories.generateStory(
             fileId, r.getAdditionalContext(), r.getCustomPrompt(), r.getMaxFindings(),
             r.getMaxRiskMatrix(), r.getNetworkId(),
-            r.getWithoutTools() == null ? java.util.Set.of() : java.util.Set.copyOf(r.getWithoutTools())));
+            r.getWithoutTools() == null
+                ? java.util.Set.of()
+                : r.getWithoutTools().stream().filter(java.util.Objects::nonNull)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet())));
   }
 }

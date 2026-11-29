@@ -9,8 +9,9 @@ Per case it reports:
 - **Key facts named**: which of the key's values (victim address, MAC and name, account, malware
   family, C2 addresses, the hosts of a lateral move or a Kerberos attack) the story names anywhere
   (headline, parts, highlights, timeline, the agent's hypotheses).
-- **Made-up addresses**: IPv4 addresses the story names that appear nowhere in the capture. The
-  trust-killing failure; it should stay 0.
+- **Made-up addresses**: IPv4 addresses the story names that no conversation in the capture has.
+  The trust-killing failure; it should stay 0. An address seen only inside a DNS answer counts
+  here too, so read the story before calling one invented.
 - **The agent's run**: why it stopped, how many lookups, and per tool how many calls, how many
   failed, and how many came back with a key fact the model hadn't asked about (it was in the
   lookup's summary line, not its arguments).
@@ -141,7 +142,8 @@ def story_text(story: dict) -> str:
 
 
 def capture_addresses(api_base: str, file_id: str) -> set[str]:
-    """Every address in the capture's conversations (the CSV export, all rows)."""
+    """Every address a conversation in the capture has (the CSV export, all rows). An address seen
+    only inside a packet (a DNS answer, say) isn't here."""
     text = http_get_text(f"{api_base}/conversations/{file_id}/export")
     out = set()
     for row in csv.DictReader(io.StringIO(text)):
@@ -312,6 +314,9 @@ def main() -> int:
     ap.add_argument("--out-dir", type=Path, default=EVAL_DIR)
     args = ap.parse_args()
     results = run(args)
+    # The exit status is this run's: results kept from an older run don't decide it
+    status = 2 if any(r["status"] != "scored" for r in results) else (
+        1 if any(run_["made_up"] for r in results for run_ in r["runs"].values()) else 0)
     # A run of some cases updates those in the scorecard and keeps the others' last results.
     prior = args.out_dir / "agent-scorecard.json"
     if args.cases and prior.is_file():
@@ -322,9 +327,7 @@ def main() -> int:
     if summary["cases"]:
         write_scorecard(results, summary, args.out_dir)
     print(json.dumps(summary, indent=2, default=dict))
-    if any(r["status"] != "scored" for r in results):
-        return 2
-    return 1 if any(s["made_up"] for s in summary["runs"].values()) else 0
+    return status
 
 
 if __name__ == "__main__":
