@@ -22,6 +22,7 @@ on:
       - 'backend/src/main/java/com/tracepcap/file/service/FileServiceImpl.java'
       - 'backend/src/main/resources/application.yml'
       - 'scripts/check_memory_budget.py'
+      - 'scripts/test_docker_entrypoint.py'
       - '.github/workflows/memory-budget.yml'
   push:
     branches:
@@ -32,6 +33,8 @@ on:
       - 'backend/src/main/java/com/tracepcap/file/service/FileServiceImpl.java'
       - 'backend/src/main/resources/application.yml'
       - 'scripts/check_memory_budget.py'
+      - 'scripts/test_docker_entrypoint.py'
+      - '.github/workflows/memory-budget.yml'
   workflow_dispatch:
 
 permissions:
@@ -51,3 +54,8 @@ jobs:
 
       - name: Check the upload cap against the heap budget
         run: python3 scripts/check_memory_budget.py
+
+      # The check above reads two percentages out of the script; this runs it (#791), so a broken
+      # clamp, integer division or cgroup branch fails here instead of in production.
+      - name: Run docker-entrypoint.sh and check the limits it derives
+        run: python3 scripts/test_docker_entrypoint.py
