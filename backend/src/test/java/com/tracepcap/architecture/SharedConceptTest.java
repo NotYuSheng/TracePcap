@@ -110,4 +110,38 @@ class SharedConceptTest {
               "findAllByIpIn",
               java.util.Collection.class)
           .because("read the geo cache with findByIps, which batches the IN (#1374)");
+
+  /**
+   * Every stored {@code LocalDateTime} is in the server's zone, and {@code ServerTime} is the one
+   * way to and from an instant (#1403). Packet times went in with the system zone and came out as
+   * UTC, eight hours late.
+   */
+  @ArchTest
+  static final ArchRule local_times_convert_through_server_time =
+      ArchRuleDefinition.noClasses()
+          .that()
+          .resideOutsideOfPackage("com.tracepcap.common.time..")
+          .should()
+          .callMethod(java.time.LocalDateTime.class, "ofInstant", java.time.Instant.class, java.time.ZoneId.class)
+          .orShould()
+          .callMethod(java.time.LocalDateTime.class, "ofEpochSecond", long.class, int.class, java.time.ZoneOffset.class)
+          .orShould()
+          .callMethod(java.time.LocalDateTime.class, "toInstant", java.time.ZoneOffset.class)
+          .orShould()
+          .callMethod(java.time.LocalDateTime.class, "toEpochSecond", java.time.ZoneOffset.class)
+          .orShould()
+          .callMethod(java.time.LocalDateTime.class, "atZone", java.time.ZoneId.class)
+          .orShould()
+          .callMethod(java.time.LocalDateTime.class, "atOffset", java.time.ZoneOffset.class)
+          .orShould()
+          .callMethod(java.time.ZoneId.class, "systemDefault")
+          .orShould()
+          .callMethod(java.time.ZoneId.class, "of", String.class)
+          .orShould()
+          .callMethod(java.time.OffsetDateTime.class, "toLocalDateTime")
+          .orShould()
+          .callMethod(java.time.ZonedDateTime.class, "toLocalDateTime")
+          .because(
+              "a stored LocalDateTime is in the server's zone: convert it with ServerTime, never as UTC"
+                  + " and never with a zone of your own (#1403)");
 }

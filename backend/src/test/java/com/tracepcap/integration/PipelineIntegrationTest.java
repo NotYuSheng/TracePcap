@@ -2147,13 +2147,10 @@ class PipelineIntegrationTest {
         rest.exchange(url, HttpMethod.PUT, json("{\"keepForever\":false,\"expiresAt\":" + in30Days + "}"), JsonNode.class);
     assertThat(ext.getStatusCode()).as("PUT expiry: %s", ext.getBody()).isEqualTo(HttpStatus.OK);
     JsonNode extended = ext.getBody();
-    // Serialised like uploadedAt: [year, month, day, hour, minute, …].
-    java.time.LocalDateTime want =
-        java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(in30Days), java.time.ZoneId.systemDefault());
+    // An ISO time with the server's offset, the instant that was sent (to the millisecond) (#1403).
     JsonNode at = extended.get("expiresAt");
-    assertThat(at.isArray()).as("expiresAt %s", at).isTrue();
-    assertThat(java.util.List.of(at.get(0).asInt(), at.get(1).asInt(), at.get(2).asInt()))
-        .containsExactly(want.getYear(), want.getMonthValue(), want.getDayOfMonth());
+    assertThat(at.isTextual()).as("expiresAt %s", at).isTrue();
+    assertThat(java.time.OffsetDateTime.parse(at.asText()).toInstant().toEpochMilli()).isEqualTo(in30Days);
     // Expiring before tomorrow: not any more.
     assertThat(rest.getForEntity(expiring + (now + 24 * 3600_000L), JsonNode.class).getBody().get("total").asInt()).isZero();
 

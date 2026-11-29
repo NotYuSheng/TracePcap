@@ -1,5 +1,6 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.time.ServerTime;
 import com.tracepcap.analysis.entity.PacketEntity;
 import com.tracepcap.common.TsharkHexUtil;
 import com.tracepcap.common.net.IpLocality;
@@ -7,9 +8,7 @@ import com.tracepcap.common.net.TsharkFields;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Set;
 import java.util.*;
 import lombok.extern.slf4j.Slf4j;
@@ -281,9 +280,7 @@ public class PcapParserService {
           if (srcIp == null) srcIp = (arpSrcIp != null) ? arpSrcIp : srcMac;
           if (dstIp == null) dstIp = (arpDstIp != null) ? arpDstIp : dstMac;
 
-          LocalDateTime timestamp =
-              LocalDateTime.ofInstant(
-                  Instant.ofEpochMilli((long) (epochSec * 1000)), ZoneId.systemDefault());
+          LocalDateTime timestamp = ServerTime.ofEpochSeconds(epochSec);
 
           if (result.getStartTime() == null || timestamp.isBefore(result.getStartTime())) {
             result.setStartTime(timestamp);

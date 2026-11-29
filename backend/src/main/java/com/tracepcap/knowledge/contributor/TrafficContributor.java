@@ -39,10 +39,8 @@ public class TrafficContributor implements KnowledgeContributor {
 
   /** Capture times are stored in the server's zone; answers speak UTC, as answer keys do. */
   static String utc(java.time.LocalDateTime at) {
-    return at.atZone(java.time.ZoneId.systemDefault())
-        .withZoneSameInstant(java.time.ZoneOffset.UTC)
+    return com.tracepcap.common.time.ServerTime.toInstant(at)
         .truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
-        .toInstant()
         .toString();
   }
 

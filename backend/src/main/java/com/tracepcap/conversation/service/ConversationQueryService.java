@@ -64,7 +64,7 @@ public class ConversationQueryService {
 
   private static final java.time.format.DateTimeFormatter PCAP_FILENAME_TS =
       java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
-          .withZone(java.time.ZoneId.of("Asia/Singapore"));
+          .withZone(com.tracepcap.common.time.ServerTime.zone());
 
   /** Number of top peer IPs returned by the entity-stats endpoint (#436). */
   private static final int ENTITY_STATS_TOP_PEERS = 10;

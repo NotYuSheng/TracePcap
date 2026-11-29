@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Badge, Button, Card } from '@govtechsg/sgds-react';
 import type { InvestigationStep } from '@/types';
 import { formatBytes } from '@/utils/formatters';
+import { parseDateTime } from '@/utils/dateUtils';
 
 interface InvestigationPanelProps {
   steps: InvestigationStep[];
@@ -118,7 +119,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                         <td>{conv.appName ?? '-'}</td>
                         <td>{conv.totalBytes != null ? formatBytes(conv.totalBytes) : '-'}</td>
                         <td className="text-muted">
-                          {conv.startTime ? conv.startTime.substring(11, 19) : '-'}
+                          {conv.startTime ? new Date(parseDateTime(conv.startTime)).toLocaleTimeString('en-GB') : '-'}
                         </td>
                         <td>
                           {conv.flowRisks && conv.flowRisks.length > 0 ? (

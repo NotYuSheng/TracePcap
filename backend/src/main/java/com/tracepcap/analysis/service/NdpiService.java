@@ -441,7 +441,8 @@ public class NdpiService implements Extractor {
   private LocalDateTime parseTlsDate(String raw) {
     if (raw == null) return null;
     try {
-      return LocalDateTime.parse(raw, NDPI_DATE_FMT);
+      // nDPI prints certificate dates in UTC; stored times are in the server's zone (#1403)
+      return com.tracepcap.common.time.ServerTime.ofUtc(LocalDateTime.parse(raw, NDPI_DATE_FMT));
     } catch (java.time.format.DateTimeParseException e) {
       log.debug("Could not parse TLS date '{}': {}", raw, e.getMessage());
       return null;

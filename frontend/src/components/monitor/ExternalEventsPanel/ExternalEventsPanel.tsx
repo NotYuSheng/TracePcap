@@ -82,9 +82,9 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
     setError(null);
     try {
       if (editingId) {
-        await onUpdate(editingId, eventTime, title.trim(), description.trim() || undefined);
+        await onUpdate(editingId, new Date(eventTime).toISOString(), title.trim(), description.trim() || undefined);
       } else {
-        await onAdd(eventTime, title.trim(), description.trim() || undefined);
+        await onAdd(new Date(eventTime).toISOString(), title.trim(), description.trim() || undefined);
       }
       resetForm();
     } catch {

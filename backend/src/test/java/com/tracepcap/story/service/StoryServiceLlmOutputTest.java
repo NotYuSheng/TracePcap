@@ -58,21 +58,24 @@ class StoryServiceLlmOutputTest {
     List<Long> times = story.getTimeline().stream().map(StoryTimelineEvent::getTimestamp).toList();
     // Without a zone, a time is in the server's zone, which is how capture times are stored.
     long local =
-        java.time.LocalDateTime.parse("2020-07-07T18:26:00")
-            .atZone(java.time.ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli();
+        com.tracepcap.common.time.ServerTime.toEpochMilli(
+            java.time.LocalDateTime.parse("2020-07-07T18:26:00"));
     long sgt = java.time.Instant.parse("2020-07-07T10:26:00Z").toEpochMilli();
     assertThat(times).containsExactly(local, sgt, 1_594_146_360_000L, null, null);
   }
 
   @Test
   void aTimeWithoutAZoneIsReadInTheCaptureZone() {
-    java.time.ZoneId singapore = java.time.ZoneId.of("Asia/Singapore");
-    assertThat(StoryService.eventTime("2020-07-07T17:46:33", singapore))
-        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
-    assertThat(StoryService.eventTime("2020-07-07 09:46:33 Z", singapore))
-        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+    java.util.TimeZone saved = java.util.TimeZone.getDefault();
+    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Singapore"));
+    try {
+      assertThat(StoryService.eventTime("2020-07-07T17:46:33"))
+          .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+      assertThat(StoryService.eventTime("2020-07-07 09:46:33 Z"))
+          .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+    } finally {
+      java.util.TimeZone.setDefault(saved);
+    }
   }
 
   @Test

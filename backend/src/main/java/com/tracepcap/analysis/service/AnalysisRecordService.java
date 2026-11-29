@@ -45,9 +45,8 @@ public class AnalysisRecordService {
   @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
   public void failInterruptedExtractions() {
     java.time.LocalDateTime bootedAt =
-        java.time.LocalDateTime.ofInstant(
-            java.time.Instant.ofEpochMilli(java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime()),
-            java.time.ZoneId.systemDefault());
+        com.tracepcap.common.time.ServerTime.ofEpochMilli(
+            java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime());
     int n =
         fileRepository.failRunningExtractions(
             "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt);
