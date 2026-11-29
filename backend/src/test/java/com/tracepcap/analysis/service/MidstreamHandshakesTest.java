@@ -113,10 +113,10 @@ class MidstreamHandshakesTest {
     assertThat(MidstreamHandshakes.senderIsServer(445, 50001)).isTrue(); // infrastructure port
     assertThat(MidstreamHandshakes.senderIsServer(50001, 445)).isFalse();
     assertThat(MidstreamHandshakes.senderIsServer(992, 40000)).isTrue(); // below 1024
-    // Dynamic RPC (49667) answering a client on 56207: the lower port is the server's.
-    assertThat(MidstreamHandshakes.senderIsServer(49667, 56207)).isTrue();
+    // Two high ports say nothing: the sender is the client (a client on 33000 calling gRPC on 50051).
+    assertThat(MidstreamHandshakes.senderIsServer(33000, 50051)).isFalse();
     assertThat(MidstreamHandshakes.senderIsServer(56208, 49668)).isFalse();
-    assertThat(MidstreamHandshakes.senderIsServer(5000, 5000)).isFalse(); // equal: the sender opened it
+    assertThat(MidstreamHandshakes.senderIsServer(5000, 5000)).isFalse();
   }
 
   @Test
@@ -138,6 +138,41 @@ class MidstreamHandshakesTest {
         new Seg(CLIENT, SERVER, 50000, 135, 10, 20, 0x18),
         new Seg(CLIENT, SERVER, 50000, 135, 11, 0, 0x01 | 0x10),
         new Seg(CLIENT, SERVER, 50000, 135, 500, 0, 0x02)));
+    try (var primed = MidstreamHandshakes.prime(in.toFile())) {
+      assertThat(primed.added()).isEqualTo(3);
+    }
+  }
+
+  @Test
+  void aResetOrFinFirstIsNotGivenAHandshake() throws Exception {
+    Path in = pcap(List.of(
+        new Seg(CLIENT, SERVER, 1200, 445, 10, 20, 0x14), // RST+ACK: backscatter, never opened
+        new Seg(CLIENT, SERVER, 1201, 445, 10, 20, 0x11))); // FIN+ACK: closing
+    try (var primed = MidstreamHandshakes.prime(in.toFile())) {
+      assertThat(primed.added()).isZero();
+    }
+  }
+
+  @Test
+  void aRecordItCantReadMidFileLeavesTheCaptureAsItIs() throws Exception {
+    Path in = pcap(List.of(new Seg(CLIENT, SERVER, 56207, 135, 1000, 5000, 0x18)));
+    byte[] bad = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putInt(1).putInt(0)
+        .putInt(-5).putInt(0).array(); // a negative length, with more after it
+    Files.write(in, bad, java.nio.file.StandardOpenOption.APPEND);
+    Files.write(in, new byte[64], java.nio.file.StandardOpenOption.APPEND);
+    try (var primed = MidstreamHandshakes.prime(in.toFile())) {
+      assertThat(primed.file()).isEqualTo(in.toFile());
+      assertThat(primed.added()).isZero();
+    }
+  }
+
+  @Test
+  void aCaptureCutShortAtTheEndIsStillPrimed() throws Exception {
+    Path in = pcap(List.of(
+        new Seg(CLIENT, SERVER, 56207, 135, 1000, 5000, 0x18),
+        new Seg(SERVER, CLIENT, 135, 56207, 5000, 1072, 0x18)));
+    byte[] all = Files.readAllBytes(in);
+    Files.write(in, Arrays.copyOf(all, all.length - 10));
     try (var primed = MidstreamHandshakes.prime(in.toFile())) {
       assertThat(primed.added()).isEqualTo(3);
     }

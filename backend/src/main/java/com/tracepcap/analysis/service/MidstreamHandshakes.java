@@ -30,10 +30,11 @@ import lombok.extern.slf4j.Slf4j;
  * <p>The handshake goes only into the copy Suricata reads, never into what's stored, just before the
  * flow's first packet: SYN, SYN+ACK and ACK, with the sequence numbers that first packet implies,
  * and window scaling and SACK offered both ways, as Suricata assumes for a mid-stream pickup. Which
- * side is the server is a guess from the ports ({@link #senderIsServer}): an infrastructure service
- * port ({@link ServicePorts}), then a port below 1024, then the lower port; the first packet's sender
- * is the client when they're equal. Only a flow whose first packet in the capture carries an ACK and
- * no SYN, on the link types whose headers can be copied, gets one; the rest are left as they were.
+ * side is the server is Suricata's own first guess, the first packet's sender is the client, unless
+ * the ports say otherwise ({@link #senderIsServer}): an infrastructure service port
+ * ({@link ServicePorts}), or a port below 1024 against one above. Only a flow whose first packet in
+ * the capture carries an ACK and no SYN, RST or FIN, on the link types whose headers can be copied,
+ * gets one; the rest are left as they were. A capture that can't be read to its end isn't primed.
  * At most {@link #MAX_FLOWS} connections are tracked: past that, later ones are passed through.
  */
 @Slf4j
@@ -106,7 +107,9 @@ final class MidstreamHandshakes {
         if (h.length < 24) return null;
         for (ByteOrder o : List.of(ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN)) {
           int magic = ByteBuffer.wrap(h).order(o).getInt(0);
-          int link = ByteBuffer.wrap(h).order(o).getInt(20) & 0x0FFFFFFF;
+          int raw = ByteBuffer.wrap(h).order(o).getInt(20);
+          if ((raw & 0x10000000) != 0) return null; // frames end in an FCS: added ones would lack it
+          int link = raw & 0x0FFFFFFF;
           if (magic == 0xA1B2C3D4) return new Format(false, o, false, link);
           if (magic == 0xA1B23C4D) return new Format(false, o, true, link);
         }
@@ -126,36 +129,40 @@ final class MidstreamHandshakes {
     default void other(byte[] head, byte[] body) throws IOException {}
   }
 
-  /** Reads every record, handing packets and other records to {@code sink}; stops at a cut. */
-  private static void read(File f, Format fmt, PacketSink sink) throws IOException {
+  /**
+   * Reads every record, handing packets and other records to {@code sink}. True when it reached a
+   * clean end of file; false when it stopped at a record it couldn't read.
+   */
+  private static boolean read(File f, Format fmt, PacketSink sink) throws IOException {
     try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f.toPath()), 1 << 16))) {
       if (!fmt.pcapng()) {
         sink.other(in.readNBytes(24), new byte[0]);
         while (true) {
           byte[] head = in.readNBytes(16);
-          if (head.length < 16) break;
+          if (head.length == 0) return true;
+          if (head.length < 16) return true; // cut short at the end: libpcap stops there too
           int incl = ByteBuffer.wrap(head).order(fmt.order()).getInt(8);
-          if (incl < 0 || incl > MAX_RECORD) break;
+          if (incl < 0 || incl > MAX_RECORD) return false;
           byte[] body = in.readNBytes(incl);
-          if (body.length < incl) break;
+          if (body.length < incl) return true;
           sink.packet(new Packet(head, body, 0, incl, fmt.linkType(), fmt.order(), 0));
         }
-        return;
       }
       ByteOrder order = ByteOrder.LITTLE_ENDIAN;
       List<Integer> links = new ArrayList<>();
       while (true) {
         byte[] head = in.readNBytes(8);
-        if (head.length < 8) break;
+        if (head.length == 0) return true;
+        if (head.length < 8) return true;
         if (head[0] == 0x0A && head[1] == 0x0D && head[2] == 0x0D && head[3] == 0x0A) {
           byte[] bom = in.readNBytes(4);
-          if (bom.length < 4) break;
+          if (bom.length < 4) return true;
           order = ByteBuffer.wrap(bom).order(ByteOrder.LITTLE_ENDIAN).getInt() == 0x1A2B3C4D
               ? ByteOrder.LITTLE_ENDIAN : ByteOrder.BIG_ENDIAN;
           int len = ByteBuffer.wrap(head).order(order).getInt(4);
-          if (len < 12 || len > MAX_RECORD) break;
+          if (len < 12 || len > MAX_RECORD) return false;
           byte[] rest = in.readNBytes(len - 12);
-          if (rest.length < len - 12) break;
+          if (rest.length < len - 12) return true;
           links.clear();
           byte[] body = new byte[4 + rest.length];
           System.arraycopy(bom, 0, body, 0, 4);
@@ -165,9 +172,9 @@ final class MidstreamHandshakes {
         }
         ByteBuffer h = ByteBuffer.wrap(head).order(order);
         int type = h.getInt(0), len = h.getInt(4);
-        if (len < 12 || len % 4 != 0 || len > MAX_RECORD) break;
+        if (len < 12 || len % 4 != 0 || len > MAX_RECORD) return false;
         byte[] body = in.readNBytes(len - 8);
-        if (body.length < len - 8) break;
+        if (body.length < len - 8) return true;
         ByteBuffer b = ByteBuffer.wrap(body).order(order);
         if (type == IDB) links.add(Short.toUnsignedInt(b.getShort(0)));
         if (type == EPB && body.length >= 20) {
@@ -181,7 +188,7 @@ final class MidstreamHandshakes {
         sink.other(head, body);
       }
     } catch (EOFException cut) {
-      // a capture cut short: what came before stands
+      return true;
     }
   }
 
@@ -239,7 +246,7 @@ final class MidstreamHandshakes {
   }
 
   /** The TCP facts of one packet, and where its link-layer header ends. */
-  record Tcp(String src, String dst, byte[] srcAddr, byte[] dstAddr, int srcPort, int dstPort,
+  record Tcp(byte[] srcAddr, byte[] dstAddr, int srcPort, int dstPort,
       long seq, long ack, int flags, int l2Len, boolean v6) {
     boolean syn() { return (flags & 0x02) != 0; }
 
@@ -248,7 +255,7 @@ final class MidstreamHandshakes {
 
   /** A connection's first packet in the capture that says it was joined mid-stream. */
   static boolean joinedMidStream(Tcp t) {
-    return !t.syn() && t.ackFlag() && t.ack() != 0;
+    return (t.flags() & (0x02 | 0x04 | 0x01)) == 0 && t.ackFlag() && t.ack() != 0; // no SYN, RST, FIN
   }
 
   /** Whether any connection would get a handshake: stops at the first. */
@@ -280,8 +287,9 @@ final class MidstreamHandshakes {
   private static long write(File f, Format fmt, Path outPath) throws IOException {
     Flows flows = new Flows();
     long[] added = {0};
+    boolean whole;
     try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(outPath), 1 << 16)) {
-      read(f, fmt, new PacketSink() {
+      whole = read(f, fmt, new PacketSink() {
         @Override
         public void packet(Packet p) throws IOException {
           Tcp t = tcp(p);
@@ -308,6 +316,8 @@ final class MidstreamHandshakes {
         }
       });
     }
+    // A copy that stopped early would hide the rest of the capture from Suricata.
+    if (!whole) throw new IOException("couldn't read it to its end");
     if (flows.full()) {
       log.info("{} has over {} TCP connections; the ones after that weren't given handshakes",
           f.getName(), MAX_FLOWS);
@@ -316,16 +326,16 @@ final class MidstreamHandshakes {
   }
 
   /**
-   * Whether the first packet's sender is the server: the side on an infrastructure service port
-   * when only one is, else on a port below 1024 when only one is, else on the lower port. Equal
-   * ports: the sender is the client, Suricata's own first guess.
+   * Whether the first packet's sender is the server: only on clear evidence, the side on an
+   * infrastructure service port when only one is, else on a port below 1024 when only one is.
+   * Otherwise the sender is the client, Suricata's own first guess: between two high ports the
+   * lower isn't reliably the server's (a client on 33000 calling gRPC on 50051).
    */
   static boolean senderIsServer(int srcPort, int dstPort) {
     boolean srcInfra = ServicePorts.isInfrastructure(srcPort), dstInfra = ServicePorts.isInfrastructure(dstPort);
     if (srcInfra != dstInfra) return srcInfra;
     boolean srcLow = srcPort < 1024, dstLow = dstPort < 1024;
-    if (srcLow != dstLow) return srcLow;
-    return srcPort < dstPort;
+    return srcLow && !dstLow;
   }
 
   /** The three records to put before {@code p}: SYN, SYN+ACK, ACK. */
@@ -373,7 +383,7 @@ final class MidstreamHandshakes {
     ByteBuffer src = ByteBuffer.wrap(p.body()).order(p.order());
     if (fmt.pcapng()) {
       ByteBuffer ph = ByteBuffer.wrap(p.head()).order(p.order());
-      long ts = ((long) src.getInt(4) << 32 | (src.getInt(8) & 0xFFFFFFFFL)) - ticksBefore;
+      long ts = Math.max(0, ((long) src.getInt(4) << 32 | (src.getInt(8) & 0xFFFFFFFFL)) - ticksBefore);
       int padded = (frame.length + 3) / 4 * 4;
       int len = 12 + 20 + padded;
       ByteBuffer head = ByteBuffer.allocate(8).order(p.order()).putInt(ph.getInt(0)).putInt(len);
@@ -387,7 +397,7 @@ final class MidstreamHandshakes {
     ByteBuffer ph = ByteBuffer.wrap(p.head()).order(p.order());
     long sec = ph.getInt(0) & 0xFFFFFFFFL, frac = ph.getInt(4) & 0xFFFFFFFFL;
     long perSec = fmt.nanos() ? 1_000_000_000L : 1_000_000L;
-    long t = sec * perSec + frac - ticksBefore;
+    long t = Math.max(0, sec * perSec + frac - ticksBefore);
     ByteBuffer head = ByteBuffer.allocate(16).order(p.order());
     head.putInt((int) (t / perSec)).putInt((int) (t % perSec)).putInt(frame.length).putInt(frame.length);
     return new byte[][] {head.array(), frame};
@@ -500,12 +510,6 @@ final class MidstreamHandshakes {
     int sp = Short.toUnsignedInt(t.getShort(tcpAt)), dp = Short.toUnsignedInt(t.getShort(tcpAt + 2));
     long seq = t.getInt(tcpAt + 4) & 0xFFFFFFFFL, ack = t.getInt(tcpAt + 8) & 0xFFFFFFFFL;
     int flags = b[tcpAt + 13] & 0xFF;
-    return new Tcp(addr(src), addr(dst), src, dst, sp, dp, seq, ack, flags, l2, v6);
-  }
-
-  private static String addr(byte[] a) {
-    StringBuilder s = new StringBuilder();
-    for (byte x : a) s.append(String.format("%02x", x));
-    return s.toString();
+    return new Tcp(src, dst, sp, dp, seq, ack, flags, l2, v6);
   }
 }
