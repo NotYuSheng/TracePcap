@@ -6013,6 +6013,16 @@
           "networkId": {
             "format": "uuid",
             "type": "string"
+          },
+          "withoutTools": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "type": "object"

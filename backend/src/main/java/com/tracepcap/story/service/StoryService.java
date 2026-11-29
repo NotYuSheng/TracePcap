@@ -86,6 +86,12 @@ public class StoryService {
   /** As above, viewed in a network (#925): the story uses the network's detection rules too. */
   public StoryResponse generateStory(UUID fileId, String additionalContext, String customPrompt,
       Integer maxFindings, Integer maxRiskMatrix, UUID networkId) {
+    return generateStory(fileId, additionalContext, customPrompt, maxFindings, maxRiskMatrix, networkId, java.util.Set.of());
+  }
+
+  /** As above, with some of the agent's tools held back: an evaluation's ablation (#624). */
+  public StoryResponse generateStory(UUID fileId, String additionalContext, String customPrompt,
+      Integer maxFindings, Integer maxRiskMatrix, UUID networkId, java.util.Set<String> withoutTools) {
     log.info("Generating story for file: {}", fileId);
 
     // Verify file exists
@@ -186,7 +192,7 @@ public class StoryService {
               .replace(NARRATIVE_OPENING, "This is a network traffic capture, with the findings below.\n\n");
           StringBuilder withTimeline = new StringBuilder(context);
           appendTimelineBins(withTimeline, timelineBins);
-          agent = agentInvestigator.investigate(fileId, networkId, withTimeline.toString());
+          agent = agentInvestigator.investigate(fileId, networkId, withTimeline.toString(), withoutTools);
           if (agent.modelFailed()) {
             // The model failed before any lookup; the two-phase chain would ask it again.
             log.warn("Story agent couldn't reach the model for {}; writing without an investigation", fileId);
@@ -246,7 +252,8 @@ public class StoryService {
               .content(objectMapper.writeValueAsString(storyResponse))
               .build();
 
-      replaceStory(fileId, story);
+      // A trial with tools held back (an evaluation) is returned, never kept as the file's story
+      if (withoutTools.isEmpty()) replaceStory(fileId, story);
 
       log.info("Successfully generated story for file: {}", fileId);
       return storyResponse;
@@ -266,7 +273,7 @@ public class StoryService {
               .content("{}") // Empty JSON to satisfy NOT NULL constraint
               .build();
 
-      storyRepository.save(failedStory);
+      if (withoutTools.isEmpty()) storyRepository.save(failedStory);
       if (e instanceof LlmException) throw (LlmException) e;
       if (e instanceof ContextLengthExceededException) throw (ContextLengthExceededException) e;
       throw new RuntimeException("Failed to generate story: " + e.getMessage(), e);
