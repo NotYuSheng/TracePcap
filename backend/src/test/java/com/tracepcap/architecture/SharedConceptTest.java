@@ -112,9 +112,9 @@ class SharedConceptTest {
           .because("read the geo cache with findByIps, which batches the IN (#1374)");
 
   /**
-   * Every stored {@code LocalDateTime} is in the server's zone, and {@code ServerTime} is the one
-   * way to and from an instant (#1403). Packet times went in with the system zone and came out as
-   * UTC, eight hours late.
+   * Every stored {@code LocalDateTime} is UTC, and {@code ServerTime} is the one way to and from an
+   * instant (#1403). Packet times went in with the system zone and came out as UTC, eight hours
+   * late; a class picking its own zone, or the JVM's, is how that starts again.
    */
   @ArchTest
   static final ArchRule local_times_convert_through_server_time =
@@ -141,7 +141,9 @@ class SharedConceptTest {
           .callMethod(java.time.OffsetDateTime.class, "toLocalDateTime")
           .orShould()
           .callMethod(java.time.ZonedDateTime.class, "toLocalDateTime")
+          .orShould()
+          .callMethod(java.util.TimeZone.class, "setDefault", java.util.TimeZone.class)
           .because(
-              "a stored LocalDateTime is in the server's zone: convert it with ServerTime, never as UTC"
-                  + " and never with a zone of your own (#1403)");
+              "a stored LocalDateTime is UTC: convert it with ServerTime, never with a zone of your own"
+                  + " (#1403)");
 }

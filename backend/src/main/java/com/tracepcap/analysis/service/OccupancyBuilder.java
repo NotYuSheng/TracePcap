@@ -24,7 +24,7 @@ import java.util.TreeSet;
  */
 public final class OccupancyBuilder {
 
-  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'");
 
   private OccupancyBuilder() {}
 

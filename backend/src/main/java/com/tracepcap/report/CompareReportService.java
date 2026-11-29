@@ -50,7 +50,7 @@ public class CompareReportService {
   private static final Color C_RISK_BG    = new Color(254, 226, 226);
 
   private static final DateTimeFormatter DT_FMT =
-      DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
+      DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss 'UTC'");
 
   private final FileRepository fileRepository;
   private final AnalysisSummaryLookup analysisSummaryLookup;

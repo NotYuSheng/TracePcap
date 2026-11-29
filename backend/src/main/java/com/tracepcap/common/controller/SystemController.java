@@ -3,7 +3,6 @@ package com.tracepcap.common.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import com.tracepcap.common.settings.EditablePolicy;
 import com.tracepcap.common.settings.RuntimePolicy;
 import java.util.Map;
@@ -47,12 +46,11 @@ public class SystemController {
     this.runtimePolicy = runtimePolicy;
   }
 
-  /** Returns the server's current local datetime (ISO-8601, no timezone offset). */
+  /** Returns the server's current time as an ISO-8601 instant ("2026-11-29T03:04:05.678Z"). */
   @GetMapping("/time")
-  @Operation(summary = "Get the server's current local datetime")
+  @Operation(summary = "Get the server's current time, as an ISO-8601 instant")
   public ResponseEntity<Map<String, String>> getServerTime() {
-    return ResponseEntity.ok(
-        Map.of("now", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"))));
+    return ResponseEntity.ok(Map.of("now", com.tracepcap.common.time.ServerTime.iso(LocalDateTime.now())));
   }
 
   /**
