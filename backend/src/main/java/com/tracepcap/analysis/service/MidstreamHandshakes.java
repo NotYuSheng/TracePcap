@@ -15,9 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -30,11 +28,13 @@ import lombok.extern.slf4j.Slf4j;
  * a handshake isn't mid-stream, so nothing turns it round.
  *
  * <p>The handshake goes only into the copy Suricata reads, never into what's stored, just before the
- * flow's first packet: SYN, SYN+ACK and ACK, with the sequence numbers that first packet implies.
- * Which side opened it is Suricata's own first guess, the first packet's sender, unless that packet
- * comes from an infrastructure service port ({@link ServicePorts}) to one that isn't, which is a
- * capture that began with the server's reply. Only flows whose first packet carries an ACK, on the
- * link types whose headers can be copied, get one; the rest are left as they were.
+ * flow's first packet: SYN, SYN+ACK and ACK, with the sequence numbers that first packet implies,
+ * and window scaling and SACK offered both ways, as Suricata assumes for a mid-stream pickup. Which
+ * side is the server is a guess from the ports ({@link #senderIsServer}): an infrastructure service
+ * port ({@link ServicePorts}), then a port below 1024, then the lower port; the first packet's sender
+ * is the client when they're equal. Only a flow whose first packet in the capture carries an ACK and
+ * no SYN, on the link types whose headers can be copied, gets one; the rest are left as they were.
+ * At most {@link #MAX_FLOWS} connections are tracked: past that, later ones are passed through.
  */
 @Slf4j
 final class MidstreamHandshakes {
@@ -61,14 +61,15 @@ final class MidstreamHandshakes {
   private static final int PCAPNG_SHB = 0x0A0D0D0A;
   private static final int IDB = 1, EPB = 6;
   private static final int MAX_RECORD = 16 * 1024 * 1024;
+  /** Connections tracked per capture (a 16 MB table); a scan capture past it isn't primed further. */
+  static final int MAX_FLOWS = 1_000_000;
 
   static Primed prime(File capture) {
     Path dir = null;
     try {
       Format format = Format.of(capture);
       if (format == null) return Primed.asIs(capture);
-      Set<FlowKey> opened = new HashSet<>();
-      if (!anyToPrime(capture, format, opened)) return Primed.asIs(capture);
+      if (!anyToPrime(capture, format)) return Primed.asIs(capture);
       Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
       if (Files.getFileStore(tmp).getUsableSpace() < capture.length() * 2) {
         log.warn("Not enough room in {} to give {} its handshakes; Suricata reads it as it is", tmp,
@@ -77,7 +78,7 @@ final class MidstreamHandshakes {
       }
       dir = Files.createTempDirectory("suricata-primed-");
       Path out = dir.resolve(capture.getName());
-      long added = write(capture, format, opened, out);
+      long added = write(capture, format, out);
       if (added == 0) {
         new Primed(null, 0, dir).close();
         return Primed.asIs(capture);
@@ -186,11 +187,54 @@ final class MidstreamHandshakes {
 
   // ── Finding the flows ───────────────────────────────────────────────────────
 
-  /** A TCP connection, either way round. */
-  record FlowKey(String a, String b) {
-    static FlowKey of(Tcp t) {
-      String x = t.src() + "|" + t.srcPort(), y = t.dst() + "|" + t.dstPort();
-      return x.compareTo(y) <= 0 ? new FlowKey(x, y) : new FlowKey(y, x);
+  /**
+   * The connections seen so far, as 64-bit hashes of their two endpoints (either way round), in an
+   * open-addressing table: a few bytes each, where string keys cost hundreds on a scan capture.
+   */
+  static final class Flows {
+    private long[] table = new long[1 << 12];
+    private int size;
+
+    /** True when {@code t}'s connection hadn't been seen; false when it had, or the table is full. */
+    boolean firstOf(Tcp t) {
+      if (size >= MAX_FLOWS) return false;
+      if (size * 2 >= table.length) grow();
+      return insert(table, hash(t));
+    }
+
+    private boolean insert(long[] into, long h) {
+      int mask = into.length - 1;
+      for (int i = (int) (h ^ (h >>> 32)) & mask; ; i = (i + 1) & mask) {
+        if (into[i] == h) return false;
+        if (into[i] == 0) {
+          into[i] = h;
+          if (into == table) size++;
+          return true;
+        }
+      }
+    }
+
+    private void grow() {
+      long[] bigger = new long[table.length * 2];
+      for (long h : table) if (h != 0) insert(bigger, h);
+      table = bigger;
+    }
+
+    boolean full() {
+      return size >= MAX_FLOWS;
+    }
+
+    private static long hash(Tcp t) {
+      long a = endpoint(t.srcAddr(), t.srcPort()), b = endpoint(t.dstAddr(), t.dstPort());
+      long lo = Math.min(a, b), hi = Math.max(a, b);
+      long h = lo * 0x9E3779B97F4A7C15L ^ Long.rotateLeft(hi * 0xC2B2AE3D27D4EB4FL, 31);
+      return h == 0 ? 1 : h;
+    }
+
+    private static long endpoint(byte[] addr, int port) {
+      long h = 0xCBF29CE484222325L;
+      for (byte x : addr) h = (h ^ (x & 0xFF)) * 0x100000001B3L;
+      return (h ^ port) * 0x100000001B3L;
     }
   }
 
@@ -202,37 +246,52 @@ final class MidstreamHandshakes {
     boolean ackFlag() { return (flags & 0x10) != 0; }
   }
 
-  /** Whether any flow lacks a handshake; fills {@code opened} with those that have one. */
-  private static boolean anyToPrime(File f, Format fmt, Set<FlowKey> opened) throws IOException {
-    Set<FlowKey> seen = new HashSet<>();
-    read(f, fmt, p -> {
-      Tcp t = tcp(p);
-      if (t == null) return;
-      FlowKey k = FlowKey.of(t);
-      seen.add(k);
-      if (t.syn()) opened.add(k);
-    });
-    return seen.size() > opened.size();
+  /** A connection's first packet in the capture that says it was joined mid-stream. */
+  static boolean joinedMidStream(Tcp t) {
+    return !t.syn() && t.ackFlag() && t.ack() != 0;
+  }
+
+  /** Whether any connection would get a handshake: stops at the first. */
+  private static boolean anyToPrime(File f, Format fmt) throws IOException {
+    Flows flows = new Flows();
+    boolean[] found = {false};
+    try {
+      read(f, fmt, p -> {
+        Tcp t = tcp(p);
+        if (t != null && flows.firstOf(t) && joinedMidStream(t)) {
+          found[0] = true;
+          throw new FoundOne();
+        }
+      });
+    } catch (FoundOne stop) {
+      // that's all it needed to know
+    }
+    return found[0];
+  }
+
+  private static final class FoundOne extends RuntimeException {
+    FoundOne() {
+      super(null, null, false, false);
+    }
   }
 
   // ── Writing ─────────────────────────────────────────────────────────────────
 
-  private static long write(File f, Format fmt, Set<FlowKey> opened, Path outPath) throws IOException {
-    Set<FlowKey> handled = new HashSet<>(opened);
+  private static long write(File f, Format fmt, Path outPath) throws IOException {
+    Flows flows = new Flows();
     long[] added = {0};
     try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(outPath), 1 << 16)) {
       read(f, fmt, new PacketSink() {
         @Override
         public void packet(Packet p) throws IOException {
           Tcp t = tcp(p);
-          if (t != null && t.ackFlag() && t.ack() != 0 && handled.add(FlowKey.of(t))) {
+          // Decided at each connection's first packet: a port reused later with a SYN is a new one.
+          if (t != null && flows.firstOf(t) && joinedMidStream(t)) {
             for (byte[][] rec : handshake(p, t, fmt)) {
               out.write(rec[0]);
               out.write(rec[1]);
               added[0]++;
             }
-          } else if (t != null) {
-            handled.add(FlowKey.of(t));
           }
           out.write(p.head());
           out.write(p.body());
@@ -240,18 +299,38 @@ final class MidstreamHandshakes {
 
         @Override
         public void other(byte[] head, byte[] body) throws IOException {
+          // A section header's length is now wrong: -1 says "not given", as most writers leave it.
+          if (fmt.pcapng() && head[0] == 0x0A && head[1] == 0x0D && body.length >= 16) {
+            Arrays.fill(body, 8, 16, (byte) 0xFF);
+          }
           out.write(head);
           out.write(body);
         }
       });
     }
+    if (flows.full()) {
+      log.info("{} has over {} TCP connections; the ones after that weren't given handshakes",
+          f.getName(), MAX_FLOWS);
+    }
     return added[0];
+  }
+
+  /**
+   * Whether the first packet's sender is the server: the side on an infrastructure service port
+   * when only one is, else on a port below 1024 when only one is, else on the lower port. Equal
+   * ports: the sender is the client, Suricata's own first guess.
+   */
+  static boolean senderIsServer(int srcPort, int dstPort) {
+    boolean srcInfra = ServicePorts.isInfrastructure(srcPort), dstInfra = ServicePorts.isInfrastructure(dstPort);
+    if (srcInfra != dstInfra) return srcInfra;
+    boolean srcLow = srcPort < 1024, dstLow = dstPort < 1024;
+    if (srcLow != dstLow) return srcLow;
+    return srcPort < dstPort;
   }
 
   /** The three records to put before {@code p}: SYN, SYN+ACK, ACK. */
   private static List<byte[][]> handshake(Packet p, Tcp t, Format fmt) {
-    boolean senderIsClient =
-        !(ServicePorts.isInfrastructure(t.srcPort()) && !ServicePorts.isInfrastructure(t.dstPort()));
+    boolean senderIsClient = !senderIsServer(t.srcPort(), t.dstPort());
     byte[] cAddr = senderIsClient ? t.srcAddr() : t.dstAddr();
     byte[] sAddr = senderIsClient ? t.dstAddr() : t.srcAddr();
     int cPort = senderIsClient ? t.srcPort() : t.dstPort();
@@ -259,22 +338,34 @@ final class MidstreamHandshakes {
     long cIsn = ((senderIsClient ? t.seq() : t.ack()) - 1) & 0xFFFFFFFFL;
     long sIsn = ((senderIsClient ? t.ack() : t.seq()) - 1) & 0xFFFFFFFFL;
     byte[] l2 = Arrays.copyOfRange(p.body(), p.frameAt(), p.frameAt() + t.l2Len());
-    // The link-layer header is the first packet's; frames from the other side swap Ethernet's MACs.
-    byte[] l2Reverse = p.linkType() == 1 && l2.length >= 12 ? swapMacs(l2) : l2;
+    // The link-layer header is the first packet's; the other side's frames say they're from it.
+    byte[] l2Reverse = reverse(l2, p.linkType());
     byte[] l2Client = senderIsClient ? l2 : l2Reverse;
     byte[] l2Server = senderIsClient ? l2Reverse : l2;
     List<byte[][]> out = new ArrayList<>();
-    out.add(record(p, fmt, 3, frame(l2Client, t.v6(), cAddr, sAddr, cPort, sPort, cIsn, 0, 0x02)));
-    out.add(record(p, fmt, 2, frame(l2Server, t.v6(), sAddr, cAddr, sPort, cPort, sIsn, (cIsn + 1) & 0xFFFFFFFFL, 0x12)));
-    out.add(record(p, fmt, 1, frame(l2Client, t.v6(), cAddr, sAddr, cPort, sPort, (cIsn + 1) & 0xFFFFFFFFL, (sIsn + 1) & 0xFFFFFFFFL, 0x10)));
+    out.add(record(p, fmt, 3, frame(l2Client, t.v6(), cAddr, sAddr, cPort, sPort, cIsn, 0, 0x02, true)));
+    out.add(record(p, fmt, 2, frame(l2Server, t.v6(), sAddr, cAddr, sPort, cPort, sIsn, (cIsn + 1) & 0xFFFFFFFFL, 0x12, true)));
+    out.add(record(p, fmt, 1, frame(l2Client, t.v6(), cAddr, sAddr, cPort, sPort, (cIsn + 1) & 0xFFFFFFFFL, (sIsn + 1) & 0xFFFFFFFFL, 0x10, false)));
     return out;
   }
 
-  private static byte[] swapMacs(byte[] l2) {
+  /** The link-layer header as the other side's frame: Ethernet MACs swapped, Linux cooked flipped. */
+  private static byte[] reverse(byte[] l2, int linkType) {
     byte[] s = l2.clone();
-    System.arraycopy(l2, 6, s, 0, 6);
-    System.arraycopy(l2, 0, s, 6, 6);
+    if (linkType == 1 && l2.length >= 12) {
+      System.arraycopy(l2, 6, s, 0, 6);
+      System.arraycopy(l2, 0, s, 6, 6);
+    } else if (linkType == 113 && l2.length >= 2) { // SLL v1: packet type in bytes 0-1
+      s[1] = flipDirection(l2[1]);
+    } else if (linkType == 276 && l2.length >= 11) { // SLL v2: packet type in byte 10
+      s[10] = flipDirection(l2[10]);
+    }
     return s;
+  }
+
+  /** Linux packet types: 0 sent to this host, 4 sent by it; anything else is left as it was. */
+  private static byte flipDirection(byte type) {
+    return type == 0 ? 4 : type == 4 ? 0 : type;
   }
 
   /** A record holding {@code frame}, timestamped {@code ticksBefore} ticks before {@code p}. */
@@ -302,30 +393,39 @@ final class MidstreamHandshakes {
     return new byte[][] {head.array(), frame};
   }
 
-  /** Link-layer header, IP header and a 20-byte TCP header with no payload, checksums filled in. */
+  /**
+   * Link-layer header, IP header and a TCP header with no payload, checksums filled in. With
+   * {@code options} (the SYN and SYN+ACK): MSS, SACK permitted and window scale 14, so window
+   * values later in the flow are read scaled, as Suricata assumes for a mid-stream pickup.
+   */
   static byte[] frame(byte[] l2, boolean v6, byte[] src, byte[] dst, int sp, int dp, long seq,
-      long ack, int flags) {
-    ByteBuffer tcp = ByteBuffer.allocate(20);
+      long ack, int flags, boolean options) {
+    byte[] opts = options
+        ? new byte[] {2, 4, 0x05, (byte) 0xB4, 4, 2, 1, 3, 3, 14, 1, 1} // MSS 1460, SACK ok, NOP, WS 14
+        : new byte[0];
+    int tcpLen = 20 + opts.length;
+    ByteBuffer tcp = ByteBuffer.allocate(tcpLen);
     tcp.putShort((short) sp).putShort((short) dp).putInt((int) seq).putInt((int) ack)
-        .put((byte) 0x50).put((byte) flags).putShort((short) 64240).putShort((short) 0).putShort((short) 0);
+        .put((byte) ((tcpLen / 4) << 4)).put((byte) flags).putShort((short) 64240).putShort((short) 0)
+        .putShort((short) 0).put(opts);
     byte[] t = tcp.array();
     ByteBuffer ip;
     if (v6) {
       ip = ByteBuffer.allocate(40);
-      ip.putInt(0x60000000).putShort((short) 20).put((byte) 6).put((byte) 64).put(src).put(dst);
+      ip.putInt(0x60000000).putShort((short) tcpLen).put((byte) 6).put((byte) 64).put(src).put(dst);
     } else {
       ip = ByteBuffer.allocate(20);
-      ip.put((byte) 0x45).put((byte) 0).putShort((short) 40).putShort((short) 0).putShort((short) 0x4000)
+      ip.put((byte) 0x45).put((byte) 0).putShort((short) (20 + tcpLen)).putShort((short) 0).putShort((short) 0x4000)
           .put((byte) 64).put((byte) 6).putShort((short) 0).put(src).put(dst);
       ip.putShort(10, (short) checksum(ip.array(), 0, 20, 0));
     }
     // TCP checksum over the pseudo-header: addresses, protocol, TCP length.
-    long pseudo = sumWords(src) + sumWords(dst) + 6 + 20;
-    ByteBuffer.wrap(t).putShort(16, (short) checksum(t, 0, 20, pseudo));
-    byte[] out = new byte[l2.length + ip.capacity() + 20];
+    long pseudo = sumWords(src) + sumWords(dst) + 6 + tcpLen;
+    ByteBuffer.wrap(t).putShort(16, (short) checksum(t, 0, tcpLen, pseudo));
+    byte[] out = new byte[l2.length + ip.capacity() + tcpLen];
     System.arraycopy(l2, 0, out, 0, l2.length);
     System.arraycopy(ip.array(), 0, out, l2.length, ip.capacity());
-    System.arraycopy(t, 0, out, l2.length + ip.capacity(), 20);
+    System.arraycopy(t, 0, out, l2.length + ip.capacity(), tcpLen);
     return out;
   }
 

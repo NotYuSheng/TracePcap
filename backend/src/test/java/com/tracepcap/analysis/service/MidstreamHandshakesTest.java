@@ -8,6 +8,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -104,6 +105,41 @@ class MidstreamHandshakesTest {
       }
       assertThat(times).containsExactly(999_997L, 999_998L, 999_999L, 1_000_000L);
       assertThat(flags).containsExactly(0x02, 0x12, 0x10, 0x18);
+    }
+  }
+
+  @Test
+  void theServerIsGuessedFromThePortsNotFromWhoSpokeFirst() {
+    assertThat(MidstreamHandshakes.senderIsServer(445, 50001)).isTrue(); // infrastructure port
+    assertThat(MidstreamHandshakes.senderIsServer(50001, 445)).isFalse();
+    assertThat(MidstreamHandshakes.senderIsServer(992, 40000)).isTrue(); // below 1024
+    // Dynamic RPC (49667) answering a client on 56207: the lower port is the server's.
+    assertThat(MidstreamHandshakes.senderIsServer(49667, 56207)).isTrue();
+    assertThat(MidstreamHandshakes.senderIsServer(56208, 49668)).isFalse();
+    assertThat(MidstreamHandshakes.senderIsServer(5000, 5000)).isFalse(); // equal: the sender opened it
+  }
+
+  @Test
+  void theSynAndSynAckOfferWindowScalingAndSack() throws Exception {
+    Path in = pcap(List.of(new Seg(CLIENT, SERVER, 56207, 135, 1000, 5000, 0x18)));
+    try (var primed = MidstreamHandshakes.prime(in.toFile())) {
+      ByteBuffer b = ByteBuffer.wrap(Files.readAllBytes(primed.file().toPath()));
+      int syn = 24 + 16 + 14 + 20; // pcap header, record header, Ethernet, IPv4: the SYN's TCP header
+      assertThat((b.get(syn + 12) & 0xF0) >> 4).as("data offset, words").isEqualTo(8);
+      byte[] opts = Arrays.copyOfRange(b.array(), syn + 20, syn + 32);
+      assertThat(opts).containsSequence(3, 3, 14).containsSequence(4, 2);
+    }
+  }
+
+  @Test
+  void aConnectionJoinedMidStreamIsPrimedEvenIfItsPortsReconnectLater() throws Exception {
+    // The capture starts inside one session; the same ports later open a new one with a SYN.
+    Path in = pcap(List.of(
+        new Seg(CLIENT, SERVER, 50000, 135, 10, 20, 0x18),
+        new Seg(CLIENT, SERVER, 50000, 135, 11, 0, 0x01 | 0x10),
+        new Seg(CLIENT, SERVER, 50000, 135, 500, 0, 0x02)));
+    try (var primed = MidstreamHandshakes.prime(in.toFile())) {
+      assertThat(primed.added()).isEqualTo(3);
     }
   }
 
