@@ -35,11 +35,14 @@ fi
 # container runs unlimited (no limit set), where there is no cgroup value worth reading.
 #
 # cgroup v2 exposes "max" (literal string) when unlimited; v1 reports a sentinel near LONG_MAX.
+# TRACEPCAP_CGROUP_ROOT exists for scripts/test_docker_entrypoint.py, which runs this script against
+# a fake cgroup tree (#791); nothing sets it in a real deployment.
+CGROUP_ROOT=${TRACEPCAP_CGROUP_ROOT:-/sys/fs/cgroup}
 CGROUP_LIMIT_BYTES=""
-if [ -r /sys/fs/cgroup/memory.max ]; then
-  CGROUP_LIMIT_BYTES=$(cat /sys/fs/cgroup/memory.max)
-elif [ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]; then
-  CGROUP_LIMIT_BYTES=$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)
+if [ -r "${CGROUP_ROOT}/memory.max" ]; then
+  CGROUP_LIMIT_BYTES=$(cat "${CGROUP_ROOT}/memory.max")
+elif [ -r "${CGROUP_ROOT}/memory/memory.limit_in_bytes" ]; then
+  CGROUP_LIMIT_BYTES=$(cat "${CGROUP_ROOT}/memory/memory.limit_in_bytes")
 fi
 
 case "$CGROUP_LIMIT_BYTES" in
