@@ -163,7 +163,21 @@ public class SuricataService implements Extractor {
    */
   public record CaptureStats(
       Long packets, Long invalidPackets, Long tcpSessions, Long reassemblyGaps,
-      Long streamDepthReached, Long memcapDrops) {}
+      Long streamDepthReached, Long memcapDrops) {
+
+    /** Two runs' counters added up (a capture split by link type, #1273); either may be null. */
+    static CaptureStats sum(CaptureStats a, CaptureStats b) {
+      if (a == null) return b;
+      if (b == null) return a;
+      return new CaptureStats(add(a.packets, b.packets), add(a.invalidPackets, b.invalidPackets),
+          add(a.tcpSessions, b.tcpSessions), add(a.reassemblyGaps, b.reassemblyGaps),
+          add(a.streamDepthReached, b.streamDepthReached), add(a.memcapDrops, b.memcapDrops));
+    }
+
+    private static Long add(Long x, Long y) {
+      return x == null ? y : y == null ? x : x + y;
+    }
+  }
 
   /** At most this many anomaly records are kept per capture. */
   static final int MAX_ANOMALIES = 5_000;
@@ -392,6 +406,38 @@ public class SuricataService implements Extractor {
    */
   private Eve runSuricata(File pcapFile) {
     Eve result = Eve.empty();
+    // A pcapng mixing link types reads as 0 packets: one run per type, records merged (#1273).
+    try (CaptureLinkTypes.Parts parts = CaptureLinkTypes.readableParts(pcapFile)) {
+      for (File part : parts.files()) {
+        if (Thread.currentThread().isInterrupted()) break;
+        CaptureStats before = result.stats().getAndSet(null);
+        runSuricataOn(part, result);
+        result.stats().set(CaptureStats.sum(before, result.stats().get()));
+      }
+      if (parts.files().size() > 1) dropRepeats(result);
+    }
+    return result;
+  }
+
+  /**
+   * Traffic captured on two interfaces of different kinds (a router's ingress and egress) is in two
+   * parts, so the same alert or anomaly comes back from both runs: keep one of each, and count
+   * each alert once.
+   */
+  static void dropRepeats(Eve eve) {
+    eve.alertEvents().forEach((key, events) -> {
+      List<AlertEvent> distinct = new ArrayList<>(new LinkedHashSet<>(events));
+      int repeats = events.size() - distinct.size();
+      if (repeats == 0) return;
+      events.clear();
+      events.addAll(distinct);
+      eve.alertTotals().computeIfPresent(key, (k, n) -> Math.max(distinct.size(), n - repeats));
+    });
+    eve.anomalies().replaceAll((key, list) -> new ArrayList<>(new LinkedHashSet<>(list)));
+  }
+
+  /** One Suricata run over one capture, its records added to {@code result}. */
+  private void runSuricataOn(File pcapFile, Eve result) {
     Path outDir = null;
 
     try {
@@ -409,7 +455,7 @@ public class SuricataService implements Extractor {
         // with the cold fallback below.
         parseEveJson(SuricataEngine.warmDir(outDir).resolve(EVE_JSON), result);
         log.debug("Suricata (warm) produced alerts for {} flow keys, TLS records for {}", result.alerts().size(), result.tls().size());
-        return result;
+        return;
       }
 
       List<String> command =
@@ -441,7 +487,7 @@ public class SuricataService implements Extractor {
 
         if (exitCode != 0) {
           log.warn("suricata exited with code {} — skipping IDS alerts", exitCode);
-          return result;
+          return;
         }
 
         engine.recordLoad(outDir.resolve("suricata.log"), "per-file run");
@@ -466,8 +512,6 @@ public class SuricataService implements Extractor {
     } finally {
       if (outDir != null) deleteRecursively(outDir);
     }
-
-    return result;
   }
 
   /**
