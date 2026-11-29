@@ -44,7 +44,7 @@ class AnalysisCompletionSystemTest {
 
   @Test
   void uploadedPcap_isAnalyzedAndSummaryBecomesAvailable() throws Exception {
-    String fileId = uploadFtpFixture();
+    String fileId = upload("ftp.pcap", false);
 
     // The summary is 202 (Accepted, with Retry-After) while PENDING/IN_PROGRESS, then 200 once
     // COMPLETED. Poll the file status to completion, failing fast if the pipeline reports 'failed'.
@@ -69,10 +69,37 @@ class AnalysisCompletionSystemTest {
     assertThat(summary.getBody().size()).isGreaterThan(0);
   }
 
-  private String uploadFtpFixture() throws Exception {
+  /**
+   * A pcapng mixing link types (Ethernet and raw IP, mixed-link-types.gen.sh) reads as 0 packets
+   * in Suricata unless it's split by link type first (#1273). Every packet must be decoded.
+   */
+  @Test
+  void mixedLinkTypePcapng_isReadWholeBySuricata() throws Exception {
+    String fileId = upload("mixed-link-types.pcapng", true);
+    awaitCompleted(fileId);
+    JsonNode quality = getJson("/api/v1/files/" + fileId + "/capture-quality");
+    assertThat(quality).isNotNull();
+    assertThat(quality.path("packets").asLong(-1)).as("packets Suricata decoded").isEqualTo(76);
+    assertThat(quality.path("notes").toString()).doesNotContain("suricata-unread");
+  }
+
+  private void awaitCompleted(String fileId) {
+    await()
+        .atMost(Duration.ofSeconds(180))
+        .pollInterval(Duration.ofSeconds(3))
+        .ignoreExceptions()
+        .untilAsserted(
+            () -> {
+              JsonNode file = getJson("/api/v1/files/" + fileId);
+              assertThat(file).isNotNull();
+              assertThat(file.path("status").asText()).as("analysis status").isEqualTo("completed");
+            });
+  }
+
+  private String upload(String fixture, boolean suricata) throws Exception {
     byte[] bytes;
-    try (InputStream in = getClass().getResourceAsStream("/fixtures/ftp.pcap")) {
-      assertThat(in).as("fixture /fixtures/ftp.pcap").isNotNull();
+    try (InputStream in = getClass().getResourceAsStream("/fixtures/" + fixture)) {
+      assertThat(in).as("fixture /fixtures/" + fixture).isNotNull();
       bytes = in.readAllBytes();
     }
 
@@ -82,11 +109,11 @@ class AnalysisCompletionSystemTest {
         new ByteArrayResource(bytes) {
           @Override
           public String getFilename() {
-            return "ftp.pcap";
+            return fixture;
           }
         });
     form.add("enableNdpi", "true");
-    form.add("enableSuricata", "false");
+    form.add("enableSuricata", String.valueOf(suricata));
     form.add("enableFileExtraction", "false");
     form.add("source", "ANALYSIS");
 
