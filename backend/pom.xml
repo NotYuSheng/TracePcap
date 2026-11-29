@@ -48,6 +48,15 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+            <exclusions>
+                <!-- AspectJ is EPL-2.0 with no GPL secondary licence, so it can't ship in the AGPL
+                     backend (#1420). Nothing here uses @Aspect: @Transactional and the other
+                     proxies are Spring AOP, which needs no AspectJ (Spring Boot 3.4 drops it too). -->
+                <exclusion>
+                    <groupId>org.aspectj</groupId>
+                    <artifactId>aspectjweaver</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
