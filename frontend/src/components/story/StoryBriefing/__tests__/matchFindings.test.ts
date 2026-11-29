@@ -45,4 +45,15 @@ describe('matchFindings', () => {
     expect(m.get(other)).toBeUndefined();
     expect(m.get(right)).toHaveLength(1);
   });
+
+  it('matches whole words, plurals included, and a rule by its name without its scope', () => {
+    const alternatives = section('Alternatives ruled out', 'Scaled-down tests were ruled out.');
+    const tor = section('Traffic to a Tor exit', 'Two hosts reached it.');
+    const m = matchFindings([alternatives, tor], [
+      finding('DETECTION_RULE', 'Detection rule: Tor exit [capture]'),
+      finding('VOLUME', 'Top Talker: 10.0.0.9'),
+    ]);
+    expect(m.get(alternatives)).toBeUndefined();
+    expect(m.get(tor)?.map(f => f.type)).toEqual(['DETECTION_RULE']);
+  });
 });

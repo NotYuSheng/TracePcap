@@ -237,4 +237,36 @@ describe('StoryBriefing', () => {
     expect(within(part).getByText('74.0% at risk')).toBeInTheDocument();
     expect(within(part).getByText('No TLS')).toBeInTheDocument();
   });
+
+  it('places pins in time order even when the list keeps the story order', () => {
+    const t0 = new Date(2020, 6, 7, 18, 0).getTime();
+    renderBriefing(
+      {
+        timeline: [
+          { timestamp: t0 + 50 * 60_000, title: 'Late', description: '', type: 'normal', relatedData: {} },
+          { timestamp: null, title: 'Untimed', description: '', type: 'normal', relatedData: {} },
+          { timestamp: t0 + 10 * 60_000, title: 'Early', description: '', type: 'normal', relatedData: {} },
+        ],
+      },
+      vi.fn(),
+      { traffic: [0, 1, 2, 3].map(i => ({ timestamp: t0 + i * 15 * 60_000, packetCount: 5, bytes: 0, protocols: {} })) }
+    );
+    const pins = [...document.querySelectorAll<HTMLElement>('.briefing-pin')];
+    const at = (n: string) => parseFloat(pins.find(p => p.textContent === n)!.style.left);
+    expect(at('3')).toBeLessThan(at('1'));
+  });
+
+  it("says why the investigation stopped without opening the lookups, and leaves out an empty What's open", () => {
+    renderBriefing(
+      {
+        agentHypotheses: [{ hypothesis: 'It is C2', status: 'OPEN', confidence: 'LOW', evidence: null }],
+        agentSteps: [],
+        agentStopped: 'time',
+      },
+      vi.fn(),
+      { checks: undefined }
+    );
+    expect(screen.getByText(/ran out of time/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: "What's open" })).toBeNull();
+  });
 });

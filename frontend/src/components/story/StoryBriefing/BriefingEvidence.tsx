@@ -1,10 +1,11 @@
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@govtechsg/sgds-react';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type { AgentHypothesis, Finding, StoryAggregates, StoryTimelineEvent, TimelineDataPoint } from '@/types';
 import { stepArgs, type ChatStep } from '@/features/chat/chatService';
 import { formatBytes, formatDuration, formatNumber, formatSpan, plural } from '@/utils/formatters';
+import { findingSeverityHex } from '@/utils/severityColors';
 import { bySeverity } from './matchFindings';
 import { eventClock } from './eventClock';
 
@@ -14,6 +15,13 @@ const FINDING_LABEL: Record<Finding['severity'], string> = {
   MEDIUM: 'Medium',
   LOW: 'Low',
 };
+
+function Dot({ severity }: { severity: string }) {
+  return <span className="briefing-sdot" style={{ background: findingSeverityHex(severity) }} aria-hidden="true" />;
+}
+
+/** One finding's identity across filters, so an opened row stays with its finding. */
+const findingKey = (f: Finding) => `${f.type}|${f.title}|${f.affectedIps.join(',')}`;
 
 /** "123.45.67.89 → 127.0.0.1": the hosts a finding names, two at most. */
 const where = (f: Finding) =>
@@ -65,7 +73,7 @@ function FindingRow({ finding, note }: { finding: Finding; note?: string }) {
   return (
     <li className="briefing-row-item">
       <button type="button" className="briefing-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
-        <span className={`briefing-sdot briefing-sdot-${finding.severity}`} aria-hidden="true" />
+        <Dot severity={finding.severity} />
         <span className="briefing-row-what">
           <span className="visually-hidden">{FINDING_LABEL[finding.severity]}: </span>
           {finding.title}
@@ -103,8 +111,8 @@ export function PartFindings({ findings, shown = 3 }: { findings: Finding[]; sho
         <b>Evidence</b> · {plural(findings.length, 'finding')} from the detectors
       </div>
       <ul className="briefing-rows">
-        {visible.map((f, i) => (
-          <FindingRow key={i} finding={f} />
+        {visible.map(f => (
+          <FindingRow key={findingKey(f)} finding={f} />
         ))}
       </ul>
       {sorted.length > shown && (
@@ -168,7 +176,7 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
           </button>
           {SEVERITIES.filter(s => counts[s] > 0).map(s => (
             <button key={s} type="button" className={`briefing-chip${severity === s ? ' on' : ''}`} aria-pressed={severity === s} onClick={() => { setSeverity(s); reset(); }}>
-              <span className={`briefing-sdot briefing-sdot-${s}`} aria-hidden="true" />
+              <Dot severity={s} />
               {FINDING_LABEL[s]} {counts[s]}
             </button>
           ))}
@@ -183,8 +191,8 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
         <p className="briefing-quiet">No findings match.</p>
       ) : (
         <ul className="briefing-rows">
-          {matches.slice(0, limit).map((f, i) => (
-            <FindingRow key={i} finding={f} note={partOf.has(f) ? `in “${partOf.get(f)}”` : undefined} />
+          {matches.slice(0, limit).map(f => (
+            <FindingRow key={findingKey(f)} finding={f} note={partOf.has(f) ? `in “${partOf.get(f)}”` : undefined} />
           ))}
         </ul>
       )}
@@ -199,19 +207,27 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
   );
 }
 
-/** Pins closer than this (percent of the strip) are nudged apart so their numbers stay readable. */
-const PIN_GAP = 2.6;
+/** Pins closer than this many pixels are nudged apart so their numbers stay readable. */
+const PIN_GAP_PX = 20;
 
 /** Where each timed event's pin sits on the strip, numbered as the list numbers them. */
-function pins(events: StoryTimelineEvent[], start: number, end: number) {
-  const out: { n: number; type: StoryTimelineEvent['type']; left: number }[] = [];
-  events.forEach((e, i) => {
-    if (e.timestamp == null || e.timestamp < start || e.timestamp > end) return;
-    const at = ((e.timestamp - start) / (end - start)) * 100;
-    const prev = out[out.length - 1];
-    out.push({ n: i + 1, type: e.type, left: Math.min(100, prev ? Math.max(at, prev.left + PIN_GAP) : at) });
-  });
-  return out;
+function pins(events: StoryTimelineEvent[], start: number, end: number, step: number, widthPx: number) {
+  const gap = (PIN_GAP_PX / widthPx) * 100;
+  const edge = gap / 2;
+  // Nudged apart in time order, whatever order the list is in; each keeps its list number.
+  const timed = events
+    .map((e, i) => ({ n: i + 1, type: e.type, at: e.timestamp }))
+    // A time written to the minute can fall just before the first bucket: within one bucket counts.
+    .filter((p): p is { n: number; type: StoryTimelineEvent['type']; at: number } => p.at != null && p.at >= start - step && p.at <= end + step)
+    .sort((a, b) => a.at - b.at)
+    .map(p => ({ n: p.n, type: p.type, left: Math.min(100, Math.max(0, ((p.at - start) / (end - start)) * 100)) }));
+  for (let i = 0; i < timed.length; i++) timed[i].left = Math.max(timed[i].left, i === 0 ? edge : timed[i - 1].left + gap);
+  // Pins pushed past the right edge come back from it, keeping their order.
+  for (let i = timed.length - 1; i >= 0; i--) {
+    const limit = i === timed.length - 1 ? 100 - edge : timed[i + 1].left - gap;
+    timed[i].left = Math.max(edge, Math.min(timed[i].left, limit));
+  }
+  return timed;
 }
 
 /**
@@ -220,14 +236,28 @@ function pins(events: StoryTimelineEvent[], start: number, end: number) {
  */
 export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[]; events: StoryTimelineEvent[]; chart?: ReactNode }) {
   const [full, setFull] = useState(false);
+  // The strip's width, so pins are kept a readable number of pixels apart at any size.
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [widthPx, setWidthPx] = useState(660);
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidthPx(entry.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const start = data[0].timestamp;
-  const step = data.length > 1 ? data[1].timestamp - data[0].timestamp : 60_000;
-  const end = data[data.length - 1].timestamp + step;
+  // The bucket size from the first two points; a degenerate series (one time) still gets a width.
+  const step = Math.max(1000, data.length > 1 ? data[1].timestamp - data[0].timestamp : 60_000);
+  const end = Math.max(data[data.length - 1].timestamp + step, start + step);
   const peak = Math.max(1, ...data.map(d => d.packetCount));
   const multiDay = new Date(start).toDateString() !== new Date(end).toDateString();
   return (
     <div className="briefing-strip-wrap">
       <div
+        ref={stripRef}
         className="briefing-strip"
         role="img"
         aria-label={`Packets over time, ${eventClock(start, true)} to ${eventClock(end, true)}, at most ${formatNumber(peak)} per ${formatSpan(step)}`}
@@ -239,7 +269,7 @@ export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[
             style={{ height: `${Math.max(d.packetCount > 0 ? 4 : 1, (d.packetCount / peak) * 100)}%` }}
           />
         ))}
-        {pins(events, start, end).map(({ n, type, left }) => (
+        {pins(events, start, end, step, widthPx).map(({ n, type, left }) => (
           <span key={n} className={`briefing-pin briefing-pin-${type}`} style={{ left: `${left}%` }} aria-hidden="true">
             {n}
           </span>
@@ -332,7 +362,7 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
           <ul className="briefing-rows">
             {aggregates.beaconCandidates.map((b, i) => (
               <li key={i} className="briefing-row briefing-row-static">
-                <span className="briefing-sdot briefing-sdot-HIGH" aria-hidden="true" />
+                <Dot severity="HIGH" />
                 <span className="briefing-row-what">
                   <span className="briefing-mono">{b.srcIp} → {b.dstIp ?? '?'}:{b.dstPort ?? '*'}</span>
                   <span className="briefing-row-note">
@@ -414,6 +444,7 @@ export function Tested({ hypotheses, steps, stopped }: { hypotheses: AgentHypoth
   const base = useId();
   return (
     <>
+      {stopped && STOPPED[stopped] && <p className="briefing-stopped">{STOPPED[stopped]}</p>}
       {hypotheses.length > 0 && (
         <ul className="briefing-hyps">
           {hypotheses.map((h, i) => {
@@ -448,7 +479,6 @@ export function Tested({ hypotheses, steps, stopped }: { hypotheses: AgentHypoth
           </button>
           {showSteps && (
             <ol id={`${base}-steps`} className="briefing-steps">
-              {stopped && STOPPED[stopped] && <li className="briefing-quiet">{STOPPED[stopped]}</li>}
               {steps.map((s, i) => (
                 <li key={i} className="briefing-step">
                   <span className="briefing-step-n">{i + 1}</span>

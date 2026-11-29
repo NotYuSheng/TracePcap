@@ -49,3 +49,15 @@ export function findingBadgeBg(severity: string | null | undefined): string {
 export function findingBadgeText(severity: string | null | undefined): 'dark' | undefined {
   return severity === 'HIGH' || severity === 'MEDIUM' ? 'dark' : undefined;
 }
+
+/** A Story finding's severity as a dot or bar colour, matching the story's critical red and suspicious amber. */
+const FINDING_HEX: Record<string, string> = {
+  CRITICAL: '#d92d20',
+  HIGH: '#f79009',
+  MEDIUM: '#fdb022',
+  LOW: '#9aa1ad',
+};
+
+export function findingSeverityHex(severity: string | null | undefined): string {
+  return FINDING_HEX[severity ?? ''] ?? FINDING_HEX.LOW;
+}

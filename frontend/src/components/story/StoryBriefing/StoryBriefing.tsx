@@ -33,8 +33,8 @@ interface StoryBriefingProps {
   categories: CategoryStatus[] | null;
   /** The row above the headline: when it was written, the rules it used, Regenerate. */
   head: ReactNode;
-  /** Where the checks stand (StorySummary, bare): what's answered, open, ruled out, unseen. */
-  checks: ReactNode;
+  /** Where the checks stand (StorySummary, bare): what's answered, open, ruled out, unseen; omitted when there's nothing to say. */
+  checks?: ReactNode;
   /** Packets over the capture, for the strip under "What happened"; empty while loading. */
   traffic?: TimelineDataPoint[];
   /** The full traffic chart (protocols, granularity), opened from under the strip. */
@@ -223,9 +223,11 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
                   <b>{coverage.counts.ANSWERED}</b> answered · <b>{coverage.counts.OPEN}</b> open ·{' '}
                   <b>{coverage.counts.RULED_OUT}</b> ruled out · <b>{coverage.counts.NOT_OBSERVABLE}</b> can&apos;t be seen
                 </span>
-                <button type="button" className="briefing-link" onClick={go('story-checked')}>
-                  What&apos;s open
-                </button>
+                {checks && (
+                  <button type="button" className="briefing-link" onClick={go('story-checked')}>
+                    What&apos;s open
+                  </button>
+                )}
               </div>
             )}
             {summary && <div className="briefing-body">{renderNarrative(summary.content)}</div>}
@@ -338,7 +340,7 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
       });
     }
 
-    out.push({
+    if (checks) out.push({
       id: 'story-checked',
       title: "What's open",
       node: (
@@ -443,9 +445,11 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
               {coverage.counts.OPEN > 0
                 ? `${coverage.counts.OPEN} of ${coverage.total} checks still open.`
                 : `All ${coverage.total} checks settled.`}{' '}
-              <button type="button" className="briefing-link" onClick={() => go('story-checked')}>
-                What&apos;s open
-              </button>
+              {checks && (
+                <button type="button" className="briefing-link" onClick={() => go('story-checked')}>
+                  What&apos;s open
+                </button>
+              )}
             </div>
           </div>
         )}

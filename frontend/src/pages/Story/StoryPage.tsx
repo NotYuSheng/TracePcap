@@ -1,5 +1,5 @@
 import { SideDrawer } from '@components/common/SideDrawer';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
 import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -55,7 +55,9 @@ export const StoryPage = () => {
     cancelJob,
   } = storyState;
 
-  const [timelineData, setTimelineData] = useState<TimelineDataPoint[]>([]);
+  // Packets over time, kept with the capture they belong to: another capture's bars never show.
+  const [timeline, setTimeline] = useState<{ fileId: string; data: TimelineDataPoint[] } | null>(null);
+  const timelineData = useMemo(() => (timeline?.fileId === fileId ? timeline.data : []), [timeline, fileId]);
   const [granularity, setGranularity] = useState<number | 'auto'>('auto');
   const [goals, setGoals] = useState<GoalOutcome[]>([]);
   const [additional, setAdditional] = useState<Answer[]>([]);
@@ -120,7 +122,7 @@ export const StoryPage = () => {
       ? timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
       : timelineService.getTimelineData(fileId, granularity)
     )
-      .then(data => { if (alive) setTimelineData(data); })
+      .then(data => { if (alive) setTimeline({ fileId, data }); })
       .catch(err => console.error('Failed to load timeline:', err));
     return () => { alive = false; };
   }, [fileId, granularity]);
@@ -161,6 +163,37 @@ export const StoryPage = () => {
         <StoryHowItWorks />
       </Modal.Body>
     </Modal>
+  );
+
+  const rereadInvestigation = useCallback(() => setInvestigationRev(r => r + 1), []);
+  // In the briefing, where the checks stand is one of the story's parts; the counts sit under the
+  // headline. Left out when there is nothing to say (StorySummary would render nothing).
+  const hasChecks =
+    !goalsLoaded || !!categories?.length || additional.length > 0 || goals.some(g => g.answered && g.headline);
+  const checks = useMemo(
+    () =>
+      hasChecks ? (
+        <StorySummary
+          fileId={fileId}
+          goals={goals}
+          additional={additional}
+          categories={categories}
+          context={captureContext}
+          honeypots={honeypots}
+          onContextChanged={rereadInvestigation}
+          loading={!goalsLoaded}
+          bare
+        />
+      ) : undefined,
+    [hasChecks, fileId, goals, additional, categories, captureContext, honeypots, rereadInvestigation, goalsLoaded]
+  );
+
+  const trafficChart = useMemo(
+    () =>
+      timelineData.length > 0 ? (
+        <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
+      ) : undefined,
+    [timelineData, granularity]
   );
 
   // No story yet, and one is waiting for the model: say where it is in line.
@@ -372,26 +405,6 @@ export const StoryPage = () => {
       )}
     </>
   );
-
-  // In the briefing, where the checks stand is one of the story's parts; the counts sit under the headline.
-  const checks = (
-    <StorySummary
-      fileId={fileId}
-      goals={goals}
-      additional={additional}
-      categories={categories}
-      context={captureContext}
-      honeypots={honeypots}
-      onContextChanged={() => setInvestigationRev(r => r + 1)}
-      loading={!goalsLoaded}
-      bare
-    />
-  );
-
-  const trafficChart =
-    timelineData.length > 0 ? (
-      <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
-    ) : undefined;
 
   return (
     <div className="story-page">

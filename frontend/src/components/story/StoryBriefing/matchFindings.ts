@@ -7,21 +7,30 @@ const TYPE_TERMS: Record<Finding['type'], string[]> = {
   VOLUME: ['top talker', 'scale', 'of the traffic', 'of traffic', 'volume'],
   BEACON: ['beacon', 'periodic', 'regular interval'],
   TLS_ANOMALY: ['tls', 'certificate', 'self-signed'],
-  FAN_OUT: ['fan-out', 'fan out', 'scan', 'many hosts'],
+  FAN_OUT: ['fan-out', 'fan out', 'scanning', 'port scan', 'many hosts'],
   UNKNOWN_APP: ['unknown app', 'unidentified', 'unknown traffic'],
   COVERAGE_GAP: ['coverage', 'not covered'],
   NDPI_RISK: ['ndpi', 'risk flag'],
-  DETECTION_RULE: ['detection rule', 'rule'],
+  DETECTION_RULE: ['detection rule'],
 };
 
 const lower = (s: string | null | undefined) => (s ?? '').toLowerCase();
+
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Whether the text uses the term as a whole word or phrase, plural or not: "long sessions" uses
+ * "long session", but "scaled" doesn't use "scale".
+ */
+const uses = (text: string, term: string) => new RegExp(`(^|[^a-z0-9])${escape(term)}s?($|[^a-z0-9])`).test(text);
 
 /** The finding's own words a part would repeat: an nDPI risk's name, a port, a rule's name. */
 function ownTerms(f: Finding): string[] {
   const title = lower(f.title);
   const terms: string[] = [];
   const named = /^(?:ndpi risk|detection rule|rule):\s*(.+)$/.exec(title);
-  if (named) terms.push(named[1].trim());
+  // A rule's title ends with its scope ("Detection rule: Tor exit [capture]"); the story says the name.
+  if (named) terms.push(named[1].replace(/\s*\[[^\]]*\]\s*$/, '').trim());
   for (const port of title.match(/\bport (\d{2,5})\b/g) ?? []) terms.push(port.slice(5));
   return terms.filter(t => t.length >= 3);
 }
@@ -52,8 +61,8 @@ export function matchFindings(sections: NarrativeSection[], findings: Finding[])
       if (c.hosts.size > 0 && f.affectedIps.length > 0 && !f.affectedIps.some(ip => c.hosts.has(ip))) continue;
       let score = 0;
       for (const t of terms) {
-        if (c.title.includes(t)) score += 3;
-        if (c.text.includes(t)) score += 1;
+        if (uses(c.title, t)) score += 3;
+        if (uses(c.text, t)) score += 1;
       }
       if (score > bestScore) {
         best = c;
