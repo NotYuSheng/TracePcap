@@ -117,6 +117,64 @@ public interface ConversationRepository
       nativeQuery = true)
   List<ConversationEntity> findByFileIdWithRisks(@Param("fileId") UUID fileId);
 
+  /** Packets and bytes per application, for the analysis summary: [app, packets, bytes]. */
+  @Query(
+      value =
+          "SELECT app_name, SUM(packet_count), SUM(total_bytes) FROM conversations"
+              + " WHERE file_id = :fileId AND app_name IS NOT NULL AND btrim(app_name) <> ''"
+              + " GROUP BY app_name ORDER BY app_name",
+      nativeQuery = true)
+  List<Object[]> sumTrafficByApp(@Param("fileId") UUID fileId);
+
+  /** Packets and bytes per category: [category, packets, bytes]. Blank categories are left out. */
+  @Query(
+      value =
+          "SELECT category, SUM(packet_count), SUM(total_bytes) FROM conversations"
+              + " WHERE file_id = :fileId AND category IS NOT NULL AND btrim(category) <> ''"
+              + " GROUP BY category",
+      nativeQuery = true)
+  List<Object[]> sumTrafficByCategory(@Param("fileId") UUID fileId);
+
+  /** The file's tshark protocols, as stored (the caller normalises them). */
+  @Query(
+      value =
+          "SELECT DISTINCT tshark_protocol FROM conversations"
+              + " WHERE file_id = :fileId AND tshark_protocol IS NOT NULL AND btrim(tshark_protocol) <> ''",
+      nativeQuery = true)
+  List<String> findDistinctTsharkProtocols(@Param("fileId") UUID fileId);
+
+  /** Conversations with a risk flag, custom signature or IDS alert (as {@link #findByFileIdWithRisks}). */
+  @Query(
+      value =
+          "SELECT COUNT(*) FROM conversations WHERE file_id = :fileId"
+              + " AND ((flow_risks IS NOT NULL AND array_length(flow_risks, 1) > 0)"
+              + " OR (custom_signatures IS NOT NULL AND array_length(custom_signatures, 1) > 0)"
+              + " OR (suricata_alerts IS NOT NULL AND array_length(suricata_alerts, 1) > 0))",
+      nativeQuery = true)
+  long countWithSecuritySignals(@Param("fileId") UUID fileId);
+
+  /** The custom rules that matched anything in the file, sorted. */
+  @Query(
+      value =
+          "SELECT DISTINCT s FROM conversations c, unnest(c.custom_signatures) AS s"
+              + " WHERE c.file_id = :fileId ORDER BY s",
+      nativeQuery = true)
+  List<String> findTriggeredCustomRules(@Param("fileId") UUID fileId);
+
+  /**
+   * Every address in the file with one port it used: [ip, port]. The port is from the address's
+   * earliest conversation.
+   */
+  @Query(
+      value =
+          "SELECT DISTINCT ON (ip) ip, port FROM ("
+              + "  SELECT src_ip AS ip, src_port AS port, start_time FROM conversations WHERE file_id = :fileId"
+              + "  UNION ALL"
+              + "  SELECT dst_ip, dst_port, start_time FROM conversations WHERE file_id = :fileId"
+              + ") ends WHERE ip IS NOT NULL ORDER BY ip, start_time, port",
+      nativeQuery = true)
+  List<Object[]> findEndpointsByFileId(@Param("fileId") UUID fileId);
+
   /** Returns the top-N conversations for a file, ordered by total bytes descending. */
   @Query("SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId ORDER BY c.totalBytes DESC")
   List<ConversationEntity> findTopByFileIdOrderByTotalBytesDesc(
