@@ -2,7 +2,10 @@ package com.tracepcap.common.time;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 
 /**
  * The one way between a {@link LocalDateTime} and an instant (#1403).
@@ -48,5 +51,36 @@ public final class ServerTime {
   /** A tshark {@code frame.time_epoch}: seconds, with a fraction, kept to the millisecond. */
   public static LocalDateTime ofEpochSeconds(double seconds) {
     return ofEpochMilli((long) (seconds * 1000));
+  }
+
+  /**
+   * A wall-clock time that a tool printed in UTC (nDPI's and Suricata's certificate dates), as a
+   * stored time.
+   */
+  public static LocalDateTime ofUtc(LocalDateTime utc) {
+    return of(utc.toInstant(ZoneOffset.UTC));
+  }
+
+  /** The UTC wall clock of a stored time, for text that says "UTC". */
+  public static LocalDateTime inUtc(LocalDateTime at) {
+    return LocalDateTime.ofInstant(toInstant(at), ZoneOffset.UTC);
+  }
+
+  /** A stored time with the server's offset ("2020-07-07T17:46:33.959+08:00"), as the API sends it. */
+  public static String iso(LocalDateTime at) {
+    return at.atZone(zone()).toOffsetDateTime().toString();
+  }
+
+  /**
+   * A time someone typed or sent: with an offset or "Z" it is that instant; without one, a time in
+   * the server's zone. A space may stand for the "T". Throws {@link DateTimeParseException}.
+   */
+  public static LocalDateTime parse(String text) {
+    String t = text.strip().replaceFirst("^(\\d{4}-\\d{2}-\\d{2})\\s+", "$1T");
+    try {
+      return of(OffsetDateTime.parse(t).toInstant());
+    } catch (DateTimeParseException noOffset) {
+      return LocalDateTime.parse(t);
+    }
   }
 }

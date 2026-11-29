@@ -8,6 +8,7 @@ import type { DeviceType } from '@/types';
 import {
   occupancyService,
   toInputValue,
+  fromInputValue,
   type ApiDateTime,
   type HostOccupancy,
   type Occupancy,
@@ -332,7 +333,7 @@ function SplitModal({
     setError(null);
   }, [show, data]);
 
-  const at = choice === 'custom' ? custom : choice;
+  const at = choice === 'custom' ? fromInputValue(custom) : choice;
   const submit = async () => {
     setBusy(true);
     setError(null);

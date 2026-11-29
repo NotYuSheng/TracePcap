@@ -135,6 +135,12 @@ class SharedConceptTest {
           .callMethod(java.time.LocalDateTime.class, "atOffset", java.time.ZoneOffset.class)
           .orShould()
           .callMethod(java.time.ZoneId.class, "systemDefault")
+          .orShould()
+          .callMethod(java.time.ZoneId.class, "of", String.class)
+          .orShould()
+          .callMethod(java.time.OffsetDateTime.class, "toLocalDateTime")
+          .orShould()
+          .callMethod(java.time.ZonedDateTime.class, "toLocalDateTime")
           .because(
               "a stored LocalDateTime is in the server's zone: convert it with ServerTime, never as UTC"
                   + " and never with a zone of your own (#1403)");

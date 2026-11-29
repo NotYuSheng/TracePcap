@@ -56,7 +56,9 @@ class TlsFingerprintParsingTest {
     assertThat(conv.getTlsVersion()).isEqualTo("TLS 1.2");
     assertThat(conv.getHostname()).isEqualTo("discord.com");
     assertThat(conv.getTlsIssuer()).contains("Cloudflare Inc ECC CA-3");
-    assertThat(conv.getTlsNotAfter()).isEqualTo(LocalDateTime.of(2022, 1, 18, 23, 59, 59));
+    // eve prints it in UTC; it is stored in the server's zone like every other time (#1403)
+    assertThat(conv.getTlsNotAfter())
+        .isEqualTo(com.tracepcap.common.time.ServerTime.ofUtc(LocalDateTime.of(2022, 1, 18, 23, 59, 59)));
     assertThat(conv.getSuricataAlerts()).isEmpty();
   }
 

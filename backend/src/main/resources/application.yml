@@ -81,12 +81,6 @@ app:
   # for smaller ones (which can't hold a dangerous packet count). Set >= 1.0 for pure fail-open.
   max-packets-verify-fraction: ${MAX_UPLOAD_PACKETS_VERIFY_FRACTION:0.5}
 
-  # Jackson Configuration
-  jackson:
-    serialization:
-      write-dates-as-timestamps: false
-    deserialization:
-      fail-on-unknown-properties: false
 
 # MinIO Configuration
 minio:

@@ -427,9 +427,12 @@ public class CaptureContextService {
 
   static TimeSpan timeSpan(LocalDateTime start, LocalDateTime end, Long durationMs) {
     if (start == null || end == null || durationMs == null) return new TimeSpan(start, end, durationMs, null);
-    String label = Humanize.span(durationMs) + ", " + WHEN.format(start) + " to "
-        + (start.toLocalDate().equals(end.toLocalDate()) ? end.toLocalTime().toString().substring(0, 5)
-            : WHEN.format(end));
+    // In UTC, as the answers' first and last contact are (#1403)
+    LocalDateTime from = com.tracepcap.common.time.ServerTime.inUtc(start);
+    LocalDateTime to = com.tracepcap.common.time.ServerTime.inUtc(end);
+    String label = Humanize.span(durationMs) + ", " + WHEN.format(from) + " to "
+        + (from.toLocalDate().equals(to.toLocalDate()) ? to.toLocalTime().toString().substring(0, 5)
+            : WHEN.format(to)) + " UTC";
     return new TimeSpan(start, end, durationMs, label);
   }
 

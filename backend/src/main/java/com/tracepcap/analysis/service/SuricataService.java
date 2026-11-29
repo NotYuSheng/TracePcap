@@ -715,7 +715,8 @@ public class SuricataService implements Extractor {
     String v = node.path(field).asText("").trim();
     if (v.isEmpty()) return null;
     try {
-      return java.time.LocalDateTime.parse(v);
+      // eve prints certificate dates in UTC
+      return com.tracepcap.common.time.ServerTime.ofUtc(java.time.LocalDateTime.parse(v));
     } catch (java.time.format.DateTimeParseException e) {
       return null;
     }

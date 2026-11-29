@@ -1,7 +1,8 @@
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
+import { parseDateTime } from '@/utils/dateUtils';
 
-/** The API sends LocalDateTime as an array (or, for keys, an ISO string). */
+/** A time from the API: an ISO string with the server's offset (older responses: an array). */
 export type ApiDateTime = string | number[];
 
 /** Mirrors HostOccupancyResponse.Occupancy (#918 item 3). */
@@ -80,13 +81,20 @@ export interface HostOccupancy {
   editReason?: string | null;
 }
 
-/** A LocalDateTime as the value of a datetime-local input with seconds (wall-clock, no zone). */
+/** A time as the value of a datetime-local input with seconds, on this browser's clock. */
 export function toInputValue(dt: ApiDateTime | null | undefined): string {
   if (!dt) return '';
-  if (typeof dt === 'string') return dt.slice(0, 19);
-  const [y, mo, d, h = 0, mi = 0, s = 0] = dt;
+  const ms = parseDateTime(dt);
+  if (!ms) return '';
+  const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${y}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}:${p(s)}`;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** A datetime-local input's value (this browser's clock) as the instant the API reads (#1403). */
+export function fromInputValue(value: string): string {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? value : d.toISOString();
 }
 
 /** Mirrors DeviceMoveDto: the same MAC on one address, then another. */

@@ -177,10 +177,16 @@ class CaptureContextServiceTest {
 
   @Test
   void theTimeSpanReadsAsADurationAndItsEnds() {
-    var t = CaptureContextService.timeSpan(LocalDateTime.of(2024, 8, 15, 8, 9),
-        LocalDateTime.of(2024, 8, 15, 8, 42), 33 * 60_000L);
-    // In the server's zone, as stored: no "UTC" on it.
-    assertThat(t.label()).isEqualTo("33 min, 2024-08-15 08:09 to 08:42");
+    java.util.TimeZone saved = java.util.TimeZone.getDefault();
+    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Singapore"));
+    try {
+      var t = CaptureContextService.timeSpan(LocalDateTime.of(2024, 8, 15, 8, 9),
+          LocalDateTime.of(2024, 8, 15, 8, 42), 33 * 60_000L);
+      // Stored in the server's zone, said in UTC like the answers' first and last contact (#1403).
+      assertThat(t.label()).isEqualTo("33 min, 2024-08-15 00:09 to 00:42 UTC");
+    } finally {
+      java.util.TimeZone.setDefault(saved);
+    }
     // The span reads as Humanize writes it everywhere else (#1340).
     assertThat(com.tracepcap.common.text.Humanize.span(16_219)).isEqualTo("16 s");
     assertThat(com.tracepcap.common.text.Humanize.span(85_987_389)).isEqualTo("23.9 h");

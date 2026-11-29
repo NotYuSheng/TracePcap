@@ -40,7 +40,7 @@ class AddressHistoryTool implements ChatTool {
     String atText = ToolArgs.text(args, "at");
     if (atText != null) {
       try {
-        at = LocalDateTime.parse(atText.replace("Z", "").replace(' ', 'T'));
+        at = com.tracepcap.common.time.ServerTime.parse(atText);
       } catch (RuntimeException e) {
         throw new IllegalArgumentException("'at' must be ISO-8601, e.g. 2026-11-14T17:25:00.");
       }

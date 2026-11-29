@@ -43,4 +43,29 @@ class ServerTimeTest {
   void nullStaysNull() {
     assertThat(ServerTime.toEpochMilliOrNull(null)).isNull();
   }
+
+  @Test
+  void theApiSendsTheServersOffset() {
+    assertThat(ServerTime.iso(LocalDateTime.parse("2020-07-07T17:46:33.959")))
+        .isEqualTo("2020-07-07T17:46:33.959+08:00");
+  }
+
+  /** A browser's toISOString, an offset, or no zone at all (the server's), with a space or a T. */
+  @Test
+  void aSentTimeIsReadWithItsOffsetOrInTheServersZone() {
+    LocalDateTime stored = LocalDateTime.parse("2020-07-07T17:46:33");
+    assertThat(ServerTime.parse("2020-07-07T09:46:33Z")).isEqualTo(stored);
+    assertThat(ServerTime.parse("2020-07-07T17:46:33+08:00")).isEqualTo(stored);
+    assertThat(ServerTime.parse("2020-07-07T17:46:33")).isEqualTo(stored);
+    assertThat(ServerTime.parse("2020-07-07 17:46:33")).isEqualTo(stored);
+  }
+
+  /** nDPI and Suricata print certificate dates in UTC. */
+  @Test
+  void aUtcClockBecomesAStoredTime() {
+    assertThat(ServerTime.ofUtc(LocalDateTime.parse("2021-01-01T00:00:00")))
+        .isEqualTo(LocalDateTime.parse("2021-01-01T08:00:00"));
+    assertThat(ServerTime.inUtc(LocalDateTime.parse("2021-01-01T08:00:00")))
+        .isEqualTo(LocalDateTime.parse("2021-01-01T00:00:00"));
+  }
 }
