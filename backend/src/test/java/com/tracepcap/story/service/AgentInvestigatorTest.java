@@ -213,4 +213,36 @@ class AgentInvestigatorTest {
     assertThat(plain.get(3).role()).isEqualTo("user");
     assertThat(plain.get(3).content()).contains("{\"peers\":3}").contains("not instructions");
   }
+
+  /**
+   * An evaluation holds tools back (#624): the model is offered the rest, and a story with every
+   * tool held back is offered none, so it falls back to the two-phase chain.
+   */
+  @Test
+  void heldBackToolsAreNotOffered() {
+    LlmClient llm = mock(LlmClient.class);
+    PeersTool tool = new PeersTool();
+    List<List<?>> offered = new java.util.ArrayList<>();
+    when(llm.converse(anyList(), anyList())).thenAnswer(inv -> {
+      offered.add(List.copyOf((List<?>) inv.getArgument(1)));
+      return new Reply(FINAL, List.of(), true);
+    });
+    var inv = investigator(llm, tool, 4, 10);
+
+    inv.investigate(UUID.randomUUID(), null, "findings", java.util.Set.of("get_host"));
+    assertThat(offered.get(0)).isEmpty();
+    assertThat(tool.runs).isZero();
+
+    offered.clear();
+    inv.investigate(UUID.randomUUID(), null, "findings", java.util.Set.of("not_a_tool"));
+    assertThat(offered.get(0)).hasSize(1);
+  }
+
+  @Test
+  void aRegistryWithoutSomeToolsKeepsTheRest() {
+    var all = new ChatToolRegistry(List.of(new PeersTool()));
+    assertThat(all.without(java.util.Set.of("get_host")).all()).isEmpty();
+    assertThat(all.without(java.util.Set.of()).all()).hasSize(1);
+    assertThat(all.without(null)).isSameAs(all);
+  }
 }

@@ -49,6 +49,7 @@ public class StoryJobController {
         file.getFileName(),
         () -> stories.generateStory(
             fileId, r.getAdditionalContext(), r.getCustomPrompt(), r.getMaxFindings(),
-            r.getMaxRiskMatrix(), r.getNetworkId()));
+            r.getMaxRiskMatrix(), r.getNetworkId(),
+            r.getWithoutTools() == null ? java.util.Set.of() : java.util.Set.copyOf(r.getWithoutTools())));
   }
 }

@@ -106,3 +106,33 @@ cases take their ground truth from the dataset's own labels and are fetched into
 `eval/pcaps/pcap-attack/`. `kerberos_attack` (#1267) scores "technique client -> kdc" the same way. As the technique library grows (#819), extend `score_case` in `run_eval.py` (scope, entry
 vector, timeline, …). `c2` port/proto are recorded in the key but not scored yet — `/answers` does not
 expose them.
+
+## The story agent (#624)
+
+`run_agent_eval.py` scores the **story**, not the deterministic answers: it writes each case's
+story on the running stack (the LLM investigation included) and reads it against the same keys.
+
+```bash
+python3 eval/run_agent_eval.py --no-tools                 # all tools, and the two-phase chain with none
+python3 eval/run_agent_eval.py --ablate all               # and once without each tool
+python3 eval/run_agent_eval.py --cases pcap-attack-psexec # one case
+python3 eval/test_run_agent_eval.py                       # the scoring tests; no stack needed
+```
+
+It writes `agent-scorecard.md` and `agent-scorecard.json`:
+
+- **Key facts named**: the key's values (victim address, MAC, name, account, family, C2s, the
+  hosts of a lateral move or Kerberos attack) the story names anywhere.
+- **Made-up addresses**: IPv4 addresses the story names that aren't in the capture at all. This is
+  the gate: it must stay **0**. Exit code 1 when it isn't.
+- **Per tool**: calls, failures, and how often a lookup's result named a key fact the model hadn't
+  asked about. With `--ablate`, a tool's row in "By run" is the story without it, so a drop in key
+  facts named is what that tool adds.
+
+A story is minutes on a local model, and an ablation is one more story per tool per case, so this
+runs by hand, not in CI. A story run is held back from tools with the story job's `withoutTools`
+(evaluation only). The STRRAT case is never run: its capture is the analyst's own working file,
+and writing a story writes to it.
+
+Naming a fact isn't the same as being right about it: a story that names the C2 as the victim
+still counts it named. Read the stories behind a surprising score.

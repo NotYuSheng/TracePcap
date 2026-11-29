@@ -18,4 +18,11 @@ public class StoryJobRequest {
   private Integer maxRiskMatrix;
   /** The network the capture is viewed in (#925): its detection rules apply too. */
   private UUID networkId;
+
+  /**
+   * For evaluation only (#624): agent tools to hold back for this run, by name (e.g. {@code
+   * ids_alerts}), to measure what each adds. Unknown names are ignored; null or empty offers all.
+   */
+  @jakarta.validation.constraints.Size(max = 20)
+  private java.util.List<@jakarta.validation.constraints.Size(max = 64) String> withoutTools;
 }

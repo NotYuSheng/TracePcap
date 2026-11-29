@@ -94,7 +94,13 @@ public class AgentInvestigator {
    * far come back with {@code stopped = "error"}.
    */
   public Result investigate(UUID fileId, UUID networkId, String context) {
-    return investigate(loop, new ChatTool.ChatToolContext(fileId, networkId), SYSTEM_PROMPT,
+    return investigate(fileId, networkId, context, java.util.Set.of());
+  }
+
+  /** As above with some tools held back ({@code withoutTools}): an evaluation's ablation (#624). */
+  public Result investigate(UUID fileId, UUID networkId, String context, java.util.Set<String> withoutTools) {
+    AgentLoop run = withoutTools.isEmpty() ? loop : new AgentLoop(llm, captureTools.without(withoutTools), json);
+    return investigate(run, new ChatTool.ChatToolContext(fileId, networkId), SYSTEM_PROMPT,
         context + "\n\nInvestigate this capture now: form hypotheses, test them with the tools, then reply with the JSON.",
         "Story investigation of " + fileId);
   }
