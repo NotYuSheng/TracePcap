@@ -41,7 +41,8 @@ CONCEPT = re.compile(
         is(?:Private|Internal|Local|Rfc1918|Public|External|HostAddress|Unspecified|Broadcast|Multicast|Special|LinkLocal|Ipv6LinkLocal)\w* |
         segment(?:Ranges|Holds|Admits) |
         (?:normali[sz]e|valid|validate|parse|canonical)Cidr\w* | (?:ip)?[iI]nCidr\w* |
-        ipTo(?:Int|Long)\w* | compareIps? | severity\w*
+        ipTo(?:Int|Long)\w* | compareIps? | severity\w* |
+        (?:flow|canonicalFlow|ipPair|createConversation)Key
     )$"""
 )
 
@@ -75,6 +76,7 @@ OWNERS = {
     "backend/src/main/java/com/tracepcap/common/net/IpAddress.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityRules.java",
     "backend/src/main/java/com/tracepcap/common/net/LocalityPolicy.java",
+    "backend/src/main/java/com/tracepcap/common/net/FlowKey.java",
     "frontend/src/utils/formatters/index.ts",
     "frontend/src/utils/ipClassification.ts",
     "frontend/src/utils/severityColors.ts",

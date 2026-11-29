@@ -135,7 +135,7 @@ RULES.append({
         # Keys, not text for people: compared for equality within one parse, never displayed.
         "backend/src/main/java/com/tracepcap/analysis/service/TcpHandshake.java",
         "backend/src/main/java/com/tracepcap/story/service/StoryAggregatesService.java",
-        "backend/src/main/java/com/tracepcap/analysis/service/SuricataService.java",  # flowKey
+        "backend/src/main/java/com/tracepcap/common/net/FlowKey.java",  # every flow key (#426)
     },
 })
 
