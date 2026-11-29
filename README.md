@@ -59,6 +59,8 @@ docker compose up -d
 
 Open **http://localhost** and drop in a capture (`.pcap`, `.pcapng` or `.cap`, up to 327 MB by
 default). The first start takes a minute while the database and storage initialise.
+Open it through that address, on Windows too: opening `index.html` from disk can't reach the
+server, and an upload then fails with `unsupported protocol C:`.
 
 **Next steps**
 
