@@ -312,6 +312,12 @@ def main() -> int:
     ap.add_argument("--out-dir", type=Path, default=EVAL_DIR)
     args = ap.parse_args()
     results = run(args)
+    # A run of some cases updates those in the scorecard and keeps the others' last results.
+    prior = args.out_dir / "agent-scorecard.json"
+    if args.cases and prior.is_file():
+        fresh = {r["case_id"] for r in results}
+        kept = [r for r in json.loads(prior.read_text()).get("results", []) if r["case_id"] not in fresh]
+        results = sorted(kept + results, key=lambda r: r["case_id"])
     summary = summarize(results)
     if summary["cases"]:
         write_scorecard(results, summary, args.out_dir)
