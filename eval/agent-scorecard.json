@@ -4,68 +4,68 @@
     "of": 10,
     "runs": {
       "all tools": {
-        "named": 23,
-        "of": 26,
+        "named": 24,
+        "of": 27,
         "made_up": 0,
-        "lookups": 87,
-        "seconds": 2331
+        "lookups": 89,
+        "seconds": 2395
       },
       "no tools (two-phase chain)": {
-        "named": 20,
-        "of": 26,
+        "named": 21,
+        "of": 27,
         "made_up": 0,
         "lookups": 0,
-        "seconds": 2965
+        "seconds": 2385
       }
     },
     "tools": {
       "get_host": {
-        "calls": 18,
-        "failed": 0,
-        "surfaced": 3
-      },
-      "ids_alerts": {
-        "calls": 9,
-        "failed": 0,
-        "surfaced": 2
-      },
-      "find_conversations": {
-        "calls": 23,
-        "failed": 1,
-        "surfaced": 0
-      },
-      "extracted_files": {
-        "calls": 4,
-        "failed": 0,
-        "surfaced": 0
-      },
-      "traffic_over_time": {
-        "calls": 5,
-        "failed": 0,
-        "surfaced": 0
-      },
-      "who_held_address": {
-        "calls": 12,
-        "failed": 0,
-        "surfaced": 0
-      },
-      "dns_lookups": {
-        "calls": 6,
-        "failed": 0,
-        "surfaced": 0
-      },
-      "get_findings": {
-        "calls": 4,
+        "calls": 19,
         "failed": 0,
         "surfaced": 3
       },
       "where_traffic_goes": {
-        "calls": 2,
+        "calls": 1,
         "failed": 0,
         "surfaced": 0
       },
+      "find_conversations": {
+        "calls": 28,
+        "failed": 1,
+        "surfaced": 0
+      },
+      "dns_lookups": {
+        "calls": 9,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "who_held_address": {
+        "calls": 11,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "ids_alerts": {
+        "calls": 7,
+        "failed": 0,
+        "surfaced": 1
+      },
+      "extracted_files": {
+        "calls": 5,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "get_findings": {
+        "calls": 5,
+        "failed": 0,
+        "surfaced": 4
+      },
       "check_filter": {
-        "calls": 4,
+        "calls": 3,
+        "failed": 0,
+        "surfaced": 0
+      },
+      "traffic_over_time": {
+        "calls": 1,
         "failed": 0,
         "surfaced": 0
       }
@@ -74,80 +74,77 @@
   "results": [
     {
       "case_id": "2024-08-15-warmcookie",
+      "status": "error",
+      "reason": "story job FAILED (LLM_TIMEOUT)"
+    },
+    {
+      "case_id": "2025-01-22-fake-authenticator",
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 361,
+          "seconds": 320,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
             "SUPPORTED": 3,
+            "REFUTED": 1,
             "OPEN": 1
           },
           "facts": {
             "victim.ip": {
               "named": [
-                "10.8.15.133"
+                "10.1.17.215"
               ],
               "missed": []
             },
             "victim.mac": {
               "named": [],
               "missed": [
-                "00:1c:bf:03:54:82"
+                "00:d0:b7:26:4a:74"
               ]
             },
             "victim.hostname": {
               "named": [
-                "DESKTOP-H8ALZBV"
+                "DESKTOP-L8C5GSJ"
               ],
               "missed": []
             },
             "user.account": {
               "named": [
-                "plucero"
-              ],
-              "missed": []
-            },
-            "malware.family": {
-              "named": [
-                "WarmCookie"
+                "shutchenson"
               ],
               "missed": []
             },
             "c2.ip": {
               "named": [
-                "72.5.43.29"
+                "5.252.153.241",
+                "45.125.66.32",
+                "45.125.66.252"
               ],
               "missed": []
             }
           },
-          "named": 5,
-          "of": 6,
+          "named": 6,
+          "of": 7,
           "made_up": [],
           "tools": {
             "get_host": {
-              "calls": 2,
+              "calls": 3,
               "failed": 0,
               "surfaced": 1
             },
-            "ids_alerts": {
+            "where_traffic_goes": {
               "calls": 1,
               "failed": 0,
-              "surfaced": 1
+              "surfaced": 0
             },
             "find_conversations": {
               "calls": 3,
               "failed": 0,
               "surfaced": 0
             },
-            "extracted_files": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "traffic_over_time": {
-              "calls": 1,
+            "dns_lookups": {
+              "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
@@ -155,81 +152,66 @@
               "calls": 1,
               "failed": 0,
               "surfaced": 0
-            },
-            "dns_lookups": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
             }
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 395,
+          "seconds": 365,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
           "facts": {
             "victim.ip": {
               "named": [
-                "10.8.15.133"
+                "10.1.17.215"
               ],
               "missed": []
             },
             "victim.mac": {
               "named": [],
               "missed": [
-                "00:1c:bf:03:54:82"
+                "00:d0:b7:26:4a:74"
               ]
             },
             "victim.hostname": {
               "named": [],
               "missed": [
-                "DESKTOP-H8ALZBV"
+                "DESKTOP-L8C5GSJ"
               ]
             },
             "user.account": {
               "named": [
-                "plucero"
-              ],
-              "missed": []
-            },
-            "malware.family": {
-              "named": [
-                "WarmCookie"
+                "shutchenson"
               ],
               "missed": []
             },
             "c2.ip": {
               "named": [
-                "72.5.43.29"
+                "5.252.153.241",
+                "45.125.66.32",
+                "45.125.66.252"
               ],
               "missed": []
             }
           },
-          "named": 4,
-          "of": 6,
+          "named": 5,
+          "of": 7,
           "made_up": [],
           "tools": {}
         }
       }
     },
     {
-      "case_id": "2025-01-22-fake-authenticator",
-      "status": "error",
-      "reason": "story job FAILED: {'message': 'Failed to reach the LLM service: I/O error on POST request for \"http://100.64.0.2/v1/chat/completions\": Read timed out', 'errorCode': 'LLM_TIMEOUT', 'promptText': None, 'promptTokens': None, 'contextLength': None}"
-    },
-    {
       "case_id": "2026-01-31-lumma",
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 340,
+          "seconds": 320,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
-            "SUPPORTED": 3,
-            "OPEN": 1,
-            "REFUTED": 1
+            "SUPPORTED": 2,
+            "REFUTED": 2
           },
           "facts": {
             "victim.ip": {
@@ -278,11 +260,6 @@
               "failed": 0,
               "surfaced": 1
             },
-            "get_findings": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
             "ids_alerts": {
               "calls": 1,
               "failed": 0,
@@ -293,25 +270,25 @@
               "failed": 0,
               "surfaced": 0
             },
+            "who_held_address": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
             "dns_lookups": {
-              "calls": 2,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "traffic_over_time": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "where_traffic_goes": {
-              "calls": 1,
+              "calls": 3,
               "failed": 0,
               "surfaced": 0
             }
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 445,
+          "seconds": 375,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -365,11 +342,12 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 355,
+          "seconds": 290,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
-            "SUPPORTED": 4
+            "SUPPORTED": 3,
+            "REFUTED": 1
           },
           "facts": {
             "victim.ip": {
@@ -413,23 +391,8 @@
           "of": 6,
           "made_up": [],
           "tools": {
-            "get_host": {
-              "calls": 4,
-              "failed": 0,
-              "surfaced": 1
-            },
-            "dns_lookups": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
             "find_conversations": {
-              "calls": 2,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "where_traffic_goes": {
-              "calls": 1,
+              "calls": 3,
               "failed": 0,
               "surfaced": 0
             },
@@ -438,7 +401,22 @@
               "failed": 0,
               "surfaced": 0
             },
+            "get_host": {
+              "calls": 3,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "dns_lookups": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
             "extracted_files": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
               "calls": 1,
               "failed": 0,
               "surfaced": 0
@@ -446,7 +424,7 @@
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 440,
+          "seconds": 310,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -500,11 +478,11 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 225,
+          "seconds": 265,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
-            "SUPPORTED": 3
+            "SUPPORTED": 4
           },
           "facts": {
             "kerberos_attack.hosts": {
@@ -519,37 +497,27 @@
           "of": 2,
           "made_up": [],
           "tools": {
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
             "get_host": {
               "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
             "find_conversations": {
-              "calls": 2,
+              "calls": 4,
               "failed": 0,
               "surfaced": 0
-            },
-            "who_held_address": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "traffic_over_time": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "get_findings": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 1
             },
             "ids_alerts": {
               "calls": 1,
               "failed": 0,
               "surfaced": 0
             },
-            "check_filter": {
+            "who_held_address": {
               "calls": 2,
               "failed": 0,
               "surfaced": 0
@@ -557,7 +525,7 @@
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 440,
+          "seconds": 175,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -582,12 +550,12 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 120,
+          "seconds": 150,
           "stopped": "answered",
-          "lookups": 8,
+          "lookups": 9,
           "hypotheses": {
             "SUPPORTED": 2,
-            "REFUTED": 2
+            "OPEN": 1
           },
           "facts": {},
           "named": 0,
@@ -595,12 +563,12 @@
           "made_up": [],
           "tools": {
             "find_conversations": {
-              "calls": 2,
+              "calls": 1,
               "failed": 0,
               "surfaced": 0
             },
             "get_host": {
-              "calls": 1,
+              "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
@@ -609,25 +577,25 @@
               "failed": 0,
               "surfaced": 0
             },
-            "who_held_address": {
-              "calls": 2,
+            "get_findings": {
+              "calls": 1,
               "failed": 0,
               "surfaced": 0
             },
             "check_filter": {
-              "calls": 1,
+              "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
-            "traffic_over_time": {
-              "calls": 1,
+            "who_held_address": {
+              "calls": 2,
               "failed": 0,
               "surfaced": 0
             }
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 175,
+          "seconds": 135,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -644,12 +612,13 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 185,
+          "seconds": 190,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
             "SUPPORTED": 2,
-            "OPEN": 2
+            "REFUTED": 1,
+            "OPEN": 1
           },
           "facts": {
             "lateral_movement.hosts": {
@@ -664,6 +633,11 @@
           "of": 2,
           "made_up": [],
           "tools": {
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
             "get_host": {
               "calls": 2,
               "failed": 0,
@@ -671,21 +645,16 @@
             },
             "find_conversations": {
               "calls": 4,
-              "failed": 0,
+              "failed": 1,
               "surfaced": 0
             },
             "extracted_files": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "ids_alerts": {
-              "calls": 1,
+              "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
             "who_held_address": {
-              "calls": 2,
+              "calls": 1,
               "failed": 0,
               "surfaced": 0
             }
@@ -717,13 +686,12 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 265,
+          "seconds": 295,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
             "SUPPORTED": 2,
-            "OPEN": 1,
-            "REFUTED": 1
+            "REFUTED": 2
           },
           "facts": {},
           "named": 0,
@@ -735,18 +703,18 @@
               "failed": 0,
               "surfaced": 0
             },
-            "ids_alerts": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
             "find_conversations": {
               "calls": 4,
               "failed": 0,
               "surfaced": 0
             },
+            "ids_alerts": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
+            },
             "who_held_address": {
-              "calls": 2,
+              "calls": 1,
               "failed": 0,
               "surfaced": 0
             },
@@ -754,11 +722,16 @@
               "calls": 1,
               "failed": 0,
               "surfaced": 0
+            },
+            "traffic_over_time": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 0
             }
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 275,
+          "seconds": 335,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -775,7 +748,7 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 315,
+          "seconds": 340,
           "stopped": "calls",
           "lookups": 10,
           "hypotheses": {
@@ -799,27 +772,17 @@
               "failed": 0,
               "surfaced": 1
             },
-            "find_conversations": {
-              "calls": 2,
-              "failed": 1,
-              "surfaced": 0
-            },
             "get_host": {
               "calls": 2,
               "failed": 0,
               "surfaced": 0
             },
+            "find_conversations": {
+              "calls": 5,
+              "failed": 0,
+              "surfaced": 0
+            },
             "ids_alerts": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "who_held_address": {
-              "calls": 2,
-              "failed": 0,
-              "surfaced": 0
-            },
-            "traffic_over_time": {
               "calls": 1,
               "failed": 0,
               "surfaced": 0
@@ -832,7 +795,7 @@
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 290,
+          "seconds": 265,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},
@@ -857,11 +820,11 @@
       "status": "scored",
       "runs": {
         "all tools": {
-          "seconds": 165,
-          "stopped": "answered",
-          "lookups": 9,
+          "seconds": 225,
+          "stopped": "calls",
+          "lookups": 10,
           "hypotheses": {
-            "SUPPORTED": 3
+            "SUPPORTED": 4
           },
           "facts": {
             "lateral_movement.hosts": {
@@ -876,12 +839,12 @@
           "of": 2,
           "made_up": [],
           "tools": {
-            "get_findings": {
-              "calls": 1,
-              "failed": 0,
-              "surfaced": 1
-            },
             "get_host": {
+              "calls": 2,
+              "failed": 0,
+              "surfaced": 0
+            },
+            "who_held_address": {
               "calls": 2,
               "failed": 0,
               "surfaced": 0
@@ -891,12 +854,17 @@
               "failed": 0,
               "surfaced": 0
             },
-            "who_held_address": {
-              "calls": 2,
+            "get_findings": {
+              "calls": 1,
+              "failed": 0,
+              "surfaced": 1
+            },
+            "ids_alerts": {
+              "calls": 1,
               "failed": 0,
               "surfaced": 0
             },
-            "ids_alerts": {
+            "dns_lookups": {
               "calls": 1,
               "failed": 0,
               "surfaced": 0
@@ -914,7 +882,7 @@
           }
         },
         "no tools (two-phase chain)": {
-          "seconds": 310,
+          "seconds": 230,
           "stopped": null,
           "lookups": 0,
           "hypotheses": {},

@@ -47,6 +47,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -152,13 +153,18 @@ def story_text(story: dict) -> str:
 
 
 def capture_addresses(api_base: str, file_id: str) -> set[str]:
-    """Every address a conversation in the capture has (the CSV export, all rows). An address seen
-    only inside a packet (a DNS answer, say) isn't here."""
+    """Every address the capture has: its conversations' ends (the CSV export) and what its DNS
+    answers resolved names to. A story quoting a resolution isn't inventing the address."""
     text = http_get_text(f"{api_base}/conversations/{file_id}/export")
     out = set()
     for row in csv.DictReader(io.StringIO(text)):
         out.add(row.get("srcIp", ""))
         out.add(row.get("dstIp", ""))
+    for server in run_eval.http_get_json(f"{api_base}/clusters/{file_id}/dns-servers") or []:
+        ip = urllib.parse.quote(str(server.get("serverIp", "")), safe="")
+        log = run_eval.http_get_json(f"{api_base}/clusters/{file_id}/dns/{ip}")
+        for e in log.get("entries") or []:
+            out.update(e.get("resolvedIps") or [])
     return out
 
 
@@ -256,6 +262,25 @@ def run(args) -> list[dict]:
     return results
 
 
+def rescore(args) -> list[dict]:
+    """Scores each case's saved story (the all-tools one: a trial isn't kept) again, with no new
+    model time; the other runs keep their last results."""
+    api = args.api_base.rstrip("/")
+    prior = json.loads((args.out_dir / "agent-scorecard.json").read_text())["results"]
+    for r in prior:
+        if r["status"] != "scored" or "all tools" not in r["runs"]:
+            continue
+        expected, case = run_eval.load_case(CASES_DIR / r["case_id"])
+        meta, _ = run_eval.find_file(api, case.get("pcap"))
+        stories = run_eval.http_get_json(f"{api}/stories?fileId={meta['fileId']}")
+        story = stories[0] if isinstance(stories, list) and stories else stories if isinstance(stories, dict) else None
+        if not story:
+            continue
+        seconds = r["runs"]["all tools"]["seconds"]
+        r["runs"]["all tools"] = score_run(story, key_facts(expected), capture_addresses(api, meta["fileId"]), seconds)
+    return prior
+
+
 def summarize(results: list[dict]) -> dict:
     scored = [r for r in results if r["status"] == "scored"]
     by_run = defaultdict(lambda: {"named": 0, "of": 0, "made_up": 0, "lookups": 0, "seconds": 0})
@@ -328,14 +353,16 @@ def main() -> int:
     ap.add_argument("--upload-missing", action="store_true")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds to wait for one story")
     ap.add_argument("--out-dir", type=Path, default=EVAL_DIR)
+    ap.add_argument("--rescore", action="store_true",
+                    help="score each case's saved all-tools story again, without writing new ones")
     args = ap.parse_args()
-    results = run(args)
+    results = rescore(args) if args.rescore else run(args)
     # The exit status is this run's: results kept from an older run don't decide it
     status = 2 if any(r["status"] != "scored" for r in results) else (
         1 if any(run_["made_up"] for r in results for run_ in r["runs"].values()) else 0)
     # A run of some cases updates those in the scorecard and keeps the others' last results.
     prior = args.out_dir / "agent-scorecard.json"
-    if args.cases and prior.is_file():
+    if args.cases and prior.is_file() and not args.rescore:
         fresh = {r["case_id"] for r in results}
         kept = [r for r in json.loads(prior.read_text()).get("results", []) if r["case_id"] not in fresh]
         results = sorted(kept + results, key=lambda r: r["case_id"])
