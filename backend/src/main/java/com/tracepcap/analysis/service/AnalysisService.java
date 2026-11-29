@@ -1035,7 +1035,9 @@ public class AnalysisService {
     // AnalysisCompletedEvent is published after the optional stages (afterCommit), not here.
   }
 
-  @Transactional(readOnly = true)
+  // One snapshot for all its queries: a re-analysis rewriting the file mid-request mustn't mix
+  // old and new rows into one summary.
+  @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
   public AnalysisSummaryResponse getAnalysisSummary(UUID fileId) {
     AnalysisResultEntity analysis =
         analysisResultRepository
@@ -1075,18 +1077,12 @@ public class AnalysisService {
               });
     }
 
-    // Get top conversations
-    List<ConversationEntity> conversations = conversationRepository.findByFileId(fileId);
+    // Sums and lists come from aggregate queries: loading a scan capture's 200k conversations to
+    // add them up held them all in the heap (#1377).
     Map<String, long[]> appStatsMap = new java.util.TreeMap<>();
-    conversations.stream()
-        .filter(conv -> conv.getAppName() != null && !conv.getAppName().isBlank())
-        .forEach(
-            conv -> {
-              long[] stats =
-                  appStatsMap.computeIfAbsent(conv.getAppName(), k -> new long[] {0L, 0L});
-              stats[0] += conv.getPacketCount() != null ? conv.getPacketCount() : 0L;
-              stats[1] += conv.getTotalBytes() != null ? conv.getTotalBytes() : 0L;
-            });
+    for (Object[] row : conversationRepository.sumTrafficByApp(fileId)) {
+      appStatsMap.put((String) row[0], new long[] {longOf(row[1]), longOf(row[2])});
+    }
     List<AnalysisSummaryResponse.DetectedApplication> allApps =
         appStatsMap.entrySet().stream()
             .map(
@@ -1102,41 +1098,28 @@ public class AnalysisService {
         appsTruncated ? allApps.subList(0, overviewAppsMax) : allApps;
 
     List<String> detectedL7Protocols =
-        conversations.stream()
-            .map(ConversationEntity::getTsharkProtocol)
-            .filter(p -> p != null && !p.isBlank())
+        conversationRepository.findDistinctTsharkProtocols(fileId).stream()
             .map(TsharkEnrichmentService::normalizeL7Protocol)
             .distinct()
             .sorted()
             .collect(Collectors.toList());
 
-    // Aggregate category distribution
-    class CategoryAggregate {
-      long packetCount = 0L;
-      long totalBytes = 0L;
+    Map<String, long[]> catStatsMap = new java.util.TreeMap<>();
+    for (Object[] row : conversationRepository.sumTrafficByCategory(fileId)) {
+      catStatsMap.put((String) row[0], new long[] {longOf(row[1]), longOf(row[2])});
     }
-    Map<String, CategoryAggregate> catStatsMap = new java.util.TreeMap<>();
-    conversations.stream()
-        .filter(conv -> conv.getCategory() != null && !conv.getCategory().isBlank())
-        .forEach(
-            conv -> {
-              CategoryAggregate agg =
-                  catStatsMap.computeIfAbsent(conv.getCategory(), k -> new CategoryAggregate());
-              agg.packetCount += conv.getPacketCount() != null ? conv.getPacketCount() : 0L;
-              agg.totalBytes += conv.getTotalBytes() != null ? conv.getTotalBytes() : 0L;
-            });
-    long totalCatPackets = catStatsMap.values().stream().mapToLong(a -> a.packetCount).sum();
+    long totalCatPackets = catStatsMap.values().stream().mapToLong(a -> a[0]).sum();
     List<AnalysisSummaryResponse.CategoryStat> categoryDistribution =
         catStatsMap.entrySet().stream()
             .map(
                 e ->
                     AnalysisSummaryResponse.CategoryStat.builder()
                         .category(e.getKey())
-                        .count(e.getValue().packetCount)
-                        .bytes(e.getValue().totalBytes)
+                        .count(e.getValue()[0])
+                        .bytes(e.getValue()[1])
                         .percentage(
                             totalCatPackets > 0
-                                ? (e.getValue().packetCount * 100.0 / totalCatPackets)
+                                ? (e.getValue()[0] * 100.0 / totalCatPackets)
                                 : 0.0)
                         .build())
             .sorted(
@@ -1144,30 +1127,18 @@ public class AnalysisService {
                     .reversed())
             .collect(Collectors.toList());
 
-    long securityAlertCount =
-        conversations.stream()
-            .filter(
-                conv ->
-                    (conv.getFlowRisks() != null && conv.getFlowRisks().length > 0)
-                        || (conv.getCustomSignatures() != null
-                            && conv.getCustomSignatures().length > 0)
-                        || (conv.getSuricataAlerts() != null
-                            && conv.getSuricataAlerts().length > 0))
-            .count();
+    long securityAlertCount = conversationRepository.countWithSecuritySignals(fileId);
 
     List<String> triggeredCustomRules =
-        conversations.stream()
-            .filter(
-                conv -> conv.getCustomSignatures() != null && conv.getCustomSignatures().length > 0)
-            .flatMap(conv -> Arrays.stream(conv.getCustomSignatures()))
-            .distinct()
+        conversationRepository.findTriggeredCustomRules(fileId).stream()
             .sorted()
             .collect(Collectors.toList());
 
     List<AnalysisSummaryResponse.ConversationSummary> topConversations =
-        conversations.stream()
-            .sorted((a, b) -> Long.compare(b.getTotalBytes(), a.getTotalBytes()))
-            .limit(10)
+        conversationRepository
+            .findTopByFileIdOrderByTotalBytesDesc(
+                fileId, org.springframework.data.domain.PageRequest.of(0, 10))
+            .stream()
             .map(
                 conv ->
                     AnalysisSummaryResponse.ConversationSummary.builder()
@@ -1202,26 +1173,17 @@ public class AnalysisService {
                         .build())
             .collect(Collectors.toList());
 
-    // Get unique hosts
-    Set<String> uniqueIps = new HashSet<>();
     List<AnalysisSummaryResponse.UniqueHost> uniqueHosts = new ArrayList<>();
-    conversations.forEach(
-        conv -> {
-          if (uniqueIps.add(conv.getSrcIp())) {
-            uniqueHosts.add(
-                AnalysisSummaryResponse.UniqueHost.builder()
-                    .ip(conv.getSrcIp())
-                    .port(conv.getSrcPort())
-                    .build());
-          }
-          if (uniqueIps.add(conv.getDstIp())) {
-            uniqueHosts.add(
-                AnalysisSummaryResponse.UniqueHost.builder()
-                    .ip(conv.getDstIp())
-                    .port(conv.getDstPort())
-                    .build());
-          }
-        });
+    for (Object[] row : conversationRepository.findEndpointsByFileId(fileId)) {
+      uniqueHosts.add(
+          AnalysisSummaryResponse.UniqueHost.builder()
+              .ip((String) row[0])
+              .port(row[1] == null ? null : ((Number) row[1]).intValue())
+              .build());
+    }
+    uniqueHosts.sort(
+        java.util.Comparator.comparing(
+            AnalysisSummaryResponse.UniqueHost::getIp, com.tracepcap.common.net.Cidr.ADDRESS_ORDER));
 
     return AnalysisSummaryResponse.builder()
         .analysisId(analysis.getId())
@@ -1233,7 +1195,7 @@ public class AnalysisService {
         .timeRange(
             startTimeMs != null && endTimeMs != null ? List.of(startTimeMs, endTimeMs) : List.of())
         .protocolDistribution(protocolDistribution)
-        .totalConversations((long) conversations.size())
+        .totalConversations(conversationRepository.countByFileId(fileId))
         .topConversations(topConversations)
         .securityAlertCount(securityAlertCount)
         .triggeredCustomRules(triggeredCustomRules)
@@ -1528,4 +1490,10 @@ public class AnalysisService {
     for (String n : names) seen.putIfAbsent(n.toLowerCase(java.util.Locale.ROOT), n);
     return List.copyOf(seen.values());
   }
+
+  /** A SUM from a native query (numeric or bigint), as a long; null when there were no rows. */
+  private static long longOf(Object n) {
+    return n == null ? 0L : ((Number) n).longValue();
+  }
+
 }
