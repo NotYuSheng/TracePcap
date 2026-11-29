@@ -75,6 +75,9 @@ public class AgentInvestigator {
     this.budget = new AgentLoop.Budget(maxRounds, maxCalls, maxSeconds * 1000L, RESULT_CHARS);
   }
 
+  /** In {@code withoutTools}: hold back every tool, whatever tools there are. */
+  public static final String ALL_TOOLS = "*";
+
   /** What the model reads back from one lookup during a story's investigation. */
   static final int RESULT_CHARS = 3_000;
 
@@ -99,6 +102,11 @@ public class AgentInvestigator {
 
   /** As above with some tools held back ({@code withoutTools}): an evaluation's ablation (#624). */
   public Result investigate(UUID fileId, UUID networkId, String context, java.util.Set<String> withoutTools) {
+    // Every tool held back ("*", or each by name): no agent at all, and no model call for it, so
+    // the story takes the two-phase chain.
+    if (withoutTools.contains(ALL_TOOLS) || captureTools.without(withoutTools).all().isEmpty()) {
+      return new Result(List.of(), List.of(), null, false, null);
+    }
     AgentLoop run = withoutTools.isEmpty() ? loop : new AgentLoop(llm, captureTools.without(withoutTools), json);
     return investigate(run, new ChatTool.ChatToolContext(fileId, networkId), SYSTEM_PROMPT,
         context + "\n\nInvestigate this capture now: form hypotheses, test them with the tools, then reply with the JSON.",

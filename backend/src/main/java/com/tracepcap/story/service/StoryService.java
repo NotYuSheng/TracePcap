@@ -252,7 +252,8 @@ public class StoryService {
               .content(objectMapper.writeValueAsString(storyResponse))
               .build();
 
-      replaceStory(fileId, story);
+      // A trial with tools held back (an evaluation) is returned, never kept as the file's story
+      if (withoutTools.isEmpty()) replaceStory(fileId, story);
 
       log.info("Successfully generated story for file: {}", fileId);
       return storyResponse;
@@ -272,7 +273,7 @@ public class StoryService {
               .content("{}") // Empty JSON to satisfy NOT NULL constraint
               .build();
 
-      storyRepository.save(failedStory);
+      if (withoutTools.isEmpty()) storyRepository.save(failedStory);
       if (e instanceof LlmException) throw (LlmException) e;
       if (e instanceof ContextLengthExceededException) throw (ContextLengthExceededException) e;
       throw new RuntimeException("Failed to generate story: " + e.getMessage(), e);

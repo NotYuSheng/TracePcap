@@ -21,7 +21,9 @@ public class StoryJobRequest {
 
   /**
    * For evaluation only (#624): agent tools to hold back for this run, by name (e.g. {@code
-   * ids_alerts}), to measure what each adds. Unknown names are ignored; null or empty offers all.
+   * ids_alerts}), or {@code *} for all of them (the two-phase chain, no agent), to measure what
+   * each adds. Unknown names are ignored; null or empty offers all. A run with tools held back is
+   * returned in the job and never kept as the file's story.
    */
   @jakarta.validation.constraints.Size(max = 20)
   private java.util.List<@jakarta.validation.constraints.Size(max = 64) String> withoutTools;

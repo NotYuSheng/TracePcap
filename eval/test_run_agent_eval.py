@@ -67,6 +67,9 @@ class Scoring(unittest.TestCase):
         # get_host was asked about the C2: naming it back isn't surfacing it
         self.assertEqual(r["tools"]["get_host"]["surfaced"], 0)
 
+    def test_a_network_isnt_an_address(self):
+        self.assertEqual(a.made_up("the victim on 10.8.15.0/24 and 10.8.15.9.", {"10.8.15.9"}), [])
+
     def test_the_strrat_capture_is_never_run(self):
         self.assertIn("2024-07-30-strrat", a.NEVER_RUN)
 

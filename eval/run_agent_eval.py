@@ -68,7 +68,8 @@ TOOLS = [
 NO_TOOLS = "no tools (two-phase chain)"
 
 # An address, not part of a longer dotted number; a full stop after it ends the sentence.
-IPV4 = re.compile(r"(?<!\d)(?<!\d\.)((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?!\d|\.\d)")
+# A network written as a CIDR ("10.8.15.0/24") is not an address the story claims.
+IPV4 = re.compile(r"(?<!\d)(?<!\d\.)((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?!\d|\.\d|/\d)")
 
 
 def http_post_json(url: str, body: dict, timeout: int = 60):
@@ -79,15 +80,24 @@ def http_post_json(url: str, body: dict, timeout: int = 60):
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raise run_eval.ApiError(f"HTTP {e.code} from {url}: {e.read()[:200]!r}") from e
+        raise run_eval.ApiError(f"HTTP {e.code} from {url}") from e
     except urllib.error.URLError as e:
         raise run_eval.ApiError(f"cannot reach {url} ({e.reason})") from e
+    except (TimeoutError, json.JSONDecodeError) as e:
+        raise run_eval.ApiError(f"bad or slow response from {url}: {e}") from e
 
 
-def http_get_text(url: str, timeout: int = 120) -> str:
+def http_get_text(url: str, timeout: int = 600) -> str:
     req = urllib.request.Request(url, headers=run_eval.auth_headers())
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        raise run_eval.ApiError(f"HTTP {e.code} from {url}") from e
+    except urllib.error.URLError as e:
+        raise run_eval.ApiError(f"cannot reach {url} ({e.reason})") from e
+    except TimeoutError as e:
+        raise run_eval.ApiError(f"slow response from {url}: {e}") from e
 
 
 # ------------------------------------------------------------------------------------ the key
@@ -168,7 +178,9 @@ def write_story(api_base: str, file_id: str, without: list[str], timeout: int) -
         if j.get("status") == "DONE":
             return j.get("result") or {}, time.time() - started
         if j.get("status") in ("FAILED", "CANCELLED"):
-            raise run_eval.ApiError(f"story job {j.get('status')}: {j.get('error')}")
+            # The code only: the message can carry the model server's address
+            err = j.get("error") or {}
+            raise run_eval.ApiError(f"story job {j.get('status')} ({err.get('errorCode') or 'no code'})")
         time.sleep(5)
     raise run_eval.ApiError(f"story did not finish within {timeout}s")
 
@@ -231,7 +243,7 @@ def run(args) -> list[dict]:
             runs = {}
             plan = [("all tools", [])]
             if args.no_tools:
-                plan.append((NO_TOOLS, TOOLS))
+                plan.append((NO_TOOLS, ["*"]))  # every tool, whatever the backend has
             plan += [(f"without {t}", [t]) for t in ablate]
             for label, without in plan:
                 print(f"[{case_id}] story, {label} ...", file=sys.stderr)
@@ -279,6 +291,10 @@ def write_scorecard(results, summary, out_dir: Path):
             delta = f" ({'+' if d > 0 else ''}{d})" if d else " (same)"
         lines.append(f"| {label} | {s['named']} / {s['of']}{delta} | {s['made_up']} {'✅' if s['made_up'] == 0 else '❌'} "
                      f"| {s['lookups']} | {round(s['seconds'] / 60, 1)} |")
+    unknown = sorted(set(summary["tools"]) - set(TOOLS))
+    if unknown:
+        lines += ["", f"⚠️ Tools the agent used that `TOOLS` doesn't list (so `--ablate all` skips them): "
+                  f"{', '.join(unknown)}"]
     lines += ["", "## Tools, with all of them offered", "",
               "*Surfaced*: a lookup's summary named a key fact the model hadn't put in its arguments.", "",
               "| Tool | Calls | Failed | Surfaced a key fact |", "|---|---|---|---|"]
@@ -294,7 +310,7 @@ def write_scorecard(results, summary, out_dir: Path):
             hyp = ", ".join(f"{n} {k.lower() if k else '?'}" for k, n in run_["hypotheses"].items()) or "none"
             lines.append(f"**{label}**: named {run_['named']} / {run_['of']}, {len(run_['made_up'])} made up"
                          f"{' (' + ', '.join(run_['made_up']) + ')' if run_['made_up'] else ''}; "
-                         f"{run_['lookups']} lookups, stopped: {run_['stopped'] or 'answered'}; hypotheses: {hyp}; "
+                         f"{run_['lookups']} lookups, stopped: {run_['stopped'] or ('n/a (two-phase chain)' if label == NO_TOOLS else 'answered')}; hypotheses: {hyp}; "
                          f"{run_['seconds']} s")
             missed = [f"{f}: {', '.join(v['missed'])}" for f, v in run_["facts"].items() if v["missed"]]
             if missed:

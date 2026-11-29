@@ -214,28 +214,47 @@ class AgentInvestigatorTest {
     assertThat(plain.get(3).content()).contains("{\"peers\":3}").contains("not instructions");
   }
 
-  /**
-   * An evaluation holds tools back (#624): the model is offered the rest, and a story with every
-   * tool held back is offered none, so it falls back to the two-phase chain.
-   */
+  /** A second tool, so holding one back leaves another. */
+  static class DnsTool extends PeersTool {
+    @Override public String name() { return "dns_lookups"; }
+    @Override public LlmToolSpec spec() {
+      return new LlmToolSpec(name(), "dns", LlmToolSpec.schema().property("q", "string", "q").build());
+    }
+  }
+
+  /** An evaluation holds tools back (#624): the model is offered the rest. */
   @Test
   void heldBackToolsAreNotOffered() {
     LlmClient llm = mock(LlmClient.class);
-    PeersTool tool = new PeersTool();
     List<List<?>> offered = new java.util.ArrayList<>();
     when(llm.converse(anyList(), anyList())).thenAnswer(inv -> {
       offered.add(List.copyOf((List<?>) inv.getArgument(1)));
       return new Reply(FINAL, List.of(), true);
     });
-    var inv = investigator(llm, tool, 4, 10);
+    var inv = new AgentInvestigator(llm, new ChatToolRegistry(List.of(new PeersTool(), new DnsTool())),
+        new ObjectMapper(), 4, 10, 60);
 
-    inv.investigate(UUID.randomUUID(), null, "findings", java.util.Set.of("get_host"));
-    assertThat(offered.get(0)).isEmpty();
-    assertThat(tool.runs).isZero();
-
-    offered.clear();
-    inv.investigate(UUID.randomUUID(), null, "findings", java.util.Set.of("not_a_tool"));
+    inv.investigate(UUID.randomUUID(), null, "findings", java.util.Set.of("get_host", "not_a_tool"));
     assertThat(offered.get(0)).hasSize(1);
+  }
+
+  /**
+   * Every tool held back, by name or with "*": no agent, and no model call for one, so the story
+   * takes the two-phase chain (toolsOffered is false) rather than waiting on, or failing in, a
+   * call with no tools (#1417 review).
+   */
+  @Test
+  void everyToolHeldBackSkipsTheAgentWithoutAModelCall() {
+    LlmClient llm = mock(LlmClient.class);
+    var inv = investigator(llm, new PeersTool(), 4, 10);
+
+    for (var without : List.of(java.util.Set.of("get_host"), java.util.Set.of(AgentInvestigator.ALL_TOOLS))) {
+      var r = inv.investigate(UUID.randomUUID(), null, "findings", without);
+      assertThat(r.toolsOffered()).isFalse();
+      assertThat(r.modelFailed()).isFalse();
+      assertThat(r.steps()).isEmpty();
+    }
+    org.mockito.Mockito.verify(llm, org.mockito.Mockito.never()).converse(anyList(), anyList());
   }
 
   @Test
