@@ -406,19 +406,13 @@ public class SuricataService implements Extractor {
    */
   private Eve runSuricata(File pcapFile) {
     Eve result = Eve.empty();
-    Path splitDir = null;
-    try {
-      splitDir = Files.createTempDirectory("suricata-parts-");
-      // A pcapng mixing link types reads as 0 packets: one run per type, records merged (#1273).
-      for (File part : CaptureLinkTypes.readableParts(pcapFile, splitDir)) {
+    // A pcapng mixing link types reads as 0 packets: one run per type, records merged (#1273).
+    try (CaptureLinkTypes.Parts parts = CaptureLinkTypes.readableParts(pcapFile)) {
+      for (File part : parts.files()) {
         CaptureStats before = result.stats().getAndSet(null);
         runSuricataOn(part, result);
         result.stats().set(CaptureStats.sum(before, result.stats().get()));
       }
-    } catch (java.io.IOException e) {
-      log.warn("Suricata analysis failed", e);
-    } finally {
-      if (splitDir != null) deleteRecursively(splitDir);
     }
     return result;
   }
