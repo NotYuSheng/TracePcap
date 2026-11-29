@@ -221,10 +221,12 @@ topology is a pure data-driven graph rendered in the browser.
 Three layouts are available:
 
 - **Circular** — devices around a ring, followed by a de-overlapping pass.
-- **Hierarchical** — ELK (Eclipse Layout Kernel) ``layered`` algorithm, which
-  implements the **Sugiyama method**: nodes are ranked into horizontal layers by
-  longest-path analysis, edge crossings between layers are minimised, and
-  disconnected components are placed side-by-side. This layout makes
+- **Hierarchical** — dagre's layered drawing, the **Sugiyama method**: nodes are
+  ranked into horizontal layers by longest-path analysis, edge crossings between
+  layers are minimised, and disconnected clusters are packed side by side. When
+  one host talks to hundreds, the layers are spread apart so the drawing is never
+  wider than 3:1. The layout runs in a background worker, so a large graph shows a
+  spinner rather than freezing the page. This layout makes
   client → server traffic flow and parent/child relationships immediately
   visible.
 - **Network map** (default) — devices in nested boxes: network, subnet, device
@@ -428,7 +430,7 @@ Layout Controls
 ---------------
 
 - **Circular** — switch to the circular layout.
-- **Hierarchical** — switch to ELK Sugiyama layered layout (top-down).
+- **Hierarchical** — switch to the layered (Sugiyama) layout, top-down.
 - **Network map** — switch to the grouped network map (:doc:`network-map`), the
   layout the page opens in.
 - **Reset positions** — put dragged nodes back where the layout placed them;

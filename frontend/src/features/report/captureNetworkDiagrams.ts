@@ -147,14 +147,15 @@ async function captureLayout(
       })
     );
 
-    // Safety valve — 30 s should be ample even for large captures.
+    // Safety valve: 30 s, plus time for the hierarchical layout on big graphs (about 5 ms a
+    // host: 5,000 hosts take ~23 s in the worker).
     setTimeout(() => {
       if (!done) {
         done = true;
         cleanup();
         reject(new Error(`Network diagram capture timed out (${layoutType})`));
       }
-    }, 30_000);
+    }, 30_000 + nodes.length * 10);
   });
 }
 
@@ -166,7 +167,7 @@ export interface DiagramImages {
 }
 
 /**
- * Captures both ELK layouts for the given pre-filtered nodes and edges.
+ * Captures both layouts (circular and hierarchical) for the given pre-filtered nodes and edges.
  * The caller is responsible for passing exactly the nodes/edges currently
  * visible on screen so the report matches what the user sees.
  */

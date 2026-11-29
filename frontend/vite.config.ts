@@ -67,9 +67,6 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react(), worldMapPlugin],
     resolve: {
       alias: {
-        // elkjs default entry uses web workers which don't work in Vite's browser build.
-        // Redirect to the self-contained bundled version that runs synchronously.
-        'elkjs': path.resolve(__dirname, 'node_modules/elkjs/lib/elk.bundled.js'),
         '@': path.resolve(__dirname, './src'),
         '@components': path.resolve(__dirname, './src/components'),
         '@pages': path.resolve(__dirname, './src/pages'),
