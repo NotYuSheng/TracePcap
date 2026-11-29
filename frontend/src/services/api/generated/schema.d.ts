@@ -3025,7 +3025,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the server's current local datetime */
+        /** Get the server's current time, as an ISO-8601 instant */
         get: operations["getServerTime"];
         put?: never;
         post?: never;
