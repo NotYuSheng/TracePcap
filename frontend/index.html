@@ -17,8 +17,9 @@
           '<div style="font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem">' +
           '<h1 style="font-size:1.4rem">Open TracePcap through its server</h1>' +
           '<p>This page was opened as a file, so it can\'t reach TracePcap. Start the stack with ' +
-          '<code>docker compose up -d</code>, then open <a href="http://localhost">http://localhost</a> ' +
-          '(or <code>http://localhost:&lt;NGINX_PORT&gt;</code> if you changed the port).</p></div>';
+          '<code>docker compose up -d</code>, then open <a href="http://localhost">http://localhost</a>, ' +
+          'or <code>http://localhost:&lt;NGINX_PORT&gt;</code> when a port is set (the production ' +
+          'compose files use <a href="http://localhost:8888">8888</a>).</p></div>';
       }
     </script>
     <script type="module" src="/src/main.tsx"></script>
