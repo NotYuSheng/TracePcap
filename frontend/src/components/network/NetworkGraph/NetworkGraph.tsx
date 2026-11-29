@@ -1,7 +1,6 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useRef, useState, useCallback, useMemo, memo } from 'react';
-import ELK from 'elkjs';
-const ELK_WORKER_URL = `${import.meta.env.BASE_URL}elk-worker.min.js`;
+import type { LayoutEdge, Positions } from './hierarchicalLayout';
 import Graph from 'graphology';
 import Sigma from 'sigma';
 import { EdgeArrowProgram } from 'sigma/rendering';
@@ -451,40 +450,44 @@ function buildGraph(
 }
 
 // ---------------------------------------------------------------------------
-// Hierarchical layout — ELK layered algorithm (Sugiyama-style)
+// Hierarchical layout — dagre's layered (Sugiyama) drawing, in a worker (hierarchicalLayout.ts)
 // ---------------------------------------------------------------------------
 
-const NODE_SIZE = 36; // bounding box for ELK spacing; actual rendered node diameter is 24–36px
+function newLayoutWorker(): Worker {
+  return new Worker(new URL('./hierarchicalLayout.worker.ts', import.meta.url), { type: 'module' });
+}
 
-async function applyHierarchicalLayout(graph: Graph, elk: InstanceType<typeof ELK>): Promise<void> {
-  const nodes: { id: string }[] = [];
-  graph.forEachNode(n => nodes.push({ id: n }));
+let layoutRequests = 0;
 
-  const edges: { id: string; sources: string[]; targets: string[] }[] = [];
-  graph.forEachEdge((key, _attrs, src, tgt) => {
-    edges.push({ id: key, sources: [src], targets: [tgt] });
+/** Lays the graph out in the worker; a reply to an older request is ignored. */
+function applyHierarchicalLayout(graph: Graph, worker: Worker): Promise<void> {
+  const id = ++layoutRequests;
+  const nodes: string[] = graph.nodes();
+  const edges: LayoutEdge[] = [];
+  graph.forEachEdge((_key, _attrs, source, target) => edges.push({ source, target }));
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
+    };
+    const onMessage = (e: MessageEvent<{ id: number; positions: Positions }>) => {
+      if (e.data.id !== id) return;
+      done();
+      for (const [n, p] of Object.entries(e.data.positions)) {
+        if (!graph.hasNode(n)) continue;
+        graph.setNodeAttribute(n, 'x', p.x);
+        graph.setNodeAttribute(n, 'y', p.y);
+      }
+      resolve();
+    };
+    const onError = (e: ErrorEvent) => {
+      done();
+      reject(e.error ?? new Error(e.message));
+    };
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
+    worker.postMessage({ id, nodes, edges });
   });
-
-  const elkGraph = await elk.layout({
-    id: 'root',
-    layoutOptions: {
-      'elk.algorithm': 'layered',
-      'elk.direction': 'DOWN',
-      'elk.separateConnectedComponents': 'true',
-      'elk.spacing.componentComponent': '80',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '80',
-      'elk.spacing.nodeNode': '40',
-    },
-    children: nodes.map(n => ({ id: n.id, width: NODE_SIZE, height: NODE_SIZE })),
-    edges,
-  });
-
-  for (const child of elkGraph.children ?? []) {
-    if (child.x !== undefined && child.y !== undefined) {
-      graph.setNodeAttribute(child.id, 'x', child.x);
-      graph.setNodeAttribute(child.id, 'y', child.y);
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -575,12 +578,7 @@ export const NetworkGraph = memo(function NetworkGraph({
   // Per-node text lines (keyed by the node's label), derived from the user's label config.
   const nodeLinesByLabel = useRef<Map<string, string[]>>(new Map());
   const nodeLabelConfig = useStore(s => s.nodeLabelConfig);
-  const elkRef = useRef<InstanceType<typeof ELK> | null>(null);
-  if (!elkRef.current) {
-    elkRef.current = new ELK({
-      workerFactory: () => new Worker(ELK_WORKER_URL, { type: 'classic' }),
-    });
-  }
+  const layoutWorkerRef = useRef<Worker | null>(null);
 
   const [layouting, setLayouting] = useState(false);
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
@@ -1215,10 +1213,9 @@ export const NetworkGraph = memo(function NetworkGraph({
 
     let cancelled = false;
 
-    if (!elkRef.current) {
-      elkRef.current = new ELK({
-        workerFactory: () => new Worker(ELK_WORKER_URL, { type: 'classic' }),
-      });
+    // Only the hierarchical layout needs the worker; the others are laid out here.
+    if (layoutType === 'hierarchicalTd' && !layoutWorkerRef.current) {
+      layoutWorkerRef.current = newLayoutWorker();
     }
 
     setNodesMoved(false);
@@ -1228,7 +1225,7 @@ export const NetworkGraph = memo(function NetworkGraph({
         applyGroupedLayout(sigma, nodesRef.current, groupingRef.current, groupLayoutRef, edgeRoutingRef.current);
         sigma.refresh();
       } else if (layoutType === 'hierarchicalTd') {
-        applyHierarchicalLayout(graph, elkRef.current!).then(() => !cancelled && sigma.refresh());
+        applyHierarchicalLayout(graph, layoutWorkerRef.current!).then(() => !cancelled && sigma.refresh());
       } else {
         circular.assign(graph, { scale: 1 });
         noverlap.assign(graph, { maxIterations: 50, settings: { margin: 6 } });
@@ -1245,7 +1242,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       });
     } else if (layoutType === 'hierarchicalTd') {
       setLayouting(true);
-      applyHierarchicalLayout(graph, elkRef.current!).then(() => {
+      applyHierarchicalLayout(graph, layoutWorkerRef.current!).then(() => {
         if (cancelled) return;
         sigma.refresh();
         sigma.getCamera().animate({ ratio: 1 }, { duration: 400 });
@@ -1254,7 +1251,7 @@ export const NetworkGraph = memo(function NetworkGraph({
         requestAnimationFrame(() => onLayoutCompleteRef.current?.());
       }).catch(err => {
         if (cancelled) return;
-        console.error('[NetworkGraph] ELK hierarchical layout failed:', err);
+        console.error('[NetworkGraph] hierarchical layout failed:', err);
         setLayouting(false);
       });
     } else {
@@ -1276,8 +1273,8 @@ export const NetworkGraph = memo(function NetworkGraph({
       sigmaRef.current?.kill();
       sigmaRef.current = null;
       delete (window as unknown as { __sigma?: Sigma }).__sigma;
-      elkRef.current?.terminateWorker();
-      elkRef.current = null;
+      layoutWorkerRef.current?.terminate();
+      layoutWorkerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, layoutType, primarySource, darkMode, containerReady]);

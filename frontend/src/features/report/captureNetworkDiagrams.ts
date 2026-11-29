@@ -166,7 +166,7 @@ export interface DiagramImages {
 }
 
 /**
- * Captures both ELK layouts for the given pre-filtered nodes and edges.
+ * Captures both layouts (circular and hierarchical) for the given pre-filtered nodes and edges.
  * The caller is responsible for passing exactly the nodes/edges currently
  * visible on screen so the report matches what the user sees.
  */
