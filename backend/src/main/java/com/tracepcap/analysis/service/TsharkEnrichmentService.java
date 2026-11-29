@@ -1,5 +1,8 @@
 package com.tracepcap.analysis.service;
 
+import static com.tracepcap.common.net.FlowKey.canonicalFlowKey;
+import static com.tracepcap.common.net.FlowKey.ipPairKey;
+
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
 import com.tracepcap.analysis.spi.Extractor;
@@ -166,7 +169,7 @@ public class TsharkEnrichmentService implements Extractor {
     int uaEnriched = 0;
     for (PcapParserService.ConversationInfo conv : conversations) {
       String key =
-          canonicalKey(
+          canonicalFlowKey(
               conv.getSrcIp(),
               conv.getSrcPort(),
               conv.getDstIp(),
@@ -319,7 +322,7 @@ public class TsharkEnrichmentService implements Extractor {
       String topProto = extractAppLayerProto(frameProtocols, proto);
       if (topProto != null) {
         // Use a canonical (direction-independent) key so both A→B and B→A packets merge
-        String key = canonicalKey(srcIp, srcPort, dstIp, dstPort, proto);
+        String key = canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto);
         flowFreq.computeIfAbsent(key, k -> new HashMap<>()).merge(topProto, 1, Integer::sum);
 
         // Portless fallback (ICMP, OSPF, GRE, etc.)
@@ -335,7 +338,7 @@ public class TsharkEnrichmentService implements Extractor {
     if (f.length > 11) {
       String userAgent = f[11].trim();
       if (!userAgent.isEmpty()) {
-        String key = canonicalKey(srcIp, srcPort, dstIp, dstPort, proto);
+        String key = canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto);
         userAgentMap.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(userAgent);
       }
     }
@@ -346,7 +349,7 @@ public class TsharkEnrichmentService implements Extractor {
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq) {
     String key =
-        canonicalKey(
+        canonicalFlowKey(
             conv.getSrcIp(),
             conv.getSrcPort(),
             conv.getDstIp(),
@@ -437,28 +440,6 @@ public class TsharkEnrichmentService implements Extractor {
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
   }
 
-  /**
-   * Direction-independent flow key: the endpoint with the lexicographically smaller IP goes first;
-   * ties are broken by port number. This merges A→B and B→A packets into a single bucket.
-   */
-  private String canonicalKey(String ip1, Integer port1, String ip2, Integer port2, String proto) {
-    int cmp = ip1.compareTo(ip2);
-    if (cmp == 0) {
-      // Null-safe port comparison: treat null as smaller than any valid port number.
-      cmp = Integer.compare(port1 == null ? -1 : port1, port2 == null ? -1 : port2);
-    }
-    boolean swap = cmp > 0;
-    return swap ? flowKey(ip2, port2, ip1, port1, proto) : flowKey(ip1, port1, ip2, port2, proto);
-  }
-
-  private String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return String.format(
-        "%s:%s->%s:%s/%s", ip, port, ip2, port2, proto != null ? proto.toUpperCase() : "");
-  }
-
-  private String ipPairKey(String ip1, String ip2) {
-    return ip1.compareTo(ip2) <= 0 ? "IPPAIR:" + ip1 + "<->" + ip2 : "IPPAIR:" + ip2 + "<->" + ip1;
-  }
 
   private Integer parsePort(String s) {
     if (s == null || s.isEmpty()) return null;

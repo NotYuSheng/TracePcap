@@ -1,5 +1,6 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.net.FlowKey;
 import com.tracepcap.common.time.ServerTime;
 import com.tracepcap.analysis.entity.PacketEntity;
 import com.tracepcap.common.TsharkHexUtil;
@@ -359,7 +360,7 @@ public class PcapParserService {
             // a row per label (45-53% of rows on real captures were such pieces, a regression from
             // the move to tshark in #120). The row shows the most specific label it saw instead.
             String transport = transportOf(tcpSport, udpSport, protocol);
-            String convKey = createConversationKey(srcIp, srcPort, dstIp, dstPort, transport);
+            String convKey = FlowKey.canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, transport);
             // A client with no address yet (a DHCP request from 0.0.0.0) is told apart only by its
             // MAC. Without it in the key, every such client merged into one conversation credited
             // to whichever MAC came first, so the map drew one "0.0.0.0" device for all of them.
@@ -700,25 +701,6 @@ public class PcapParserService {
     return label == null || "TCP".equals(label) || "UDP".equals(label);
   }
 
-  private String createConversationKey(
-      String srcIp, Integer srcPort, String dstIp, Integer dstPort, String protocol) {
-    String ip1, ip2;
-    Integer port1, port2;
-
-    int cmp = srcIp.compareTo(dstIp);
-    if (cmp < 0 || (cmp == 0 && srcPort != null && dstPort != null && srcPort < dstPort)) {
-      ip1 = srcIp;
-      port1 = srcPort;
-      ip2 = dstIp;
-      port2 = dstPort;
-    } else {
-      ip1 = dstIp;
-      port1 = dstPort;
-      ip2 = srcIp;
-      port2 = srcPort;
-    }
-    return String.format("%s:%s-%s:%s-%s", ip1, port1, ip2, port2, protocol);
-  }
 
   // ---------------------------------------------------------------------------
   // Result classes
