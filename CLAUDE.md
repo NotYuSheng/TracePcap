@@ -32,6 +32,7 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | An address in new code (SPI records, contributors) | `common/net/IpAddress` (`parse`/`of`, `isLocal(rules)`, `isHost`, `isUnspecified`, `isLinkLocal`, `isIn`): it asks the owners below; entities and DTOs keep `String`. No check yet: adoption is gradual, and today's SPI records hold `String` | — |
 | Reading, writing, sorting an address | `Cidr.addressBytes` / `Cidr.formatAddress` (RFC 5952) / `Cidr.ADDRESS_ORDER` | `parseIp` / `formatIp` / `networkOf` / `compareIps` in `utils/ipClassification.ts` |
 | Reading tshark fields: a packet's addresses (IPv4 and IPv6), booleans | `common/net/TsharkFields`: `command`/`withIpv6` + `fold`, never `ip.src` alone; `isTrue`, never `"1".equals` (tshark 4 writes `True`) | — |
+| A flow's key in an analysis (the parser's conversations, nDPI/tshark/Suricata lookups) | `common/net/FlowKey`: `flowKey` (one direction), `canonicalFlowKey` (both), `ipPairKey` (no ports); never a private copy (#426) | — |
 | An address with a port, for people (`[fd00::1]:443`) | `common/net/Endpoints.of` | `formatIpPort` in `utils/formatters` |
 | MAC addresses (same address, vendor prefix, multicast) | `common/net/MacAddress` | — |
 | A capture's networks (DHCP v4/v6, IPv6 router adverts) | `NetworkSegmentReader.of(fileId)`; outside analysis, `NetworkSegmentLookup` | `segmentRanges` / `segmentHolds` / `segmentAdmits` in `features/networkSegments/segmentRanges.ts` |

@@ -1,5 +1,8 @@
 package com.tracepcap.analysis.service;
 
+import static com.tracepcap.common.net.FlowKey.flowKey;
+import static com.tracepcap.common.net.FlowKey.ipPairKey;
+
 import com.tracepcap.analysis.entity.ConversationEntity;
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
@@ -464,19 +467,6 @@ public class NdpiService implements Extractor {
       return ip.substring(1, ip.length() - 1);
     }
     return ip;
-  }
-
-  /**
-   * Canonical key for portless flows keyed only by IP pair (direction-independent). Used as a
-   * fallback when the l4proto name in ndpiReader output differs from pcap4j's name.
-   */
-  private String ipPairKey(String ip1, String ip2) {
-    return ip1.compareTo(ip2) <= 0 ? "IPPAIR:" + ip1 + "<->" + ip2 : "IPPAIR:" + ip2 + "<->" + ip1;
-  }
-
-  private String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return String.format(
-        "%s:%s->%s:%s/%s", ip, port, ip2, port2, proto != null ? proto.toUpperCase() : "");
   }
 
   // Port constants for IANA-registered protocol assignments used in misclassification corrections

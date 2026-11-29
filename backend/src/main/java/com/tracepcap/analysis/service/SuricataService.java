@@ -1,5 +1,7 @@
 package com.tracepcap.analysis.service;
 
+import static com.tracepcap.common.net.FlowKey.flowKey;
+
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
 import com.tracepcap.analysis.spi.Extractor;
@@ -556,8 +558,7 @@ public class SuricataService implements Extractor {
         String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
         if (srcIp == null || dstIp == null) return;
         String key = flowKey(srcIp, root.has("src_port") ? root.get("src_port").asInt() : null,
-            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null,
-            root.path("proto").asText(null));
+            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null, null);
         KerberosRecords.read(root, key, result.kerberos(), result.kerberosCount(), result.kerberosRequests());
         return;
       }
@@ -566,8 +567,7 @@ public class SuricataService implements Extractor {
         String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
         if (srcIp == null || dstIp == null) return;
         String key = flowKey(srcIp, root.has("src_port") ? root.get("src_port").asInt() : null,
-            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null,
-            root.path("proto").asText(null));
+            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null, null);
         SmbRpcRecords.read(root, type, key, result.remoteOps(), result.remoteOpCount(), result.smbTrees());
         return;
       }
@@ -599,9 +599,8 @@ public class SuricataService implements Extractor {
       if (srcIp == null || dstIp == null) return;
       Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
       Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
-      String proto = root.path("proto").asText(null);
-
-      String key = flowKey(srcIp, srcPort, dstIp, dstPort, proto);
+      // Suricata names transports its own way: the key leaves the protocol out (see FlowKey).
+      String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
       result.alerts().computeIfAbsent(key, k -> new LinkedHashSet<>()).add(formatted);
       // Every alert is counted; only the first of each flow's, and of the capture's, are kept (#1284).
       int seenOnFlow = result.alertTotals().merge(key, 1, Integer::sum);
@@ -653,7 +652,7 @@ public class SuricataService implements Extractor {
     if (result.anomalyCount().getAndIncrement() >= MAX_ANOMALIES) return; // a running count, as for alerts
     Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
     Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
-    String key = flowKey(srcIp, srcPort, dstIp, dstPort, root.path("proto").asText(null));
+    String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
     String app = text(a, "app_proto", 64);
     if (app == null) app = text(root, "app_proto", 64);
     result.anomalies().computeIfAbsent(key, k -> new ArrayList<>()).add(new Anomaly(
@@ -811,9 +810,8 @@ public class SuricataService implements Extractor {
       PcapParserService.ConversationInfo conv,
       java.util.function.Supplier<C> into) {
     C out = into.get();
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     if (map.get(forward) != null) out.addAll(map.get(forward));
     if (!reverse.equals(forward) && map.get(reverse) != null) out.addAll(map.get(reverse));
     return out;
@@ -821,17 +819,15 @@ public class SuricataService implements Extractor {
 
   /** The alerts Suricata logged on this conversation's flow, both directions. */
   static int totalOf(Map<String, Integer> totals, PcapParserService.ConversationInfo conv) {
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     return totals.getOrDefault(forward, 0) + (reverse.equals(forward) ? 0 : totals.getOrDefault(reverse, 0));
   }
 
   /** The conversation's flow, the same whichever way round it is written. */
   static String flowOf(PcapParserService.ConversationInfo conv) {
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     return forward.compareTo(reverse) <= 0 ? forward : reverse;
   }
 
@@ -843,7 +839,7 @@ public class SuricataService implements Extractor {
             conv.getSrcPort(),
             conv.getDstIp(),
             conv.getDstPort(),
-            transportOf(conv));
+            null);
     T alerts = alertMap.get(key1);
     if (alerts == null) {
       String key2 =
@@ -852,19 +848,10 @@ public class SuricataService implements Extractor {
               conv.getDstPort(),
               conv.getSrcIp(),
               conv.getSrcPort(),
-              transportOf(conv));
+              null);
       alerts = alertMap.get(key2);
     }
     return alerts;
-  }
-
-  /**
-   * Canonical 5-tuple key. The transport protocol is intentionally ignored (set to "") because
-   * Suricata's {@code proto} field ("TCP"/"UDP") and pcap4j's {@code protocol} string may differ in
-   * casing/naming; IP+port pairs are unique enough to map an alert to its conversation.
-   */
-  private static String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return ip + ":" + port + "->" + ip2 + ":" + port2;
   }
 
   /** Drains a process stream on a daemon thread so the subprocess never blocks on a full pipe. */
@@ -899,8 +886,4 @@ public class SuricataService implements Extractor {
     return msg != null && (msg.contains("No such file") || msg.contains("error=2"));
   }
 
-  /** The transport a flow record is matched by (TCP/UDP); the display label for older rows. */
-  private static String transportOf(PcapParserService.ConversationInfo conv) {
-    return conv.getTransport() != null ? conv.getTransport() : conv.getProtocol();
-  }
 }
