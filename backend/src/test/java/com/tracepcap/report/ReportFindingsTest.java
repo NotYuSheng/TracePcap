@@ -100,7 +100,7 @@ class ReportFindingsTest {
     assertThat(findings).extracting(ReportFindings.Finding::title).containsExactly(
         "One address, 2 devices: 10.20.20.51", "A device asked for an address and got none");
     assertThat(findings.get(0).body())
-        .isEqualTo("Galaxy-A55 (8c:71:f8:b0:00:01) until 17:15:00, then Visitors-iPhone (a4:83:e7:b0:00:02) from 17:15:00. From ARP.");
+        .isEqualTo("Galaxy-A55 (8c:71:f8:b0:00:01) until 17:15:00 UTC, then Visitors-iPhone (a4:83:e7:b0:00:02) from 17:15:00 UTC. From ARP.");
     assertThat(findings.get(1).body())
         .isEqualTo("raspberrypi (b8:27:eb:5e:00:01) sent 6 DHCP requests on devices.office.example (VLAN 30). No DHCP server answered.");
   }

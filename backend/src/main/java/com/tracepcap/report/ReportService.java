@@ -379,8 +379,8 @@ public class ReportService {
         for (int i = 0; i < holders.size(); i++) {
           var o = holders.get(i);
           String when = o.getNetwork() != null ? "on " + o.getNetwork()
-              : i == 0 ? (o.getEndsAt() != null ? "until " + o.getEndsAt().format(HMS) : null)
-              : (o.getStartsAt() != null ? "from " + o.getStartsAt().format(HMS) : null);
+              : i == 0 ? (o.getEndsAt() != null ? "until " + o.getEndsAt().format(HMS) + " UTC" : null)
+              : (o.getStartsAt() != null ? "from " + o.getStartsAt().format(HMS) + " UTC" : null);
           var cls = o.getClassification();
           rows.add(new HostRow(o.getHostname() != null ? o.getHostname() : "—", i > 0 ? "same address" : null, false,
               h.ip() + (when != null ? "  " + when : ""), o.getMac(),
@@ -629,8 +629,8 @@ public class ReportService {
 
   private PdfPTable conversationTable(List<ConversationFacts> rows, ReportNames names, boolean withFlags) {
     PdfPTable t = withFlags
-        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When", "From", "To", "App", "Bytes", "Flags")
-        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When", "From", "To", "App", "Packets", "Bytes");
+        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When (UTC)", "From", "To", "App", "Bytes", "Flags")
+        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When (UTC)", "From", "To", "App", "Packets", "Bytes");
     for (ConversationFacts c : rows) {
       var fl = c.flow();
       String from = ReportFindings.initiator(c);

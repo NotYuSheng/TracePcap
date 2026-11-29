@@ -102,13 +102,67 @@ class UtcMigrationIntegrationTest {
         .isEqualTo("2020-07-07 09:46:33");
   }
 
-  /** Packets move through their partitioned parent; certificate dates were UTC already. */
+  /** A fixed-offset TZ ("GMT+08:00", which Postgres would read with the sign flipped) moves too. */
+  @Test
+  void aFixedOffsetZoneMovesByItsOffset() throws Exception {
+    jdbc.update("DELETE FROM entity_notes");
+    jdbc.update(
+        "INSERT INTO entity_notes (entity_type, entity_key, note, created_at, updated_at)"
+            + " VALUES ('ip', '10.0.0.3', 'gmt', TIMESTAMP '2020-07-07 17:46:33', TIMESTAMP '2020-07-07 17:46:33')");
+
+    migrateFrom("GMT+08:00");
+
+    assertThat(jdbc.queryForObject("SELECT created_at::text FROM entity_notes WHERE note = 'gmt'", String.class))
+        .isEqualTo("2020-07-07 09:46:33");
+  }
+
+  /** A later device's key carries its start: it moves with the occupancy, so labels still match. */
+  @Test
+  void aDeviceKeysStartMovesWithIt() throws Exception {
+    jdbc.update("DELETE FROM entity_notes");
+    jdbc.update(
+        "INSERT INTO entity_notes (entity_type, entity_key, note, created_at, updated_at) VALUES"
+            + " ('ip', '10.0.0.5@2020-07-07T17:46:33.400', 'later', now(), now()),"
+            + " ('ip', '10.0.0.5~vlan:20@2020-07-07T17:46', 'other-net', now(), now()),"
+            + " ('ip', '10.0.0.5', 'first', now(), now())");
+
+    migrateFrom("Asia/Singapore");
+
+    assertThat(jdbc.queryForList("SELECT entity_key FROM entity_notes ORDER BY note", String.class))
+        .containsExactly("10.0.0.5", "10.0.0.5@2020-07-07T09:46:33.400", "10.0.0.5~vlan:20@2020-07-07T09:46");
+  }
+
+  /** A restart after some tables moved carries on from there and moves nothing twice. */
+  @Test
+  void aRestartResumesWithoutMovingATableTwice() throws Exception {
+    jdbc.update("DELETE FROM entity_notes");
+    jdbc.update(
+        "INSERT INTO entity_notes (entity_type, entity_key, note, created_at, updated_at)"
+            + " VALUES ('ip', '10.0.0.6', 'resumed', TIMESTAMP '2020-07-07 09:46:33', TIMESTAMP '2020-07-07 09:46:33')");
+    jdbc.execute("CREATE TABLE IF NOT EXISTS v93_moved (what text PRIMARY KEY, rows bigint, moved_at timestamp)");
+    jdbc.update("INSERT INTO v93_moved (what, rows, moved_at) VALUES ('entity_notes', 1, now())");
+
+    migrateFrom("Asia/Singapore");
+
+    assertThat(jdbc.queryForObject("SELECT created_at::text FROM entity_notes WHERE note = 'resumed'", String.class))
+        .isEqualTo("2020-07-07 09:46:33");
+    assertThat(jdbc.queryForObject("SELECT to_regclass('v93_moved') IS NULL", Boolean.class)).isTrue();
+  }
+
+  @Test
+  void movedKeyLeavesAnythingElseAlone() {
+    var sgt = java.time.ZoneId.of("Asia/Singapore");
+    assertThat(V93__store_times_in_utc.movedKey("10.0.0.5", sgt)).isNull();
+    assertThat(V93__store_times_in_utc.movedKey("user@example", sgt)).isNull();
+    assertThat(V93__store_times_in_utc.movedKey("fd00::1@2020-07-07T00:10", sgt)).isEqualTo("fd00::1@2020-07-06T16:10");
+  }
+
+  /** Partitions move one by one (never their parent too); certificate dates were UTC already. */
   @Test
   void everyTimeColumnMovesOnceAndCertificateDatesStay() throws Exception {
     try (Connection c = dataSource.getConnection()) {
       var columns = V93__store_times_in_utc.timestampColumns(c);
-      assertThat(columns).containsKey("packets").containsKey("files").doesNotContainKey("flyway_schema_history");
-      assertThat(columns.keySet()).noneMatch(t -> t.startsWith("packets_"));
+      assertThat(columns).containsKey("files").doesNotContainKey("packets").doesNotContainKey("flyway_schema_history");
       assertThat(columns.get("conversations")).contains("start_time", "end_time")
           .doesNotContain("tls_not_before", "tls_not_after");
     }

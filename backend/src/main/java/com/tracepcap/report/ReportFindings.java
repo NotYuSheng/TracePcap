@@ -39,7 +39,7 @@ final class ReportFindings {
   /** A flag on at least this share of all conversations is "on many": the lowest level. */
   static final double MANY_SHARE = 0.2;
 
-  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
+  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss 'UTC'");
 
   /** What some nDPI risks mean, in a sentence. Others are named as they are. */
   private static final Map<String, String> MEANING =

@@ -830,8 +830,8 @@ public class StoryService {
         analysis.durationMs() != null
             ? String.format("- Duration: %d ms\n", analysis.durationMs())
             : "- Duration: not available (capture has no timestamped packets)\n");
-    prompt.append(String.format("- Start Time: %s UTC\n", analysis.startTime()));
-    prompt.append(String.format("- End Time: %s UTC\n", analysis.endTime()));
+    prompt.append("- Start Time: " + (analysis.startTime() != null ? analysis.startTime() + " UTC" : "not available") + "\n");
+    prompt.append("- End Time: " + (analysis.endTime() != null ? analysis.endTime() + " UTC" : "not available") + "\n");
     prompt.append("- Every time in this prompt is UTC; say \"UTC\" when a sentence gives one.\n");
     long totalConversations =
         agg.getCoverage() != null ? agg.getCoverage().getTotalConversations() : 0;
