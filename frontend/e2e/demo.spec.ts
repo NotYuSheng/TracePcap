@@ -107,13 +107,16 @@ async function graphNodePoints(page: Page, count: number) {
     const rect = s.getContainer().getBoundingClientRect();
     const pts: { x: number; y: number; size: number }[] = [];
     s.getGraph().forEachNode((node: string) => {
-      const d = s.getNodeDisplayData(node);
-      if (!d) return;
+      const d = s.getNodeDisplayData(node) as { x: number; y: number; size: number; hidden?: boolean } | undefined;
+      if (!d || d.hidden) return;
       const v = s.framedGraphToViewport({ x: d.x, y: d.y });
       const x = rect.left + v.x;
       const y = rect.top + v.y;
-      if (x > rect.left + 30 && x < rect.right - 30 && y > rect.top + 30 && y < Math.min(rect.bottom, 690) - 20)
-        pts.push({ x, y, size: d.size });
+      if (!(x > rect.left + 30 && x < rect.right - 30 && y > rect.top + 30 && y < Math.min(rect.bottom, 690) - 20)) return;
+      // Only a node the canvas would receive the click on: not under the time scrubber, the
+      // legend or the corner controls drawn over the graph.
+      const hit = document.elementFromPoint(x, y);
+      if (hit && s.getContainer().contains(hit)) pts.push({ x, y, size: d.size });
     });
     pts.sort((a, b) => b.size - a.size);
     return pts.slice(0, n);
@@ -211,19 +214,32 @@ test('README demo walkthrough', async ({ page, request }) => {
   await page.waitForTimeout(2_000);
   await showComponent(page.getByRole('heading', { name: 'Traffic' }));
   await beat(page, FEATURE);
-  // Structural steps assert rather than skip (#589): a capture spanning any time always has the
-  // play button, and the map always has hosts. A broken selector must fail the recording, not
-  // leave a quietly shorter demo.
+  // Structural steps assert rather than skip (#589): in the map's default time-window mode, which
+  // a fresh demo browser starts in, a capture spanning any time has the play button; and the map
+  // always has hosts to open. A broken selector must fail the recording, not leave a quietly
+  // shorter demo. Layout, overlays and playback can't: the nodes are polled for, playback is
+  // paused before the click, and each candidate is tried before giving up.
   const play = page.getByRole('button', { name: 'Play through the capture' });
   await expect(play).toBeVisible();
   await showClick(page, play);
   await page.waitForTimeout(3_500);
-  const nodes = await graphNodePoints(page, 3);
-  expect(nodes.length, 'hosts on the network map').toBeGreaterThan(0);
-  await page.mouse.move(nodes[0].x, nodes[0].y, { steps: 14 });
-  await page.waitForTimeout(CURSOR);
-  await page.mouse.click(nodes[0].x, nodes[0].y);
-  await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 4_000 });
+  const pause = page.getByRole('button', { name: 'Pause' });
+  if (await pause.isVisible().catch(() => false)) await pause.click();
+  let nodes: { x: number; y: number }[] = [];
+  await expect
+    .poll(async () => (nodes = await graphNodePoints(page, 3)).length, { message: 'hosts on the network map', timeout: 15_000 })
+    .toBeGreaterThan(0);
+  let opened = false;
+  for (const n of nodes) {
+    await page.mouse.move(n.x, n.y, { steps: 14 });
+    await page.waitForTimeout(CURSOR);
+    await page.mouse.click(n.x, n.y);
+    if (await page.getByRole('dialog').first().isVisible({ timeout: 4_000 }).catch(() => false)) {
+      opened = true;
+      break;
+    }
+  }
+  expect(opened, 'a host card opens from the map').toBe(true);
   await beat(page, FEATURE * 1.5);
   await closeDialogs(page);
   await page.evaluate(() => window.scrollTo(0, 0));
