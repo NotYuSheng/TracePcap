@@ -160,6 +160,8 @@ RULES.append({
         r"""\.toLocale(?:Date|Time)String\(|\.toDateString\(\)"""
         r"""|\.get(?:FullYear|Month|Date|Hours|Minutes|Seconds)\(\)"""
         r"""|\.toLocaleString\(\s*(?:undefined|\[\]|['"]en-GB['"])"""
+        # A Date made and formatted in one go: new Date(x).toLocaleString(), with or without args.
+        r"""|\bDate\([^;]*\)\.toLocaleString\("""
     ),
     "owners": {"frontend/src/utils/formatters/time.ts"},
     "exempt": set(),

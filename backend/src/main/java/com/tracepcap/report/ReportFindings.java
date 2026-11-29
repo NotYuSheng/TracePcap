@@ -252,8 +252,8 @@ final class ReportFindings {
         + (where != null ? " on " + where : "");
   }
 
-  /** "17:15:00 SGT", on the reader's clock. */
+  /** "17:15:00 GMT+8", on the reader's clock. */
   static String time(LocalDateTime t, ReportClock clock) {
-    return t == null ? "" : clock.hms(t) + " " + clock.label();
+    return t == null ? "" : clock.hms(t) + " " + clock.label(t);
   }
 }

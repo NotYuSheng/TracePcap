@@ -73,12 +73,13 @@ public final class ServerTime {
 
   /** A stored time as an ISO instant ("2020-07-07T09:46:33.959Z"), as the API sends it. */
   public static String iso(LocalDateTime at) {
-    return at.atZone(zone()).toOffsetDateTime().toString();
+    return at.atZone(zone()).format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
   }
 
   /** A stored time with {@code zone}'s offset ("2020-07-07T17:46:33.959+08:00"), for an export. */
   public static String iso(LocalDateTime at, ZoneId zone) {
-    return at.atZone(zone()).withZoneSameInstant(zone).toOffsetDateTime().toString();
+    // Always with seconds, as a spreadsheet or script reading an export expects
+    return at.atZone(zone()).withZoneSameInstant(zone).format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
   }
 
   /**

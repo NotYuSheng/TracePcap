@@ -1,4 +1,4 @@
-import { formatClock, formatDate } from '@/utils/formatters/time';
+import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
@@ -51,7 +51,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
       </div>
       <dl className="audit-details-facts">
         <dt>When</dt>
-        <dd>{new Date(entry.at).toLocaleString()}</dd>
+        <dd>{formatDateTime(entry.at)}</dd>
         <dt>Who</dt>
         <dd>{entry.actor}</dd>
         <dt>About</dt>

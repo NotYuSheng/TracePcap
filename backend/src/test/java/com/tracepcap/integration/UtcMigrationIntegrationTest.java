@@ -151,10 +151,42 @@ class UtcMigrationIntegrationTest {
 
   @Test
   void movedKeyLeavesAnythingElseAlone() {
-    var sgt = java.time.ZoneId.of("Asia/Singapore");
-    assertThat(V93__store_times_in_utc.movedKey("10.0.0.5", sgt)).isNull();
-    assertThat(V93__store_times_in_utc.movedKey("user@example", sgt)).isNull();
-    assertThat(V93__store_times_in_utc.movedKey("fd00::1@2020-07-07T00:10", sgt)).isEqualTo("fd00::1@2020-07-06T16:10");
+    java.util.function.UnaryOperator<java.time.LocalDateTime> minus8 = t -> t.minusHours(8);
+    assertThat(V93__store_times_in_utc.movedKey("10.0.0.5", minus8)).isNull();
+    assertThat(V93__store_times_in_utc.movedKey("user@example", minus8)).isNull();
+    assertThat(V93__store_times_in_utc.movedKey("fd00::1@2020-07-07T00:10", minus8)).isEqualTo("fd00::1@2020-07-06T16:10");
+  }
+
+  /** Two keys exactly the offset apart: renaming one onto the other's old value must not collide. */
+  @Test
+  void keysTheOffsetApartMoveWithoutColliding() throws Exception {
+    jdbc.update("DELETE FROM entity_notes");
+    jdbc.update(
+        "INSERT INTO entity_notes (entity_type, entity_key, note, created_at, updated_at) VALUES"
+            + " ('ip', '10.0.0.5@2024-01-01T10:00', 'late', now(), now()),"
+            + " ('ip', '10.0.0.5@2024-01-01T02:00', 'early', now(), now())");
+
+    migrateFrom("Asia/Singapore");
+
+    assertThat(jdbc.queryForList("SELECT entity_key FROM entity_notes ORDER BY note", String.class))
+        .containsExactly("10.0.0.5@2023-12-31T18:00", "10.0.0.5@2024-01-01T02:00");
+  }
+
+  /**
+   * In an hour a daylight-saving change repeats, a key moves exactly as the column it names: by
+   * Postgres's rule, not Java's (#1413 review).
+   */
+  @Test
+  void aRepeatedHourMovesTheKeyAsTheColumn() throws Exception {
+    jdbc.update("DELETE FROM entity_notes");
+    jdbc.update(
+        "INSERT INTO entity_notes (entity_type, entity_key, note, created_at, updated_at) VALUES"
+            + " ('ip', '10.0.0.7@2024-10-27T01:30', 'dst', TIMESTAMP '2024-10-27 01:30:00', now())");
+
+    migrateFrom("Europe/London");
+
+    var row = jdbc.queryForMap("SELECT entity_key AS k, to_char(created_at, 'YYYY-MM-DD\"T\"HH24:MI') AS c FROM entity_notes WHERE note = 'dst'");
+    assertThat((String) row.get("k")).isEqualTo("10.0.0.7@" + row.get("c"));
   }
 
   /** Partitions move one by one (never their parent too); certificate dates were UTC already. */

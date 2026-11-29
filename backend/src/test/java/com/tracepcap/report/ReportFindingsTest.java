@@ -105,11 +105,16 @@ class ReportFindingsTest {
         .isEqualTo("raspberrypi (b8:27:eb:5e:00:01) sent 6 DHCP requests on devices.office.example (VLAN 30). No DHCP server answered.");
   }
 
-  /** A report is written on the reader's clock and says so (#1403): stored 17:15 UTC is 01:15 SGT. */
+  /** A report is written on the reader's clock and says so (#1403): stored 17:15 UTC is 01:15 GMT+8. */
   @Test
   void timesAreOnTheReadersClock() {
     var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false, ReportClock.of("Asia/Singapore"));
-    assertThat(findings.get(0).body()).contains("until 01:15:00 SGT", "from 01:15:00 SGT");
+    assertThat(findings.get(0).body()).contains("until 01:15:00 GMT+8", "from 01:15:00 GMT+8");
+    // London says its offset by season, never a bare "BT"
+    var london = ReportClock.of("Europe/London");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 7, 7, 9, 0))).isEqualTo("GMT+1");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT");
+    assertThat(ReportClock.of("Asia/Kolkata").label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT+5:30");
     assertThat(ReportClock.of("not a zone").label()).isEqualTo("UTC");
     assertThat(ReportClock.of(null).label()).isEqualTo("UTC");
   }

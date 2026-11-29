@@ -38,7 +38,8 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | Looking rows up by a caller-sized list of keys (`IN`) | `common/db/InBatches.of(keys, repo::findAllByXIn)`: Postgres binds at most 65,535 parameters, and a scan capture has 200k addresses | — |
 | Every row of a file, mapped to facts | `common/db/InPages.of` over keyset pages (`findByFileIdOrderByIdAsc` / `…AndIdGreaterThan…`, indexed on `(file_id, id)`): never load a whole file's entities and then map them | — |
 | Well-known ports | `common/net/ServicePorts` | `utils/portUtils.ts` |
-| A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — |
+| A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — (the API sends instants) |
+| A time shown to people, on the clock they chose | `report/ReportClock` (reports), `ServerTime.iso(at, zone)` (exports) | `utils/formatters/time.ts`: `formatDateTime` / `formatDate` / `formatClock` / `toMs`; never `toLocaleString` or `getHours` on a `Date` (#1413) |
 | Severity colours | — | `utils/severityColors.ts` |
 
 Three checks hold this in place; when you add a shared concept, add it to the table **and** to a check, or it erodes:

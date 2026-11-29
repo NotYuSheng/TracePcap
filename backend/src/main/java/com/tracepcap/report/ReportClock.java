@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
 import java.util.Locale;
 
 /**
@@ -26,10 +25,20 @@ record ReportClock(ZoneId zone) {
     return new ReportClock(ServerTime.viewerZone(zone));
   }
 
-  /** The zone's short name: "UTC", "SGT", "BST". */
+  private static final DateTimeFormatter OFFSET = DateTimeFormatter.ofPattern("O", Locale.ROOT);
+
+  /** The zone's label now ("UTC", "GMT+8"), as the browser writes it. */
   String label() {
+    return label(LocalDateTime.now());
+  }
+
+  /**
+   * The zone's label at a stored time: "UTC", or its offset then ("GMT+8", "GMT+5:30", and "GMT+1"
+   * or "GMT" for London by season), so a reader can always tell the offset.
+   */
+  String label(LocalDateTime at) {
     if (zone.normalized().equals(ZoneOffset.UTC)) return "UTC";
-    return zone.getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
+    return ServerTime.toInstant(at).atZone(zone).format(OFFSET);
   }
 
   private LocalDateTime local(LocalDateTime stored) {
@@ -51,9 +60,9 @@ record ReportClock(ZoneId zone) {
     return local(t).format(HMS);
   }
 
-  /** "7 Jul 2020 17:46 SGT" */
+  /** "7 Jul 2020 17:46 GMT+8" */
   String stamp(LocalDateTime t) {
-    return day(t) + " " + hm(t) + " " + label();
+    return day(t) + " " + hm(t) + " " + label(t);
   }
 
   /** Whether two stored times fall on the same day on this clock. */

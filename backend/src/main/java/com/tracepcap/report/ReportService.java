@@ -275,7 +275,7 @@ public class ReportService {
         when += " to " + (clock.sameDay(s.startTime(), s.endTime())
             ? clock.hm(s.endTime()) : clock.day(s.endTime()) + ", " + clock.hm(s.endTime()));
       }
-      when += " " + clock.label();
+      when += " " + clock.label(s.startTime());
       if (s.durationMs() != null) when += " (" + Humanize.span(s.durationMs()) + ")";
       parts.add(when);
     }
@@ -376,8 +376,8 @@ public class ReportService {
         for (int i = 0; i < holders.size(); i++) {
           var o = holders.get(i);
           String when = o.getNetwork() != null ? "on " + o.getNetwork()
-              : i == 0 ? (o.getEndsAt() != null ? "until " + f.clock().hms(o.getEndsAt()) + " " + f.clock().label() : null)
-              : (o.getStartsAt() != null ? "from " + f.clock().hms(o.getStartsAt()) + " " + f.clock().label() : null);
+              : i == 0 ? (o.getEndsAt() != null ? "until " + f.clock().hms(o.getEndsAt()) + " " + f.clock().label(o.getEndsAt()) : null)
+              : (o.getStartsAt() != null ? "from " + f.clock().hms(o.getStartsAt()) + " " + f.clock().label(o.getStartsAt()) : null);
           var cls = o.getClassification();
           rows.add(new HostRow(o.getHostname() != null ? o.getHostname() : "—", i > 0 ? "same address" : null, false,
               h.ip() + (when != null ? "  " + when : ""), o.getMac(),
@@ -627,8 +627,8 @@ public class ReportService {
   private PdfPTable conversationTable(
       List<ConversationFacts> rows, ReportNames names, boolean withFlags, ReportClock clock) {
     PdfPTable t = withFlags
-        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When (" + clock.label() + ")", "From", "To", "App", "Bytes", "Flags")
-        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When (" + clock.label() + ")", "From", "To", "App", "Packets", "Bytes");
+        ? table(new float[] {1.3f, 3, 3.4f, 1.4f, 1.3f, 3}, "When (" + (rows.isEmpty() || rows.get(0).flow().startTime() == null ? clock.label() : clock.label(rows.get(0).flow().startTime())) + ")", "From", "To", "App", "Bytes", "Flags")
+        : table(new float[] {1.3f, 3.2f, 3.6f, 1.6f, 1.2f, 1.4f}, "When (" + (rows.isEmpty() || rows.get(0).flow().startTime() == null ? clock.label() : clock.label(rows.get(0).flow().startTime())) + ")", "From", "To", "App", "Packets", "Bytes");
     for (ConversationFacts c : rows) {
       var fl = c.flow();
       String from = ReportFindings.initiator(c);

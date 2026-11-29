@@ -71,6 +71,9 @@ class StoryServiceLlmOutputTest {
         .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
     assertThat(StoryService.eventTime("2020-07-07 17:46:33 +08:00"))
         .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
+    // The prompt says its times are UTC, and a model may write so in the timestamp (#1413 review)
+    assertThat(StoryService.eventTime("2020-07-07T09:46:33 UTC"))
+        .isEqualTo(java.time.Instant.parse("2020-07-07T09:46:33Z").toEpochMilli());
   }
 
   @Test

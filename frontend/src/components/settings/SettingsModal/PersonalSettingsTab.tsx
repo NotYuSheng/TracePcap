@@ -75,8 +75,9 @@ export function PersonalSettingsTab() {
         </Form.Select>
         <Form.Text id="pref-time-zone-help" className="small text-muted">
           Times are stored in UTC; this only changes the clock you read them on, here and in reports
-          and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Story text the AI wrote
-          keeps the UTC times it was given.
+          and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story text
+          the AI wrote don't change: they say UTC, except in stories written before times were stored
+          in UTC, which used the server's zone.
         </Form.Text>
       </Form.Group>
 

@@ -832,7 +832,7 @@ public class StoryService {
             : "- Duration: not available (capture has no timestamped packets)\n");
     prompt.append("- Start Time: " + (analysis.startTime() != null ? analysis.startTime() + " UTC" : "not available") + "\n");
     prompt.append("- End Time: " + (analysis.endTime() != null ? analysis.endTime() + " UTC" : "not available") + "\n");
-    prompt.append("- Every time in this prompt is UTC; say \"UTC\" when a sentence gives one.\n");
+    prompt.append("- Every time in this prompt is UTC. In prose, say \"UTC\" with a time; in a timeline \"timestamp\", write the time only.\n");
     long totalConversations =
         agg.getCoverage() != null ? agg.getCoverage().getTotalConversations() : 0;
     prompt.append(String.format("- Total Conversations: %d\n\n", totalConversations));
@@ -1501,6 +1501,8 @@ public class StoryService {
     String t =
         text.strip()
             .replaceFirst("^(\\d{4}-\\d{2}-\\d{2})\\s+", "$1T")
+            // A trailing "UTC"/"GMT" (the prompt says its times are UTC, and a model repeats it): Z
+            .replaceFirst("(?i)\\s*(UTC|GMT)$", "Z")
             .replaceFirst("\\s+(Z|[+-]\\d{2}(:?\\d{2})?)$", "$1");
     try {
       return java.time.OffsetDateTime.parse(t).toInstant().toEpochMilli();
