@@ -5292,6 +5292,7 @@ export interface components {
             maxRiskMatrix?: number;
             /** Format: uuid */
             networkId?: string;
+            withoutTools?: string[];
         };
         StoryQuestionRequest: {
             history?: components["schemas"]["HistoryEntry"][];
