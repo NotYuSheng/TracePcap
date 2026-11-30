@@ -31,7 +31,16 @@ public class OrphanedExtractedContentSweeper {
   private final StorageService storageService;
   private final FileRepository fileRepository;
 
+  /** One instance at a time (#381); absent in tests that build this by hand. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
   @Scheduled(cron = "${tracepcap.cleanup.cron}")
+  public void scheduledSweep() {
+    if (clusterLock == null) sweep();
+    else clusterLock.runAlone("extracted-content-sweep", this::sweep);
+  }
+
   public void sweep() {
     int swept = 0;
     int failed = 0;

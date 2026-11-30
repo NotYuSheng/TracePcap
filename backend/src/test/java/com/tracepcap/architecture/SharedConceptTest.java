@@ -146,4 +146,36 @@ class SharedConceptTest {
           .because(
               "a stored LocalDateTime is UTC: convert it with ServerTime, never with a zone of your own"
                   + " (#1403)");
+
+  /**
+   * A scheduled job runs on every backend instance: with several, it must go through ClusterLock
+   * so one runs it (#381). SuricataRuleset manages each instance's own engine, and stuck-file
+   * reconciliation is instance-local recovery (multi-instance work is #1391).
+   */
+  @ArchTest
+  static final ArchRule scheduled_jobs_run_on_one_instance =
+      ArchRuleDefinition.methods()
+          .that()
+          .areAnnotatedWith(org.springframework.scheduling.annotation.Scheduled.class)
+          .and()
+          .areDeclaredInClassesThat()
+          .doNotHaveFullyQualifiedName("com.tracepcap.analysis.service.SuricataRuleset")
+          .and()
+          .areDeclaredInClassesThat()
+          .doNotHaveFullyQualifiedName("com.tracepcap.reconciliation.StuckFileReconciliationService")
+          .should(
+              new com.tngtech.archunit.lang.ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>(
+                  "be declared in a class that holds a ClusterLock") {
+                @Override
+                public void check(com.tngtech.archunit.core.domain.JavaMethod m,
+                    com.tngtech.archunit.lang.ConditionEvents events) {
+                  boolean holds = m.getOwner().getAllFields().stream()
+                      .anyMatch(f -> f.getRawType().isEquivalentTo(com.tracepcap.common.db.ClusterLock.class));
+                  if (!holds) {
+                    events.add(com.tngtech.archunit.lang.SimpleConditionEvent.violated(m,
+                        m.getFullName() + " is @Scheduled without a ClusterLock"));
+                  }
+                }
+              })
+          .because("with several backends each would run the job: wrap it in ClusterLock.runAlone (#381)");
 }

@@ -44,7 +44,25 @@ public class FileCleanupService {
    * Scheduled task to clean up expired files Runs according to the cron expression configured in
    * application.yml
    */
+  /** Runs each scheduled job on one instance at a time (#381); absent in tests that build this by hand. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
   @Scheduled(cron = "${tracepcap.cleanup.cron}")
+  public void scheduledCleanupExpiredFiles() {
+    runAlone("file-cleanup", this::cleanupExpiredFiles);
+  }
+
+  @Scheduled(cron = "${tracepcap.cleanup.cron}")
+  public void scheduledPrunePacketsOfAgedFiles() {
+    runAlone("packet-prune", this::prunePacketsOfAgedFiles);
+  }
+
+  private void runAlone(String name, Runnable job) {
+    if (clusterLock == null) job.run();
+    else clusterLock.runAlone(name, job);
+  }
+
   public void cleanupExpiredFiles() {
     if (!cleanupProperties.isEnabled()) {
       log.debug("File cleanup is disabled");
@@ -143,7 +161,6 @@ public class FileCleanupService {
    * packets never stops expired files from being deleted (or vice versa). Dropping the partition is
    * an O(1) unlink, so this stays cheap no matter how many frames the file held.
    */
-  @Scheduled(cron = "${tracepcap.cleanup.cron}")
   public void prunePacketsOfAgedFiles() {
     int packetRetentionHours = runtimePolicy.getInt(EditablePolicy.PACKET_RETENTION_HOURS);
     if (!cleanupProperties.isEnabled() || packetRetentionHours <= 0) {
