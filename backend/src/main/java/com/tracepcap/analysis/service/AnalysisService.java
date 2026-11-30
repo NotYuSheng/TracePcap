@@ -548,7 +548,10 @@ public class AnalysisService {
     // resolve() degrades gracefully and never throws. Claims are persisted conflict-preserving
     // (#512 slice 4); the adjudicator picks display winners with the same semantics the
     // resolver used to apply at write time, so downstream behaviour is unchanged.
-    List<HostnameResolverService.Claim> hostnameClaims = run.hostnameClaims;
+    // Plus the names servers are reached by, from the conversations (#511): weakest, so they only
+    // name a server nothing else did.
+    List<HostnameResolverService.Claim> hostnameClaims = new ArrayList<>(run.hostnameClaims);
+    hostnameClaims.addAll(HostnameResolverService.fromConversations(run.parseResult.getConversations()));
     try {
       hostnameClaimWriter.replaceForFile(fileId, hostnameClaims);
     } catch (Exception e) {

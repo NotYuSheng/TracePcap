@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
  *   <li><b>DHCP option 12</b> — the hostname a client advertises in its DHCP Request.
  *   <li><b>mDNS</b> — {@code *.local} names announced in multicast DNS A/AAAA responses.
  *   <li><b>NBNS</b> — NetBIOS names from name-service registrations/responses.
+ *   <li><b>LLMNR</b> — a Windows host answering a link-local name query for its own name.
  *   <li><b>Reverse DNS</b> — PTR responses mapping an IP back to a name.
  * </ul>
  *
@@ -51,6 +52,18 @@ public class HostnameResolverService {
    */
   public static final String SOURCE_NTLM = "ntlm";
   public static final String SOURCE_MANUAL = "manual";
+  /** A Windows host answering a Link-Local Multicast Name Resolution query for its own name (#511). */
+  public static final String SOURCE_LLMNR = "llmnr";
+  /**
+   * The name on the certificate a server presented (#511): the server proves it, but it names a
+   * service, so it only fills a gap for a host nothing else named.
+   */
+  public static final String SOURCE_TLS_CERT = "tls_cert";
+  /**
+   * The name a client asked a server for (TLS SNI or the HTTP Host header, #511): the requested name
+   * of the destination, possibly one of many on a CDN, so the weakest claim of all.
+   */
+  public static final String SOURCE_SNI = "sni";
 
   private static final int HOSTNAME_MAX_LENGTH = 255;
 
@@ -88,6 +101,7 @@ public class HostnameResolverService {
             pcapFile.getAbsolutePath(),
             "-Y",
             "dhcp.option.hostname || (mdns && dns.flags.response==1) || nbns.name"
+                + " || (llmnr && dns.flags.response==1)"
                 + " || (dns.flags.response==1 && dns.qry.type==12) || ntlmssp.auth.hostname",
             "-T",
             "fields",
@@ -163,13 +177,13 @@ public class HostnameResolverService {
       if (ioExecutor != null) ioExecutor.shutdownNow();
     }
 
-    log.info("Collected {} hostname claim(s) from DHCP/mDNS/NBNS/NTLM/reverse-DNS", result.size());
-    return new ArrayList<>(result.keySet());
+    log.info("Collected {} hostname claim(s) from DHCP/mDNS/LLMNR/NBNS/NTLM/reverse-DNS", result.size());
+    return poisonersRemoved(new ArrayList<>(result.keySet()));
   }
 
   // ── Row parsing ─────────────────────────────────────────────────────────────
 
-  private void parseRow(String[] f, Map<Claim, Boolean> result) {
+  void parseRow(String[] f, Map<Claim, Boolean> result) {
     if (f.length < 11) return;
     String proto = f[0].toUpperCase();
 
@@ -186,6 +200,20 @@ public class HostnameResolverService {
       String ip = firstValue(f[3]);
       if (!IpLocality.isAssigned(ip)) ip = firstValue(f[1]);
       record(result, ip, f[2], SOURCE_DHCP);
+    } else if (proto.equals("LLMNR")) {
+      String asked = stripTrailingDot(firstValue(f[8]));
+      if (asked != null && asked.toLowerCase().endsWith(".arpa")) {
+        // A reverse lookup over LLMNR: the question names the address, the PTR answer the host.
+        record(result, arpaToIp(asked), stripTrailingDot(firstValue(f[7])), SOURCE_LLMNR);
+      } else {
+        // A responder answering for its own name: the answer must be its own address. (A poisoner
+        // answering for everyone's names is dropped after the pass, see poisonersRemoved.)
+        String src = firstValue(f[1]);
+        String ip = firstValue(f[5]);
+        if (ip == null) ip = firstValue(f[6]);
+        String name = stripTrailingDot(firstValue(f[4]));
+        if (ip != null && ip.equals(src) && isPlausibleHostName(name)) record(result, ip, name, SOURCE_LLMNR);
+      }
     } else if (proto.equals("MDNS")) {
       String ip = firstValue(f[5]);
       if (ip == null) ip = firstValue(f[6]);
@@ -211,10 +239,103 @@ public class HostnameResolverService {
     result.putIfAbsent(new Claim(ip, hostname, source), Boolean.TRUE);
   }
 
+  /** More LLMNR names than this from one address: it is answering for others, not naming itself. */
+  static final int MAX_LLMNR_NAMES = 2;
+
+  /**
+   * Drops every LLMNR claim of an address that answered for more than {@link #MAX_LLMNR_NAMES}
+   * names: an LLMNR poisoner (Responder) answers each victim's query with its own address, and
+   * would otherwise be named after whatever they looked up (#511).
+   */
+  static List<Claim> poisonersRemoved(List<Claim> claims) {
+    Map<String, java.util.Set<String>> llmnrNames = new java.util.HashMap<>();
+    for (Claim c : claims) {
+      if (SOURCE_LLMNR.equals(c.source())) {
+        llmnrNames.computeIfAbsent(c.ip(), k -> new java.util.HashSet<>()).add(c.hostname().toLowerCase());
+      }
+    }
+    return claims.stream()
+        .filter(c -> !SOURCE_LLMNR.equals(c.source()) || llmnrNames.get(c.ip()).size() <= MAX_LLMNR_NAMES)
+        .toList();
+  }
+
+  // ── Names from conversations (#511) ──────────────────────────────────────────
+
+  /**
+   * Claims for the servers a capture's conversations reached: the name on a server's certificate,
+   * and the name a client asked it for (SNI or HTTP Host). Both name the server, never the client,
+   * so they land on the conversation's server side: the side that didn't open it when the opener is
+   * known, else its destination. Wildcard certificate names and address literals name no one host.
+   */
+  public static List<Claim> fromConversations(List<PcapParserService.ConversationInfo> conversations) {
+    // Distinct names per server, per source: a server known by one name is named; one known by
+    // several (a proxy, a CDN, a shared host) isn't, rather than by whichever came first.
+    Map<String, java.util.Set<String>> certNames = new java.util.LinkedHashMap<>();
+    Map<String, java.util.Set<String>> askedNames = new java.util.LinkedHashMap<>();
+    for (PcapParserService.ConversationInfo c : conversations) {
+      String server = serverOf(c);
+      if (!IpLocality.isHostAddress(server)) continue; // never multicast, broadcast or unset
+      String cn = nameForOneHost(commonName(c.getTlsSubject()));
+      if (cn != null) certNames.computeIfAbsent(server, k -> new java.util.LinkedHashSet<>()).add(cn);
+      // nDPI fills the same hostname field for DNS queries, DHCP and mDNS: only a TLS, QUIC or
+      // HTTP conversation's is the name the client asked this server for.
+      if (isWebOrTls(c)) {
+        String asked = nameForOneHost(c.getHostname() == null ? null : stripTrailingDot(c.getHostname()));
+        if (asked != null) askedNames.computeIfAbsent(server, k -> new java.util.LinkedHashSet<>()).add(asked);
+      }
+    }
+    List<Claim> out = new ArrayList<>();
+    certNames.forEach((ip, names) -> { if (names.size() == 1) out.add(new Claim(ip, names.iterator().next(), SOURCE_TLS_CERT)); });
+    askedNames.forEach((ip, names) -> { if (names.size() == 1) out.add(new Claim(ip, names.iterator().next(), SOURCE_SNI)); });
+    return out;
+  }
+
+  /** A TLS, QUIC or HTTP conversation, by what nDPI, tshark or Suricata made of it. */
+  private static boolean isWebOrTls(PcapParserService.ConversationInfo c) {
+    if (c.getTlsSubject() != null || c.getJa3Client() != null || c.getJa4Client() != null) return true;
+    for (String label : new String[] {c.getAppName(), c.getTsharkProtocol()}) {
+      if (label == null) continue;
+      String l = label.toUpperCase(java.util.Locale.ROOT);
+      if (l.contains("TLS") || l.contains("SSL") || l.contains("QUIC") || l.contains("HTTP")) return true;
+    }
+    return false;
+  }
+
+  private static String serverOf(PcapParserService.ConversationInfo c) {
+    String opener = c.getInitiatorIp();
+    if (opener != null && opener.equals(c.getSrcIp())) return c.getDstIp();
+    if (opener != null && opener.equals(c.getDstIp())) return c.getSrcIp();
+    return c.getDstIp();
+  }
+
+  /** The CN of a distinguished name ("CN=www.example.com, O=Example" → www.example.com), or null. */
+  static String commonName(String subject) {
+    if (subject == null) return null;
+    for (String part : subject.split("[,/]")) {
+      String p = part.trim();
+      if (p.regionMatches(true, 0, "CN=", 0, 3)) return p.substring(3).trim();
+    }
+    return null;
+  }
+
+  /**
+   * The name cleaned as every source's is, or null when it names no one host: a wildcard, an
+   * address literal, {@code localhost}, or anything that isn't a host name.
+   */
+  private static String nameForOneHost(String raw) {
+    String name = cleanHostname(raw);
+    if (name == null || name.startsWith("*")) return null; // a wildcard names a domain's hosts
+    if (com.tracepcap.common.net.Cidr.addressBytes(name) != null) return null; // an address
+    String lower = name.toLowerCase(java.util.Locale.ROOT);
+    if (lower.equals("localhost") || lower.startsWith("localhost.")) return null;
+    boolean hostChars = name.chars().allMatch(ch -> Character.isLetterOrDigit(ch) || ch == '-' || ch == '.');
+    return hostChars && name.chars().anyMatch(Character::isLetter) ? name : null;
+  }
+
   // ── Field helpers ────────────────────────────────────────────────────────────
 
   /** tshark may join multiple occurrences with ','; take the first non-blank token. */
-  private String firstValue(String field) {
+  private static String firstValue(String field) {
     if (field == null) return null;
     String trimmed = field.trim();
     if (trimmed.isEmpty()) return null;
@@ -222,7 +343,7 @@ public class HostnameResolverService {
     return comma >= 0 ? trimmed.substring(0, comma).trim() : trimmed;
   }
 
-  private String cleanHostname(String raw) {
+  private static String cleanHostname(String raw) {
     if (raw == null) return null;
     String h = raw.trim();
     if (h.isEmpty()) return null;
@@ -259,11 +380,11 @@ public class HostnameResolverService {
   }
 
   /** Rejects mDNS service-discovery names ("_http._tcp.local") and keeps real host names. */
-  private boolean isPlausibleHostName(String name) {
+  private static boolean isPlausibleHostName(String name) {
     if (name == null || name.isBlank()) return false;
     String lower = name.toLowerCase();
     return !lower.startsWith("_") && !lower.contains("._tcp") && !lower.contains("._udp")
-        && !lower.contains("._sub");
+        && !lower.contains("._sub") && !lower.endsWith(".arpa");
   }
 
   /**

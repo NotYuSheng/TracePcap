@@ -46,7 +46,7 @@ describe('HostnameSourceBadge', () => {
   })
 
   it('renders nothing for a source it does not recognise', () => {
-    const { container } = render(<HostnameSourceBadge source="llmnr" />)
+    const { container } = render(<HostnameSourceBadge source="not-a-source" />)
 
     // Deliberately unlike GeoSourceBadge, which falls back to its cautious label. Here there is
     // no safe default: inventing an abbreviation for an unknown mechanism would assert a
