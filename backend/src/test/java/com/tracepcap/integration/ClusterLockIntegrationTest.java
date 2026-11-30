@@ -6,13 +6,9 @@ import com.tracepcap.common.db.ClusterLock;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -54,28 +50,38 @@ class ClusterLockIntegrationTest {
 
   @Autowired private ClusterLock lock;
 
-
   @Test
   void whileOneInstanceRunsAJobAnotherSkipsIt() throws Exception {
     CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
-    Thread first = new Thread(() -> lock.runAlone("demo-job", () -> {
-      started.countDown();
-      try {
-        release.await(10, TimeUnit.SECONDS);
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-      }
-    }));
+    AtomicBoolean firstRan = new AtomicBoolean();
+    Thread first =
+        new Thread(
+            () ->
+                firstRan.set(
+                    lock.runAlone(
+                        "demo-job",
+                        () -> {
+                          started.countDown();
+                          try {
+                            release.await(10, TimeUnit.SECONDS);
+                          } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                          }
+                        })));
     first.start();
-    assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
     AtomicBoolean ranSecond = new AtomicBoolean();
-    // Another connection, as another instance would have: the lock is held, so it skips.
-    assertThat(lock.runAlone("demo-job", () -> ranSecond.set(true))).isFalse();
-    assertThat(ranSecond).isFalse();
-    // A different job isn't blocked by it.
-    assertThat(lock.runAlone("other-job", () -> {})).isTrue();
-    release.countDown();
-    first.join(10_000);
+    try {
+      assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+      // Another connection, as another instance would have: the lock is held, so it skips.
+      assertThat(lock.runAlone("demo-job", () -> ranSecond.set(true))).isFalse();
+      assertThat(ranSecond).isFalse();
+      // A different job isn't blocked by it.
+      assertThat(lock.runAlone("other-job", () -> {})).isTrue();
+    } finally {
+      release.countDown();
+      first.join(10_000);
+    }
+    assertThat(firstRan).isTrue();
     // Released when the first finished.
     assertThat(lock.runAlone("demo-job", () -> ranSecond.set(true))).isTrue();
     assertThat(ranSecond).isTrue();
@@ -84,9 +90,11 @@ class ClusterLockIntegrationTest {
   @Test
   void aJobThatThrowsStillReleasesTheLock() {
     try {
-      lock.runAlone("failing-job", () -> {
-        throw new IllegalStateException("boom");
-      });
+      lock.runAlone(
+          "failing-job",
+          () -> {
+            throw new IllegalStateException("boom");
+          });
     } catch (IllegalStateException expected) {
       // the job's own failure reaches the caller
     }
@@ -95,7 +103,9 @@ class ClusterLockIntegrationTest {
 
   @Test
   void keysAreStablePerName() {
-    assertThat(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup")).isEqualTo(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup"));
-    assertThat(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup")).isNotEqualTo(com.tracepcap.common.db.ClusterLockTestAccess.key("packet-prune"));
+    assertThat(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup"))
+        .isEqualTo(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup"));
+    assertThat(com.tracepcap.common.db.ClusterLockTestAccess.key("file-cleanup"))
+        .isNotEqualTo(com.tracepcap.common.db.ClusterLockTestAccess.key("packet-prune"));
   }
 }

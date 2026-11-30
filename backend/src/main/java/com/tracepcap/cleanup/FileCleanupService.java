@@ -1,6 +1,7 @@
 package com.tracepcap.cleanup;
 
 import com.tracepcap.analysis.spi.PacketPartitions;
+import com.tracepcap.common.db.ClusterLock;
 import com.tracepcap.common.settings.EditablePolicy;
 import com.tracepcap.common.settings.RuntimePolicy;
 import com.tracepcap.config.CleanupProperties;
@@ -8,8 +9,8 @@ import com.tracepcap.file.entity.FileEntity;
 import com.tracepcap.file.entity.FileEntity.FileSource;
 import com.tracepcap.file.repository.FileRepository;
 import com.tracepcap.file.service.FileService;
-import java.time.LocalDateTime;
 import com.tracepcap.monitor.repository.NetworkSnapshotRepository;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -41,12 +43,10 @@ public class FileCleanupService {
   private final RuntimePolicy runtimePolicy;
 
   /**
-   * Scheduled task to clean up expired files Runs according to the cron expression configured in
-   * application.yml
+   * Runs each scheduled job on one instance at a time (#381). Tests that build this by hand call
+   * the jobs directly.
    */
-  /** Runs each scheduled job on one instance at a time (#381); absent in tests that build this by hand. */
-  @org.springframework.beans.factory.annotation.Autowired(required = false)
-  private com.tracepcap.common.db.ClusterLock clusterLock;
+  @Autowired private ClusterLock clusterLock;
 
   @Scheduled(cron = "${tracepcap.cleanup.cron}")
   public void scheduledCleanupExpiredFiles() {
@@ -59,10 +59,13 @@ public class FileCleanupService {
   }
 
   private void runAlone(String name, Runnable job) {
-    if (clusterLock == null) job.run();
-    else clusterLock.runAlone(name, job);
+    clusterLock.runAlone(name, job);
   }
 
+  /**
+   * Scheduled task to clean up expired files. Runs according to the cron expression configured in
+   * application.yml.
+   */
   public void cleanupExpiredFiles() {
     if (!cleanupProperties.isEnabled()) {
       log.debug("File cleanup is disabled");

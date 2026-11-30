@@ -22,6 +22,9 @@ import org.springframework.stereotype.Component;
  * <p>An instance that fires a moment late, after the first finished, runs it again; the jobs this
  * guards are idempotent (they delete what has expired, and find nothing the second time), so
  * retention behaves exactly as with one instance.
+ *
+ * <p>The lock holds one pooled connection while its job runs; the pool's request reserve (see
+ * AsyncConfig) covers it, as the guarded jobs run hourly and briefly.
  */
 @Slf4j
 @Component
@@ -30,7 +33,9 @@ public class ClusterLock {
 
   private final DataSource dataSource;
 
-  /** Runs {@code job} unless another instance is running the job named {@code name}; whether it ran. */
+  /**
+   * Runs {@code job} unless another instance is running the job named {@code name}; whether it ran.
+   */
   public boolean runAlone(String name, Runnable job) {
     Connection c;
     try {
@@ -60,17 +65,22 @@ public class ClusterLock {
         close(c);
       } catch (SQLException e) {
         // A pooled connection must not keep the lock: drop it, which releases the lock with it.
-        log.warn("Couldn't release the lock for {}; dropping its connection ({})", name, e.getMessage());
+        log.warn(
+            "Couldn't release the lock for {}; dropping its connection ({})", name, e.getMessage());
         try {
           c.abort(Runnable::run);
         } catch (SQLException ignored) {
-          close(c);
+          // closing below still hands it back
         }
+        // Hikari frees the pool slot only on close(): an aborted connection is then evicted.
+        close(c);
       }
     }
   }
 
-  /** A stable 64-bit key for a job name (FNV-1a), namespaced so other advisory locks don't collide. */
+  /**
+   * A stable 64-bit key for a job name (FNV-1a), namespaced so other advisory locks don't collide.
+   */
   static long key(String name) {
     long h = 0xCBF29CE484222325L;
     for (byte b : ("tracepcap:job:" + name).getBytes(StandardCharsets.UTF_8)) {

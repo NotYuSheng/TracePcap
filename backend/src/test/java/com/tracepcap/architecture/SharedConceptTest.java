@@ -22,9 +22,9 @@ import com.tracepcap.common.net.LocalityRules;
 class SharedConceptTest {
 
   /**
-   * "Is this address local" is asked of {@link LocalityRules}: from {@code KnowledgeContext}, {@code
-   * ScanContext}, or {@code LocalityPolicy}. Only the policy layers custom ranges over the RFC
-   * ranges, and GeoIP wants the bare RFC answer (a private address has no geography).
+   * "Is this address local" is asked of {@link LocalityRules}: from {@code KnowledgeContext},
+   * {@code ScanContext}, or {@code LocalityPolicy}. Only the policy layers custom ranges over the
+   * RFC ranges, and GeoIP wants the bare RFC answer (a private address has no geography).
    */
   @ArchTest
   static final ArchRule locality_goes_through_the_policy =
@@ -54,8 +54,9 @@ class SharedConceptTest {
           .doNotHaveFullyQualifiedName("com.tracepcap.story.service.LazyScanContext")
           .should()
           .accessField(LocalityRules.class, "RFC_ONLY")
-          .because("production code takes LocalityRules from the policy, custom ranges included"
-              + " (#1338)");
+          .because(
+              "production code takes LocalityRules from the policy, custom ranges included"
+                  + " (#1338)");
 
   /**
    * An address string is read by {@code Cidr.addressBytes} and matched by {@code CidrBlock}
@@ -89,11 +90,16 @@ class SharedConceptTest {
           .and()
           .doNotHaveFullyQualifiedName("com.tracepcap.analysis.service.NetworkSegments")
           .should()
-          .callMethod(com.tracepcap.analysis.service.NetworkSegments.class, "of", java.util.List.class)
+          .callMethod(
+              com.tracepcap.analysis.service.NetworkSegments.class, "of", java.util.List.class)
           .orShould()
           .callMethod(
-              com.tracepcap.analysis.service.NetworkSegments.class, "of", java.util.List.class, java.util.List.class)
-          .because("read a capture's networks with NetworkSegmentReader.of: leases and router adverts (#1357)");
+              com.tracepcap.analysis.service.NetworkSegments.class,
+              "of",
+              java.util.List.class,
+              java.util.List.class)
+          .because(
+              "read a capture's networks with NetworkSegmentReader.of: leases and router adverts (#1357)");
 
   /**
    * The geo cache is read by address through {@code findByIps}, which batches: one IN with a scan
@@ -122,9 +128,18 @@ class SharedConceptTest {
           .that()
           .resideOutsideOfPackage("com.tracepcap.common.time..")
           .should()
-          .callMethod(java.time.LocalDateTime.class, "ofInstant", java.time.Instant.class, java.time.ZoneId.class)
+          .callMethod(
+              java.time.LocalDateTime.class,
+              "ofInstant",
+              java.time.Instant.class,
+              java.time.ZoneId.class)
           .orShould()
-          .callMethod(java.time.LocalDateTime.class, "ofEpochSecond", long.class, int.class, java.time.ZoneOffset.class)
+          .callMethod(
+              java.time.LocalDateTime.class,
+              "ofEpochSecond",
+              long.class,
+              int.class,
+              java.time.ZoneOffset.class)
           .orShould()
           .callMethod(java.time.LocalDateTime.class, "toInstant", java.time.ZoneOffset.class)
           .orShould()
@@ -148,8 +163,8 @@ class SharedConceptTest {
                   + " (#1403)");
 
   /**
-   * A scheduled job runs on every backend instance: with several, it must go through ClusterLock
-   * so one runs it (#381). SuricataRuleset manages each instance's own engine, and stuck-file
+   * A scheduled job runs on every backend instance: with several, it must go through ClusterLock so
+   * one runs it (#381). SuricataRuleset manages each instance's own engine, and stuck-file
    * reconciliation is instance-local recovery (multi-instance work is #1391).
    */
   @ArchTest
@@ -162,20 +177,48 @@ class SharedConceptTest {
           .doNotHaveFullyQualifiedName("com.tracepcap.analysis.service.SuricataRuleset")
           .and()
           .areDeclaredInClassesThat()
-          .doNotHaveFullyQualifiedName("com.tracepcap.reconciliation.StuckFileReconciliationService")
+          .doNotHaveFullyQualifiedName(
+              "com.tracepcap.reconciliation.StuckFileReconciliationService")
           .should(
-              new com.tngtech.archunit.lang.ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>(
-                  "be declared in a class that holds a ClusterLock") {
+              new com.tngtech.archunit.lang.ArchCondition<
+                  com.tngtech.archunit.core.domain.JavaMethod>(
+                  "call ClusterLock.runAlone, directly or through a method of its own class") {
                 @Override
-                public void check(com.tngtech.archunit.core.domain.JavaMethod m,
+                public void check(
+                    com.tngtech.archunit.core.domain.JavaMethod m,
                     com.tngtech.archunit.lang.ConditionEvents events) {
-                  boolean holds = m.getOwner().getAllFields().stream()
-                      .anyMatch(f -> f.getRawType().isEquivalentTo(com.tracepcap.common.db.ClusterLock.class));
-                  if (!holds) {
-                    events.add(com.tngtech.archunit.lang.SimpleConditionEvent.violated(m,
-                        m.getFullName() + " is @Scheduled without a ClusterLock"));
+                  if (!reachesRunAlone(m, 2)) {
+                    events.add(
+                        com.tngtech.archunit.lang.SimpleConditionEvent.violated(
+                            m,
+                            m.getFullName()
+                                + " is @Scheduled but doesn't go through ClusterLock.runAlone"));
                   }
                 }
               })
-          .because("with several backends each would run the job: wrap it in ClusterLock.runAlone (#381)");
+          .because(
+              "with several backends each would run the job: wrap it in ClusterLock.runAlone (#381)");
+
+  /**
+   * Whether {@code m} calls ClusterLock.runAlone, itself or via its own class's methods
+   * (depth-limited).
+   */
+  private static boolean reachesRunAlone(com.tngtech.archunit.core.domain.JavaMethod m, int depth) {
+    for (var call : m.getMethodCallsFromSelf()) {
+      var target = call.getTarget();
+      if (target.getOwner().isEquivalentTo(com.tracepcap.common.db.ClusterLock.class)
+          && target.getName().equals("runAlone")) {
+        return true;
+      }
+      if (depth > 0 && target.getOwner().equals(m.getOwner())) {
+        for (var resolved : target.resolveMember().stream().toList()) {
+          if (resolved instanceof com.tngtech.archunit.core.domain.JavaMethod own
+              && reachesRunAlone(own, depth - 1)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
 }
