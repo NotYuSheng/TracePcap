@@ -78,6 +78,8 @@ public class LlmClient {
       serverMaxOutput = null;
       toolCallingSupported = null;
       toolChoiceRequiredSupported = true;
+      streamSupported = true;
+      streamOptionsSupported = true;
       servedModel = null;
       // The name alone, at once (an embedding model says so); the server's own word follows.
       profile = ModelProfiles.fromName(settings.model());
@@ -761,8 +763,7 @@ public class LlmClient {
       HttpEntity<ChatCompletionRequest> entity = new HttpEntity<>(request, headers);
 
       String url = settings.baseUrl() + "/chat/completions";
-      ResponseEntity<ChatCompletionResponse> response =
-          llmRestTemplate().exchange(url, HttpMethod.POST, entity, ChatCompletionResponse.class);
+      ResponseEntity<ChatCompletionResponse> response = ResponseEntity.ofNullable(fetch(url, request, entity));
 
       if (response.getBody() != null
           && response.getBody().getChoices() != null
@@ -869,6 +870,10 @@ public class LlmClient {
       } else {
         log.error("Error calling LLM API", e);
       }
+      // The server answered, then failed or broke off mid-reply: not an outage either.
+      if (e instanceof StreamFailure) {
+        throw new LlmException(msg, e, LlmException.ErrorCode.LLM_BAD_RESPONSE);
+      }
       // The server answered, so this is not an outage (bad key, unknown model, server error)
       if (e instanceof HttpStatusCodeException) {
         throw new LlmException(
@@ -886,6 +891,244 @@ public class LlmClient {
           : LlmException.ErrorCode.LLM_UNREACHABLE;
       throw new LlmException("Failed to reach the LLM service: " + e.getMessage(), e, code);
     }
+  }
+
+  // ── Streaming (#1422) ─────────────────────────────────────────────────────────────────────
+
+  /**
+   * Whether this server takes {@code "stream": true}. Cleared when one rejects it; worked out again
+   * with the other capabilities when the server or model changes.
+   */
+  private volatile boolean streamSupported = true;
+
+  /** Whether this server takes {@code stream_options}; some accept {@code stream} but not it. */
+  private volatile boolean streamOptionsSupported = true;
+
+  /** What went wrong inside a streamed reply the server had already started (#1422): its own text. */
+  static final class StreamFailure extends RuntimeException {
+    StreamFailure(String message, Throwable cause) {
+      super(message, cause);
+    }
+  }
+
+  /** The longest one streamed reply may take in all: an hour, or LLM_TIMEOUT when that's longer. */
+  static long replyCapSeconds(int timeoutSeconds) {
+    return Math.max(STREAM_MAX_SECONDS, timeoutSeconds);
+  }
+
+  /**
+   * The longest one streamed reply may take in all. LLM_TIMEOUT bounds the silence between its
+   * chunks instead: a model still writing isn't a model that has hung.
+   */
+  static final long STREAM_MAX_SECONDS = 3600;
+
+  private static final com.fasterxml.jackson.databind.ObjectMapper READ =
+      JSON.copy().configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+  /**
+   * Sends the request and reads the reply. Streamed when the server allows it, so the read timeout
+   * (LLM_TIMEOUT) measures silence between chunks rather than the whole reply: one slow reply
+   * used to fail the story it belonged to. A server that answers with plain JSON anyway is read as
+   * such; one that rejects {@code stream} is asked again without it, and not asked to stream again.
+   */
+  private ChatCompletionResponse fetch(
+      String url, ChatCompletionRequest request, HttpEntity<ChatCompletionRequest> entity) throws Exception {
+    if (!streamSupported) {
+      return llmRestTemplate().exchange(url, HttpMethod.POST, entity, ChatCompletionResponse.class).getBody();
+    }
+    request.setStream(true);
+    request.setStreamOptions(streamOptionsSupported ? java.util.Map.of("include_usage", true) : null);
+    try {
+      return fetchStreamed(url, entity);
+    } catch (HttpStatusCodeException e) {
+      if (!e.getStatusCode().is4xxClientError()) throw e;
+      String said = errorText(e.getResponseBodyAsString());
+      if (streamOptionsSupported && said.contains("stream_options")) {
+        log.warn("LLM server rejected stream_options ({}); streaming without them", e.getStatusCode());
+        streamOptionsSupported = false;
+        request.setStreamOptions(null);
+        return fetchStreamed(url, entity);
+      }
+      if (said.contains("stream")) {
+        log.warn("LLM server rejected streaming ({}: {}); asking without it until the server changes",
+            e.getStatusCode(), said);
+        streamSupported = false;
+        request.setStream(null);
+        request.setStreamOptions(null);
+        return llmRestTemplate().exchange(url, HttpMethod.POST, entity, ChatCompletionResponse.class).getBody();
+      }
+      throw e;
+    } finally {
+      request.setStream(null);
+      request.setStreamOptions(null);
+    }
+  }
+
+  private ChatCompletionResponse fetchStreamed(String url, HttpEntity<ChatCompletionRequest> entity) throws Exception {
+    RestTemplate t = llmRestTemplate();
+    int idle = settings.timeoutSeconds();
+    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(replyCapSeconds(idle));
+    String json = t.execute(url, HttpMethod.POST, t.httpEntityCallback(entity), response -> {
+      MediaType type = response.getHeaders().getContentType();
+      var reader = new java.io.BufferedReader(
+          new java.io.InputStreamReader(response.getBody(), java.nio.charset.StandardCharsets.UTF_8), 1 << 16);
+      try (reader) {
+        if ((type != null && type.isCompatibleWith(MediaType.TEXT_EVENT_STREAM)) || looksLikeEvents(reader)) {
+          return completionFromStream(reader, deadline, idle);
+        }
+        return reader.lines().collect(java.util.stream.Collectors.joining("\n"));
+      }
+    });
+    if (json == null || json.isBlank()) return null;
+    try {
+      return READ.readValue(json, ChatCompletionResponse.class);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new StreamFailure("LLM reply isn't a completion: " + e.getOriginalMessage(), e);
+    }
+  }
+
+  /** Whether a body sent with another content type is an event stream anyway (some proxies). */
+  private static boolean looksLikeEvents(java.io.BufferedReader reader) throws java.io.IOException {
+    reader.mark(1 << 15);
+    try {
+      String line;
+      while ((line = reader.readLine()) != null) {
+        if (line.isBlank()) continue;
+        return line.startsWith("data:") || line.startsWith(":") || line.startsWith("event:");
+      }
+      return false;
+    } finally {
+      reader.reset();
+    }
+  }
+
+  /**
+   * What a 4xx says, without the request it may echo back (FastAPI's {@code input}): an error
+   * that merely quotes {@code "stream": true} isn't a server refusing to stream.
+   */
+  static String errorText(String body) {
+    if (body == null) return "";
+    try {
+      com.fasterxml.jackson.databind.JsonNode n = JSON.readTree(body);
+      stripInputs(n);
+      return n.toString().toLowerCase(java.util.Locale.ROOT);
+    } catch (Exception notJson) {
+      return body.toLowerCase(java.util.Locale.ROOT);
+    }
+  }
+
+  private static void stripInputs(com.fasterxml.jackson.databind.JsonNode n) {
+    if (n instanceof com.fasterxml.jackson.databind.node.ObjectNode o) {
+      o.remove("input");
+      o.forEach(LlmClient::stripInputs);
+    } else if (n instanceof com.fasterxml.jackson.databind.node.ArrayNode a) {
+      a.forEach(LlmClient::stripInputs);
+    }
+  }
+
+  /**
+   * An OpenAI-style event stream as the completion JSON a plain request would have returned: the
+   * deltas' content and reasoning joined, tool calls assembled by index (id and name from the first
+   * fragment, arguments concatenated), the last finish reason, the usage and the model.
+   */
+  static String completionFromStream(java.io.BufferedReader reader, long deadlineNanos, int idleSeconds)
+      throws java.io.IOException {
+    long idleNanos = java.util.concurrent.TimeUnit.SECONDS.toNanos(idleSeconds);
+    long lastData = System.nanoTime();
+    boolean done = false;
+    StringBuilder content = new StringBuilder(), reasoning = new StringBuilder();
+    boolean anyContent = false, anyReasoning = false;
+    java.util.TreeMap<Integer, com.fasterxml.jackson.databind.node.ObjectNode> calls = new java.util.TreeMap<>();
+    java.util.Map<Integer, StringBuilder> args = new java.util.HashMap<>();
+    String model = null, finish = null, role = "assistant";
+    com.fasterxml.jackson.databind.JsonNode usage = null;
+    String line;
+    while ((line = reader.readLine()) != null) {
+      long now = System.nanoTime();
+      if (now > deadlineNanos) {
+        throw new java.net.SocketTimeoutException("Read timed out: the reply ran past its overall cap");
+      }
+      // Keep-alive comments reset the socket's timeout but say nothing: silence is measured here.
+      if (now - lastData > idleNanos) {
+        throw new java.net.SocketTimeoutException(
+            "Read timed out: nothing from the model for " + idleSeconds + " s (keep-alives only)");
+      }
+      if (!line.startsWith("data:")) continue; // comments, keep-alives, event names
+      String data = line.substring(5).trim();
+      if (data.isEmpty()) continue;
+      lastData = now;
+      if (data.equals("[DONE]")) { done = true; break; }
+      com.fasterxml.jackson.databind.JsonNode chunk;
+      try {
+        chunk = JSON.readTree(data);
+      } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        throw new StreamFailure("LLM sent a chunk that isn't JSON: " + abbreviate(data), e);
+      }
+      if (chunk.has("error")) {
+        // Kept as the server's text: the caller reads context-length limits out of it.
+        throw new StreamFailure("LLM error in stream: " + chunk.get("error"), null);
+      }
+      if (chunk.hasNonNull("model")) model = chunk.get("model").asText();
+      if (chunk.hasNonNull("usage")) usage = chunk.get("usage");
+      for (com.fasterxml.jackson.databind.JsonNode choice : chunk.path("choices")) {
+        com.fasterxml.jackson.databind.JsonNode delta = choice.path("delta");
+        if (delta.hasNonNull("role")) role = delta.get("role").asText();
+        if (delta.hasNonNull("content")) { content.append(delta.get("content").asText()); anyContent = true; }
+        // Servers name the thinking differently: reasoning_content (llama.cpp, DeepSeek), reasoning
+        // (vLLM); some send both with the same text, so only the first is taken.
+        for (String field : new String[] {"reasoning_content", "reasoning"}) {
+          if (delta.hasNonNull(field)) {
+            reasoning.append(delta.get(field).asText());
+            anyReasoning = true;
+            break;
+          }
+        }
+        for (com.fasterxml.jackson.databind.JsonNode tc : delta.path("tool_calls")) {
+          // No index (some gateways): a fragment with a new id starts a call, else it continues the last.
+          int i = tc.has("index") ? tc.get("index").asInt()
+              : calls.isEmpty() || tc.hasNonNull("id") ? calls.size() : calls.lastKey();
+          com.fasterxml.jackson.databind.node.ObjectNode call = calls.computeIfAbsent(i, k -> {
+            com.fasterxml.jackson.databind.node.ObjectNode n = JSON.createObjectNode();
+            n.put("type", "function");
+            n.putObject("function");
+            return n;
+          });
+          if (tc.hasNonNull("id")) call.put("id", tc.get("id").asText());
+          com.fasterxml.jackson.databind.JsonNode fn = tc.path("function");
+          if (fn.hasNonNull("name")) ((com.fasterxml.jackson.databind.node.ObjectNode) call.get("function")).put("name", fn.get("name").asText());
+          if (fn.hasNonNull("arguments")) args.computeIfAbsent(i, k -> new StringBuilder()).append(fn.get("arguments").asText());
+        }
+        if (choice.hasNonNull("finish_reason")) finish = choice.get("finish_reason").asText();
+      }
+    }
+    // Neither [DONE] nor a finish reason: the connection closed mid-reply (a crashed server, a
+    // proxy). A part reply must not pass for a whole one.
+    if (!done && finish == null) {
+      throw new StreamFailure("The LLM's reply stopped partway: the stream ended without finishing", null);
+    }
+    com.fasterxml.jackson.databind.node.ObjectNode out = JSON.createObjectNode();
+    if (model != null) out.put("model", model);
+    com.fasterxml.jackson.databind.node.ObjectNode message = JSON.createObjectNode();
+    message.put("role", role);
+    if (anyContent) message.put("content", content.toString()); else message.putNull("content");
+    if (anyReasoning) message.put("reasoning_content", reasoning.toString());
+    if (!calls.isEmpty()) {
+      com.fasterxml.jackson.databind.node.ArrayNode list = message.putArray("tool_calls");
+      calls.forEach((i, call) -> {
+        ((com.fasterxml.jackson.databind.node.ObjectNode) call.get("function"))
+            .put("arguments", args.getOrDefault(i, new StringBuilder()).toString());
+        list.add(call);
+      });
+    }
+    com.fasterxml.jackson.databind.node.ObjectNode choice = out.putArray("choices").addObject();
+    choice.set("message", message);
+    if (finish != null) choice.put("finish_reason", finish);
+    if (usage != null) out.set("usage", usage);
+    return JSON.writeValueAsString(out);
+  }
+
+  private static String abbreviate(String s) {
+    return s.length() > 200 ? s.substring(0, 200) + "…" : s;
   }
 
   /** Records which model answered, and says so once when it isn't the one asked for. */
@@ -980,6 +1223,13 @@ public class LlmClient {
 
     @JsonProperty("tool_choice")
     private String toolChoice;
+
+    /** Set only for the one send (#1422): the reply comes as server-sent events. */
+    private Boolean stream;
+
+    /** With {@link #stream}: ask for the token counts in the last event. */
+    @JsonProperty("stream_options")
+    private java.util.Map<String, Object> streamOptions;
   }
 
   /** Message in the conversation */
