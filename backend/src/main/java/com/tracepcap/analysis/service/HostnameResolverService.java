@@ -178,7 +178,7 @@ public class HostnameResolverService {
     }
 
     log.info("Collected {} hostname claim(s) from DHCP/mDNS/LLMNR/NBNS/NTLM/reverse-DNS", result.size());
-    return new ArrayList<>(result.keySet());
+    return poisonersRemoved(new ArrayList<>(result.keySet()));
   }
 
   // ── Row parsing ─────────────────────────────────────────────────────────────
@@ -206,12 +206,13 @@ public class HostnameResolverService {
         // A reverse lookup over LLMNR: the question names the address, the PTR answer the host.
         record(result, arpaToIp(asked), stripTrailingDot(firstValue(f[7])), SOURCE_LLMNR);
       } else {
-        // A responder answering for its own name: the answer's address and name are the host's.
+        // A responder answering for its own name: the answer must be its own address. (A poisoner
+        // answering for everyone's names is dropped after the pass, see poisonersRemoved.)
+        String src = firstValue(f[1]);
         String ip = firstValue(f[5]);
         if (ip == null) ip = firstValue(f[6]);
-        if (ip == null) ip = firstValue(f[1]);
         String name = stripTrailingDot(firstValue(f[4]));
-        if (isPlausibleHostName(name)) record(result, ip, name, SOURCE_LLMNR);
+        if (ip != null && ip.equals(src) && isPlausibleHostName(name)) record(result, ip, name, SOURCE_LLMNR);
       }
     } else if (proto.equals("MDNS")) {
       String ip = firstValue(f[5]);
@@ -238,6 +239,26 @@ public class HostnameResolverService {
     result.putIfAbsent(new Claim(ip, hostname, source), Boolean.TRUE);
   }
 
+  /** More LLMNR names than this from one address: it is answering for others, not naming itself. */
+  static final int MAX_LLMNR_NAMES = 2;
+
+  /**
+   * Drops every LLMNR claim of an address that answered for more than {@link #MAX_LLMNR_NAMES}
+   * names: an LLMNR poisoner (Responder) answers each victim's query with its own address, and
+   * would otherwise be named after whatever they looked up (#511).
+   */
+  static List<Claim> poisonersRemoved(List<Claim> claims) {
+    Map<String, java.util.Set<String>> llmnrNames = new java.util.HashMap<>();
+    for (Claim c : claims) {
+      if (SOURCE_LLMNR.equals(c.source())) {
+        llmnrNames.computeIfAbsent(c.ip(), k -> new java.util.HashSet<>()).add(c.hostname().toLowerCase());
+      }
+    }
+    return claims.stream()
+        .filter(c -> !SOURCE_LLMNR.equals(c.source()) || llmnrNames.get(c.ip()).size() <= MAX_LLMNR_NAMES)
+        .toList();
+  }
+
   // ── Names from conversations (#511) ──────────────────────────────────────────
 
   /**
@@ -247,16 +268,37 @@ public class HostnameResolverService {
    * known, else its destination. Wildcard certificate names and address literals name no one host.
    */
   public static List<Claim> fromConversations(List<PcapParserService.ConversationInfo> conversations) {
-    Map<Claim, Boolean> out = new java.util.LinkedHashMap<>();
+    // Distinct names per server, per source: a server known by one name is named; one known by
+    // several (a proxy, a CDN, a shared host) isn't, rather than by whichever came first.
+    Map<String, java.util.Set<String>> certNames = new java.util.LinkedHashMap<>();
+    Map<String, java.util.Set<String>> askedNames = new java.util.LinkedHashMap<>();
     for (PcapParserService.ConversationInfo c : conversations) {
       String server = serverOf(c);
-      if (!IpLocality.isAssigned(server)) continue;
-      String cn = commonName(c.getTlsSubject());
-      if (isNameForOneHost(cn)) out.putIfAbsent(new Claim(server, cn, SOURCE_TLS_CERT), Boolean.TRUE);
-      String asked = c.getHostname() == null ? null : stripTrailingDot(c.getHostname().trim());
-      if (isNameForOneHost(asked)) out.putIfAbsent(new Claim(server, asked, SOURCE_SNI), Boolean.TRUE);
+      if (!IpLocality.isHostAddress(server)) continue; // never multicast, broadcast or unset
+      String cn = nameForOneHost(commonName(c.getTlsSubject()));
+      if (cn != null) certNames.computeIfAbsent(server, k -> new java.util.LinkedHashSet<>()).add(cn);
+      // nDPI fills the same hostname field for DNS queries, DHCP and mDNS: only a TLS, QUIC or
+      // HTTP conversation's is the name the client asked this server for.
+      if (isWebOrTls(c)) {
+        String asked = nameForOneHost(c.getHostname() == null ? null : stripTrailingDot(c.getHostname()));
+        if (asked != null) askedNames.computeIfAbsent(server, k -> new java.util.LinkedHashSet<>()).add(asked);
+      }
     }
-    return new ArrayList<>(out.keySet());
+    List<Claim> out = new ArrayList<>();
+    certNames.forEach((ip, names) -> { if (names.size() == 1) out.add(new Claim(ip, names.iterator().next(), SOURCE_TLS_CERT)); });
+    askedNames.forEach((ip, names) -> { if (names.size() == 1) out.add(new Claim(ip, names.iterator().next(), SOURCE_SNI)); });
+    return out;
+  }
+
+  /** A TLS, QUIC or HTTP conversation, by what nDPI, tshark or Suricata made of it. */
+  private static boolean isWebOrTls(PcapParserService.ConversationInfo c) {
+    if (c.getTlsSubject() != null || c.getJa3Client() != null || c.getJa4Client() != null) return true;
+    for (String label : new String[] {c.getAppName(), c.getTsharkProtocol()}) {
+      if (label == null) continue;
+      String l = label.toUpperCase(java.util.Locale.ROOT);
+      if (l.contains("TLS") || l.contains("SSL") || l.contains("QUIC") || l.contains("HTTP")) return true;
+    }
+    return false;
   }
 
   private static String serverOf(PcapParserService.ConversationInfo c) {
@@ -276,11 +318,18 @@ public class HostnameResolverService {
     return null;
   }
 
-  private static boolean isNameForOneHost(String name) {
-    if (name == null || name.isBlank() || name.length() > HOSTNAME_MAX_LENGTH) return false;
-    if (name.startsWith("*")) return false; // a wildcard names a domain's hosts, not this one
-    if (com.tracepcap.common.net.Cidr.addressBytes(name) != null) return false; // an address, not a name
-    return name.indexOf('.') > 0 || name.chars().allMatch(ch -> Character.isLetterOrDigit(ch) || ch == '-');
+  /**
+   * The name cleaned as every source's is, or null when it names no one host: a wildcard, an
+   * address literal, {@code localhost}, or anything that isn't a host name.
+   */
+  private static String nameForOneHost(String raw) {
+    String name = cleanHostname(raw);
+    if (name == null || name.startsWith("*")) return null; // a wildcard names a domain's hosts
+    if (com.tracepcap.common.net.Cidr.addressBytes(name) != null) return null; // an address
+    String lower = name.toLowerCase(java.util.Locale.ROOT);
+    if (lower.equals("localhost") || lower.startsWith("localhost.")) return null;
+    boolean hostChars = name.chars().allMatch(ch -> Character.isLetterOrDigit(ch) || ch == '-' || ch == '.');
+    return hostChars && name.chars().anyMatch(Character::isLetter) ? name : null;
   }
 
   // ── Field helpers ────────────────────────────────────────────────────────────

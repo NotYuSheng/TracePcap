@@ -31,7 +31,8 @@ public class HostnameAdjudicator {
           HostnameResolverService.SOURCE_MANUAL, 0,
           HostnameResolverService.SOURCE_DHCP, 1,
           HostnameResolverService.SOURCE_MDNS, 2,
-          HostnameResolverService.SOURCE_LLMNR, 2,
+          // Poisonable, like NBNS (Responder answers both): ranked with it, not with mDNS.
+          HostnameResolverService.SOURCE_LLMNR, 3,
           HostnameResolverService.SOURCE_NBNS, 3,
           HostnameResolverService.SOURCE_NTLM, 3,
           HostnameResolverService.SOURCE_REVERSE_DNS, 4,
