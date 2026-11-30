@@ -149,7 +149,8 @@ public class ConversationLookupAdapter implements ConversationLookup {
         counts(repository.countBySuricataAlert(fileId)),
         counts(repository.countByCountry(fileId)),
         counts(repository.countByDeviceType(fileId)),
-        counts(repository.countByConnectionOutcome(fileId)));
+        counts(repository.countByConnectionOutcome(fileId)),
+        repository.countFragmentedByFileId(fileId));
   }
 
   /** (value, count) rows into a map; null or blank values dropped. */
@@ -414,7 +415,8 @@ public class ConversationLookupAdapter implements ConversationLookup {
             e.getTransport(),
             e.getBytesSrcToDst(),
             e.getBytesDstToSrc(),
-            e.getVlanId()),
+            e.getVlanId(),
+            e.getFragmentedPackets()),
         new TlsFacts(
             e.getHostname(),
             e.getTlsIssuer(),

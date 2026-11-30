@@ -18,6 +18,8 @@ export interface ConversationFacetCounts {
   deviceTypes: Record<string, number>;
   /** Connection outcomes (#1233): ANSWERED, NO_ANSWER, REJECTED, UNKNOWN. */
   outcomes?: Record<string, number>;
+  /** Conversations whose packets arrived in IP fragments (#345). */
+  fragmented?: number;
 }
 
 export interface ConversationFilters {
@@ -49,6 +51,8 @@ export interface ConversationFilters {
   countries: string[];
   /** Connection outcomes (#1233): ANSWERED, NO_ANSWER, REJECTED, UNKNOWN. */
   outcomes?: string[];
+  /** Only conversations whose packets arrived in IP fragments (#345). */
+  fragmented?: boolean;
   sortBy: SortField;
   sortDir: SortDir;
   page: number;

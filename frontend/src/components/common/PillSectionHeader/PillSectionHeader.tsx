@@ -8,8 +8,9 @@ export function PillSectionHeader({
 }: {
   label: React.ReactNode;
   info?: React.ReactNode;
-  onSelectAll: () => void;
-  onDeselectAll: () => void;
+  /** Both or neither: a single on/off pill needs no Select All / Clear. */
+  onSelectAll?: () => void;
+  onDeselectAll?: () => void;
 }) {
   return (
     <div className="filter-section-row">
@@ -17,17 +18,19 @@ export function PillSectionHeader({
         {label}
         {info}
       </span>
-      <div className="filter-section-actions">
-        <button type="button" className="filter-section-action" onClick={onSelectAll}>
-          Select All
-        </button>
-        <span className="filter-section-action" aria-hidden>
-          ·
-        </span>
-        <button type="button" className="filter-section-action" onClick={onDeselectAll}>
-          Clear
-        </button>
-      </div>
+      {onSelectAll && onDeselectAll && (
+        <div className="filter-section-actions">
+          <button type="button" className="filter-section-action" onClick={onSelectAll}>
+            Select All
+          </button>
+          <span className="filter-section-action" aria-hidden>
+            ·
+          </span>
+          <button type="button" className="filter-section-action" onClick={onDeselectAll}>
+            Clear
+          </button>
+        </div>
+      )}
     </div>
   );
 }

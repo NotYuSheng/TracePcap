@@ -36,6 +36,7 @@ interface ConversationApiResponse {
   appName?: string | null;
   tsharkProtocol?: string | null;
   vlanId?: number | null;
+  fragmentedPackets?: number | null;
   category?: string | null;
   hostname?: string | null;
   ja3Client?: string | null;
@@ -134,6 +135,7 @@ function transformConversation(
     appName: apiData.appName ?? undefined,
     tsharkProtocol: apiData.tsharkProtocol ?? undefined,
     vlanId: apiData.vlanId ?? undefined,
+    fragmentedPackets: apiData.fragmentedPackets ?? undefined,
     category: apiData.category ?? undefined,
     hostname: apiData.hostname ?? undefined,
     ja3Client: apiData.ja3Client ?? undefined,
@@ -299,6 +301,7 @@ export const conversationService = {
     if (filters.apps.length > 0) params.apps = filters.apps.join(',');
     if (filters.categories.length > 0) params.categories = filters.categories.join(',');
     if (filters.outcomes?.length) params.outcomes = filters.outcomes.join(',');
+    if (filters.fragmented) params.fragmented = 'true';
     if (filters.hasRisks) params.hasRisks = 'true';
     if (filters.fileTypes.length > 0) params.fileTypes = filters.fileTypes.join(',');
     if (filters.riskTypes.length > 0) params.riskTypes = filters.riskTypes.join(',');
@@ -344,6 +347,7 @@ export const conversationService = {
     if (filters.apps.length > 0) params.set('apps', filters.apps.join(','));
     if (filters.categories.length > 0) params.set('categories', filters.categories.join(','));
     if (filters.outcomes?.length) params.set('outcomes', filters.outcomes.join(','));
+    if (filters.fragmented) params.set('fragmented', 'true');
     if (filters.hasRisks) params.set('hasRisks', 'true');
     if (filters.fileTypes.length > 0) params.set('fileTypes', filters.fileTypes.join(','));
     if (filters.riskTypes.length > 0) params.set('riskTypes', filters.riskTypes.join(','));
@@ -384,6 +388,7 @@ export const conversationService = {
     if (filters.apps.length > 0) params.set('apps', filters.apps.join(','));
     if (filters.categories.length > 0) params.set('categories', filters.categories.join(','));
     if (filters.outcomes?.length) params.set('outcomes', filters.outcomes.join(','));
+    if (filters.fragmented) params.set('fragmented', 'true');
     if (filters.hasRisks) params.set('hasRisks', 'true');
     if (filters.fileTypes.length > 0) params.set('fileTypes', filters.fileTypes.join(','));
     if (filters.riskTypes.length > 0) params.set('riskTypes', filters.riskTypes.join(','));

@@ -3603,6 +3603,8 @@ export interface components {
             /** Format: date-time */
             endTime?: string;
             flowRisks?: string[];
+            /** Format: int32 */
+            fragmentedPackets?: number;
             hostname?: string;
             httpUserAgents?: string[];
             /** Format: int32 */
@@ -3681,6 +3683,8 @@ export interface components {
             fileTypes?: {
                 [key: string]: number;
             };
+            /** Format: int64 */
+            fragmented?: number;
             l7Protocols?: {
                 [key: string]: number;
             };
@@ -3720,6 +3724,8 @@ export interface components {
             /** Format: date-time */
             endTime?: string;
             flowRisks?: string[];
+            /** Format: int32 */
+            fragmentedPackets?: number;
             hostname?: string;
             httpUserAgents?: string[];
             initiatorIp?: string;
@@ -6169,6 +6175,8 @@ export interface operations {
                 dstIp?: string;
                 /** @description Comma-separated connection outcomes (#1233): ANSWERED, NO_ANSWER, REJECTED, UNKNOWN (not TCP, or the capture joined after the SYN) */
                 outcomes?: string;
+                /** @description When true, only conversations whose packets arrived in IP fragments (#345) */
+                fragmented?: boolean;
                 /** @description View in this network (#925): its own detection rules' matches are added to customSignatures and count for that filter */
                 networkId?: string;
             };
@@ -6353,6 +6361,7 @@ export interface operations {
                 srcIp?: string;
                 dstIp?: string;
                 outcomes?: string;
+                fragmented?: boolean;
                 /** @description The zone to write times in (an IANA name or UTC, #1403); UTC when absent */
                 timeZone?: string;
             };
@@ -6396,6 +6405,7 @@ export interface operations {
                 srcIp?: string;
                 dstIp?: string;
                 outcomes?: string;
+                fragmented?: boolean;
             };
             header?: never;
             path: {

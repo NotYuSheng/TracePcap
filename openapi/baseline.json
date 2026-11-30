@@ -1197,6 +1197,10 @@
             },
             "type": "array"
           },
+          "fragmentedPackets": {
+            "format": "int32",
+            "type": "integer"
+          },
           "hostname": {
             "type": "string"
           },
@@ -1406,6 +1410,10 @@
             },
             "type": "object"
           },
+          "fragmented": {
+            "format": "int64",
+            "type": "integer"
+          },
           "l7Protocols": {
             "additionalProperties": {
               "format": "int64",
@@ -1508,6 +1516,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "fragmentedPackets": {
+            "format": "int32",
+            "type": "integer"
           },
           "hostname": {
             "type": "string"
@@ -8179,6 +8191,15 @@
             }
           },
           {
+            "description": "When true, only conversations whose packets arrived in IP fragments (#345)",
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "View in this network (#925): its own detection rules' matches are added to customSignatures and count for that filter",
             "in": "query",
             "name": "networkId",
@@ -8616,6 +8637,14 @@
             }
           },
           {
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "The zone to write times in (an IANA name or UTC, #1403); UTC when absent",
             "in": "query",
             "name": "timeZone",
@@ -8808,6 +8837,14 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
