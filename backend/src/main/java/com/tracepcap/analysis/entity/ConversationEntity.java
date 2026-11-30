@@ -96,8 +96,9 @@ public class ConversationEntity {
   private Long bytesDstToSrc;
 
   /**
-   * The 802.1Q VLAN its frames were tagged with (#464), the outer tag when there are two; null when
-   * untagged, as a capture on an access port always is.
+   * The VLAN its frames were tagged with (#464): the 802.1ad outer tag when there is one, else the
+   * 802.1Q tag. Null when untagged (as a capture on an access port always is), priority-tagged
+   * only (VLAN 0), or seen on more than one VLAN (a flow routed on a trunk).
    */
   @Column(name = "vlan_id")
   private Integer vlanId;

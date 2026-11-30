@@ -103,4 +103,20 @@ public final class TsharkFields {
     if (comma >= 0) v = v.substring(0, comma).trim();
     return v.equals("1") || v.equalsIgnoreCase("true");
   }
+
+  /**
+   * A VLAN id from a tshark field ({@code vlan.id}, {@code ieee8021ad.svid}): the first of a
+   * comma-separated list, and only 1–4094. 0 marks a priority-tagged frame (802.1p) with no VLAN,
+   * and 4095 is reserved, so neither names a network. Null when absent or not a number (#464).
+   */
+  public static Integer vlanId(String field) {
+    if (field == null || field.isBlank()) return null;
+    String first = field.split(",", 2)[0].trim();
+    try {
+      int id = Integer.parseInt(first);
+      return id >= 1 && id <= 4094 ? id : null;
+    } catch (NumberFormatException e) {
+      return null;
+    }
+  }
 }

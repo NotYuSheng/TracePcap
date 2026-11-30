@@ -1,5 +1,6 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.net.TsharkFields;
 import static com.tracepcap.common.net.FlowKey.canonicalFlowKey;
 import static com.tracepcap.common.net.FlowKey.ipPairKey;
 
@@ -102,7 +103,7 @@ public class TsharkEnrichmentService implements Extractor {
   }
 
   /** The output of one tshark pass, held between {@link #prepare} and its apply. */
-  private static final class TsharkPass {
+  static final class TsharkPass {
     final Map<String, Map<String, Integer>> flowFreq = new HashMap<>();
     final Map<String, Map<String, Integer>> ipPairFreq = new HashMap<>();
     final Map<String, Set<String>> userAgentMap = new HashMap<>();
@@ -161,7 +162,7 @@ public class TsharkEnrichmentService implements Extractor {
   }
 
   /** Maps one tshark pass onto conversations. Shared by {@link #enrich} and {@link #prepare}. */
-  private void applyPass(TsharkPass pass, List<PcapParserService.ConversationInfo> conversations) {
+  void applyPass(TsharkPass pass, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     Map<String, Map<String, Integer>> flowFreq = pass.flowFreq;
     Map<String, Map<String, Integer>> ipPairFreq = pass.ipPairFreq;
@@ -191,7 +192,7 @@ public class TsharkEnrichmentService implements Extractor {
         uaEnriched++;
       }
       Integer vlan = pass.vlanMap.get(key);
-      if (vlan != null) conv.setVlanId(vlan);
+      if (vlan != null && vlan != MIXED_VLANS) conv.setVlanId(vlan);
     }
     log.info(
         "tshark enrichment: tsharkProtocol set on {}/{} conversations, "
@@ -254,7 +255,9 @@ public class TsharkEnrichmentService implements Extractor {
             "-e",
             "http.user_agent",
             "-e",
-            "vlan.id");
+            "vlan.id",
+            "-e",
+            "ieee8021ad.svid");
     pb.redirectErrorStream(false);
 
     try {
@@ -299,9 +302,9 @@ public class TsharkEnrichmentService implements Extractor {
    *
    * <p>Field order matches the {@code -e} arguments above (0-indexed): 0=ip.src, 1=ip.dst,
    * 2=ipv6.src, 3=ipv6.dst, 4=tcp.srcport, 5=tcp.dstport, 6=udp.srcport, 7=udp.dstport, 8=ip.proto,
-   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id
+   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id, 13=ieee8021ad.svid
    */
-  private void parseLine(
+  void parseLine(
       String line,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
@@ -342,11 +345,16 @@ public class TsharkEnrichmentService implements Extractor {
       }
     }
 
-    // 802.1Q VLAN (field 12, #464): absent on untagged frames, which is normal. With two tags (QinQ)
-    // tshark lists both, outer first; the outer one names the network. A flow keeps its first.
-    if (f.length > 12) {
-      Integer vlan = firstVlan(f[12]);
-      if (vlan != null) vlanMap.putIfAbsent(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), vlan);
+    // VLAN (#464): absent on untagged frames, which is normal. An 802.1ad outer tag (field 13,
+    // ieee8021ad.svid) names the network when present; otherwise the first 802.1Q tag (field 12).
+    // A flow whose tagged frames disagree (routed on a trunk: ingress on one VLAN, egress on
+    // another) is marked mixed and gets no VLAN, rather than whichever came first.
+    Integer vlan = f.length > 13 ? TsharkFields.vlanId(f[13]) : null;
+    if (vlan == null && f.length > 12) vlan = TsharkFields.vlanId(f[12]);
+    if (vlan != null) {
+      int v = vlan;
+      vlanMap.merge(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), v,
+          (seen, now) -> seen.equals(now) ? seen : MIXED_VLANS);
     }
 
     // HTTP User-Agent (field 11 — present only for HTTP packets)
@@ -455,17 +463,8 @@ public class TsharkEnrichmentService implements Extractor {
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
   }
 
-  /** The outer VLAN of a {@code vlan.id} field ("20" or "100,20"), or null. */
-  static Integer firstVlan(String field) {
-    if (field == null || field.isBlank()) return null;
-    String first = field.split(",", 2)[0].trim();
-    try {
-      int id = Integer.parseInt(first);
-      return id >= 0 && id <= 4095 ? id : null;
-    } catch (NumberFormatException e) {
-      return null;
-    }
-  }
+  /** A flow seen on more than one VLAN (routed on a trunk, #464): it isn't on one VLAN. */
+  static final int MIXED_VLANS = -1;
 
   private Integer parsePort(String s) {
     if (s == null || s.isEmpty()) return null;
