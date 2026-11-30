@@ -413,7 +413,8 @@ public class ConversationLookupAdapter implements ConversationLookup {
             e.getConnectionOutcome(),
             e.getTransport(),
             e.getBytesSrcToDst(),
-            e.getBytesDstToSrc()),
+            e.getBytesDstToSrc(),
+            e.getVlanId()),
         new TlsFacts(
             e.getHostname(),
             e.getTlsIssuer(),

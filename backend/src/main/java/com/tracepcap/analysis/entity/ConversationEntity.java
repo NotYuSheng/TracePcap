@@ -95,6 +95,13 @@ public class ConversationEntity {
   @Column(name = "bytes_dst_to_src")
   private Long bytesDstToSrc;
 
+  /**
+   * The 802.1Q VLAN its frames were tagged with (#464), the outer tag when there are two; null when
+   * untagged, as a capture on an access port always is.
+   */
+  @Column(name = "vlan_id")
+  private Integer vlanId;
+
   @Column(name = "initiator_port")
   private Integer initiatorPort;
 

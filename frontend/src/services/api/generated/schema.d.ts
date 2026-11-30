@@ -3637,6 +3637,8 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
             tsharkProtocol?: string;
+            /** Format: int32 */
+            vlanId?: number;
         };
         ConversationEvidence: {
             appName?: string;
@@ -3749,6 +3751,8 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
             tsharkProtocol?: string;
+            /** Format: int32 */
+            vlanId?: number;
         };
         ConversationSummary: {
             appName?: string;

@@ -94,7 +94,7 @@ public class TsharkEnrichmentService implements Extractor {
   @Override
   public Prepared prepare(ExtractionTarget target) {
     TsharkPass pass = new TsharkPass();
-    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap);
+    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap);
     return conversations -> {
       applyPass(pass, conversations);
       return Outcome.completed("tshark enrichment ran");
@@ -106,6 +106,8 @@ public class TsharkEnrichmentService implements Extractor {
     final Map<String, Map<String, Integer>> flowFreq = new HashMap<>();
     final Map<String, Map<String, Integer>> ipPairFreq = new HashMap<>();
     final Map<String, Set<String>> userAgentMap = new HashMap<>();
+    /** Canonical flow key → the first 802.1Q VLAN its frames carried (#464). */
+    final Map<String, Integer> vlanMap = new HashMap<>();
   }
 
   private static final String TSHARK_BINARY = "tshark";
@@ -154,7 +156,7 @@ public class TsharkEnrichmentService implements Extractor {
   public void enrich(File pcapFile, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     TsharkPass pass = new TsharkPass();
-    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap);
+    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap);
     applyPass(pass, conversations);
   }
 
@@ -188,6 +190,8 @@ public class TsharkEnrichmentService implements Extractor {
         conv.setHttpUserAgents(new ArrayList<>(agents));
         uaEnriched++;
       }
+      Integer vlan = pass.vlanMap.get(key);
+      if (vlan != null) conv.setVlanId(vlan);
     }
     log.info(
         "tshark enrichment: tsharkProtocol set on {}/{} conversations, "
@@ -214,7 +218,8 @@ public class TsharkEnrichmentService implements Extractor {
       File pcapFile,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
-      Map<String, Set<String>> userAgentMap) {
+      Map<String, Set<String>> userAgentMap,
+      Map<String, Integer> vlanMap) {
     ProcessBuilder pb =
         new ProcessBuilder(
             TSHARK_BINARY,
@@ -247,7 +252,9 @@ public class TsharkEnrichmentService implements Extractor {
             "-e",
             "frame.protocols",
             "-e",
-            "http.user_agent");
+            "http.user_agent",
+            "-e",
+            "vlan.id");
     pb.redirectErrorStream(false);
 
     try {
@@ -272,7 +279,7 @@ public class TsharkEnrichmentService implements Extractor {
           new BufferedReader(new InputStreamReader(process.getInputStream()))) {
         String line;
         while ((line = reader.readLine()) != null) {
-          parseLine(line, flowFreq, ipPairFreq, userAgentMap);
+          parseLine(line, flowFreq, ipPairFreq, userAgentMap, vlanMap);
         }
       }
       process.waitFor();
@@ -292,13 +299,14 @@ public class TsharkEnrichmentService implements Extractor {
    *
    * <p>Field order matches the {@code -e} arguments above (0-indexed): 0=ip.src, 1=ip.dst,
    * 2=ipv6.src, 3=ipv6.dst, 4=tcp.srcport, 5=tcp.dstport, 6=udp.srcport, 7=udp.dstport, 8=ip.proto,
-   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent
+   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id
    */
   private void parseLine(
       String line,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
-      Map<String, Set<String>> userAgentMap) {
+      Map<String, Set<String>> userAgentMap,
+      Map<String, Integer> vlanMap) {
     String[] f = line.split("\t", -1);
     if (f.length < 11) return;
 
@@ -332,6 +340,13 @@ public class TsharkEnrichmentService implements Extractor {
               .merge(topProto, 1, Integer::sum);
         }
       }
+    }
+
+    // 802.1Q VLAN (field 12, #464): absent on untagged frames, which is normal. With two tags (QinQ)
+    // tshark lists both, outer first; the outer one names the network. A flow keeps its first.
+    if (f.length > 12) {
+      Integer vlan = firstVlan(f[12]);
+      if (vlan != null) vlanMap.putIfAbsent(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), vlan);
     }
 
     // HTTP User-Agent (field 11 — present only for HTTP packets)
@@ -438,6 +453,18 @@ public class TsharkEnrichmentService implements Extractor {
   static String normalizeL7Protocol(String proto) {
     String upper = proto.toUpperCase();
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
+  }
+
+  /** The outer VLAN of a {@code vlan.id} field ("20" or "100,20"), or null. */
+  static Integer firstVlan(String field) {
+    if (field == null || field.isBlank()) return null;
+    String first = field.split(",", 2)[0].trim();
+    try {
+      int id = Integer.parseInt(first);
+      return id >= 0 && id <= 4095 ? id : null;
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 
   private Integer parsePort(String s) {

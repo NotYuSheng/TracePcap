@@ -807,6 +807,8 @@ public class PcapParserService {
      * which changes as a connection goes from its "TCP" SYN to "TLSV1.2" records.
      */
     private String transport;
+    /** The flow's 802.1Q VLAN (#464), from tshark enrichment; null when untagged. */
+    private Integer vlanId;
     private String appName;
     private String tsharkProtocol;
     private List<String> flowRisks = new ArrayList<>();
