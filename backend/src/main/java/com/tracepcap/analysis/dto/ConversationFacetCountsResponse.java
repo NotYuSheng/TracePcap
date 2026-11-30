@@ -19,7 +19,9 @@ public record ConversationFacetCountsResponse(
     Map<String, Long> countries,
     Map<String, Long> deviceTypes,
     /** Connection outcomes (#1233): ANSWERED, NO_ANSWER, REJECTED, UNKNOWN. */
-    Map<String, Long> outcomes) {
+    Map<String, Long> outcomes,
+    /** Conversations whose packets arrived in IP fragments (#345). */
+    long fragmented) {
 
   public static ConversationFacetCountsResponse from(FacetCounts c) {
     return new ConversationFacetCountsResponse(
@@ -33,6 +35,7 @@ public record ConversationFacetCountsResponse(
         c.suricataAlerts(),
         c.countries(),
         c.deviceTypes(),
-        c.outcomes());
+        c.outcomes(),
+        c.fragmented());
   }
 }

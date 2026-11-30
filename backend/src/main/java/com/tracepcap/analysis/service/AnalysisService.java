@@ -759,6 +759,7 @@ public class AnalysisService {
       conversation.setAppName(convInfo.getAppName());
       conversation.setTsharkProtocol(convInfo.getTsharkProtocol());
       conversation.setVlanId(convInfo.getVlanId());
+      conversation.setFragmentedPackets(convInfo.getFragmentedPackets());
       conversation.setCategory(convInfo.getCategory());
       conversation.setHostname(convInfo.getHostname());
       conversation.setJa3Client(convInfo.getJa3Client());

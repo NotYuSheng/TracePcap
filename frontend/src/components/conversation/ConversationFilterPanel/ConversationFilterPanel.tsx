@@ -110,7 +110,7 @@ export function ConversationFilterPanel({
   facetCounts,
   defaultOpen = false,
 }: ConversationFilterPanelProps) {
-  const countOf = (facet: keyof ConversationFacetCounts, key: string) =>
+  const countOf = (facet: Exclude<keyof ConversationFacetCounts, 'fragmented'>, key: string) =>
     facetCounts?.[facet]?.[key];
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [ipInput, setIpInput] = useState(filters.ip);
@@ -597,6 +597,33 @@ export function ConversationFilterPanel({
                         </button>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {/* Fragmented traffic (#345): shown only when the capture has any. */}
+              {(facetCounts?.fragmented ?? 0) > 0 && (
+                <div className="col-12">
+                  <PillSectionHeader
+                    label="IP fragmentation"
+                    info={
+                      <InfoPopover
+                        id="info-fragmented"
+                        title="Fragmented traffic"
+                        body="Conversations whose packets were split into IP fragments on the way. Fragmentation can be used to slip past IDS signatures or probe a firewall; lots of it from ordinary traffic usually means an MTU mismatch on a link. The count is the fragments the packets arrived in."
+                      />
+                    }
+                  />
+                  <div className="d-flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      className={`badge rounded-pill border-0 filter-pill ${filters.fragmented ? 'active' : ''}`}
+                      aria-pressed={!!filters.fragmented}
+                      onClick={() => onFiltersChange({ fragmented: !filters.fragmented })}
+                    >
+                      Fragmented
+                      <FilterPillCount n={facetCounts?.fragmented ?? 0} />
+                    </button>
                   </div>
                 </div>
               )}

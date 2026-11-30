@@ -70,7 +70,20 @@ public interface ConversationLookup {
       String transport,
       Long bytesSrcToDst,
       Long bytesDstToSrc,
-      Integer vlanId) {
+      Integer vlanId,
+      Integer fragmentedPackets) {
+
+    /** Without fragments (#345): none, or a capture analysed before they were counted. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc,
+        Integer vlanId) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, vlanId, null);
+    }
 
     /** Without the VLAN (#464): untagged, or a capture analysed before tags were read. */
     public FlowIdentity(
@@ -80,7 +93,7 @@ public interface ConversationLookup {
         String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
           totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
-          bytesSrcToDst, bytesDstToSrc, null);
+          bytesSrcToDst, bytesDstToSrc, null, null);
     }
 
     /** Without the transport and per-direction bytes: unknown (captures analysed before them). */
@@ -90,7 +103,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null, null, null);
     }
 
     /** Without per-direction bytes: unknown (captures analysed before they were kept). */
@@ -100,7 +113,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome, String transport) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null, null, null);
     }
 
     /** Bytes {@code ip} sent in this flow, or null when unknown. */
@@ -348,7 +361,8 @@ public interface ConversationLookup {
       Map<String, Long> suricataAlerts,
       Map<String, Long> countries,
       Map<String, Long> deviceTypes,
-      Map<String, Long> outcomes) {}
+      Map<String, Long> outcomes,
+      long fragmented) {}
 
   /** Per-value conversation counts for every filter facet, aggregated in the database. */
   FacetCounts facetCounts(UUID fileId);

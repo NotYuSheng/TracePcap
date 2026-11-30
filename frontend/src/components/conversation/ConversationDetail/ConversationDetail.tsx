@@ -555,6 +555,11 @@ export const ConversationDetail = ({
                   VLAN {conversation.vlanId}
                 </Badge>
               )}
+              {conversation.fragmentedPackets != null && conversation.fragmentedPackets > 0 && (
+                <Badge bg="warning" text="dark">
+                  {conversation.fragmentedPackets} IP fragments
+                </Badge>
+              )}
               <span className="cd-conn-stats">
                 {conversation.packetCount.toLocaleString()} pkts · {formatBytes(conversation.totalBytes)}
               </span>

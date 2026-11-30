@@ -125,6 +125,9 @@ public class ConversationsController {
                       + " UNKNOWN (not TCP, or the capture joined after the SYN)")
           @RequestParam(required = false)
           String outcomes,
+      @Parameter(description = "When true, only conversations whose packets arrived in IP fragments (#345)")
+          @RequestParam(required = false)
+          Boolean fragmented,
       @Parameter(
               description =
                   "View in this network (#925): its own detection rules' matches are added to"
@@ -157,7 +160,8 @@ public class ConversationsController {
             countries,
             srcIp,
             dstIp,
-            outcomes);
+            outcomes,
+            fragmented);
 
     log.info(
         "GET /api/conversations/{} - page:{}, pageSize:{}, ip:{}, port:{}, protocols:{}, l7Protocols:{}, apps:{}, categories:{}, hasRisks:{}, fileTypes:{}, riskTypes:{}, sortBy:{} {}",
@@ -292,6 +296,7 @@ public class ConversationsController {
       @RequestParam(required = false) String srcIp,
       @RequestParam(required = false) String dstIp,
       @RequestParam(required = false) String outcomes,
+      @RequestParam(required = false) Boolean fragmented,
       @Parameter(description = "The zone to write times in (an IANA name or UTC, #1403); UTC when absent")
           @RequestParam(required = false)
           String timeZone,
@@ -321,7 +326,8 @@ public class ConversationsController {
             countries,
             srcIp,
             dstIp,
-            outcomes);
+            outcomes,
+            fragmented);
     List<ConversationResponse> rows = conversationQueryService.getConversationsForExport(fileId, params);
 
     response.setContentType("text/csv");
@@ -384,6 +390,7 @@ public class ConversationsController {
       @RequestParam(required = false) String srcIp,
       @RequestParam(required = false) String dstIp,
       @RequestParam(required = false) String outcomes,
+      @RequestParam(required = false) Boolean fragmented,
       HttpServletResponse response)
       throws IOException {
     permissionService.require(PermissionAction.EXPORT_PACKETS);
@@ -409,7 +416,8 @@ public class ConversationsController {
             countries,
             srcIp,
             dstIp,
-            outcomes);
+            outcomes,
+            fragmented);
 
     String filename = conversationQueryService.getBulkPcapFilename(fileId);
     response.setContentType("application/vnd.tcpdump.pcap");
@@ -477,7 +485,8 @@ public class ConversationsController {
       String countries,
       String srcIp,
       String dstIp,
-      String outcomes) {
+      String outcomes,
+      Boolean fragmented) {
     String resolvedIp = (ip != null) ? ip : search;
     return ConversationFilterParams.builder()
         .ip(resolvedIp)
@@ -498,6 +507,7 @@ public class ConversationsController {
         .srcIp(srcIp == null || srcIp.isBlank() ? null : srcIp.trim())
         .dstIp(dstIp == null || dstIp.isBlank() ? null : dstIp.trim())
         .outcomes(splitComma(outcomes).stream().map(o -> o.toUpperCase(java.util.Locale.ROOT)).toList())
+        .fragmented(fragmented)
         .sortBy(sortBy)
         .sortDir(sortDir)
         .build();

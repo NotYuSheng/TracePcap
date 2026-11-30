@@ -809,6 +809,8 @@ public class PcapParserService {
     private String transport;
     /** The flow's 802.1Q VLAN (#464), from tshark enrichment; null when untagged. */
     private Integer vlanId;
+    /** IP fragments this flow's packets arrived in (#345), from tshark enrichment; null when none. */
+    private Integer fragmentedPackets;
     private String appName;
     private String tsharkProtocol;
     private List<String> flowRisks = new ArrayList<>();

@@ -42,6 +42,8 @@ public class ConversationDetailResponse {
   private String tsharkProtocol;
   /** 802.1Q VLAN of its frames (#464); null when untagged. */
   private Integer vlanId;
+  /** IP fragments its packets arrived in (#345); null when none. */
+  private Integer fragmentedPackets;
   private String category;
   private String hostname;
   private String ja3Client;

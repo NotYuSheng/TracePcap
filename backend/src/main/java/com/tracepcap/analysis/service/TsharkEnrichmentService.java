@@ -95,7 +95,7 @@ public class TsharkEnrichmentService implements Extractor {
   @Override
   public Prepared prepare(ExtractionTarget target) {
     TsharkPass pass = new TsharkPass();
-    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap);
+    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap, pass.fragmentMap);
     return conversations -> {
       applyPass(pass, conversations);
       return Outcome.completed("tshark enrichment ran");
@@ -109,6 +109,8 @@ public class TsharkEnrichmentService implements Extractor {
     final Map<String, Set<String>> userAgentMap = new HashMap<>();
     /** Canonical flow key → the first 802.1Q VLAN its frames carried (#464). */
     final Map<String, Integer> vlanMap = new HashMap<>();
+    /** Canonical flow key → IP fragments its packets arrived in (#345), summed over reassemblies. */
+    final Map<String, Integer> fragmentMap = new HashMap<>();
   }
 
   private static final String TSHARK_BINARY = "tshark";
@@ -157,7 +159,7 @@ public class TsharkEnrichmentService implements Extractor {
   public void enrich(File pcapFile, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     TsharkPass pass = new TsharkPass();
-    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap);
+    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap, pass.fragmentMap);
     applyPass(pass, conversations);
   }
 
@@ -191,6 +193,8 @@ public class TsharkEnrichmentService implements Extractor {
         conv.setHttpUserAgents(new ArrayList<>(agents));
         uaEnriched++;
       }
+      Integer fragments = pass.fragmentMap.get(key);
+      if (fragments != null) conv.setFragmentedPackets(fragments);
       Integer vlan = pass.vlanMap.get(key);
       if (vlan != null && vlan != MIXED_VLANS) conv.setVlanId(vlan);
     }
@@ -220,7 +224,8 @@ public class TsharkEnrichmentService implements Extractor {
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
       Map<String, Set<String>> userAgentMap,
-      Map<String, Integer> vlanMap) {
+      Map<String, Integer> vlanMap,
+      Map<String, Integer> fragmentMap) {
     ProcessBuilder pb =
         new ProcessBuilder(
             TSHARK_BINARY,
@@ -257,7 +262,11 @@ public class TsharkEnrichmentService implements Extractor {
             "-e",
             "vlan.id",
             "-e",
-            "ieee8021ad.svid");
+            "ieee8021ad.svid",
+            "-e",
+            "ip.fragment.count",
+            "-e",
+            "ipv6.fragment.count");
     pb.redirectErrorStream(false);
 
     try {
@@ -282,7 +291,7 @@ public class TsharkEnrichmentService implements Extractor {
           new BufferedReader(new InputStreamReader(process.getInputStream()))) {
         String line;
         while ((line = reader.readLine()) != null) {
-          parseLine(line, flowFreq, ipPairFreq, userAgentMap, vlanMap);
+          parseLine(line, flowFreq, ipPairFreq, userAgentMap, vlanMap, fragmentMap);
         }
       }
       process.waitFor();
@@ -302,14 +311,16 @@ public class TsharkEnrichmentService implements Extractor {
    *
    * <p>Field order matches the {@code -e} arguments above (0-indexed): 0=ip.src, 1=ip.dst,
    * 2=ipv6.src, 3=ipv6.dst, 4=tcp.srcport, 5=tcp.dstport, 6=udp.srcport, 7=udp.dstport, 8=ip.proto,
-   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id, 13=ieee8021ad.svid
+   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id, 13=ieee8021ad.svid, 14=ip.fragment.count,
+   * 15=ipv6.fragment.count
    */
   void parseLine(
       String line,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
       Map<String, Set<String>> userAgentMap,
-      Map<String, Integer> vlanMap) {
+      Map<String, Integer> vlanMap,
+      Map<String, Integer> fragmentMap) {
     String[] f = line.split("\t", -1);
     if (f.length < 11) return;
 
@@ -355,6 +366,14 @@ public class TsharkEnrichmentService implements Extractor {
       int v = vlan;
       vlanMap.merge(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), v,
           (seen, now) -> seen.equals(now) ? seen : MIXED_VLANS);
+    }
+
+    // IP fragmentation (fields 14/15, #345): Wireshark reassembles a fragmented datagram and writes
+    // its fragment count on the frame that completes it, the one that carries the ports, so the
+    // count lands on the right flow; later fragments alone have no ports to match.
+    int fragments = fragmentCount(f, 14) + fragmentCount(f, 15);
+    if (fragments > 0) {
+      fragmentMap.merge(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), fragments, Integer::sum);
     }
 
     // HTTP User-Agent (field 11 — present only for HTTP packets)
@@ -461,6 +480,15 @@ public class TsharkEnrichmentService implements Extractor {
   static String normalizeL7Protocol(String proto) {
     String upper = proto.toUpperCase();
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
+  }
+
+  private static int fragmentCount(String[] f, int i) {
+    if (f.length <= i || f[i].isBlank()) return 0;
+    try {
+      return Integer.parseInt(f[i].split(",", 2)[0].trim());
+    } catch (NumberFormatException e) {
+      return 0;
+    }
   }
 
   /** A flow seen on more than one VLAN (routed on a trunk, #464): it isn't on one VLAN. */

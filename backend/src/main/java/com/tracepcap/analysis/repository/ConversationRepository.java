@@ -208,6 +208,12 @@ public interface ConversationRepository
   List<ConversationEntity> findTopAtRiskByFileId(
       @Param("fileId") UUID fileId, @Param("lim") int lim);
 
+  /** Conversations whose packets arrived in IP fragments (#345). */
+  @Query(
+      value = "SELECT COUNT(*) FROM conversations WHERE file_id = :fileId AND fragmented_packets > 0",
+      nativeQuery = true)
+  long countFragmentedByFileId(@Param("fileId") UUID fileId);
+
   /** Total count of at-risk conversations for a file (used for prompt summary line). */
   @Query(
       value =
@@ -713,6 +719,9 @@ public interface ConversationRepository
       }
 
       // Has flow risks, custom signature, or Suricata IDS alert matches
+      if (Boolean.TRUE.equals(params.getFragmented())) {
+        predicates.add(cb.greaterThan(root.get("fragmentedPackets"), 0));
+      }
       if (Boolean.TRUE.equals(params.getHasRisks())) {
         predicates.add(
             cb.or(

@@ -103,6 +103,13 @@ public class ConversationEntity {
   @Column(name = "vlan_id")
   private Integer vlanId;
 
+  /**
+   * How many IP fragments this conversation's packets arrived in (#345); null when none were
+   * fragmented. Fragmentation can carry IDS evasion, or point at an MTU problem.
+   */
+  @Column(name = "fragmented_packets")
+  private Integer fragmentedPackets;
+
   @Column(name = "initiator_port")
   private Integer initiatorPort;
 

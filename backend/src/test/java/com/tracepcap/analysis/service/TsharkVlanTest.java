@@ -40,7 +40,7 @@ class TsharkVlanTest {
   }
 
   private void read(TsharkEnrichmentService.TsharkPass pass, String... rows) {
-    for (String r : rows) service.parseLine(r, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap);
+    for (String r : rows) service.parseLine(r, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap, pass.fragmentMap);
   }
 
   @Test
@@ -79,5 +79,24 @@ class TsharkVlanTest {
     service.applyPass(pass, List.of(a, b));
     assertThat(a.getVlanId()).isNull();
     assertThat(b.getVlanId()).isNull();
+  }
+
+  /** A row whose reassembled datagram came in {@code v4} IPv4 fragments (#345). */
+  private static String fragmentedRow(int sport, int dport, String v4) {
+    return String.join("\t", "10.0.0.5", "10.0.0.9", "", "", "", "", String.valueOf(sport),
+        String.valueOf(dport), "17", "", "eth:ethertype:ip:udp:dns", "", "", "", v4, "");
+  }
+
+  @Test
+  void fragmentCountsAddUpOnTheFlowTheyBelongTo() {
+    var pass = new TsharkEnrichmentService.TsharkPass();
+    read(pass, fragmentedRow(5353, 53, "3"), fragmentedRow(5353, 53, "2"), fragmentedRow(5353, 53, ""));
+    var c = conv(5353, 53);
+    c.setProtocol("UDP");
+    c.setTransport("UDP");
+    var plain = conv(5000, 80);
+    service.applyPass(pass, java.util.List.of(c, plain));
+    assertThat(c.getFragmentedPackets()).isEqualTo(5);
+    assertThat(plain.getFragmentedPackets()).isNull();
   }
 }
