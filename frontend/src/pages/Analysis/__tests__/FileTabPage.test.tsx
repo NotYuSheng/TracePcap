@@ -31,7 +31,7 @@ describe('FileTabPage (#915 phase 3)', () => {
   it("shows how the capture was analysed and re-analyses it as a new version", async () => {
     let sent: unknown = null
     server.use(
-      http.get('*/files/f1/versions', () => HttpResponse.json([orig])),
+      http.get('*/files/f1/versions', () => HttpResponse.json([{ ...orig, enableNdpi: true }])),
       http.post('*/files/f1/reanalyses', async ({ request }) => {
         sent = await request.json()
         return HttpResponse.json({ fileId: 'f9' }, { status: 201 })
@@ -52,6 +52,17 @@ describe('FileTabPage (#915 phase 3)', () => {
     expect(sent).toEqual({ enableNdpi: true, enableSuricata: true, enableFileExtraction: true })
   })
 
+  it('says an old capture ran without nDPI, and that re-analysing adds it', async () => {
+    server.use(http.get('*/files/f1/versions', () => HttpResponse.json([orig])))
+    renderAt('f1')
+    expect(await screen.findByTestId('ndpi-skipped')).toHaveTextContent('Application detection (nDPI): off')
+    await userEvent.click(screen.getByRole('button', { name: /Re-analyse with other options/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByTestId('ndpi-added-note')).toBeInTheDocument()
+    // Not "the same options": the new version adds nDPI and tshark.
+    expect(within(dialog).getByRole('button', { name: 'Re-analyse' })).toBeInTheDocument()
+  })
+
   it('on a version, links back to the original and lists every version', async () => {
     server.use(http.get('*/files/f2/versions', () => HttpResponse.json([orig, v1])))
     renderAt('f2')
@@ -59,6 +70,8 @@ describe('FileTabPage (#915 phase 3)', () => {
     const rows = screen.getAllByRole('row')
     expect(rows).toHaveLength(3) // header + 2 versions
     expect(rows[2]).toHaveTextContent('viewing')
+    expect(rows[1]).toHaveTextContent('no application detection') // the original ran without nDPI
+    expect(rows[2]).not.toHaveTextContent('no application detection')
     await userEvent.click(within(rows[1]).getByRole('button', { name: 'Open' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/analysis/f1'))
   })

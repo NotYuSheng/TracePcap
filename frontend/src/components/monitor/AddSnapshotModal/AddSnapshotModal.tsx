@@ -47,7 +47,7 @@ export const AddSnapshotModal = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Analysis options (mirrors the upload page): nDPI + file extraction on by default,
+  // Analysis options (mirrors the upload page): file extraction on by default (nDPI always runs, ADR 0001),
   // Suricata IDS off by default because it adds significant processing time.
   const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
   const [enableSuricata, setEnableSuricata] = useState(false);

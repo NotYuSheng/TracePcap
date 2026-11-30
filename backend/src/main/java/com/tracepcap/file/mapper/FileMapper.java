@@ -142,7 +142,7 @@ public class FileMapper {
             estimateAnalysisSeconds(
                 entity.getFileSize(),
                 entity.getPacketCount(),
-                entity.isEnableNdpi(),
+                true, // nDPI always runs (ADR 0001), whatever an old row's flag says
                 effectiveSuricata,
                 entity.isEnableFileExtraction(),
                 // Whether this capture pays the one-time ruleset build (#569) is the difference
