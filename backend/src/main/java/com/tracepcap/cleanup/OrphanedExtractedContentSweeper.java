@@ -1,10 +1,12 @@
 package com.tracepcap.cleanup;
 
+import com.tracepcap.common.db.ClusterLock;
 import com.tracepcap.file.repository.FileRepository;
 import com.tracepcap.file.service.StorageService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +33,14 @@ public class OrphanedExtractedContentSweeper {
   private final StorageService storageService;
   private final FileRepository fileRepository;
 
+  /** One instance at a time (#381). Tests that build this by hand call sweep() directly. */
+  @Autowired private ClusterLock clusterLock;
+
   @Scheduled(cron = "${tracepcap.cleanup.cron}")
+  public void scheduledSweep() {
+    clusterLock.runAlone("extracted-content-sweep", this::sweep);
+  }
+
   public void sweep() {
     int swept = 0;
     int failed = 0;
