@@ -3,7 +3,8 @@ import { formatClock } from '@/utils/formatters/time';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Badge, Button, Modal, Popover } from '@govtechsg/sgds-react';
+import { Badge, Button, Form, Modal, Popover } from '@govtechsg/sgds-react';
+import { PLAYBACK_SPEEDS, dotDurationMs, loadStepMs, saveStepMs } from './tracerPlayback';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
 import { tracerService, type TracerExplainResponse, type TracerStep, type TracerStepsResponse, type TracerPeer } from '@/features/tracer/tracerService';
@@ -105,6 +106,8 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  // How long each step shows during auto-play (#300); remembered per browser.
+  const [stepMs, setStepMs] = useState(loadStepMs);
   const [explanations, setExplanations] = useState<Map<number, string>>(new Map());
   const [explainStarting, setExplainStarting] = useState(false);
   // Roles (#915): without Ask the AI the steps still play, just without the AI's explanations.
@@ -129,12 +132,13 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   const startExplainJob = explainJob.start;
   const explainLoading = explainStarting || explainJob.active;
 
-  const [dotT, setDotT] = useState(0);
 
   const playInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const rafStart = useRef<number | null>(null);
+  const dotRef = useRef<SVGCircleElement | null>(null);
+  const dotEdgeRef = useRef<{ fx: number; fy: number; tx: number; ty: number; color: string } | null>(null);
 
   // Fetch tracer steps
   useEffect(() => {
@@ -203,30 +207,64 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   // Auto-play
   useEffect(() => {
     if (!isPlaying || !tracer) return;
-    playInterval.current = setInterval(() => {
-      setCurrentStep(prev => {
-        if (prev >= tracer.steps.length - 1) { setIsPlaying(false); return prev; }
-        return prev + 1;
-      });
-    }, 1500);
+    const last = tracer.steps.length - 1;
+    playInterval.current = setInterval(() => setCurrentStep(prev => Math.min(prev + 1, last)), stepMs);
     return () => { if (playInterval.current) clearInterval(playInterval.current); };
-  }, [isPlaying, tracer]);
+  }, [isPlaying, tracer, stepMs]);
 
-  // Animate dot along edge on step change
+  // Auto-play stops on the last step (decided here, not inside the step updater, which StrictMode runs twice).
   useEffect(() => {
+    if (isPlaying && tracer && currentStep >= tracer.steps.length - 1) setIsPlaying(false);
+  }, [isPlaying, tracer, currentStep]);
+
+  // The travelling dot (#300). Its position is written straight onto the SVG circle each frame, not
+  // kept in state, so playback doesn't re-render the modal sixty times a second. A crossing starts
+  // on each step; while auto-playing it repeats until the step advances (unless the viewer prefers
+  // reduced motion); pausing lets the current crossing finish rather than snapping back.
+  const playingRef = useRef(isPlaying);
+  const stepMsRef = useRef(stepMs);
+  useEffect(() => { playingRef.current = isPlaying; stepMsRef.current = stepMs; }, [isPlaying, stepMs]);
+  const reducedMotion = useMemo(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    [],
+  );
+  const startCrossing = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafStart.current = null;
-    setDotT(0);
-    const DURATION = 500;
     const tick = (ts: number) => {
       if (rafStart.current === null) rafStart.current = ts;
-      const t = Math.min((ts - rafStart.current) / DURATION, 1);
-      setDotT(t);
-      if (t < 1) rafRef.current = requestAnimationFrame(tick);
+      const playing = playingRef.current;
+      // Stepping by hand keeps the original 500 ms crossing; auto-play fits it inside a step.
+      const duration = playing ? dotDurationMs(stepMsRef.current) : 500;
+      const t = Math.min((ts - rafStart.current) / duration, 1);
+      const edge = dotEdgeRef.current;
+      const circle = dotRef.current;
+      if (edge && circle) {
+        circle.setAttribute('cx', String(edge.fx + (edge.tx - edge.fx) * t));
+        circle.setAttribute('cy', String(edge.fy + (edge.ty - edge.fy) * t));
+      }
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else if (playing && !reducedMotion) {
+        rafStart.current = null;
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+      }
     };
     rafRef.current = requestAnimationFrame(tick);
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [currentStep]);
+  }, [reducedMotion]);
+  useEffect(() => {
+    startCrossing();
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    };
+  }, [currentStep, startCrossing]);
+  // Pressing Play after the dot has landed starts the loop; mid-crossing, the tick picks it up.
+  useEffect(() => {
+    if (isPlaying && rafRef.current === null) startCrossing();
+  }, [isPlaying, startCrossing]);
 
   // Scroll current step into view
   useEffect(() => {
@@ -249,6 +287,9 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   // Step navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Arrow keys in the speed select (or any form field) are that field's, not step navigation.
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (e.key === 'ArrowRight') { e.stopPropagation(); next(); }
       if (e.key === 'ArrowLeft') { e.stopPropagation(); prev(); }
     };
@@ -265,18 +306,15 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   // Compute dot position for the current step
   const activePeerIp = tracer?.dstIp ?? null;
   const activePeerIdx = peers.findIndex(p => p.ip === activePeerIp);
-  const dotPos = useMemo(() => {
+  const dotEdge = useMemo(() => {
     if (!step || activePeerIdx < 0) return null;
     const pos = peerPos(activePeerIdx, peers.length);
     const [fx, fy, tx, ty] = step.direction === 'CLIENT'
       ? [CX, CY, pos.x, pos.y]
       : [pos.x, pos.y, CX, CY];
-    return {
-      x: fx + (tx - fx) * dotT,
-      y: fy + (ty - fy) * dotT,
-      color: step.direction === 'CLIENT' ? '#0072c6' : '#107c10',
-    };
-  }, [step, activePeerIdx, peers.length, dotT]);
+    return { fx, fy, tx, ty, color: step.direction === 'CLIENT' ? '#0072c6' : '#107c10' };
+  }, [step, activePeerIdx, peers.length]);
+  dotEdgeRef.current = dotEdge;
 
   return (
     <Modal show onHide={onClose} size="lg" centered>
@@ -334,12 +372,13 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                   })}
 
                   {/* Animated dot */}
-                  {dotPos && (
+                  {dotEdge && (
                     <circle
-                      cx={dotPos.x}
-                      cy={dotPos.y}
+                      ref={dotRef}
+                      cx={dotEdge.fx}
+                      cy={dotEdge.fy}
                       r={7}
-                      fill={dotPos.color}
+                      fill={dotEdge.color}
                       stroke="#fff"
                       strokeWidth={2}
                     />
@@ -480,10 +519,21 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                   variant={isPlaying ? 'warning' : 'outline-primary'}
                   onClick={togglePlay}
                   disabled={currentStep >= tracer.steps.length - 1}
-                  title={isPlaying ? 'Pause' : 'Auto-play'}
+                  aria-label={isPlaying ? 'Pause' : 'Auto-play'}
                 >
-                  <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} />
+                  <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
                 </Button>
+                <Form.Select
+                  size="sm"
+                  aria-label="Auto-play speed"
+                  value={stepMs}
+                  onChange={e => { const ms = Number(e.target.value); setStepMs(ms); saveStepMs(ms); }}
+                  style={{ width: 'auto' }}
+                >
+                  {PLAYBACK_SPEEDS.map(s => (
+                    <option key={s.ms} value={s.ms}>{s.label}</option>
+                  ))}
+                </Form.Select>
               </div>
 
               {/* Packet list */}
