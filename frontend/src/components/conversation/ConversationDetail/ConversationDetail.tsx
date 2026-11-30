@@ -10,7 +10,7 @@ import { alertsFiredNote, groupIdsAlerts } from './idsAlertGroups';
 import { anomalyWords, groupAnomalies } from './anomalyWords';
 import { getExtractionsByConversation } from '@features/extractedFiles/services/extractedFilesService';
 import { conversationService } from '@/features/conversation/services/conversationService';
-import { formatBytes, formatTimestamp, formatIpPort } from '@/utils/formatters';
+import { formatBytes, formatTimestamp, formatIpPort, plural } from '@/utils/formatters';
 import {
   getAppColor,
   getTextColor,
@@ -557,7 +557,7 @@ export const ConversationDetail = ({
               )}
               {conversation.fragmentedPackets != null && conversation.fragmentedPackets > 0 && (
                 <Badge bg="warning" text="dark">
-                  {conversation.fragmentedPackets} IP fragments
+                  {plural(conversation.fragmentedPackets, 'IP fragment')}
                 </Badge>
               )}
               <span className="cd-conn-stats">

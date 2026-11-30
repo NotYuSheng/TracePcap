@@ -601,8 +601,8 @@ export function ConversationFilterPanel({
                 </div>
               )}
 
-              {/* Fragmented traffic (#345): shown only when the capture has any. */}
-              {(facetCounts?.fragmented ?? 0) > 0 && (
+              {/* Fragmented traffic (#345): shown when the capture has any, or while it's on (a shared link). */}
+              {((facetCounts?.fragmented ?? 0) > 0 || filters.fragmented) && (
                 <div className="col-12">
                   <PillSectionHeader
                     label="IP fragmentation"

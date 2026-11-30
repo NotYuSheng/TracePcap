@@ -718,10 +718,11 @@ public interface ConversationRepository
         predicates.add(cb.or(any.toArray(new Predicate[0])));
       }
 
-      // Has flow risks, custom signature, or Suricata IDS alert matches
+      // Packets that arrived in IP fragments (#345).
       if (Boolean.TRUE.equals(params.getFragmented())) {
         predicates.add(cb.greaterThan(root.get("fragmentedPackets"), 0));
       }
+      // Has flow risks, custom signature, or Suricata IDS alert matches
       if (Boolean.TRUE.equals(params.getHasRisks())) {
         predicates.add(
             cb.or(

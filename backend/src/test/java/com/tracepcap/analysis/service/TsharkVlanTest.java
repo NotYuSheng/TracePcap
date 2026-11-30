@@ -83,8 +83,13 @@ class TsharkVlanTest {
 
   /** A row whose reassembled datagram came in {@code v4} IPv4 fragments (#345). */
   private static String fragmentedRow(int sport, int dport, String v4) {
+    return fragmentedRow(sport, dport, v4, "", "17", "", "");
+  }
+
+  private static String fragmentedRow(int sport, int dport, String v4, String v6, String ipProto,
+      String v6Next, String time) {
     return String.join("\t", "10.0.0.5", "10.0.0.9", "", "", "", "", String.valueOf(sport),
-        String.valueOf(dport), "17", "", "eth:ethertype:ip:udp:dns", "", "", "", v4, "");
+        String.valueOf(dport), ipProto, v6Next, "eth:ethertype:ip:udp:dns", "", "", "", v4, v6, time);
   }
 
   @Test
@@ -98,5 +103,37 @@ class TsharkVlanTest {
     service.applyPass(pass, java.util.List.of(c, plain));
     assertThat(c.getFragmentedPackets()).isEqualTo(5);
     assertThat(plain.getFragmentedPackets()).isNull();
+  }
+
+  @Test
+  void ipv6FragmentsCountThoughTheNextHeaderIsTheFragmentHeader() {
+    var pass = new TsharkEnrichmentService.TsharkPass();
+    // ipv6.nxt is 44 (Fragment) on a fragmented datagram; the UDP ports still say UDP.
+    read(pass, fragmentedRow(5353, 53, "", "4", "", "44", ""));
+    var c = conv(5353, 53);
+    c.setProtocol("UDP");
+    c.setTransport("UDP");
+    service.applyPass(pass, java.util.List.of(c));
+    assertThat(c.getFragmentedPackets()).isEqualTo(4);
+  }
+
+  @Test
+  void conversationsReusingOneFiveTupleCountOnlyTheirOwnFragments() {
+    var pass = new TsharkEnrichmentService.TsharkPass();
+    read(pass, fragmentedRow(5353, 53, "4", "", "17", "", "1700000010.000000000"));
+    var early = conv(5353, 53);
+    early.setProtocol("UDP");
+    early.setTransport("UDP");
+    early.setStartTime(java.time.LocalDateTime.of(2023, 11, 14, 22, 13, 0));
+    early.setEndTime(java.time.LocalDateTime.of(2023, 11, 14, 22, 13, 5));
+    var later = conv(5353, 53);
+    later.setProtocol("UDP");
+    later.setTransport("UDP");
+    later.setStartTime(java.time.LocalDateTime.of(2023, 11, 14, 22, 13, 25));
+    later.setEndTime(java.time.LocalDateTime.of(2023, 11, 14, 22, 13, 40));
+    service.applyPass(pass, java.util.List.of(early, later));
+    // The reassembly at 1700000010 s is 22:13:30 UTC: inside the later conversation only.
+    assertThat(early.getFragmentedPackets()).isNull();
+    assertThat(later.getFragmentedPackets()).isEqualTo(4);
   }
 }
