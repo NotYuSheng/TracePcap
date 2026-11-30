@@ -38,17 +38,18 @@ describe('FileTabPage (#915 phase 3)', () => {
       })
     )
     renderAt('f1')
-    expect(await screen.findByText(/Application detection \(nDPI\):/)).toHaveTextContent('off')
-    expect(screen.getByText(/File extraction:/)).toHaveTextContent('on')
+    expect(await screen.findByText(/File extraction:/)).toHaveTextContent('on')
+    // nDPI always runs now (ADR 0001): it isn't an option to show or change.
+    expect(screen.queryByText(/Application detection/)).not.toBeInTheDocument()
     expect(screen.getByTestId('file-tab')).not.toHaveTextContent('Invalid Date') // the API's array dates
 
     await userEvent.click(screen.getByRole('button', { name: /Re-analyse with other options/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Re-analyse with the same options' })).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByLabelText(/Application detection/))
+    await userEvent.click(within(dialog).getByLabelText(/IDS alerts/))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Re-analyse' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/analysis/f9'))
-    expect(sent).toEqual({ enableNdpi: true, enableSuricata: false, enableFileExtraction: true })
+    expect(sent).toEqual({ enableNdpi: true, enableSuricata: true, enableFileExtraction: true })
   })
 
   it('on a version, links back to the original and lists every version', async () => {

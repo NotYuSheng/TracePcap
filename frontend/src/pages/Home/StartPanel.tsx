@@ -8,15 +8,11 @@ import { asSentence, usePermission } from '@/features/me/useMe';
 import type { AnalysisOptions } from '@features/upload/services/uploadService';
 
 const STAGES: {
-  key: 'enableNdpi' | 'enableSuricata' | 'enableFileExtraction';
+  key: 'enableSuricata' | 'enableFileExtraction';
   name: string;
   what: string;
 }[] = [
-  {
-    key: 'enableNdpi',
-    name: 'Protocols and apps (nDPI)',
-    what: 'Names the application in each conversation and flags risks.',
-  },
+  // nDPI and tshark always run: too cheap to be worth a switch (docs ADR 0001).
   {
     key: 'enableSuricata',
     name: 'Intrusion alerts (Suricata)',
@@ -56,14 +52,13 @@ export function retentionText(hours: number): string {
   return `${hours} hour${hours === 1 ? '' : 's'}`;
 }
 
-/** What the analysis will run with, in a few words: "nDPI and file extraction". */
+/** What the analysis will add to the standard pass, in a few words: "Suricata and file extraction". */
 export function stagesText(o: AnalysisOptions): string {
   const on = [
-    o.enableNdpi && 'nDPI',
     o.enableSuricata && 'Suricata',
     o.enableFileExtraction && 'file extraction',
   ].filter((x): x is string => !!x);
-  if (on.length === 0) return 'the basic analysis only';
+  if (on.length === 0) return 'the standard analysis';
   return on.length === 1 ? on[0] : `${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}`;
 }
 

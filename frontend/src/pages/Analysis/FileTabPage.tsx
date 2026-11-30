@@ -28,15 +28,11 @@ interface FileVersion {
 }
 
 const OPTIONS: {
-  key: 'enableNdpi' | 'enableSuricata' | 'enableFileExtraction';
+  key: 'enableSuricata' | 'enableFileExtraction';
   label: string;
   help: string;
 }[] = [
-  {
-    key: 'enableNdpi',
-    label: 'Application detection (nDPI)',
-    help: 'Names the apps in each conversation and flags risks.',
-  },
+  // nDPI and tshark always run (docs ADR 0001).
   {
     key: 'enableSuricata',
     label: 'IDS alerts (Suricata)',
@@ -95,7 +91,7 @@ export function FileTabPage() {
 
   const openModal = () => {
     setOpts({
-      enableNdpi: current.enableNdpi,
+      enableNdpi: true, // always runs (ADR 0001)
       enableSuricata: current.enableSuricata,
       enableFileExtraction: current.enableFileExtraction,
     });

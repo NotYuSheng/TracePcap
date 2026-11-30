@@ -69,7 +69,8 @@ public class NdpiService implements Extractor {
   /** Per-file toggle, chosen at upload. The runner does not know this flag exists. */
   @Override
   public boolean enabledFor(ExtractionTarget target) {
-    return target.file().isEnableNdpi();
+    // Always: 0.1 s on a typical capture, nothing worth a switch (ADR 0001).
+    return true;
   }
 
   @Override

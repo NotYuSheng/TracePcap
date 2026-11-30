@@ -206,7 +206,7 @@ public class FileServiceImpl implements FileService {
             .status(FileEntity.FileStatus.PROCESSING)
             .fileHash(source.getFileHash())
             .source(source.getSource())
-            .enableNdpi(enableNdpi)
+            .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
             .enableSuricata(enableSuricata)
             .enableFileExtraction(enableFileExtraction)
             .derivedFrom(rootId)
@@ -368,7 +368,7 @@ public class FileServiceImpl implements FileService {
               .status(FileEntity.FileStatus.PROCESSING)
               .fileHash(fileHash)
               .source(source != null ? source : FileSource.ANALYSIS)
-              .enableNdpi(enableNdpi)
+              .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
               .enableSuricata(enableSuricata)
               .enableFileExtraction(enableFileExtraction)
               // Set with the row, so even a very quick analysis finds it when it completes.
@@ -668,7 +668,7 @@ public class FileServiceImpl implements FileService {
             .uploadedBy(uploader())
               .status(FileEntity.FileStatus.PROCESSING)
               .fileHash(fileHash)
-              .enableNdpi(enableNdpi)
+              .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
               .enableSuricata(enableSuricata)
               .enableFileExtraction(enableFileExtraction)
               .build();

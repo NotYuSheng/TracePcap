@@ -73,13 +73,13 @@ public class TsharkEnrichmentService implements Extractor {
   }
 
   /**
-   * Tied to the nDPI toggle, which is how the pipeline has always gated it — the two ran inside one
-   * if-block. Preserved rather than "fixed": decoupling them is a behaviour change for users who
-   * turned nDPI off, and belongs in its own slice.
+   * Always. It used to ride on the nDPI switch only because the two once ran in one if-block, so
+   * turning nDPI off also dropped VLANs, fragments, protocol labels and user agents. About a second
+   * on a typical capture: nothing worth a switch (docs ADR 0001).
    */
   @Override
   public boolean enabledFor(ExtractionTarget target) {
-    return target.file().isEnableNdpi();
+    return true;
   }
 
   @Override
