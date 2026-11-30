@@ -40,6 +40,8 @@ public class ConversationDetailResponse {
   private String protocol;
   private String appName;
   private String tsharkProtocol;
+  /** 802.1Q VLAN of its frames (#464); null when untagged. */
+  private Integer vlanId;
   private String category;
   private String hostname;
   private String ja3Client;

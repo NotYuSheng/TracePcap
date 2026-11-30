@@ -66,6 +66,8 @@ export interface Conversation {
   protocol: Protocol;
   appName?: string;
   tsharkProtocol?: string;
+  /** 802.1Q VLAN its frames were tagged with (#464); undefined when untagged, as is usual. */
+  vlanId?: number;
   category?: string;
   hostname?: string;
   ja3Client?: string;

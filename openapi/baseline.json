@@ -1294,6 +1294,10 @@
           },
           "tsharkProtocol": {
             "type": "string"
+          },
+          "vlanId": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1589,6 +1593,10 @@
           },
           "tsharkProtocol": {
             "type": "string"
+          },
+          "vlanId": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"

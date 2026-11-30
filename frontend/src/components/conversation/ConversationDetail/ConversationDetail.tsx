@@ -550,6 +550,11 @@ export const ConversationDetail = ({
                   {conversation.appName}
                 </Badge>
               )}
+              {conversation.vlanId != null && (
+                <Badge bg="secondary">
+                  VLAN {conversation.vlanId}
+                </Badge>
+              )}
               <span className="cd-conn-stats">
                 {conversation.packetCount.toLocaleString()} pkts · {formatBytes(conversation.totalBytes)}
               </span>

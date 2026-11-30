@@ -69,7 +69,19 @@ public interface ConversationLookup {
       String connectionOutcome,
       String transport,
       Long bytesSrcToDst,
-      Long bytesDstToSrc) {
+      Long bytesDstToSrc,
+      Integer vlanId) {
+
+    /** Without the VLAN (#464): untagged, or a capture analysed before tags were read. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, null);
+    }
 
     /** Without the transport and per-direction bytes: unknown (captures analysed before them). */
     public FlowIdentity(
@@ -78,7 +90,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null, null);
     }
 
     /** Without per-direction bytes: unknown (captures analysed before they were kept). */
@@ -88,7 +100,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome, String transport) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null, null);
     }
 
     /** Bytes {@code ip} sent in this flow, or null when unknown. */

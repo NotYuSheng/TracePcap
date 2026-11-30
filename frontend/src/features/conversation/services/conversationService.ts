@@ -35,6 +35,7 @@ interface ConversationApiResponse {
   protocol: string;
   appName?: string | null;
   tsharkProtocol?: string | null;
+  vlanId?: number | null;
   category?: string | null;
   hostname?: string | null;
   ja3Client?: string | null;
@@ -132,6 +133,7 @@ function transformConversation(
     protocol: getProtocol(apiData.protocol),
     appName: apiData.appName ?? undefined,
     tsharkProtocol: apiData.tsharkProtocol ?? undefined,
+    vlanId: apiData.vlanId ?? undefined,
     category: apiData.category ?? undefined,
     hostname: apiData.hostname ?? undefined,
     ja3Client: apiData.ja3Client ?? undefined,

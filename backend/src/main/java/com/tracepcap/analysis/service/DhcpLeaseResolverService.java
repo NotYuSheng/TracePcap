@@ -362,12 +362,7 @@ public class DhcpLeaseResolverService {
     }
     String from = first(f[9]).toLowerCase();
     String fromIp = cut(first(f[17]), 45);
-    Integer vlan = null;
-    try {
-      if (!blank(first(f[15]))) vlan = Integer.parseInt(first(f[15]));
-    } catch (NumberFormatException ignored) {
-      // not a VLAN id
-    }
+    Integer vlan = com.tracepcap.common.net.TsharkFields.vlanId(f[15]);
     if (from.isEmpty() || from.length() > 50) return true;
     if (ra) {
       List<String> prefixes = new ArrayList<>();
