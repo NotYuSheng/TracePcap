@@ -49,10 +49,6 @@ RULES = [
             "frontend/src/utils/ipClassification.ts",
         },
         "exempt": {
-            # NEVER_CLUSTER_PREFIXES — a genuinely different concept (loopback,
-            # link-local and multicast are not clusterable) built from the same
-            # vocabulary. Candidate for the locality slice; not a copy of it.
-            "frontend/src/features/network/services/clusterService.ts",
         },
     },
     {

@@ -136,8 +136,6 @@ export const API_ENDPOINTS = {
   TRACER_EXPLANATION_JOBS: (conversationId: string) => `/tracer/${conversationId}/explanation-jobs`,
 
   // IP Org Rules (Network Labels)
-  IP_ORG_RULES: '/ip-org-rules',
-  IP_ORG_RULE_DELETE: (id: number) => `/ip-org-rules/${id}`,
 
   // Custom private ranges
   CUSTOM_PRIVATE_RANGES: '/custom-private-ranges',
