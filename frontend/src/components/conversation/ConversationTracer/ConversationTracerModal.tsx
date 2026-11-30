@@ -3,7 +3,8 @@ import { formatClock } from '@/utils/formatters/time';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Badge, Button, Modal, Popover } from '@govtechsg/sgds-react';
+import { Badge, Button, Form, Modal, Popover } from '@govtechsg/sgds-react';
+import { PLAYBACK_SPEEDS, dotDurationMs, loadStepMs, saveStepMs } from './tracerPlayback';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
 import { tracerService, type TracerExplainResponse, type TracerStep, type TracerStepsResponse, type TracerPeer } from '@/features/tracer/tracerService';
@@ -105,6 +106,8 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  // How long each step shows during auto-play (#300); remembered per browser.
+  const [stepMs, setStepMs] = useState(loadStepMs);
   const [explanations, setExplanations] = useState<Map<number, string>>(new Map());
   const [explainStarting, setExplainStarting] = useState(false);
   // Roles (#915): without Ask the AI the steps still play, just without the AI's explanations.
@@ -208,25 +211,31 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
         if (prev >= tracer.steps.length - 1) { setIsPlaying(false); return prev; }
         return prev + 1;
       });
-    }, 1500);
+    }, stepMs);
     return () => { if (playInterval.current) clearInterval(playInterval.current); };
-  }, [isPlaying, tracer]);
+  }, [isPlaying, tracer, stepMs]);
 
-  // Animate dot along edge on step change
+  // Animate the dot along the edge on each step. While auto-playing it runs again and again until
+  // the step advances (#300), so the active link keeps moving; paused, it crosses once.
   useEffect(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafStart.current = null;
     setDotT(0);
-    const DURATION = 500;
+    const duration = dotDurationMs(stepMs);
     const tick = (ts: number) => {
       if (rafStart.current === null) rafStart.current = ts;
-      const t = Math.min((ts - rafStart.current) / DURATION, 1);
+      const t = Math.min((ts - rafStart.current) / duration, 1);
       setDotT(t);
-      if (t < 1) rafRef.current = requestAnimationFrame(tick);
+      if (t < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else if (isPlaying) {
+        rafStart.current = null; // start the next crossing on the next frame
+        rafRef.current = requestAnimationFrame(tick);
+      }
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [currentStep]);
+  }, [currentStep, isPlaying, stepMs]);
 
   // Scroll current step into view
   useEffect(() => {
@@ -480,10 +489,21 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                   variant={isPlaying ? 'warning' : 'outline-primary'}
                   onClick={togglePlay}
                   disabled={currentStep >= tracer.steps.length - 1}
-                  title={isPlaying ? 'Pause' : 'Auto-play'}
+                  aria-label={isPlaying ? 'Pause' : 'Auto-play'}
                 >
-                  <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} />
+                  <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
                 </Button>
+                <Form.Select
+                  size="sm"
+                  aria-label="Auto-play speed"
+                  value={stepMs}
+                  onChange={e => { const ms = Number(e.target.value); setStepMs(ms); saveStepMs(ms); }}
+                  style={{ width: 'auto' }}
+                >
+                  {PLAYBACK_SPEEDS.map(s => (
+                    <option key={s.ms} value={s.ms}>{s.label}</option>
+                  ))}
+                </Form.Select>
               </div>
 
               {/* Packet list */}
