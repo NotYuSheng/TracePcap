@@ -25,12 +25,6 @@
   <img src="https://img.shields.io/badge/tshark-1679A7?style=flat&logo=wireshark&logoColor=white" alt="tshark"/>
   <img src="https://img.shields.io/badge/nDPI_6-2E7D32?style=flat" alt="nDPI 6"/>
   <img src="https://img.shields.io/badge/Suricata-EF5B25?style=flat" alt="Suricata"/>
-  <br/>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat" alt="License: AGPL-3.0"/></a>
-  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-backend.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-backend.yml/badge.svg?branch=main" alt="Backend tests"/></a>
-  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-frontend.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-frontend.yml/badge.svg?branch=main" alt="Frontend tests"/></a>
-  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/system-tests.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/system-tests.yml/badge.svg?branch=main" alt="System tests"/></a>
-  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/docs.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/docs.yml/badge.svg?branch=main" alt="Docs"/></a>
 </p>
 
 <div align="center">
