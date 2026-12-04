@@ -6952,6 +6952,10 @@ export interface operations {
     uploadFile: {
         parameters: {
             query?: {
+                /**
+                 * @deprecated
+                 * @description Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.
+                 */
                 enableNdpi?: boolean;
                 enableSuricata?: boolean;
                 enableFileExtraction?: boolean;
@@ -7010,6 +7014,10 @@ export interface operations {
     mergeFiles: {
         parameters: {
             query?: {
+                /**
+                 * @deprecated
+                 * @description Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.
+                 */
                 enableNdpi?: boolean;
                 enableSuricata?: boolean;
                 enableFileExtraction?: boolean;

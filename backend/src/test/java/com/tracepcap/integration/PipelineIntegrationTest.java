@@ -321,7 +321,6 @@ class PipelineIntegrationTest {
             return filename;
           }
         });
-    form.add("enableNdpi", "false");
     form.add("enableSuricata", "false");
     form.add("enableFileExtraction", String.valueOf(extractFiles));
     form.add("source", "ANALYSIS");
@@ -1914,7 +1913,7 @@ class PipelineIntegrationTest {
         json("{\"name\":\"" + tag + "-c\",\"severity\":\"low\",\"match\":{\"dstPort\":5999}}"), JsonNode.class);
 
     ResponseEntity<JsonNode> re = rest.postForEntity("/api/v1/files/" + orig + "/reanalyses",
-        json("{\"enableNdpi\":true,\"enableSuricata\":false,\"enableFileExtraction\":false}"), JsonNode.class);
+        json("{\"enableNdpi\":false,\"enableSuricata\":false,\"enableFileExtraction\":false}"), JsonNode.class);
     assertThat(re.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     String v1 = re.getBody().get("fileId").asText();
     assertThat(v1).isNotEqualTo(orig);
@@ -1922,7 +1921,7 @@ class PipelineIntegrationTest {
     JsonNode meta = rest.getForEntity("/api/v1/files/" + v1, JsonNode.class).getBody();
     assertThat(meta.get("derivedFrom").asText()).isEqualTo(orig);
     assertThat(meta.get("version").asBoolean()).isTrue();
-    assertThat(meta.get("enableNdpi").asBoolean()).isTrue();
+    assertThat(meta.get("enableNdpi").asBoolean()).as("nDPI always runs; the request is ignored (ADR 0001)").isTrue();
     assertThat(labels(v1)).as("the capture's own rule came along and was applied").contains(tag + "-c");
     assertThat(labels(orig)).contains(tag + "-c");
 

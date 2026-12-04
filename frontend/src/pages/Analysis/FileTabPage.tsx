@@ -28,15 +28,11 @@ interface FileVersion {
 }
 
 const OPTIONS: {
-  key: 'enableNdpi' | 'enableSuricata' | 'enableFileExtraction';
+  key: 'enableSuricata' | 'enableFileExtraction';
   label: string;
   help: string;
 }[] = [
-  {
-    key: 'enableNdpi',
-    label: 'Application detection (nDPI)',
-    help: 'Names the apps in each conversation and flags risks.',
-  },
+  // nDPI and tshark always run (docs ADR 0001).
   {
     key: 'enableSuricata',
     label: 'IDS alerts (Suricata)',
@@ -95,7 +91,7 @@ export function FileTabPage() {
 
   const openModal = () => {
     setOpts({
-      enableNdpi: current.enableNdpi,
+      enableNdpi: true, // always runs (ADR 0001)
       enableSuricata: current.enableSuricata,
       enableFileExtraction: current.enableFileExtraction,
     });
@@ -120,7 +116,8 @@ export function FileTabPage() {
     }
   };
 
-  const unchanged = OPTIONS.every(o => opts[o.key] === current[o.key]);
+  // A capture analysed without nDPI gets it on re-analysis, so that's never "the same options".
+  const unchanged = current.enableNdpi && OPTIONS.every(o => opts[o.key] === current[o.key]);
 
   return (
     <div data-testid="file-tab">
@@ -177,6 +174,13 @@ export function FileTabPage() {
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
               </li>
             ))}
+            {!current.enableNdpi && (
+              // Analysed before nDPI always ran (ADR 0001); a re-analysis adds it.
+              <li className="py-1" data-testid="ndpi-skipped">
+                <i className="bi bi-dash-circle text-muted me-2" aria-hidden="true" />
+                Application detection (nDPI): <strong>off</strong>
+              </li>
+            )}
           </ul>
           <p className="small text-muted mt-2 mb-0">
             {current.fileName}
@@ -211,9 +215,10 @@ export function FileTabPage() {
                       </div>
                     </td>
                     <td>
-                      {OPTIONS.filter(o => v[o.key])
-                        .map(o => o.label.split(' (')[0])
-                        .join(', ') || 'none'}
+                      {[
+                        ...OPTIONS.filter(o => v[o.key]).map(o => o.label.split(' (')[0]),
+                        ...(v.enableNdpi ? [] : ['no application detection']),
+                      ].join(', ') || 'none'}
                     </td>
                     <td>{v.status}</td>
                     <td className="text-end">
@@ -264,6 +269,12 @@ export function FileTabPage() {
           kept, along with its labels and notes; the capture's own detection rules are copied to the
           new version.
         </p>
+        {!current.enableNdpi && (
+          <p className="small text-muted" data-testid="ndpi-added-note">
+            This capture was analysed without application detection. The new version adds it: nDPI
+            and tshark enrichment now always run.
+          </p>
+        )}
         {submitError && (
           <Alert variant="danger" className="py-2 small">
             {submitError}

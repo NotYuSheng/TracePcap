@@ -106,7 +106,8 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
     : null;
 
   const enabledStages: string[] = [];
-  if (fileMeta?.enableNdpi) enabledStages.push('nDPI');
+  // Everything that runs: nDPI and tshark always do (ADR 0001); the rest are the upload's choices.
+  if (fileMeta) enabledStages.push('nDPI', 'tshark');
   if (fileMeta?.enableSuricata) enabledStages.push('Suricata');
   if (fileMeta?.enableFileExtraction) enabledStages.push('file extraction');
 

@@ -9705,6 +9705,8 @@
         "operationId": "uploadFile",
         "parameters": [
           {
+            "deprecated": true,
+            "description": "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
             "in": "query",
             "name": "enableNdpi",
             "required": false,
@@ -9836,6 +9838,8 @@
         "operationId": "mergeFiles",
         "parameters": [
           {
+            "deprecated": true,
+            "description": "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
             "in": "query",
             "name": "enableNdpi",
             "required": false,

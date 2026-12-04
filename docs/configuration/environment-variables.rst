@@ -176,7 +176,7 @@ documented in its own section below with the surrounding detail.
 .. note::
 
    These are **deployment-wide**. Several analysis features also have per-upload
-   toggles in the UI (nDPI, Suricata, file extraction) which apply to a single
+   toggles in the UI (Suricata, file extraction) which apply to a single
    capture. Where both exist the deployment-wide switch wins: turning Suricata
    off here skips it even for an upload that requested it.
 

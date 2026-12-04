@@ -56,7 +56,10 @@ public class FileController {
   @Operation(summary = "Upload PCAP file", description = "Upload a PCAP file for analysis")
   public ResponseEntity<FileUploadResponse> uploadFile(
       @RequestParam("file") MultipartFile file,
-      @RequestParam(value = "enableNdpi", defaultValue = "true") boolean enableNdpi,
+      @io.swagger.v3.oas.annotations.Parameter(
+              description = "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
+              deprecated = true)
+          @RequestParam(value = "enableNdpi", defaultValue = "true") boolean enableNdpi,
       @RequestParam(value = "enableSuricata", defaultValue = "true") boolean enableSuricata,
       @RequestParam(value = "enableFileExtraction", defaultValue = "true")
           boolean enableFileExtraction,
@@ -247,7 +250,10 @@ public class FileController {
       description = "Merge two or more PCAP files into a single new file and trigger analysis")
   public ResponseEntity<FileUploadResponse> mergeFiles(
       @Valid @RequestBody MergeFilesRequest request,
-      @RequestParam(value = "enableNdpi", defaultValue = "true") boolean enableNdpi,
+      @io.swagger.v3.oas.annotations.Parameter(
+              description = "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
+              deprecated = true)
+          @RequestParam(value = "enableNdpi", defaultValue = "true") boolean enableNdpi,
       @RequestParam(value = "enableSuricata", defaultValue = "true") boolean enableSuricata,
       @RequestParam(value = "enableFileExtraction", defaultValue = "true")
           boolean enableFileExtraction) {

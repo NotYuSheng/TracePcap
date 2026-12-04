@@ -1,7 +1,7 @@
 Re-analysing a Capture
 ======================
 
-The analysis options (application detection, IDS alerts, file extraction) are
+The analysis options (IDS alerts, file extraction) are
 chosen when a capture is uploaded. To see a capture with different options,
 re-analyse it from its **File** tab on the Analysis page.
 

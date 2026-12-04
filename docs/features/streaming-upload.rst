@@ -26,7 +26,7 @@ API Endpoints Used
    Content-Type: multipart/form-data
 
    file=<binary>                        (required)
-   enableNdpi=true                      (optional, default true)
+   enableNdpi=true                      (deprecated, ignored: nDPI always runs, ADR 0001)
    enableFileExtraction=true            (optional, default true)
 
 Returns JSON with ``id`` (the ``fileId``) and ``status``.
