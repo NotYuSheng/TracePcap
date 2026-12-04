@@ -19,6 +19,18 @@
   <img src="https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker"/>
   <img src="https://img.shields.io/badge/MinIO-C72E49?style=flat&logo=minio&logoColor=white" alt="MinIO"/>
   <img src="https://img.shields.io/badge/Java-21-007396?style=flat&logo=openjdk&logoColor=white" alt="Java 21"/>
+  <img src="https://img.shields.io/badge/Keycloak-4D4D4D?style=flat&logo=keycloak&logoColor=white" alt="Keycloak"/>
+  <a href="https://notyusheng.github.io/TracePcap"><img src="https://img.shields.io/badge/Docs-Sphinx-0A507A?style=flat&logo=sphinx&logoColor=white" alt="Docs built with Sphinx"/></a>
+  <br/>
+  <img src="https://img.shields.io/badge/tshark-1679A7?style=flat&logo=wireshark&logoColor=white" alt="tshark"/>
+  <img src="https://img.shields.io/badge/nDPI_6-2E7D32?style=flat" alt="nDPI 6"/>
+  <img src="https://img.shields.io/badge/Suricata-EF5B25?style=flat" alt="Suricata"/>
+  <br/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat" alt="License: AGPL-3.0"/></a>
+  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-backend.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-backend.yml/badge.svg?branch=main" alt="Backend tests"/></a>
+  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-frontend.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/test-frontend.yml/badge.svg?branch=main" alt="Frontend tests"/></a>
+  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/system-tests.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/system-tests.yml/badge.svg?branch=main" alt="System tests"/></a>
+  <a href="https://github.com/NotYuSheng/TracePcap/actions/workflows/docs.yml"><img src="https://github.com/NotYuSheng/TracePcap/actions/workflows/docs.yml/badge.svg?branch=main" alt="Docs"/></a>
 </p>
 
 <div align="center">
