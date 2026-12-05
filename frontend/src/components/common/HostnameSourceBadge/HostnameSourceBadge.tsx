@@ -22,6 +22,16 @@ const SOURCE_INFO: Record<HostnameSource, SourceInfo> = {
     tooltip: 'Workstation name the host gave when it signed in with NTLM (e.g. to a Windows file share).',
     color: '#8a6d00',
   },
+  lldp: {
+    label: 'LLDP',
+    tooltip: 'Name a network device (switch, access point, phone) announced for itself over LLDP: the name it was configured with.',
+    color: '#00695c',
+  },
+  cdp: {
+    label: 'CDP',
+    tooltip: 'Name a Cisco device announced for itself over CDP: the name it was configured with.',
+    color: '#1b5e20',
+  },
   llmnr: {
     label: 'LLMNR',
     tooltip: 'Name a Windows host gave when answering a Link-Local Multicast Name Resolution query for itself.',

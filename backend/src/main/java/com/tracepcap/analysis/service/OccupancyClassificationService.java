@@ -63,6 +63,27 @@ public class OccupancyClassificationService {
   private final FileRepository files;
   private final HostClassifier classifier;
   private final NetworkSegmentReader networks;
+  private final com.tracepcap.analysis.repository.LinkAnnouncementRepository linkAnnouncements;
+
+  /**
+   * What the devices on this address said they are over LLDP/CDP (#1459), for one occupancy: all of
+   * it when the address had one device, otherwise only what the MAC of this occupancy's device sent.
+   */
+  static Map<String, List<ClassificationHint>> announcedVotes(
+      String ip, IpOccupancyEntity o, List<com.tracepcap.analysis.entity.LinkAnnouncementEntity> announced,
+      boolean onlyDevice) {
+    List<LinkAnnouncementResolverService.Placed> mine = new ArrayList<>();
+    for (com.tracepcap.analysis.entity.LinkAnnouncementEntity e : announced) {
+      boolean sentByIt =
+          o.getMac() != null
+              && (com.tracepcap.common.net.MacAddress.sameAddress(o.getMac(), e.getMac())
+                  || com.tracepcap.common.net.MacAddress.sameAddress(o.getMac(), e.getChassisId()));
+      if (onlyDevice || sentByIt) {
+        mine.add(new LinkAnnouncementResolverService.Placed(ip, e.getMatchedBy(), LinkAnnouncementResolverService.of(e)));
+      }
+    }
+    return LinkAnnouncementResolverService.deviceVotes(mine);
+  }
 
   /** Classifies every occupancy in the capture. Never throws: a failure leaves them unclassified. */
   @Transactional(noRollbackFor = RuntimeException.class)
@@ -105,6 +126,8 @@ public class OccupancyClassificationService {
     boolean byNetwork = occ.stream().anyMatch(o -> o.getSegmentKey() != null);
     Map<String, Set<String>> macsBySegment =
         byNetwork ? networks.of(fileId).macsBySegment() : Map.of();
+    List<com.tracepcap.analysis.entity.LinkAnnouncementEntity> announced =
+        linkAnnouncements.findByFileIdAndIpOrderByProtocolAscIdAsc(fileId, ip);
     List<ClassificationHint> addressVotes = RuleVoteRescoreService.boardOf(address == null ? new HostClassificationEntity() : address).ruleVotes();
 
     for (IpOccupancyEntity o : occ) {
@@ -152,7 +175,9 @@ public class OccupancyClassificationService {
                       votes.isEmpty() ? Map.of() : Map.of(ip, votes),
                       names,
                       roles.isEmpty() ? Map.of() : Map.of(ip, roles),
-                      claims.isEmpty() ? Map.of() : Map.of(ip, claims)));
+                      claims.isEmpty() ? Map.of() : Map.of(ip, claims),
+                      null,
+                      announcedVotes(ip, o, announced, occ.size() == 1)));
       HostClassificationEntity h = result.stream().filter(r -> ip.equals(r.getIp())).findFirst().orElse(null);
       o.setConversationCount((long) mine.size());
       o.setTtl(ttl);

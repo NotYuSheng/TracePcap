@@ -64,6 +64,12 @@ public class HostnameResolverService {
    * of the destination, possibly one of many on a CDN, so the weakest claim of all.
    */
   public static final String SOURCE_SNI = "sni";
+  /**
+   * A network device's configured system name, from its LLDP or CDP announcements (#1459): what an
+   * administrator named the switch, access point or phone. See {@link LinkAnnouncementResolverService}.
+   */
+  public static final String SOURCE_LLDP = "lldp";
+  public static final String SOURCE_CDP = "cdp";
 
   private static final int HOSTNAME_MAX_LENGTH = 255;
 

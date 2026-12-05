@@ -4,7 +4,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import io.swagger.v3.oas.annotations.Parameter;
 import com.tracepcap.analysis.spi.HostClassificationLookup;
 import com.tracepcap.analysis.spi.IpMacObservationLookup;
+import com.tracepcap.analysis.spi.LinkAnnouncementLookup;
 import com.tracepcap.analysis.spi.WindowsLogonLookup;
+import com.tracepcap.hostclassification.dto.LinkAnnouncementResponse;
 import com.tracepcap.hostclassification.dto.WindowsLogonResponse;
 import com.tracepcap.hostclassification.dto.HostClassificationResponse;
 import com.tracepcap.hostclassification.dto.IpMacObservationsResponse;
@@ -25,6 +27,7 @@ public class HostClassificationsController {
   private final HostClassificationLookup hostClassificationLookup;
   private final IpMacObservationLookup ipMacObservationLookup;
   private final WindowsLogonLookup windowsLogonLookup;
+  private final LinkAnnouncementLookup linkAnnouncementLookup;
 
   /**
    * Every Windows account seen on one host, oldest first (#812). A host can have several over one
@@ -50,6 +53,38 @@ public class HostClassificationsController {
                         .lastSeen(l.lastSeen())
                         .seenCount(l.seenCount())
                         .candidateOnly(l.candidateOnly())
+                        .build())
+            .toList());
+  }
+
+  /**
+   * What the network device on a host said about itself over LLDP or CDP (#1459): its configured
+   * name, model and software, port, native VLAN and what it is. Empty when it announced nothing.
+   */
+  @GetMapping("/{fileId}/hosts/{ip}/link-announcements")
+  @Operation(summary = "What a network device announced about itself over LLDP/CDP")
+  public ResponseEntity<List<LinkAnnouncementResponse>> getLinkAnnouncements(
+      @PathVariable UUID fileId, @PathVariable String ip) {
+    return ResponseEntity.ok(
+        linkAnnouncementLookup.announcementsFor(fileId, ip).stream()
+            .map(
+                a ->
+                    LinkAnnouncementResponse.builder()
+                        .protocol(a.protocol())
+                        .matchedBy(a.matchedBy())
+                        .mac(a.mac())
+                        .systemName(a.systemName())
+                        .description(a.description())
+                        .platform(a.platform())
+                        .software(a.software())
+                        .portId(a.portId())
+                        .portDescription(a.portDescription())
+                        .managementAddresses(a.managementAddresses())
+                        .nativeVlan(a.nativeVlan())
+                        .capabilities(a.capabilities())
+                        .firstSeen(a.firstSeen())
+                        .lastSeen(a.lastSeen())
+                        .seenCount(a.seenCount())
                         .build())
             .toList());
   }

@@ -1,0 +1,141 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Badge, Button } from '@govtechsg/sgds-react';
+import { InfoPopover } from '@components/common/InfoPopover';
+import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { conversationService } from '@/features/conversation/services/conversationService';
+import type { LinkAnnouncement } from '@/features/conversation/types';
+import { formatDateTime } from '@/utils/formatters/time';
+import { plural } from '@/utils/formatters';
+
+interface Props {
+  fileId: string;
+  ip: string;
+}
+
+const CAPABILITY_LABEL: Record<string, string> = {
+  router: 'Router',
+  bridge: 'Switch',
+  'access-point': 'Wi-Fi access point',
+  phone: 'Phone',
+  repeater: 'Repeater',
+  'cable-modem': 'Cable modem',
+  'station-only': 'End host',
+};
+
+function AboutButton() {
+  const popover = (
+    <InfoPopover
+      id="info-link-announcements"
+      kind="How it works"
+      title="LLDP and CDP"
+      source="the device, unchecked"
+      docs="features/link-announcements"
+    >
+      <p className="mb-2">
+        Switches, access points and phones announce themselves on their own link every 30 to 60
+        seconds: the name they were configured with, their model and software, the port they send
+        from and what they are.
+      </p>
+      <p className="mb-0">
+        The device says this about itself and nothing checks it. Its name becomes the host&apos;s
+        name, and what it says it is votes for its type; change either from this host&apos;s
+        identity above.
+      </p>
+    </InfoPopover>
+  );
+  return (
+    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
+      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About LLDP and CDP">
+        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
+      </Button>
+    </EscapableOverlayTrigger>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="col-4 fw-normal text-muted">{label}</dt>
+      <dd className="col-8 mb-1 text-break">{children}</dd>
+    </>
+  );
+}
+
+function Announcement({ a }: { a: LinkAnnouncement }) {
+  const model = a.platform ?? null;
+  const port = [a.portId, a.portDescription].filter(Boolean).join(' · ');
+  return (
+    <div className="mb-3" data-testid="link-announcement">
+      <div className="d-flex align-items-center gap-2 mb-1">
+        <Badge bg="secondary">{a.protocol}</Badge>
+        <strong className="text-break">{a.systemName ?? a.mac}</strong>
+      </div>
+      <dl className="row small mb-0">
+        {model && <Row label="Model">{model}</Row>}
+        {a.software && <Row label="Software">{a.software}</Row>}
+        {a.description && <Row label="Description">{a.description}</Row>}
+        {a.capabilities.length > 0 && (
+          <Row label="Says it is">
+            {a.capabilities.map(c => (
+              <Badge key={c} bg="light" text="dark" className="border me-1 fw-normal">
+                {CAPABILITY_LABEL[c] ?? c}
+              </Badge>
+            ))}
+          </Row>
+        )}
+        {port && <Row label="Port">{port}</Row>}
+        {a.nativeVlan != null && <Row label="Native VLAN">{a.nativeVlan}</Row>}
+        {a.managementAddresses.length > 0 && (
+          <Row label="Managed at">{a.managementAddresses.join(', ')}</Row>
+        )}
+        <Row label="Sent from">{a.mac}</Row>
+        <Row label="Seen">
+          {plural(a.seenCount, 'time')}
+          {a.firstSeen && a.lastSeen && (
+            <>
+              , {formatDateTime(a.firstSeen)} to {formatDateTime(a.lastSeen)}
+            </>
+          )}
+        </Row>
+      </dl>
+      {a.matchedBy === 'mac' && (
+        <p className="small text-muted mb-0">
+          It gave no management address, so it was matched to this host by the MAC it sent from.
+          A switch can send from a port&apos;s MAC rather than its own, so check the match.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * What a network device on this host announced about itself over LLDP or CDP (#1459). Shows
+ * nothing for a host that announced nothing, which is almost every host.
+ */
+export function LinkAnnouncementSection({ fileId, ip }: Props) {
+  // Keyed by the host it was read for, so a stale read (another ip) never shows.
+  const [read, setRead] = useState<{ ip: string; items: LinkAnnouncement[] } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    conversationService
+      .getLinkAnnouncements(fileId, ip)
+      .then(items => { if (alive) setRead({ ip, items }); })
+      .catch(() => { if (alive) setRead({ ip, items: [] }); });
+    return () => { alive = false; };
+  }, [fileId, ip]);
+
+  const items = read?.ip === ip ? read.items : [];
+  if (items.length === 0) return null;
+  return (
+    <div className="mb-4" data-testid="host-link-announcements">
+      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
+        What it announced
+        <AboutButton />
+      </h6>
+      {items.map((a, i) => (
+        <Announcement key={`${a.protocol}-${a.mac}-${i}`} a={a} />
+      ))}
+    </div>
+  );
+}

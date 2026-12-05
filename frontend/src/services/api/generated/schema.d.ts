@@ -1262,6 +1262,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hosts/{ip}/link-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a network device announced about itself over LLDP/CDP */
+        get: operations["getLinkAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/hosts/{ip}/occupancies": {
         parameters: {
             query?: never;
@@ -4500,6 +4517,27 @@ export interface components {
             macB?: string;
             reason?: string;
         };
+        LinkAnnouncementResponse: {
+            capabilities?: string[];
+            description?: string;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            mac?: string;
+            managementAddresses?: string[];
+            matchedBy?: string;
+            /** Format: int32 */
+            nativeVlan?: number;
+            platform?: string;
+            portDescription?: string;
+            portId?: string;
+            protocol?: string;
+            /** Format: int32 */
+            seenCount?: number;
+            software?: string;
+            systemName?: string;
+        };
         LlmTestRequest: {
             apiKey?: string;
             baseUrl?: string;
@@ -7704,6 +7742,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HostIdentityEvidenceDto"];
+                };
+            };
+        };
+    };
+    getLinkAnnouncements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkAnnouncementResponse"][];
                 };
             };
         };

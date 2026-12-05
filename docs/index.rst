@@ -54,6 +54,7 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    features/geolocation
    features/mac-lookup
    features/windows-identity
+   features/link-announcements
    features/timeline-analysis
    features/capture-chat
    features/background-ai-work

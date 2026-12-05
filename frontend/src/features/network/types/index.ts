@@ -33,7 +33,7 @@ export interface NodeData {
   /** True when this node is identified by a MAC address (pure L2 device with no IP). */
   isL2?: boolean;
   hostname?: string;
-  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | lldp | cdp | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: string;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
