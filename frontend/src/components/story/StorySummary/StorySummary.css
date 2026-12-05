@@ -5,6 +5,18 @@
   padding: 16px 20px 8px;
 }
 
+.story-summary-bare {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.story-summary-bare .story-summary-all {
+  display: block;
+  margin-bottom: 8px;
+}
+
 .story-summary-context {
   display: flex;
   flex-wrap: wrap;

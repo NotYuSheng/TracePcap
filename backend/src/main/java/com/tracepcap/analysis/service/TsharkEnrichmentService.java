@@ -1,5 +1,9 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.net.TsharkFields;
+import static com.tracepcap.common.net.FlowKey.canonicalFlowKey;
+import static com.tracepcap.common.net.FlowKey.ipPairKey;
+
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
 import com.tracepcap.analysis.spi.Extractor;
@@ -69,13 +73,13 @@ public class TsharkEnrichmentService implements Extractor {
   }
 
   /**
-   * Tied to the nDPI toggle, which is how the pipeline has always gated it — the two ran inside one
-   * if-block. Preserved rather than "fixed": decoupling them is a behaviour change for users who
-   * turned nDPI off, and belongs in its own slice.
+   * Always. It used to ride on the nDPI switch only because the two once ran in one if-block, so
+   * turning nDPI off also dropped VLANs, fragments, protocol labels and user agents. About a second
+   * on a typical capture: nothing worth a switch (docs ADR 0001).
    */
   @Override
   public boolean enabledFor(ExtractionTarget target) {
-    return target.file().isEnableNdpi();
+    return true;
   }
 
   @Override
@@ -91,7 +95,7 @@ public class TsharkEnrichmentService implements Extractor {
   @Override
   public Prepared prepare(ExtractionTarget target) {
     TsharkPass pass = new TsharkPass();
-    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap);
+    runTshark(target.capture(), pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap, pass.fragmentMap);
     return conversations -> {
       applyPass(pass, conversations);
       return Outcome.completed("tshark enrichment ran");
@@ -99,10 +103,17 @@ public class TsharkEnrichmentService implements Extractor {
   }
 
   /** The output of one tshark pass, held between {@link #prepare} and its apply. */
-  private static final class TsharkPass {
+  static final class TsharkPass {
     final Map<String, Map<String, Integer>> flowFreq = new HashMap<>();
     final Map<String, Map<String, Integer>> ipPairFreq = new HashMap<>();
     final Map<String, Set<String>> userAgentMap = new HashMap<>();
+    /** Canonical flow key → the first 802.1Q VLAN its frames carried (#464). */
+    final Map<String, Integer> vlanMap = new HashMap<>();
+    /**
+     * Canonical flow key → each reassembly as {epoch millis, fragments} (#345). Kept apart by time
+     * so conversations reusing one 5-tuple each count only their own.
+     */
+    final Map<String, List<long[]>> fragmentMap = new HashMap<>();
   }
 
   private static final String TSHARK_BINARY = "tshark";
@@ -151,12 +162,12 @@ public class TsharkEnrichmentService implements Extractor {
   public void enrich(File pcapFile, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     TsharkPass pass = new TsharkPass();
-    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap);
+    runTshark(pcapFile, pass.flowFreq, pass.ipPairFreq, pass.userAgentMap, pass.vlanMap, pass.fragmentMap);
     applyPass(pass, conversations);
   }
 
   /** Maps one tshark pass onto conversations. Shared by {@link #enrich} and {@link #prepare}. */
-  private void applyPass(TsharkPass pass, List<PcapParserService.ConversationInfo> conversations) {
+  void applyPass(TsharkPass pass, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     Map<String, Map<String, Integer>> flowFreq = pass.flowFreq;
     Map<String, Map<String, Integer>> ipPairFreq = pass.ipPairFreq;
@@ -166,7 +177,7 @@ public class TsharkEnrichmentService implements Extractor {
     int uaEnriched = 0;
     for (PcapParserService.ConversationInfo conv : conversations) {
       String key =
-          canonicalKey(
+          canonicalFlowKey(
               conv.getSrcIp(),
               conv.getSrcPort(),
               conv.getDstIp(),
@@ -185,6 +196,10 @@ public class TsharkEnrichmentService implements Extractor {
         conv.setHttpUserAgents(new ArrayList<>(agents));
         uaEnriched++;
       }
+      int fragments = fragmentsWithin(pass.fragmentMap.get(key), conv);
+      if (fragments > 0) conv.setFragmentedPackets(fragments);
+      Integer vlan = pass.vlanMap.get(key);
+      if (vlan != null && vlan != MIXED_VLANS) conv.setVlanId(vlan);
     }
     log.info(
         "tshark enrichment: tsharkProtocol set on {}/{} conversations, "
@@ -211,7 +226,9 @@ public class TsharkEnrichmentService implements Extractor {
       File pcapFile,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
-      Map<String, Set<String>> userAgentMap) {
+      Map<String, Set<String>> userAgentMap,
+      Map<String, Integer> vlanMap,
+      Map<String, List<long[]>> fragmentMap) {
     ProcessBuilder pb =
         new ProcessBuilder(
             TSHARK_BINARY,
@@ -244,7 +261,17 @@ public class TsharkEnrichmentService implements Extractor {
             "-e",
             "frame.protocols",
             "-e",
-            "http.user_agent");
+            "http.user_agent",
+            "-e",
+            "vlan.id",
+            "-e",
+            "ieee8021ad.svid",
+            "-e",
+            "ip.fragment.count",
+            "-e",
+            "ipv6.fragment.count",
+            "-e",
+            "frame.time_epoch");
     pb.redirectErrorStream(false);
 
     try {
@@ -269,7 +296,7 @@ public class TsharkEnrichmentService implements Extractor {
           new BufferedReader(new InputStreamReader(process.getInputStream()))) {
         String line;
         while ((line = reader.readLine()) != null) {
-          parseLine(line, flowFreq, ipPairFreq, userAgentMap);
+          parseLine(line, flowFreq, ipPairFreq, userAgentMap, vlanMap, fragmentMap);
         }
       }
       process.waitFor();
@@ -289,13 +316,16 @@ public class TsharkEnrichmentService implements Extractor {
    *
    * <p>Field order matches the {@code -e} arguments above (0-indexed): 0=ip.src, 1=ip.dst,
    * 2=ipv6.src, 3=ipv6.dst, 4=tcp.srcport, 5=tcp.dstport, 6=udp.srcport, 7=udp.dstport, 8=ip.proto,
-   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent
+   * 9=ipv6.nxt, 10=frame.protocols, 11=http.user_agent, 12=vlan.id, 13=ieee8021ad.svid, 14=ip.fragment.count,
+   * 15=ipv6.fragment.count, 16=frame.time_epoch
    */
-  private void parseLine(
+  void parseLine(
       String line,
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq,
-      Map<String, Set<String>> userAgentMap) {
+      Map<String, Set<String>> userAgentMap,
+      Map<String, Integer> vlanMap,
+      Map<String, List<long[]>> fragmentMap) {
     String[] f = line.split("\t", -1);
     if (f.length < 11) return;
 
@@ -308,9 +338,12 @@ public class TsharkEnrichmentService implements Extractor {
     Integer srcPort = parsePort(!f[4].isEmpty() ? f[4] : f[6]);
     Integer dstPort = parsePort(!f[5].isEmpty() ? f[5] : f[7]);
 
-    // Transport protocol from ip.proto / ipv6.nxt number
-    String protoNum = !f[8].isEmpty() ? f[8] : f[9];
-    String proto = resolveProtoNumber(protoNum);
+    // Transport protocol: from the ports present when there are any (an IPv6 datagram's ipv6.nxt is
+    // its first extension header, 44 for a fragment, not UDP or TCP), else ip.proto / ipv6.nxt.
+    String proto;
+    if (!f[4].isEmpty() || !f[5].isEmpty()) proto = "TCP";
+    else if (!f[6].isEmpty() || !f[7].isEmpty()) proto = "UDP";
+    else proto = resolveProtoNumber(!f[8].isEmpty() ? f[8] : f[9]);
 
     String frameProtocols = f[10].trim();
     if (!frameProtocols.isEmpty()) {
@@ -319,7 +352,7 @@ public class TsharkEnrichmentService implements Extractor {
       String topProto = extractAppLayerProto(frameProtocols, proto);
       if (topProto != null) {
         // Use a canonical (direction-independent) key so both A→B and B→A packets merge
-        String key = canonicalKey(srcIp, srcPort, dstIp, dstPort, proto);
+        String key = canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto);
         flowFreq.computeIfAbsent(key, k -> new HashMap<>()).merge(topProto, 1, Integer::sum);
 
         // Portless fallback (ICMP, OSPF, GRE, etc.)
@@ -331,11 +364,33 @@ public class TsharkEnrichmentService implements Extractor {
       }
     }
 
+    // VLAN (#464): absent on untagged frames, which is normal. An 802.1ad outer tag (field 13,
+    // ieee8021ad.svid) names the network when present; otherwise the first 802.1Q tag (field 12).
+    // A flow whose tagged frames disagree (routed on a trunk: ingress on one VLAN, egress on
+    // another) is marked mixed and gets no VLAN, rather than whichever came first.
+    Integer vlan = f.length > 13 ? TsharkFields.vlanId(f[13]) : null;
+    if (vlan == null && f.length > 12) vlan = TsharkFields.vlanId(f[12]);
+    if (vlan != null) {
+      int v = vlan;
+      vlanMap.merge(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), v,
+          (seen, now) -> seen.equals(now) ? seen : MIXED_VLANS);
+    }
+
+    // IP fragmentation (fields 14/15, #345): Wireshark reassembles a fragmented datagram and writes
+    // its fragment count on the frame that completes it, the one that carries the ports, so the
+    // count lands on the right flow; later fragments alone have no ports to match.
+    int fragments = fragmentCount(f, 14) + fragmentCount(f, 15);
+    if (fragments > 0) {
+      long at = epochMillis(f.length > 16 ? f[16] : "");
+      fragmentMap.computeIfAbsent(canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto), k -> new ArrayList<>())
+          .add(new long[] {at, fragments});
+    }
+
     // HTTP User-Agent (field 11 — present only for HTTP packets)
     if (f.length > 11) {
       String userAgent = f[11].trim();
       if (!userAgent.isEmpty()) {
-        String key = canonicalKey(srcIp, srcPort, dstIp, dstPort, proto);
+        String key = canonicalFlowKey(srcIp, srcPort, dstIp, dstPort, proto);
         userAgentMap.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(userAgent);
       }
     }
@@ -346,7 +401,7 @@ public class TsharkEnrichmentService implements Extractor {
       Map<String, Map<String, Integer>> flowFreq,
       Map<String, Map<String, Integer>> ipPairFreq) {
     String key =
-        canonicalKey(
+        canonicalFlowKey(
             conv.getSrcIp(),
             conv.getSrcPort(),
             conv.getDstIp(),
@@ -394,10 +449,42 @@ public class TsharkEnrichmentService implements Extractor {
   static String extractAppLayerProto(String frameProtocols, String l4proto) {
     if (frameProtocols.isEmpty()) return null;
     String[] stack = frameProtocols.split(":");
-    String top = stack[stack.length - 1].toUpperCase();
-    if (top.equalsIgnoreCase(l4proto) || NON_APP_PROTOCOLS.contains(top)) return null;
+    int i = stack.length - 1;
+    // A body (an HTTP response's text, a mail's message, a certificate) is not the protocol that
+    // carried it: "tcp:http:data-text-lines" is HTTP. Counting the body split one HTTP flow into
+    // HTTP and DATA-TEXT-LINES, and the stored label missed the HTTP filter (#1327). Only above an
+    // application protocol: "udp:xml" (WS-Discovery) has nothing else to call it.
+    while (i > 0 && PAYLOAD_FORMATS.contains(stack[i].toUpperCase())
+        && !isTransport(stack[i - 1], l4proto)) {
+      i--;
+    }
+    String top = stack[i].toUpperCase();
+    if (isTransport(top, l4proto)) return null;
     return top;
   }
+
+  /**
+   * The flow's transport or any other: {@code l4proto} comes from ip.proto, which tshark writes as
+   * every occurrence ("1,17" for an ICMP error quoting UDP, "17,6" through a tunnel), so it alone
+   * can miss the UDP right under the body.
+   */
+  private static boolean isTransport(String proto, String l4proto) {
+    String up = proto.toUpperCase();
+    return up.equalsIgnoreCase(l4proto) || TRANSPORTS.contains(up) || NON_APP_PROTOCOLS.contains(up);
+  }
+
+  private static final Set<String> TRANSPORTS = Set.of("TCP", "UDP", "SCTP", "UDPLITE", "DCCP");
+
+  /**
+   * Dissectors for what a protocol carries rather than for a protocol: bodies (HTTP's media types,
+   * IMF for mail, SIP's SDP) and certificates (TLS's X.509 and PKIX). Seen on real captures as the deepest
+   * entry of most HTTP response packets.
+   */
+  private static final Set<String> PAYLOAD_FORMATS =
+      Set.of(
+          "DATA", "DATA-TEXT-LINES", "URLENCODED-FORM", "MEDIA", "JSON", "XML", "PNG",
+          "IMAGE-JFIF", "IMAGE-GIF", "MIME_MULTIPART", "IMF", "X509SAT", "X509AF", "X509CE",
+          "X509IF", "PKIX1EXPLICIT", "PKIX1IMPLICIT", "PKCS-1", "SDP");
 
   /** Uppercase and strip a leading "The " article (e.g. "The Netherlands" → "NETHERLANDS"). */
   static String normalizeL7Protocol(String proto) {
@@ -405,28 +492,40 @@ public class TsharkEnrichmentService implements Extractor {
     return upper.startsWith("THE ") ? upper.substring(4) : upper;
   }
 
-  /**
-   * Direction-independent flow key: the endpoint with the lexicographically smaller IP goes first;
-   * ties are broken by port number. This merges A→B and B→A packets into a single bucket.
-   */
-  private String canonicalKey(String ip1, Integer port1, String ip2, Integer port2, String proto) {
-    int cmp = ip1.compareTo(ip2);
-    if (cmp == 0) {
-      // Null-safe port comparison: treat null as smaller than any valid port number.
-      cmp = Integer.compare(port1 == null ? -1 : port1, port2 == null ? -1 : port2);
+  /** Fragments reassembled within the conversation's time (a second's slack each side). */
+  static int fragmentsWithin(List<long[]> reassemblies, PcapParserService.ConversationInfo conv) {
+    if (reassemblies == null) return 0;
+    Long from = com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(conv.getStartTime());
+    Long to = com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(conv.getEndTime());
+    int sum = 0;
+    for (long[] r : reassemblies) {
+      boolean unknown = from == null || to == null || r[0] < 0;
+      if (unknown || (r[0] >= from - 1000 && r[0] <= to + 1000)) sum += (int) r[1];
     }
-    boolean swap = cmp > 0;
-    return swap ? flowKey(ip2, port2, ip1, port1, proto) : flowKey(ip1, port1, ip2, port2, proto);
+    return sum;
   }
 
-  private String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return String.format(
-        "%s:%s->%s:%s/%s", ip, port, ip2, port2, proto != null ? proto.toUpperCase() : "");
+  /** tshark's frame.time_epoch ("1700000000.123456789") in milliseconds, or -1. */
+  private static long epochMillis(String field) {
+    if (field == null || field.isBlank()) return -1;
+    try {
+      return new java.math.BigDecimal(field.trim()).movePointRight(3).longValue();
+    } catch (NumberFormatException e) {
+      return -1;
+    }
   }
 
-  private String ipPairKey(String ip1, String ip2) {
-    return ip1.compareTo(ip2) <= 0 ? "IPPAIR:" + ip1 + "<->" + ip2 : "IPPAIR:" + ip2 + "<->" + ip1;
+  private static int fragmentCount(String[] f, int i) {
+    if (f.length <= i || f[i].isBlank()) return 0;
+    try {
+      return Integer.parseInt(f[i].split(",", 2)[0].trim());
+    } catch (NumberFormatException e) {
+      return 0;
+    }
   }
+
+  /** A flow seen on more than one VLAN (routed on a trunk, #464): it isn't on one VLAN. */
+  static final int MIXED_VLANS = -1;
 
   private Integer parsePort(String s) {
     if (s == null || s.isEmpty()) return null;

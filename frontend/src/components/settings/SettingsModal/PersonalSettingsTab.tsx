@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
 import { useStore, type ThemeMode } from '@/store';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
 import { preferencesService } from '@/features/preferences/preferencesService';
+import { BROWSER_ZONE, formatDateTime, isTimeZone, knownTimeZones } from '@/utils/formatters/time';
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Match my device' },
@@ -19,6 +20,18 @@ export function PersonalSettingsTab() {
   const themeMode = useStore(s => s.themeMode);
   const setThemeMode = useStore(s => s.setThemeMode);
   const nodeLabelCount = useStore(s => s.nodeLabelConfig.fields.filter(f => f.enabled).length);
+  const displayTimeZone = useStore(s => s.displayTimeZone);
+  const setDisplayTimeZone = useStore(s => s.setDisplayTimeZone);
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // A saved zone this browser doesn't list (an alias such as Asia/Calcutta) is still offered, so the
+  // picker shows what times are actually in.
+  const zones = useMemo(() => {
+    const known = knownTimeZones().filter(z => z !== 'UTC');
+    const saved = displayTimeZone;
+    return saved !== BROWSER_ZONE && saved !== 'UTC' && !known.includes(saved) && isTimeZone(saved)
+      ? [saved, ...known]
+      : known;
+  }, [displayTimeZone]);
   const [shared, setShared] = useState<boolean | null>(null);
   const [showLabels, setShowLabels] = useState(false);
 
@@ -48,6 +61,32 @@ export function PersonalSettingsTab() {
             </option>
           ))}
         </Form.Select>
+      </Form.Group>
+
+      <Form.Group className="mb-3">
+        <Form.Label htmlFor="pref-time-zone">Show times in</Form.Label>
+        <Form.Select
+          id="pref-time-zone"
+          value={displayTimeZone}
+          onChange={e => setDisplayTimeZone(e.target.value)}
+          aria-describedby="pref-time-zone-help"
+        >
+          <option value={BROWSER_ZONE}>This browser's zone ({browserZone})</option>
+          <option value="UTC">UTC</option>
+          <optgroup label="Another zone">
+            {zones.map(z => (
+              <option key={z} value={z}>
+                {z.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </optgroup>
+        </Form.Select>
+        <Form.Text id="pref-time-zone-help" className="small text-muted">
+          Times are stored in UTC; this only changes the clock you read them on, here and in reports
+          and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story text
+          the AI wrote don't change: they say UTC, except in stories written before times were stored
+          in UTC, which used the server's zone.
+        </Form.Text>
       </Form.Group>
 
       <div className="mb-3">

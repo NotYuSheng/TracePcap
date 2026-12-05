@@ -33,6 +33,12 @@ Personal
 --------
 
 - **Theme**: match your device, light, or dark.
+- **Show times in**: the clock every time in the app is shown on. Pick this browser's zone
+  (the default), UTC, or any named zone, such as the one a capture was taken in. Times are
+  stored in UTC, so this changes only how you read them. PDF reports and CSV exports use it
+  too, and say which zone they're in. Times inside story text the AI wrote don't change: they
+  say UTC, except in stories written before times were stored in UTC (V93), which used the
+  server's zone at the time.
 - **Network diagram labels**: which labels each node shows.
 - **Conversation table columns**: which columns the conversations table shows. Change
   them from the table's Columns menu, or reset them to the default here.

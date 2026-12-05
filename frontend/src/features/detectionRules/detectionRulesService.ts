@@ -80,6 +80,14 @@ export interface RuleSyncStatus {
 /** Mirrors RuleReapplyJobDto. */
 export interface ReapplyJob {
   id: string;
+  /**
+   * REAPPLY: started from Re-apply. The rest follow a rule change, in the background (#1377):
+   * RECHECK (a capture rule was saved), RESCORE (a rule switched on or off, or deleted: labels and
+   * device types), RELABEL (a rule renamed: labels).
+   */
+  kind?: 'REAPPLY' | 'RECHECK' | 'RESCORE' | 'RELABEL';
+  /** A rule change's captures; null for REAPPLY. */
+  fileIds?: string[] | null;
   fileId?: string | null;
   status: 'RUNNING' | 'DONE' | 'FAILED' | 'INTERRUPTED';
   total: number;

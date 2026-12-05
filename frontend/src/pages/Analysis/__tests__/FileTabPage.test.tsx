@@ -31,24 +31,36 @@ describe('FileTabPage (#915 phase 3)', () => {
   it("shows how the capture was analysed and re-analyses it as a new version", async () => {
     let sent: unknown = null
     server.use(
-      http.get('*/files/f1/versions', () => HttpResponse.json([orig])),
+      http.get('*/files/f1/versions', () => HttpResponse.json([{ ...orig, enableNdpi: true }])),
       http.post('*/files/f1/reanalyses', async ({ request }) => {
         sent = await request.json()
         return HttpResponse.json({ fileId: 'f9' }, { status: 201 })
       })
     )
     renderAt('f1')
-    expect(await screen.findByText(/Application detection \(nDPI\):/)).toHaveTextContent('off')
-    expect(screen.getByText(/File extraction:/)).toHaveTextContent('on')
+    expect(await screen.findByText(/File extraction:/)).toHaveTextContent('on')
+    // nDPI always runs now (ADR 0001): it isn't an option to show or change.
+    expect(screen.queryByText(/Application detection/)).not.toBeInTheDocument()
     expect(screen.getByTestId('file-tab')).not.toHaveTextContent('Invalid Date') // the API's array dates
 
     await userEvent.click(screen.getByRole('button', { name: /Re-analyse with other options/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Re-analyse with the same options' })).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByLabelText(/Application detection/))
+    await userEvent.click(within(dialog).getByLabelText(/IDS alerts/))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Re-analyse' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/analysis/f9'))
-    expect(sent).toEqual({ enableNdpi: true, enableSuricata: false, enableFileExtraction: true })
+    expect(sent).toEqual({ enableNdpi: true, enableSuricata: true, enableFileExtraction: true })
+  })
+
+  it('says an old capture ran without nDPI, and that re-analysing adds it', async () => {
+    server.use(http.get('*/files/f1/versions', () => HttpResponse.json([orig])))
+    renderAt('f1')
+    expect(await screen.findByTestId('ndpi-skipped')).toHaveTextContent('Application detection (nDPI): off')
+    await userEvent.click(screen.getByRole('button', { name: /Re-analyse with other options/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByTestId('ndpi-added-note')).toBeInTheDocument()
+    // Not "the same options": the new version adds nDPI and tshark.
+    expect(within(dialog).getByRole('button', { name: 'Re-analyse' })).toBeInTheDocument()
   })
 
   it('on a version, links back to the original and lists every version', async () => {
@@ -58,6 +70,8 @@ describe('FileTabPage (#915 phase 3)', () => {
     const rows = screen.getAllByRole('row')
     expect(rows).toHaveLength(3) // header + 2 versions
     expect(rows[2]).toHaveTextContent('viewing')
+    expect(rows[1]).toHaveTextContent('no application detection') // the original ran without nDPI
+    expect(rows[2]).not.toHaveTextContent('no application detection')
     await userEvent.click(within(rows[1]).getByRole('button', { name: 'Open' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/analysis/f1'))
   })

@@ -101,6 +101,9 @@ public class ConversationFilterParams {
    */
   private final List<String> outcomes;
 
+  /** When true, only conversations whose packets arrived in IP fragments (#345). */
+  private final Boolean fragmented;
+
   /** Exact match on the destination port specifically (cf. {@code port}, which matches either). */
   private final Integer dstPort;
 

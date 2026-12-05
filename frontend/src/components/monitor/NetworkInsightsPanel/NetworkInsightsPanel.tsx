@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { useState } from 'react';
 import { Badge, Button } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -7,6 +8,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkInsight, InsightAudience, InsightFocus, InsightOptions } from '@/features/insights/types/insights.types';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { isActive, type AiJob } from '@/features/aiJobs/aiJobs.types';
+import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
 
 interface NetworkInsightsPanelProps {
   insight: NetworkInsight | null;
@@ -291,9 +293,21 @@ export const NetworkInsightsPanel = ({
             </div>
           )}
 
+          {/* How it was investigated (#626) */}
+          {(insight.agentSteps?.length || insight.agentHypotheses?.length) ? (
+            <div className="mb-4">
+              <AgentInvestigationPanel
+                about="network"
+                hypotheses={insight.agentHypotheses ?? []}
+                steps={insight.agentSteps ?? []}
+                stopped={insight.agentStopped}
+              />
+            </div>
+          ) : null}
+
           {/* Footer */}
           <div className="text-muted border-top pt-2 mt-2 d-flex flex-wrap gap-2 align-items-center" style={{ fontSize: '0.7rem' }}>
-            <span>Generated {new Date(insight.generatedAt).toLocaleString('en-GB')}</span>
+            <span>Generated {formatDateTime(insight.generatedAt)}</span>
             {insight.modelUsed && <span>· {insight.modelUsed}</span>}
             {insight.audience && (
               <span className="badge bg-light text-muted border" style={{ fontSize: '0.65rem', fontWeight: 400 }}>

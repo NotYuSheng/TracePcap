@@ -1,5 +1,6 @@
 package com.tracepcap.hostlog.service;
 
+import com.tracepcap.common.net.TsharkFields;
 import com.tracepcap.analysis.spi.HostServiceLogExtractor;
 import com.tracepcap.analysis.spi.HostServiceLogResult;
 import com.tracepcap.analysis.spi.HostServiceSuspicion;
@@ -82,12 +83,40 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
           Map.entry("9", "NOTAUTH"));
 
   private final DnsQueryLogRepository dnsQueryLogRepository;
+
+  /**
+   * A transaction of its own for the write (#1388): inside the analysis's, a failed insert aborted
+   * it and the catch below couldn't undo that, so the whole analysis was lost to an optional log.
+   * Null in unit tests, which write in the caller's.
+   */
+  private final org.springframework.transaction.support.TransactionTemplate ownTx;
+
+  private static org.springframework.transaction.support.TransactionTemplate requiresNew(
+      org.springframework.transaction.PlatformTransactionManager tm) {
+    var tx = new org.springframework.transaction.support.TransactionTemplate(tm);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return tx;
+  }
+
+  private void write(Runnable save) {
+    if (ownTx == null) save.run();
+    else ownTx.executeWithoutResult(s -> save.run());
+  }
   // The thresholds are editable in the app (#915 phase 5), so they're read per analysis.
   private final RuntimePolicy runtimePolicy;
 
   public DnsQueryLogExtractor(DnsQueryLogRepository dnsQueryLogRepository, RuntimePolicy runtimePolicy) {
+    this(dnsQueryLogRepository, runtimePolicy, null);
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public DnsQueryLogExtractor(
+      DnsQueryLogRepository dnsQueryLogRepository,
+      RuntimePolicy runtimePolicy,
+      org.springframework.transaction.PlatformTransactionManager transactionManager) {
     this.dnsQueryLogRepository = dnsQueryLogRepository;
     this.runtimePolicy = runtimePolicy;
+    this.ownTx = transactionManager == null ? null : requiresNew(transactionManager);
   }
 
   @Override
@@ -141,7 +170,7 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
     }
     if (!rows.isEmpty()) {
       try {
-        dnsQueryLogRepository.saveAll(rows);
+        write(() -> dnsQueryLogRepository.saveAll(rows));
       } catch (Exception ex) {
         log.warn("Failed to persist {} DNS query log row(s): {}", rows.size(), ex.getMessage());
       }
@@ -183,33 +212,12 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
     // frame.number leads (numeric, no '|') and the five answer-related fields trail, so a '|' in the
     // query name still parses via right-anchoring. dns.count.answers (ANCOUNT) lets us treat any
     // successfully-answered query as resolved — including non-address types (MX/TXT/CNAME/PTR/SRV).
+    // A resolver answering over IPv6 writes its address in ipv6.src (#1357).
     ProcessBuilder pb =
         new ProcessBuilder(
-            "tshark",
-            "-r",
-            pcap.getAbsolutePath(),
-            "-Y",
-            "dns.flags.response==1",
-            "-T",
-            "fields",
-            "-E",
-            "separator=|",
-            "-e",
-            "frame.number",
-            "-e",
-            "ip.src",
-            "-e",
-            "dns.qry.name",
-            "-e",
-            "dns.qry.type",
-            "-e",
-            "dns.flags.rcode",
-            "-e",
-            "dns.a",
-            "-e",
-            "dns.aaaa",
-            "-e",
-            "dns.count.answers");
+            TsharkFields.command(
+                FIELDS, "tshark", "-r", pcap.getAbsolutePath(), "-Y", "dns.flags.response==1",
+                "-T", "fields", "-E", "separator=|"));
     // Discard stderr natively (no drain thread needed); we only consume stdout.
     pb.redirectError(ProcessBuilder.Redirect.DISCARD);
 
@@ -228,7 +236,10 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
                         new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                   String line;
                   while ((line = reader.readLine()) != null) {
-                    if (!line.isEmpty()) parseRow(line, groups, serverStats);
+                    if (!line.isEmpty()) {
+                      String[] row = TsharkFields.fold(line.split("\\|", -1), FIELDS);
+                      parseRow(String.join("|", row), groups, serverStats);
+                    }
                   }
                 } catch (Exception ignored) {
                   // best-effort
@@ -261,6 +272,12 @@ public class DnsQueryLogExtractor implements HostServiceLogExtractor {
       if (ioExecutor != null) ioExecutor.shutdownNow();
     }
   }
+
+  /** The row layout {@link #parseRow} reads (the query name may itself contain '|'). */
+  static final String[] FIELDS = {
+    "frame.number", "ip.src", "dns.qry.name", "dns.qry.type", "dns.flags.rcode", "dns.a", "dns.aaaa",
+    "dns.count.answers"
+  };
 
   // ── Row parsing ─────────────────────────────────────────────────────────────
 

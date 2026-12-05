@@ -14,6 +14,11 @@ public class ChatToolRegistry {
 
   private final Map<String, ChatTool> tools = new LinkedHashMap<>();
 
+  private ChatToolRegistry(Map<String, ChatTool> tools) {
+    this.tools.putAll(tools);
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
   public ChatToolRegistry(List<ChatTool> found) {
     found.stream()
         .sorted(Comparator.comparingInt(ChatToolRegistry::order).thenComparing(ChatTool::name))
@@ -26,6 +31,17 @@ public class ChatToolRegistry {
 
   public Optional<ChatTool> find(String name) {
     return Optional.ofNullable(tools.get(name));
+  }
+
+  /**
+   * These tools less the named ones (#624): an evaluation measures what each tool adds by running
+   * the story without it. Unknown names are ignored.
+   */
+  public ChatToolRegistry without(java.util.Collection<String> names) {
+    if (names == null || names.isEmpty()) return this;
+    Map<String, ChatTool> kept = new LinkedHashMap<>(tools);
+    names.forEach(kept::remove);
+    return new ChatToolRegistry(kept);
   }
 
   public List<LlmToolSpec> specs() {
@@ -42,7 +58,9 @@ public class ChatToolRegistry {
       case "who_held_address" -> 4;
       case "dns_lookups" -> 5;
       case "where_traffic_goes" -> 6;
-      case "check_filter" -> 7;
+      case "ids_alerts" -> 7;
+      case "extracted_files" -> 8;
+      case "check_filter" -> 9;
       default -> 50;
     };
   }

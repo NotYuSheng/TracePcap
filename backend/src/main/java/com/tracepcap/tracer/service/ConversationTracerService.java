@@ -1,5 +1,6 @@
 package com.tracepcap.tracer.service;
 
+import com.tracepcap.common.net.Endpoints;
 import com.tracepcap.analysis.spi.ConversationLookup;
 import com.tracepcap.analysis.spi.ConversationLookup.ConversationFacts;
 import com.tracepcap.analysis.spi.PacketLookup;
@@ -7,7 +8,6 @@ import com.tracepcap.analysis.spi.PacketLookup.PacketFacts;
 import com.tracepcap.common.exception.LlmException;
 import com.tracepcap.story.service.LlmClient;
 import com.tracepcap.tracer.dto.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,8 +31,6 @@ public class ConversationTracerService {
         }
       });
 
-  private static final DateTimeFormatter TS_FMT =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -50,7 +48,7 @@ public class ConversationTracerService {
       steps.add(TracerStep.builder()
           .stepIndex(i)
           .packetNumber(p.packetNumber())
-          .timestamp(p.timestamp() != null ? p.timestamp().format(TS_FMT) : null)
+          .timestamp(p.timestamp() != null ? com.tracepcap.common.time.ServerTime.iso(p.timestamp()) : null)
           .direction(direction)
           .protocol(p.protocol())
           .size(p.packetSize())
@@ -146,9 +144,9 @@ public class ConversationTracerService {
   public Prepared prepareExplanations(UUID conversationId) {
     ConversationFacts conv = conversationLookup.conversationFactsById(conversationId)
         .orElseThrow(() -> new NoSuchElementException("Conversation not found: " + conversationId));
-    String name = "%s:%s → %s:%s".formatted(
-        conv.flow().srcIp(), conv.flow().srcPort() != null ? conv.flow().srcPort() : "?",
-        conv.flow().dstIp(), conv.flow().dstPort() != null ? conv.flow().dstPort() : "?");
+    String name = "%s → %s".formatted(
+        Endpoints.of(conv.flow().srcIp(), conv.flow().srcPort() != null ? conv.flow().srcPort() : "?"),
+        Endpoints.of(conv.flow().dstIp(), conv.flow().dstPort() != null ? conv.flow().dstPort() : "?"));
 
     // Return from cache if available
     List<StepExplanation> cached = explanationCache.get(conversationId);
@@ -217,11 +215,9 @@ public class ConversationTracerService {
         Format your response as a numbered list with one entry per packet, using the format:
         STEP <n>: <explanation>
         Keep each explanation to 1-2 sentences. Use plain language suitable for a security analyst.
-        Conversation: %s:%s -> %s:%s (%s%s)""".formatted(
-        conv.flow().srcIp(),
-        conv.flow().srcPort() != null ? conv.flow().srcPort() : "?",
-        conv.flow().dstIp(),
-        conv.flow().dstPort() != null ? conv.flow().dstPort() : "?",
+        Conversation: %s -> %s (%s%s)""".formatted(
+        Endpoints.of(conv.flow().srcIp(), conv.flow().srcPort() != null ? conv.flow().srcPort() : "?"),
+        Endpoints.of(conv.flow().dstIp(), conv.flow().dstPort() != null ? conv.flow().dstPort() : "?"),
         conv.flow().protocol(),
         conv.findings().appName() != null ? " / " + conv.findings().appName() : "");
   }

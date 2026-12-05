@@ -1,3 +1,5 @@
+import { formatClock, formatDate } from '@/utils/formatters/time';
+
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, Card, Container, Form } from '@govtechsg/sgds-react';
@@ -122,11 +124,7 @@ export const NetworkDetailPage = () => {
   const last = snapshots[snapshots.length - 1];
   const day = (sn?: { startTime: string | null; addedAt: string }) =>
     sn
-      ? new Date(sn.startTime ?? sn.addedAt).toLocaleDateString(undefined, {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        })
+      ? formatDate(sn.startTime ?? sn.addedAt)
       : '';
   const toReview = network.criticalChanges + network.warningChanges;
   const latestChanges = last
@@ -207,7 +205,7 @@ export const NetworkDetailPage = () => {
                 </button>
               )}
               {lastUpdated && (
-                <small className="text-muted">Updated {lastUpdated.toLocaleTimeString()}</small>
+                <small className="text-muted">Updated {formatClock(lastUpdated)}</small>
               )}
               <Button
                 type="button"

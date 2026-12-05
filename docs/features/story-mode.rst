@@ -148,8 +148,11 @@ Known analysis limitations (embedded in every prompt)
 
 The LLM is explicitly told the following constraints at generation time:
 
-- Packet payloads and HTTP bodies are not available.
-- DNS query names and TLS SNI are not captured.
+- Packet payloads and HTTP bodies are not available; a transferred file is
+  known only by its name, URL, type and hash.
+- DNS names and TLS server names (SNI) are not listed in full (they appear
+  only where an answer, a finding or a lookup names one), so the model mustn't
+  conclude anything from their absence.
 - Benign (non-risk) conversations are not individually listed.
 
 These limitations also bound what the LLM can reliably state in its output.
@@ -157,10 +160,36 @@ These limitations also bound what the LLM can reliably state in its output.
 The Story Page
 --------------
 
-The Story tab is laid out as an investigation, read top to bottom, with the
-questions and answers beside it:
+The Story tab reads as one document, top to bottom, with an outline of its parts on the left (each
+marked red or amber when what it describes is critical or suspicious) that follows as you scroll.
+What the story rests on sits beside or under the part it supports, in the same type and rows, not
+in tabs of its own:
 
-- **Where the investigation stands** comes first, summary first (see
+- **The verdict** comes first, as the page's headline: one plain sentence saying what happened, to
+  what and by whom, tagged *Critical* or *Suspicious* when the story found that. Under it, one line
+  says where the checks stand ("21 checks · 2 answered · 12 open · 1 ruled out · 6 can't be seen"),
+  with a bar and a link to *What's open*. The summary follows, with the hosts it names in the
+  margin. The outline's *Coverage* box counts the same checks.
+- **What happened** opens with the capture's packets over time as a strip, with the timeline's
+  events pinned on it by number. *Show the full chart, by protocol* opens the full traffic chart
+  (with its granularity) below it. The events follow in order, each with its time on your clock,
+  the zone named beside it (the date too when the capture spans days); suspicious and critical ones
+  have an amber or red edge. An event the model gave no time for shows none, and no pin.
+- **Each part of the narrative** opens with its point in one sentence, then the detail. Beside it,
+  in the margin, are the numbers it rests on ("246 exploit alerts") and the hosts it names, and
+  *Ask about this section*, which opens the chat with that part quoted. Under the text, *Evidence*
+  lists the deterministic findings that part talks about, most serious first (three, then *Show
+  more*); each row opens to its summary and numbers. A finding goes under the one part whose text
+  is about it (its type, such as "long session", or its own words: an nDPI risk's name, a port),
+  among the parts that name one of its hosts. The summary claims none, and a finding no part
+  talks about is only in *Every finding*. Stories written before this layout have no opening
+  sentences or margin numbers; regenerate to get them.
+- **Traffic make-up** is the capture as a whole, computed from every conversation (see `Traffic
+  Make-up`_).
+- **What was tested** lists the explanations the investigation checked, each *Supported*, *Ruled
+  out* or *Open* with its confidence and evidence (click one to read all of it), then *See each of
+  the N lookups*. It replaces the narrative's own *Alternatives considered*.
+- **What's open** says where the investigation stands (see
   :doc:`../architecture/investigation-framework`). A line first says what the
   capture can show: where it was taken, how complete it is and how long it spans
   ("On a honeypot or sensor (192.168.100.28) · inferred · complete · 24 h").
@@ -169,11 +198,17 @@ questions and answers beside it:
   A host that reads as a honeypot gets a line of its own ("198.51.100.45 is a
   Dionaea honeypot · inferred, 95%"), and its *Why · change* lists the signals:
   the signatures it matched (a stock banner or certificate) and how it behaves.
-  You can mark it *Not a honeypot*, or add evidence either way.
-  Then one sentence and one bar count the investigation's categories by status:
-  "Nothing is concluded yet. 17 are still open and 4 can't be seen in this
-  capture." Under it:
+  You can mark it *Not a honeypot*, or add evidence either way. Any host can be
+  marked from its details drawer too (*Identity evidence*, under *Honeypot*),
+  including one the signatures missed, such as a high-interaction honeypot.
+  A honeypot changes the answers it touches: it is never the victim, a file it
+  fetched is reported as attacker tooling it caught, and the hosts that reached it
+  answer *Scanner* ("7 hosts … reached the Cowrie honeypot …: a decoy has no real
+  users, so this is scanning or an attack").
+  Under it:
 
+  - **Every category** opens every category with its status, by axis: capture
+    context, hosts and activities (with each ATT&CK tactic id).
   - **Answered**: each answer with its grade and confidence.
   - **Worth a look next**: the open categories, those with traffic in this capture
     first, each linking to that traffic's conversations. Three show, and the rest
@@ -181,24 +216,20 @@ questions and answers beside it:
   - **Ruled out** and **Not observable** fold away, each category with why ("no SMB
     or DCE-RPC in this capture", "happens on the host, and rarely shows on the
     wire").
-  - **Show all** opens every category with its status, by axis: capture context,
-    hosts and activities (with each ATT&CK tactic id).
 
-  It needs no LLM, so it shows before a story is written too.
-- **The story** follows: the summary, then *What happened* as a timeline of
-  events (suspicious and critical ones marked with an amber or red edge), then
-  the rest of the narrative (anomalies, the conclusion) under its own headings.
-- **Ask about this capture** stays open in a column on the right, as tall as the
-  window allows: the conversation scrolls inside it, and the model's suggested
-  questions sit as chips just above the question box. On a narrow screen it moves
-  below the story.
-- **The evidence the story rests on** sits in tabs under it: *Findings*,
-  *Traffic intelligence*, *LLM investigation* and *Traffic over time*, each shown
-  only when the story produced it. *Findings* lists the most serious first, ten to
-  a page, with a search box (a host, a finding type, a word) and a chip per
-  severity.
+  It needs no LLM, so before a story is written it shows on its own, as a card
+  that also states the counts in one sentence and a bar ("Nothing is concluded
+  yet. 17 are still open and 4 can't be seen in this capture.").
+- **Every finding** closes the page: all the deterministic findings, most serious
+  first, with a search box (a host, a finding type, a word), a chip per severity,
+  and *Not in the story* for the ones no part shows. A finding a part shows says
+  which ("in “Long-lived sessions”").
 
-**Regenerate…** opens a dialog for writing the story again, with the optional
+**Ask about this capture** opens from the round button at the bottom right, in a panel over the
+page, so the story stays readable behind it. The conversation is kept while it is closed; Escape
+or the minimise button closes it.
+
+**Regenerate…** opens a drawer for writing the story again, with the optional
 additional context and, under *Advanced*, the prompt limits. **How it works**
 explains what is sent to the LLM and what is not. Before a story exists the tab
 shows those same settings with a **Write the story** button.
@@ -329,38 +360,43 @@ investigation evidence. The output structure is enforced by the system prompt:
 - **Timeline events**: ``CRITICAL`` findings → ``critical`` event type;
   ``HIGH`` → ``suspicious``; ``MEDIUM``/``LOW`` → ``normal``.
 - **Suggested questions**: exactly 3, specific to the actual findings.
+- **Headline, ledes, key facts and severity**: the verdict in one sentence; for
+  each section, its point in one sentence, up to three numbers it rests on, and
+  how serious it is. All are optional, and the page reads without them.
 
 Story Timeline
 ~~~~~~~~~~~~~~
 
 The timeline events are told in order inside the story, under *What
 happened*, each with its time and a marker for suspicious or critical events.
+The model gives each event's time on the same clock as the traffic timeline and
+findings it was shown (the server's zone, as capture times are stored), and the
+backend reads it back in that zone; it leaves the time out rather than guess one.
 
-Aggregates Panel
-~~~~~~~~~~~~~~~~
+Traffic Make-up
+~~~~~~~~~~~~~~~
 
-Pre-computed statistics over the **full conversation dataset** are displayed
-in the **Traffic Intelligence** panel. These are computed independently of
-the LLM and reflect all conversations in the PCAP, not just the evidence
-sample sent to the LLM.
+Pre-computed statistics over the **full conversation dataset**, shown as the
+story's *Traffic make-up* part. These are computed independently of the LLM and
+reflect all conversations in the PCAP, not just the evidence sample sent to the
+LLM.
 
-The panel contains:
+It shows:
 
-- **Coverage banner** — total flows, total packets, percentage of flows
-  flagged as at-risk (coloured green/yellow/red at 0%/10% thresholds),
-  unknown-app percentage, and TLS anomaly count.
-- **Top External Destinations** — up to 7 external ASNs/orgs ranked by
-  outbound bytes, with flow count, data volume, and percentage of total bytes.
-- **Protocol Risk Overview** — per-protocol breakdown of total conversation
-  count vs. at-risk count. A conversation is *at risk* if its ``flow_risks``
-  array (populated by nDPI) is non-empty. The progress bar turns red when
-  >30% of that protocol's flows are at risk, yellow otherwise.
-- **TLS Certificate Health** — aggregate counts of self-signed, expired, and
-  unknown-CA TLS flows.
-- **Beacon Candidates** — up to 5 flows exhibiting periodic behaviour (CV
-  <0.3, ≥3 flows, mean interval ≥1 s), sorted by CV ascending.
+- **Outside networks**: up to 7 external ASNs/orgs ranked by bytes, each with its
+  country, flow count, data volume and share of the bytes (four show, the rest
+  under *All N networks*).
+- **Protocols, by flows with an nDPI risk**: per protocol, how many of its
+  conversations are *at risk* (their ``flow_risks``, populated by nDPI, are
+  non-empty), most at risk first (five show, the rest under *All N protocols*).
+- **Beacon-like timing**, when there is any: up to 5 flows with periodic
+  behaviour (CV < 0.3, ≥ 3 flows, mean interval ≥ 1 s), with their interval and
+  jitter.
+- A row of totals: flows and packets, the share of flows at risk, the share with
+  no application identified, TLS certificate anomalies (self-signed, expired,
+  unknown issuer) and the number of beacon candidates.
 
-The ⓘ icon in the panel header reveals important caveats:
+The ⓘ beside its heading explains the caveats:
 
 - **Beacon detection** uses the coefficient of variation (CV) of inter-arrival
   times across flows to the same destination. A low CV (< 0.1) suggests highly
@@ -370,13 +406,14 @@ The ⓘ icon in the panel header reveals important caveats:
   NotBefore, NotAfter) extracted at analysis time. Certificates are **not**
   re-validated at display time — an expired certificate shown here reflects the
   certificate's own stated expiry date, not a live OCSP/CRL check.
-- **ASN / geo data** is enriched via ipinfo.io at analysis time and may not
-  reflect recent IP address reassignments.
+- **ASN / geo data** comes from the bundled GeoIP database at analysis time
+  (ipinfo.io only when enabled) and may not reflect recent IP address
+  reassignments.
 
 Interactive LLM Q&A Chat
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The **Ask about this capture** panel beside the story answers follow-up questions, looking things
+The **Ask about this capture** panel, opened from the round button at the bottom right, answers follow-up questions, looking things
 up with read-only tools (findings, conversations, hosts, address history, DNS lookups, traffic
 destinations and over time) and writing Wireshark filters it has checked on the capture. It is
 there before the story is written, too. See :doc:`capture-chat`.
@@ -384,11 +421,43 @@ there before the story is written, too. See :doc:`capture-chat`.
 Investigation Panel
 ~~~~~~~~~~~~~~~~~~~
 
-The **Investigation** panel shows the results of Phase 1: the hypotheses the
-LLM formed, the structured queries it generated, and the conversation evidence
-retrieved for each. Each query returns up to 10 conversations sorted by total
-bytes descending. A maximum of 5 queries are executed per generation; queries
-with no filters set are skipped automatically.
+Before the story is written, the model investigates the capture. It forms two to four
+hypotheses from the deterministic findings, then tests them with the same read-only lookups
+the capture chat uses (hosts, conversations, address history, DNS lookups, findings, traffic
+destinations and over time), and lets each result decide its next look. It stops when the
+hypotheses are settled or a limit is reached.
+
+The story's *What was tested* part shows each hypothesis with what the investigation concluded:
+
+- **Supported**: the lookups back it; the evidence is shown.
+- **Ruled out**: it was tested and isn't so.
+- **Open**: the lookups couldn't settle it; the story presents it as an open question.
+
+Below them, *See each of the N lookups* lists the lookups it made, in order, with what each found. The deterministic findings
+still win where the investigation disagrees with them.
+
+The limits are enforced by the server, not asked of the model. Each round is one model call,
+so on a local model they decide how long a story takes:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Setting (``application.yml``)
+     - Default
+     - Meaning
+   * - ``tracepcap.story.agent.max-rounds``
+     - 4
+     - Rounds of lookups before the model must conclude
+   * - ``tracepcap.story.agent.max-calls``
+     - 10
+     - Lookups in all
+   * - ``tracepcap.story.agent.max-seconds``
+     - 300
+     - Time for the investigation, past which it concludes with what it has
+
+A model whose server doesn't support tool calling (``LLM_TOOL_CALLING=off``) gets the earlier
+two-step investigation instead: it writes up to 5 conversation queries before seeing any
+evidence, and the panel lists each query with the conversations it returned.
 
 Privacy
 -------

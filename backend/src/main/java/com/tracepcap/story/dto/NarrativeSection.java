@@ -17,6 +17,15 @@ public class NarrativeSection {
   private SectionType type;
   private RelatedData relatedData;
 
+  /** The section's point in one sentence, shown above its detail; null on older stories. */
+  private String lede;
+
+  /** Up to three numbers the section rests on, each a short label ("246 exploit alerts"). */
+  private List<String> keyFacts;
+
+  /** How serious what the section describes is; null when the model didn't say. */
+  private StoryTimelineEvent.EventType severity;
+
   public enum SectionType {
     summary,
     detail,

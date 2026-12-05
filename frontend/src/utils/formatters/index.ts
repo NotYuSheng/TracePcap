@@ -1,3 +1,7 @@
+import { formatClock, formatDateTime } from './time';
+
+export * from './time';
+
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
 
 /**
@@ -28,7 +32,8 @@ const DAY_MS = 24 * HOUR_MS;
 const MONTH_MS = 30.44 * DAY_MS;
 const YEAR_MS = 365.25 * DAY_MS;
 
-const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+/** "1 day", "3 days"; `many` for an irregular plural ("category is" / "categories are"). */
+export const plural = (n: number, one: string, many: string = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 
 /**
@@ -72,36 +77,11 @@ export const formatDuration = (ms: number): string => {
   return `${seconds}s`;
 };
 
-/**
- * Format timestamp to readable date/time
- * @param timestamp - Unix timestamp in milliseconds
- * @returns Formatted string (e.g., "31 Jan 2026, 14:30:45")
- */
-export const formatTimestamp = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleString('en-GB', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-};
+/** "31 Jan 2026, 14:30:45 GMT+8", in the display zone ({@link formatDateTime}). */
+export const formatTimestamp = (timestamp: number): string => formatDateTime(timestamp);
 
-/**
- * Format timestamp to time only
- * @param timestamp - Unix timestamp in milliseconds
- * @returns Formatted string (e.g., "14:30:45")
- */
-export const formatTime = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-};
+/** "14:30:45", in the display zone ({@link formatClock}). */
+export const formatTime = (timestamp: number): string => formatClock(timestamp);
 
 /**
  * Format number with thousand separators
@@ -136,7 +116,9 @@ export const formatProtocol = (protocol: string): string => {
  * @param port - Port number (optional)
  * @returns Formatted string (e.g., "192.168.1.1:80")
  */
-export const formatIpPort = (ip: string, port?: number): string => {
+export const formatIpPort = (ip: string, port?: number | null): string => {
+  // 0 is "no port" here: conversationService maps a missing port to 0 (ICMP, ARP). The backend's
+  // Endpoints.of gets null for that, so the two agree on what's shown.
   if (!port) return ip;
   return ip.includes(':') ? `[${ip}]:${port}` : `${ip}:${port}`;
 };
@@ -149,4 +131,19 @@ export const formatIpPort = (ip: string, port?: number): string => {
  */
 export const formatPercentage = (value: number, decimals: number = 1): string => {
   return `${(value * 100).toFixed(decimals)}%`;
+};
+
+/** A ratio (0–1) as a whole percent, without the sign: 0.457 → 46. */
+export const wholePercent = (ratio: number): number => Math.round(ratio * 100);
+
+/** A chart's bin width in seconds, compactly: "30s", "5m", "1m 30s", "2h", "1h 15m", "3d". */
+export const formatInterval = (secs: number): string => {
+  if (secs < 60) return `${secs}s`;
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  if (secs < 3600) return s === 0 ? `${m}m` : `${m}m ${s}s`;
+  const h = Math.floor(secs / 3600);
+  const rem = Math.floor((secs % 3600) / 60);
+  if (secs < 86400) return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+  return `${Math.floor(secs / 86400)}d`;
 };

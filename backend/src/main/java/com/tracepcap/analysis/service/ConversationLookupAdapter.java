@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,19 +25,32 @@ public class ConversationLookupAdapter implements ConversationLookup {
 
   private final ConversationRepository repository;
 
+  /** Null in unit tests built without a session. */
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+
+  /** Null in unit tests built without a session. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private org.springframework.transaction.PlatformTransactionManager transactions;
+
+
   @Override
   public List<ConversationFacts> conversationFacts(UUID fileId) {
-    return repository.findByFileId(fileId).stream().map(ConversationLookupAdapter::toFacts).toList();
+    // A page at a time: the entities and the facts together were a scan capture's heap (#1373).
+    return com.tracepcap.common.db.InPages.of(
+        (UUID after, org.springframework.data.domain.Limit limit) -> after == null
+            ? repository.findByFileIdOrderByIdAsc(fileId, limit)
+            : repository.findByFileIdAndIdGreaterThanOrderByIdAsc(fileId, after, limit),
+        ConversationEntity::getId, ConversationLookupAdapter::toFacts, entityManager, transactions);
   }
 
   @Override
   public List<ConversationFacts> conversationFacts(UUID fileId, ConversationFilterParams filter) {
     // The Specification stays on this side of the seam: returning it would put ConversationEntity
     // in the caller's signature, which is how the filtered paths bypassed the port before.
+    // No filter is the whole file: paged, as the unfiltered graph of a scan capture needs (#1373).
+    if (filter == null) return conversationFacts(fileId);
     List<ConversationEntity> rows =
-        filter == null
-            ? repository.findByFileId(fileId)
-            : repository.findAll(ConversationRepository.buildSpec(fileId, filter), sortOf(filter));
+        repository.findAll(ConversationRepository.buildSpec(fileId, filter), sortOf(filter));
     return rows.stream().map(ConversationLookupAdapter::toFacts).toList();
   }
 
@@ -94,9 +108,12 @@ public class ConversationLookupAdapter implements ConversationLookup {
   @Override
   public List<ConversationFacts> conversationFactsByIds(Collection<UUID> conversationIds) {
     if (conversationIds == null || conversationIds.isEmpty()) return List.of();
-    return repository.findAllById(conversationIds).stream()
-        .map(ConversationLookupAdapter::toFacts)
-        .toList();
+    return com.tracepcap.common.db.InBatches.of(conversationIds, batch -> {
+      List<com.tracepcap.analysis.entity.ConversationEntity> rows = repository.findAllById(batch);
+      List<ConversationFacts> facts = rows.stream().map(ConversationLookupAdapter::toFacts).toList();
+      com.tracepcap.common.db.InPages.release(entityManager, rows);
+      return facts;
+    });
   }
 
   @Override
@@ -113,7 +130,10 @@ public class ConversationLookupAdapter implements ConversationLookup {
           case HTTP_USER_AGENT -> repository.findDistinctHttpUserAgentsByFileId(fileId);
         };
     // The port promises no nulls or blanks; the native DISTINCT queries can yield both.
-    return raw.stream().filter(v -> v != null && !v.isBlank()).toList();
+    var values = raw.stream().filter(v -> v != null && !v.isBlank());
+    // L7 names are promised upper case; rows stored before storage-time normalising aren't.
+    if (facet == Facet.PROTOCOL) values = values.map(v -> v.toUpperCase(Locale.ROOT)).distinct();
+    return values.toList();
   }
 
   @Override
@@ -129,7 +149,8 @@ public class ConversationLookupAdapter implements ConversationLookup {
         counts(repository.countBySuricataAlert(fileId)),
         counts(repository.countByCountry(fileId)),
         counts(repository.countByDeviceType(fileId)),
-        counts(repository.countByConnectionOutcome(fileId)));
+        counts(repository.countByConnectionOutcome(fileId)),
+        repository.countFragmentedByFileId(fileId));
   }
 
   /** (value, count) rows into a map; null or blank values dropped. */
@@ -272,6 +293,40 @@ public class ConversationLookupAdapter implements ConversationLookup {
   }
 
   @Override
+  public HostOpenings hostOpenings(UUID fileId, String ip) {
+    List<Object[]> rows = repository.findHostOpenings(fileId, ip);
+    if (rows.isEmpty()) return new HostOpenings(0, 0, 0, 0);
+    Object[] r = rows.get(0);
+    return new HostOpenings(asLong(r[0]), asLong(r[1]), asLong(r[2]), asLong(r[3]));
+  }
+
+  @Override
+  public List<Opening> openingsTo(UUID fileId, Collection<String> targets) {
+    if (targets == null || targets.isEmpty()) return List.of();
+    return repository.findOpeningsTo(fileId, List.copyOf(targets)).stream()
+        .map(r -> new Opening((String) r[0], (String) r[1], asLong(r[2])))
+        .toList();
+  }
+
+  @Override
+  public List<ServerCertificate> serverCertificates(UUID fileId) {
+    return certificates(repository.findServerCertificates(fileId, null));
+  }
+
+  @Override
+  public List<ServerCertificate> serverCertificates(UUID fileId, String server) {
+    return certificates(repository.findServerCertificates(fileId, server));
+  }
+
+  private static List<ServerCertificate> certificates(List<Object[]> rows) {
+    return rows.stream()
+        .filter(r -> r[0] != null)
+        .map(r -> new ServerCertificate((String) r[0],
+            r[1] == null ? null : ((Number) r[1]).intValue(), (String) r[2], (String) r[3]))
+        .toList();
+  }
+
+  @Override
   public List<HostVolume> topSenders(UUID fileId) {
     return repository.findTopSendersByFileId(fileId).stream()
         .map(r -> new HostVolume((String) r[0], asLong(r[1]), asLong(r[2])))
@@ -359,7 +414,9 @@ public class ConversationLookupAdapter implements ConversationLookup {
             e.getConnectionOutcome(),
             e.getTransport(),
             e.getBytesSrcToDst(),
-            e.getBytesDstToSrc()),
+            e.getBytesDstToSrc(),
+            e.getVlanId(),
+            e.getFragmentedPackets()),
         new TlsFacts(
             e.getHostname(),
             e.getTlsIssuer(),

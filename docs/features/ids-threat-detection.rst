@@ -91,8 +91,8 @@ no measurable change in analysis time.
    25 of 56 TLS sessions carried one). Captures analysed before this show nothing
    until re-analysed.
 
-Suricata is gated **independently of nDPI** — it has its own per-file toggle, so
-you can run one without the other.
+Suricata has its own per-file toggle; nDPI and tshark enrichment always run
+alongside it.
 
 Enabling Suricata
 -----------------

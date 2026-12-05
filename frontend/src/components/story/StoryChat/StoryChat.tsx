@@ -24,6 +24,10 @@ interface StoryChatProps {
   suggestedQuestions?: string[];
   /** Whether a story has been written; without one the chat answers from the findings and tools. */
   hasStory: boolean;
+  /** Text to put in the box, ready to send ("Ask about this section"); a new `id` puts it again. */
+  draft?: { text: string; id: number } | null;
+  /** Shown as a minimise button when the chat sits in a panel that can close. */
+  onClose?: () => void;
 }
 
 const POLL_MS = 1000;
@@ -56,10 +60,10 @@ function turnError(turn: ChatTurn): string {
 
 /**
  * Ask about this capture (#1161): the LLM answers, looking things up with tools first; each answer
- * shows the tools it used, and a filter it checked comes back as a card. The side column of the
- * Story tab (canvas Story B, tools design A); the page sets its height.
+ * shows the tools it used, and a filter it checked comes back as a card. It opens from the round
+ * button on the Story tab (canvas Story H, tools design A); its panel sets its size.
  */
-export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory }: StoryChatProps) => {
+export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, draft, onClose }: StoryChatProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(suggestedQuestions ?? []);
   const [input, setInput] = useState('');
@@ -80,6 +84,20 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory }: S
   useEffect(() => {
     setSuggestions(suggestedQuestions ?? []);
   }, [suggestedQuestions]);
+
+  useEffect(() => {
+    if (!draft) return;
+    // Keep what was already typed: the quote goes in front of it.
+    setInput(prev => (prev.trim() ? `${draft.text}${prev}` : draft.text));
+    // After the panel has shown, so focus lands in a visible box with the cursor at the end.
+    const t = setTimeout(() => {
+      const box = inputRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [draft]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -146,6 +164,11 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory }: S
           </div>
         </div>
         <ChatToolsPopover />
+        {onClose && (
+          <button type="button" className="story-chat-close" aria-label="Minimise the chat" onClick={onClose}>
+            <i className="bi bi-dash-lg" aria-hidden="true"></i>
+          </button>
+        )}
       </div>
 
       <div ref={scrollRef} className="story-chat-messages" aria-live="polite">

@@ -206,7 +206,7 @@ public class FileServiceImpl implements FileService {
             .status(FileEntity.FileStatus.PROCESSING)
             .fileHash(source.getFileHash())
             .source(source.getSource())
-            .enableNdpi(enableNdpi)
+            .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
             .enableSuricata(enableSuricata)
             .enableFileExtraction(enableFileExtraction)
             .derivedFrom(rootId)
@@ -368,7 +368,7 @@ public class FileServiceImpl implements FileService {
               .status(FileEntity.FileStatus.PROCESSING)
               .fileHash(fileHash)
               .source(source != null ? source : FileSource.ANALYSIS)
-              .enableNdpi(enableNdpi)
+              .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
               .enableSuricata(enableSuricata)
               .enableFileExtraction(enableFileExtraction)
               // Set with the row, so even a very quick analysis finds it when it completes.
@@ -463,6 +463,12 @@ public class FileServiceImpl implements FileService {
         fileRepository
             .findById(fileId)
             .orElseThrow(() -> new ResourceNotFoundException("File", "id", fileId));
+    // Extraction runs after the analysis completes (#1372); deleting under it would leave its
+    // carved files in storage with nothing pointing at them.
+    if (FileEntity.EXTRACTION_RUNNING.equals(fileEntity.getExtractionStatus())) {
+      throw new com.tracepcap.common.exception.ConflictException(
+          "Files are still being extracted from this capture. Delete it once extraction finishes.");
+    }
 
     // Delete from MinIO
     storageService.deleteFile(fileEntity.getMinioPath());
@@ -662,7 +668,7 @@ public class FileServiceImpl implements FileService {
             .uploadedBy(uploader())
               .status(FileEntity.FileStatus.PROCESSING)
               .fileHash(fileHash)
-              .enableNdpi(enableNdpi)
+              .enableNdpi(true) // always runs (ADR 0001); the argument is ignored
               .enableSuricata(enableSuricata)
               .enableFileExtraction(enableFileExtraction)
               .build();

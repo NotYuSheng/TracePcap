@@ -1,20 +1,22 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Form, Modal } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
-import { parseDateTime } from '@/utils/dateUtils';
 import { deviceTypeLabel } from '@/utils/deviceType';
 import type { DeviceType } from '@/types';
 import {
   occupancyService,
   toInputValue,
+  fromInputValue,
   type ApiDateTime,
   type HostOccupancy,
   type Occupancy,
 } from '@/features/occupancy/occupancyService';
 
 function fmt(dt: ApiDateTime | null | undefined): string {
-  return dt ? new Date(parseDateTime(dt)).toLocaleString() : '';
+  return dt ? formatDateTime(dt) : '';
 }
 
 function apiMessage(err: unknown): string | null {
@@ -332,7 +334,7 @@ function SplitModal({
     setError(null);
   }, [show, data]);
 
-  const at = choice === 'custom' ? custom : choice;
+  const at = choice === 'custom' ? fromInputValue(custom) : choice;
   const submit = async () => {
     setBusy(true);
     setError(null);

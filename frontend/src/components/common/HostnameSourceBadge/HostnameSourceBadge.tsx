@@ -22,6 +22,21 @@ const SOURCE_INFO: Record<HostnameSource, SourceInfo> = {
     tooltip: 'Workstation name the host gave when it signed in with NTLM (e.g. to a Windows file share).',
     color: '#8a6d00',
   },
+  llmnr: {
+    label: 'LLMNR',
+    tooltip: 'Name a Windows host gave when answering a Link-Local Multicast Name Resolution query for itself.',
+    color: '#7a3e9d',
+  },
+  tls_cert: {
+    label: 'Cert',
+    tooltip: 'Name on the certificate this server presented. It names a service, so it is used only when nothing else named the host.',
+    color: '#00758f',
+  },
+  sni: {
+    label: 'SNI',
+    tooltip: 'Name a client asked this server for (TLS SNI or HTTP Host). The weakest source: a shared server answers to many names.',
+    color: '#5f6b7a',
+  },
   reverse_dns: {
     label: 'rDNS',
     tooltip: 'Name resolved from a reverse DNS (PTR) lookup of the IP address.',

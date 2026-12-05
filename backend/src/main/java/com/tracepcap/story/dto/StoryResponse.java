@@ -16,6 +16,9 @@ public class StoryResponse {
   private String id;
   private String fileId;
   private Long generatedAt;
+  /** The story's verdict in one sentence, shown as the page's headline; null on older stories. */
+  private String headline;
+
   private List<NarrativeSection> narrative;
   private List<Highlight> highlights;
   private List<StoryTimelineEvent> timeline;
@@ -40,4 +43,13 @@ public class StoryResponse {
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<InvestigationStep> investigationSteps;
+
+  /** The investigating agent's tool steps (#622); null on stories from the fixed two-phase chain. */
+  private List<com.tracepcap.story.chat.dto.ChatTurnDto.ChatStepDto> agentSteps;
+
+  /** What the agent concluded about each hypothesis it tested (#622). */
+  private List<AgentHypothesis> agentHypotheses;
+
+  /** Why the agent stopped: answered, rounds, calls, time or error. */
+  private String agentStopped;
 }

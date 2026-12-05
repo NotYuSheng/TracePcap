@@ -1,5 +1,7 @@
 package com.tracepcap.report;
 
+import com.tracepcap.common.net.Endpoints;
+import com.tracepcap.common.text.Humanize;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
@@ -23,7 +25,6 @@ import com.tracepcap.file.repository.FileRepository;
 import java.awt.Color;
 import java.io.OutputStream;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -47,8 +48,6 @@ public class CompareReportService {
   private static final Color C_TEXT       = new Color(30,  41,  59);
   private static final Color C_RISK_BG    = new Color(254, 226, 226);
 
-  private static final DateTimeFormatter DT_FMT =
-      DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
 
   private final FileRepository fileRepository;
   private final AnalysisSummaryLookup analysisSummaryLookup;
@@ -79,7 +78,7 @@ public class CompareReportService {
       document.open();
 
       int sec = 1;
-      addCover(document, files, labels);
+      addCover(document, files, labels, ReportClock.of(request.getTimeZone()));
       addComparisonOverview(document, fileIds, labels, sec++);
 
       // Combined security findings across all files
@@ -122,7 +121,7 @@ public class CompareReportService {
   // Section: Cover
   // ══════════════════════════════════════════════════════════════════════════
 
-  private void addCover(Document doc, List<FileEntity> files, List<String> labels)
+  private void addCover(Document doc, List<FileEntity> files, List<String> labels, ReportClock clock)
       throws Exception {
     Font appF   = new Font(Font.HELVETICA, 11, Font.BOLD,   new Color(100, 116, 139));
     Font titleF = new Font(Font.HELVETICA, 22, Font.BOLD,   C_HEADER_BG);
@@ -137,7 +136,7 @@ public class CompareReportService {
     doc.add(title);
 
     Paragraph gen = centred(
-        new Paragraph("Report generated: " + LocalDateTime.now().format(DT_FMT), metaF));
+        new Paragraph("Report generated: " + clock.stamp(LocalDateTime.now()), metaF));
     gen.setSpacingBefore(6);
     doc.add(gen);
 
@@ -177,7 +176,7 @@ public class CompareReportService {
 
       var analysis = analysisSummaryLookup.summaryFor(id).orElse(null);
       String packets  = analysis != null ? String.valueOf(analysis.packetCount()) : "—";
-      String data     = analysis != null ? formatBytes(analysis.totalBytes()) : "—";
+      String data     = analysis != null ? Humanize.bytes(analysis.totalBytes()) : "—";
       String riskPct  = totalConvs > 0
           ? String.format("%.1f%%", riskCount * 100.0 / totalConvs) : "—";
 
@@ -233,7 +232,7 @@ public class CompareReportService {
           endpoint(c.flow().dstIp(), c.flow().dstPort()),
           nvl(c.flow().protocol()),
           nvl(c.findings().appName()),
-          formatBytes(c.flow().totalBytes()),
+          Humanize.bytes(c.flow().totalBytes()),
           risks.isBlank() ? "—" : risks);
     }
     doc.add(table);
@@ -450,19 +449,12 @@ public class CompareReportService {
     return new Font(Font.HELVETICA, 9, Font.NORMAL, C_TEXT);
   }
 
-  private static String formatBytes(long bytes) {
-    if (bytes < 1_024)         return bytes + " B";
-    if (bytes < 1_048_576)     return String.format("%.1f KB", bytes / 1_024.0);
-    if (bytes < 1_073_741_824) return String.format("%.1f MB", bytes / 1_048_576.0);
-    return String.format("%.2f GB", bytes / 1_073_741_824.0);
-  }
-
   private static String nvl(String s) {
     return (s != null && !s.isBlank()) ? s : "—";
   }
 
   private static String endpoint(String ip, Integer port) {
     if (ip == null) return "—";
-    return port != null ? ip + ":" + port : ip;
+    return Endpoints.of(ip, port);
   }
 }

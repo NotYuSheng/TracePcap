@@ -10,6 +10,9 @@ public interface ManualEvidenceRepository extends JpaRepository<ManualEvidenceEn
   /** All evidence for one question in one file — an adjudicator folds this into its vote. */
   List<ManualEvidenceEntity> findByQuestionAndFileId(String question, UUID fileId);
 
+  /** A capture's newest evidence, whatever the question (#625); bounded, for a prompt. */
+  List<ManualEvidenceEntity> findFirst50ByFileIdOrderByCreatedAtDesc(UUID fileId);
+
   /** Evidence for one entity, newest first, for display in the reasons trail. */
   List<ManualEvidenceEntity> findByQuestionAndFileIdAndEntityKeyOrderByCreatedAtDesc(
       String question, UUID fileId, String entityKey);

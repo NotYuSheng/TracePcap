@@ -28,9 +28,13 @@ public class ChatTurnDto {
   String errorCode;
   long elapsedMs;
 
-  /** One tool call: what was asked, and a line on what came back. */
+  /**
+   * One tool call: what was asked, and a line on what came back. Read back from stored JSON too (a
+   * story's or an insight's steps), by any mapper: hence {@code @Jacksonized}.
+   */
   @Value
   @Builder
+  @lombok.extern.jackson.Jacksonized
   public static class ChatStepDto {
     String tool;
     String label;

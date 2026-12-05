@@ -1,3 +1,4 @@
+import { formatIpPort } from '@/utils/formatters';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { parseDateTime } from '@/utils/dateUtils';
@@ -93,8 +94,7 @@ export function flightsFor(moment: Moment, ends: Map<string, ConversationEnds>):
 
 /** One line for a packet: "TCP 10.0.0.5:51334 → 10.0.0.9:445 · 74 B · [SYN]". */
 export function describePacket(p: ReplayPacket): string {
-  const end = (ip: string, port?: number | null) => (port != null ? `${ip}:${port}` : ip);
-  const parts = [`${p.protocol} ${end(p.srcIp, p.srcPort)} → ${end(p.dstIp, p.dstPort)}`];
+  const parts = [`${p.protocol} ${formatIpPort(p.srcIp, p.srcPort)} → ${formatIpPort(p.dstIp, p.dstPort)}`];
   if (p.size != null) parts.push(`${p.size} B`);
   if (p.info) parts.push(p.info);
   return parts.join(' · ');
@@ -109,18 +109,12 @@ export function describeMoment(m: Moment): string {
   return `${m.packets.length} packets at once: ${what}`;
 }
 
-/** Local wall-clock ISO (no zone), the way capture times are stored and read. */
-export function localIso(ms: number): string {
-  const d = new Date(ms);
-  const z = (n: number, w = 2) => String(n).padStart(w, '0');
-  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${z(d.getMilliseconds(), 3)}`;
-}
 
 export const packetReplayService = {
   /** A page of packets; with `at` (epoch ms), the page holding the first packet at or after it. */
   async page(fileId: string, page: number, pageSize: number, at?: number): Promise<ReplayPage> {
     const params: Record<string, string | number> = { page, pageSize };
-    if (at != null) params.at = localIso(at);
+    if (at != null) params.at = new Date(at).toISOString();
     const res = await apiClient.get<{ data: ApiPacket[]; page: number; pageSize: number; total: number; totalPages: number }>(
       API_ENDPOINTS.FILE_PACKETS(fileId),
       { params },

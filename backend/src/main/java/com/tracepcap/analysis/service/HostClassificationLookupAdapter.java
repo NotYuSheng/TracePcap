@@ -17,12 +17,28 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
 
   private final HostClassificationRepository repository;
   private final com.tracepcap.analysis.repository.IpOccupancyRepository occupancies;
-  private final com.tracepcap.analysis.repository.DhcpLeaseRepository leases;
+  private final NetworkSegmentReader networks;
+
+  /** Null in unit tests built without a session. */
+  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+
+  /** Null in unit tests built without a session. */
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private org.springframework.transaction.PlatformTransactionManager transactions;
+
+  /** Every host of a file, mapped a page at a time (#1373). */
+  private <R> List<R> allHosts(UUID fileId, java.util.function.Function<HostClassificationEntity, R> map) {
+    return com.tracepcap.common.db.InPages.of(
+        (UUID after, org.springframework.data.domain.Limit limit) -> after == null
+            ? repository.findByFileIdOrderByIdAsc(fileId, limit)
+            : repository.findByFileIdAndIdGreaterThanOrderByIdAsc(fileId, after, limit),
+        HostClassificationEntity::getId, map, entityManager, transactions);
+  }
 
   @Override
   public List<ClassifiedHost> classifiedHosts(UUID fileId) {
-    return repository.findByFileId(fileId).stream()
-        .map(
+    return allHosts(
+        fileId,
             e ->
                 new ClassifiedHost(
                     e.getIp(),
@@ -32,8 +48,7 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
                     e.getRunnerUpType(),
                     e.getRunnerUpScore(),
                     splitReasons(e.getWinnerReasons()),
-                    splitReasons(e.getRunnerUpReasons())))
-        .toList();
+                    splitReasons(e.getRunnerUpReasons())));
   }
 
   @Override
@@ -63,7 +78,7 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
       java.util.Set<String> macs =
           o.getSegmentKey() == null
               ? null
-              : NetworkSegments.of(leases.findByFileId(fileId)).macsBySegment().getOrDefault(o.getSegmentKey(), java.util.Set.of());
+              : networks.of(fileId).macsBySegment().getOrDefault(o.getSegmentKey(), java.util.Set.of());
       return new DeviceSpan(o.getIp(), key, o.getIdx(), found.of(), o.getStartsAt(), o.getEndsAt(), macs);
     });
   }
@@ -134,7 +149,7 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
 
   @Override
   public List<HostFacts> hostFacts(UUID fileId) {
-    return repository.findByFileId(fileId).stream().map(HostClassificationLookupAdapter::toFacts).toList();
+    return allHosts(fileId, HostClassificationLookupAdapter::toFacts);
   }
 
   @Override
@@ -149,6 +164,22 @@ public class HostClassificationLookupAdapter implements HostClassificationLookup
     return repository
         .findFirstByFileIdAndMacIgnoreCaseOrderByIdAsc(fileId, mac)
         .map(HostClassificationLookupAdapter::toFacts);
+  }
+
+  @Override
+  public java.util.Set<String> presentIps(UUID fileId, java.util.Collection<String> ips) {
+    if (ips == null || ips.isEmpty()) return java.util.Set.of();
+    return new java.util.HashSet<>(
+        com.tracepcap.common.db.InBatches.of(java.util.Set.copyOf(ips), batch -> repository.findIpsIn(fileId, batch)));
+  }
+
+  @Override
+  public java.util.Set<String> presentMacs(UUID fileId, java.util.Collection<String> macs) {
+    if (macs == null || macs.isEmpty()) return java.util.Set.of();
+    java.util.Set<String> lower = new java.util.HashSet<>();
+    macs.forEach(m -> lower.add(m.toLowerCase(java.util.Locale.ROOT)));
+    return new java.util.HashSet<>(
+        com.tracepcap.common.db.InBatches.of(lower, batch -> repository.findMacsIn(fileId, batch)));
   }
 
   @Override

@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import type { Conversation, AnalysisSummary, HostClassification, HostIdentity } from '@/types';
 import type { NodeRole } from '@/features/insights/types/insights.types';
 import type {
@@ -13,6 +14,7 @@ import type {
 import { nodeIdentityKey } from '@/utils/deviceType';
 import { parseDateTime } from '@/utils/dateUtils';
 import type { DeviceMove, Occupancy, ReusedAddress } from '@/features/occupancy/occupancyService';
+import { isUnspecified } from '@/utils/ipClassification';
 
 /** One device's stretch on a reused address, with its times as epoch ms like a conversation's. */
 interface OccupancySpan {
@@ -65,10 +67,6 @@ export function occupancyNodeId(
   return `${ip}@${hit.occ.idx}`;
 }
 
-/** 0.0.0.0 / ::, the address a client sends from before it has one (a DHCP request). */
-export function isUnspecified(ip: string): boolean {
-  return ip === '0.0.0.0' || ip === '::';
-}
 
 /**
  * Past this many unanswered clients, they are drawn as one node: hundreds of made-up MACs asking
@@ -765,7 +763,7 @@ export function linkMovedDevices(nodes: GraphNode[], moves?: DeviceMove[]): Devi
     byKey.set(n.data.occupancy?.key ?? n.id, n);
     if (!n.data.occupancy) byKey.set(n.data.ip, n);
   }
-  const fmt = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const fmt = (ms: number) => formatClock(ms, { seconds: false });
   const links: DeviceLink[] = [];
   for (const m of moves) {
     const at = parseDateTime(m.arrived);

@@ -40,6 +40,7 @@ RULES = [
             r"""(?x)
             (?: ["'] (?: 10\. | 192\.168\. | 172\.(?:16|31)\. | 127\. | 169\.254\. ) ["'] )
             | (?: ["'] (?: fe80 | fc00 | fd00 ) [:.]? ["'] )
+            | (?: ["'] (?: fe80 | fc00 | fd00 ) ::/\d+ ["'] )   # the range written as a CIDR
             | (?: 10\\\. \s*\| | 192\\\.168 | 169\\\.254 )   # the same list inside a regex literal
             """
         ),
@@ -48,23 +49,120 @@ RULES = [
             "frontend/src/utils/ipClassification.ts",
         },
         "exempt": {
-            # NEVER_CLUSTER_PREFIXES — a genuinely different concept (loopback,
-            # link-local and multicast are not clusterable) built from the same
-            # vocabulary. Candidate for the locality slice; not a copy of it.
-            "frontend/src/features/network/services/clusterService.ts",
         },
+    },
+    {
+        "name": "unspecified and broadcast address literals",
+        "why": "nine hand-written 'is this a real host' checks disagreed on broadcast,"
+        " multicast and :: (#1339)",
+        "owner": "backend common/net/IpLocality.java (isUnspecified, isHostAddress, isAssigned),"
+        " frontend utils/ipClassification.ts",
+        # Not "::" alone: it's also a separator in cache keys.
+        "pattern": re.compile(r"""["'](?:0\.0\.0\.0|255\.255\.255\.255)["']"""),
+        "owners": {
+            "backend/src/main/java/com/tracepcap/common/net/IpLocality.java",
+            "frontend/src/utils/ipClassification.ts",
+        },
+        "exempt": set(),
     },
     {
         "name": "byte-size unit ladder",
         "why": "nine implementations, two of which rendered '1.0 undefined' past GB (#733)",
-        "owner": "frontend utils/formatters",
+        "owner": "frontend utils/formatters, backend common/text/Humanize.java",
         # Two adjacent rungs, not one unit: 'GB' alone is also a country code, and
         # matching it flagged a country-code map on the first run.
         "pattern": re.compile(r"""["']KB["']\s*,\s*["']MB["']"""),
-        "owners": {"frontend/src/utils/formatters/index.ts"},
+        "owners": {
+            "frontend/src/utils/formatters/index.ts",
+            "backend/src/main/java/com/tracepcap/common/text/Humanize.java",
+        },
+        "exempt": set(),
+    },
+    {
+        "name": "fractional byte-size format",
+        "why": "seven backend formatters disagreed on base 1000 vs 1024: the PDF said"
+        " 1.9 MB where the answers said 2.0 MB (#1340)",
+        "owner": "backend common/text/Humanize.java",
+        # A size written with decimals ("%.1f MB") is a formatter; a whole-MB limit
+        # in a message ("%d MB") is not.
+        "pattern": re.compile(r"""%\.\d+f\s?(?:KB|MB|GB|TB)\b"""),
+        "owners": {"backend/src/main/java/com/tracepcap/common/text/Humanize.java"},
+        "exempt": set(),
+    },
+    {
+        "name": "duration unit ladder",
+        "why": "five backend formatters wrote the same span as '2 h 5 min', '2 h' or"
+        " '2.1 h' (#1340)",
+        "owner": "backend common/text/Humanize.java, frontend utils/formatters",
+        # The unit literal a ladder returns: '+ " min"', '+ " h"'.
+        "pattern": re.compile(r"""\+\s*["'] (?:min|h)["']"""),
+        "owners": {
+            "backend/src/main/java/com/tracepcap/common/text/Humanize.java",
+            "frontend/src/utils/formatters/index.ts",
+        },
         "exempt": set(),
     },
 ]
+
+RULES.append({
+    "name": "tshark boolean read as \"1\"",
+    "why": "tshark 3.x writes booleans as 1/0 and 4.x as True/False: comparing a field with \"1\""
+    " read every TCP flag as unset on a newer tshark (#1357)",
+    "owner": "backend common/net/TsharkFields.isTrue",
+    # A tshark row cell compared with "1": "1".equals(f[...]) or f[...].equals("1").
+    "pattern": re.compile(r"""["']1["']\.equals\(\s*f\[|\bf\[[^\]]+\]\.equals\(\s*["']1["']"""),
+    "owners": {"backend/src/main/java/com/tracepcap/common/net/TsharkFields.java"},
+    "exempt": set(),
+})
+
+RULES.append({
+    "name": "address and port joined by hand",
+    "why": "\"fd00::1:443\" reads as one IPv6 address: IPv6 needs brackets, [fd00::1]:443 (#1357)",
+    "owner": "backend common/net/Endpoints.of",
+    # Java "+ \":\" + port", a TS template "${ip}:${port}", or a hand-written "]:" bracket.
+    "pattern": re.compile(
+        r"""\+\s*":"\s*\+\s*[\w.()]*[pP]ort\b|["'`]\]:|\$\{[^}]*\}:\$\{[^}]*[pP]ort[^}]*\}"""
+    ),
+    "owners": {
+        "backend/src/main/java/com/tracepcap/common/net/Endpoints.java",
+        "frontend/src/utils/formatters/index.ts",
+    },
+    "exempt": {
+        # Keys, not text for people: compared for equality within one parse, never displayed.
+        "backend/src/main/java/com/tracepcap/analysis/service/TcpHandshake.java",
+        "backend/src/main/java/com/tracepcap/story/service/StoryAggregatesService.java",
+        "backend/src/main/java/com/tracepcap/common/net/FlowKey.java",  # every flow key (#426)
+    },
+})
+
+RULES.append({
+    "name": "a key list split into batches by hand",
+    "why": "a 200k-address IN ran the analysis out of heap and past Postgres's 65,535 bind"
+    " parameters; the batching lives in one place so the limit is set once (#1374)",
+    "owner": "backend common/db/InBatches.of",
+    # The loop's slice: subList(i, Math.min(...)). A top-N cut, subList(0, Math.min(...)), isn't one.
+    "pattern": re.compile(r"""subList\(\s*[A-Za-z_]\w*\s*,\s*Math\.min\("""),
+    "owners": {"backend/src/main/java/com/tracepcap/common/db/InBatches.java"},
+    "exempt": set(),
+})
+
+RULES.append({
+    "name": "a time formatted for people by hand",
+    "why": "times are shown on the clock each person picks in Settings (#1403); a component"
+    " formatting its own reads the browser's zone and disagrees with the rest of the page",
+    "owner": "frontend utils/formatters/time.ts (formatDateTime, formatDate, formatClock)",
+    # Date methods that read the browser's zone, and toLocaleString with a date locale/options.
+    "pattern": re.compile(
+        r"""\.toLocale(?:Date|Time)String\(|\.toDateString\(\)"""
+        r"""|\.get(?:FullYear|Month|Date|Hours|Minutes|Seconds)\(\)"""
+        r"""|\.toLocaleString\(\s*(?:undefined|\[\]|['"]en-GB['"])"""
+        # A Date made and formatted in one go: new Date(x).toLocaleString(), with or without args.
+        r"""|\bDate\([^;]*\)\.toLocaleString\("""
+    ),
+    "owners": {"frontend/src/utils/formatters/time.ts"},
+    "exempt": set(),
+    "dirs": ["frontend/src"],
+})
 
 SCAN_DIRS = ["backend/src/main/java", "frontend/src"]
 SCAN_SUFFIXES = {".java", ".ts", ".tsx"}
@@ -76,7 +174,7 @@ COMMENT = re.compile(r"^\s*(//|/\*|\*|#)")
 def scan(root: Path) -> list[str]:
     failures = []
     for rule in RULES:
-        for scan_dir in SCAN_DIRS:
+        for scan_dir in rule.get("dirs", SCAN_DIRS):
             base = root / scan_dir
             if not base.exists():
                 continue
@@ -104,6 +202,55 @@ def scan(root: Path) -> list[str]:
     return failures
 
 
+# A tshark pass that asks for an IPv4 address field and not its IPv6 twin drops every IPv6
+# packet silently: six passes did (#1357). A file naming "ip.src" / "ip.dst" must name its twin
+# "ipv6.src" / "ipv6.dst" too, or build every tshark command it runs with
+# common/net/TsharkFields (command / withIpv6), which adds the twins.
+IPV4_FIELD = re.compile(r"""["']ip\.(src|dst)["']""")
+TSHARK = re.compile(r"""["']tshark["']""")
+WITH_TWINS = re.compile(r"""TsharkFields\.(?:command|withIpv6)\(""")
+
+
+def scan_ipv4_only_fields(root: Path) -> list[str]:
+    failures = []
+    base = root / "backend/src/main/java"
+    for path in sorted(base.rglob("*.java")) if base.exists() else []:
+        if path.name == "TsharkFields.java":
+            continue
+        text = "\n".join(
+            l for l in path.read_text(encoding="utf-8", errors="replace").splitlines() if not COMMENT.match(l)
+        )
+        def lacks_twin(chunk: str) -> list[str]:
+            return [m for m in sorted(set(IPV4_FIELD.findall(chunk)))
+                    if not re.search(rf"""["']ipv6\.{m}["']""", chunk)]
+
+        missing = set()
+        # (a) a tshark command naming ip.src inline, without its twin, not built by the helper
+        for t in TSHARK.finditer(text):
+            end = text.find(";", t.end())
+            statement = text[t.start(): end if end >= 0 else len(text)]
+            # Built by the helper: TsharkFields.command(FIELDS, "tshark", ...) in this statement.
+            start = max(text.rfind(";", 0, t.start()), text.rfind("{", 0, t.start()), text.rfind("}", 0, t.start()))
+            if WITH_TWINS.search(text[start + 1: t.start()]):
+                continue
+            missing.update(lacks_twin(statement))
+        # (b) a file naming ip.src (say, in a field-list constant) that never adds the twins
+        if not WITH_TWINS.search(text):
+            missing.update(lacks_twin(text))
+        missing = sorted(missing)
+        if not missing:
+            continue
+        rel = path.relative_to(root).as_posix()
+        for m in missing:
+            failures.append(
+                f"{rel}: asks tshark for ip.{m} but not ipv6.{m}\n"
+                f"    build the command with common/net/TsharkFields (command/withIpv6, then fold),\n"
+                f"    or read ipv6.{m} yourself\n"
+                f"    why this is gated: six tshark passes silently dropped every IPv6 packet (#1357)"
+            )
+    return failures
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
@@ -111,6 +258,13 @@ def main() -> int:
     root = Path(args.root).resolve()
 
     failures = scan(root)
+    ipv4_only = scan_ipv4_only_fields(root)
+    if ipv4_only:
+        print("tshark passes that read IPv4 addresses only:\n")
+        for f in ipv4_only:
+            print(f"  {f}\n")
+        if not failures:
+            return 1
     if failures:
         print("Shared vocabulary defined outside its owning module:\n")
         for f in failures:

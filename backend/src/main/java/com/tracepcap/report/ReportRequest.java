@@ -41,6 +41,12 @@ public class ReportRequest {
   /** The network map as a base64 JPEG or PNG, drawn by the browser; null leaves the map out. */
   private String mapImage;
 
+  /**
+   * The zone the reader chose to read times in (#1403), resolved by the browser (an IANA name, or
+   * "UTC"); null prints UTC.
+   */
+  private String timeZone;
+
   /** What the map shows, e.g. "As you left it: Protocol: HTTPS · 120 of 430 hosts". */
   private String mapCaption;
 

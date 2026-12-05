@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { Alert } from '@components/common/Alert';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@govtechsg/sgds-react';
@@ -332,7 +334,7 @@ export function HostIdentitySection({
       {evidence.reclassified && (
         <Alert variant="info" className="py-2 small mb-3" data-testid="host-reclassified">
           <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
-          Device type changed by Re-apply on {new Date(evidence.reclassified.at).toLocaleString()}
+          Device type changed by Re-apply on {formatDateTime(evidence.reclassified.at)}
           {evidence.reclassified.by && <> ({evidence.reclassified.by})</>}: it was{' '}
           <strong>{deviceTypeLabel(evidence.reclassified.from as DeviceType)}</strong>
           {evidence.reclassified.rules && <>, until rule {evidence.reclassified.rules} changed its vote</>}.

@@ -696,6 +696,26 @@ the entire network timeline. It synthesises change events, device roles, externa
 events, snapshot context/notes, entity notes, and analyst annotations into a
 narrative report.
 
+How it investigates
+~~~~~~~~~~~~~~~~~~~
+
+Before writing, the model investigates the changes. It forms two to four hypotheses about the
+changes that matter, then tests them with read-only lookups, letting each result decide its next
+look:
+
+- **Changes**: the change events, by type, severity, device or snapshot.
+- **Snapshots**: the captures in order, with their changes and security signals.
+- **Devices**: the network's devices across snapshots, by MAC, with their addresses over time and
+  irregularities.
+- **Look inside a snapshot**: one of the capture tools (a host, its conversations, IDS alerts,
+  files transferred, DNS, who held an address, findings) run on one snapshot's capture, to see
+  what a device actually did around a change.
+
+The insight shows each hypothesis as **Supported**, **Ruled out** or **Open**, with its
+evidence, and the lookups made. The limits are the story's (``tracepcap.story.agent.*``, see
+:doc:`story-mode`). A model whose server doesn't support tool calling writes the insight in one
+call, as before.
+
 Generation options
 ~~~~~~~~~~~~~~~~~~
 

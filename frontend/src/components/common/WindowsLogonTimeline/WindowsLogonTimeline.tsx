@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useState } from 'react';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { WindowsLogon } from '@/features/conversation/types';
@@ -9,7 +11,7 @@ const NO_LDAP_SIGN_IN = new Set(['SERVER', 'ROUTER', 'DNS_SERVER', 'WEB_SERVER',
 function when(dt: WindowsLogon['firstSeen']): string | null {
   if (!dt) return null;
   const ms = parseDateTime(dt);
-  return ms ? new Date(ms).toLocaleString() : null;
+  return ms ? formatDateTime(ms) : null;
 }
 
 /** "Signed in" for a Kerberos or NTLM login, "Looked up" for an LDAP lookup: the wording never overclaims. */

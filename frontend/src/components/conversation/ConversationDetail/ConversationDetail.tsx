@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { Fragment, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
@@ -9,7 +10,7 @@ import { alertsFiredNote, groupIdsAlerts } from './idsAlertGroups';
 import { anomalyWords, groupAnomalies } from './anomalyWords';
 import { getExtractionsByConversation } from '@features/extractedFiles/services/extractedFilesService';
 import { conversationService } from '@/features/conversation/services/conversationService';
-import { formatBytes, formatTimestamp, formatIpPort } from '@/utils/formatters';
+import { formatBytes, formatTimestamp, formatIpPort, plural } from '@/utils/formatters';
 import {
   getAppColor,
   getTextColor,
@@ -549,6 +550,16 @@ export const ConversationDetail = ({
                   {conversation.appName}
                 </Badge>
               )}
+              {conversation.vlanId != null && (
+                <Badge bg="secondary">
+                  VLAN {conversation.vlanId}
+                </Badge>
+              )}
+              {conversation.fragmentedPackets != null && conversation.fragmentedPackets > 0 && (
+                <Badge bg="warning" text="dark">
+                  {plural(conversation.fragmentedPackets, 'IP fragment')}
+                </Badge>
+              )}
               <span className="cd-conn-stats">
                 {conversation.packetCount.toLocaleString()} pkts · {formatBytes(conversation.totalBytes)}
               </span>
@@ -794,12 +805,7 @@ export const ConversationDetail = ({
                               {outgoing ? '→' : '←'}
                             </td>
                             <td className="cd-packet-time">
-                              {new Date(packet.timestamp).toLocaleTimeString('en-GB', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                second: '2-digit',
-                                fractionalSecondDigits: 3,
-                              } as Intl.DateTimeFormatOptions)}
+                              {formatClock(packet.timestamp, { ms: true })}
                             </td>
                             <td className="text-end cd-packet-len">{packet.size} B</td>
                             <td className="cd-packet-info">

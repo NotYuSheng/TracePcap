@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useState } from 'react';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
@@ -8,7 +10,6 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
-import { parseDateTime } from '@/utils/dateUtils';
 
 /** Mirrors FileMetadataDto (the fields this tab shows). */
 interface FileVersion {
@@ -27,15 +28,11 @@ interface FileVersion {
 }
 
 const OPTIONS: {
-  key: 'enableNdpi' | 'enableSuricata' | 'enableFileExtraction';
+  key: 'enableSuricata' | 'enableFileExtraction';
   label: string;
   help: string;
 }[] = [
-  {
-    key: 'enableNdpi',
-    label: 'Application detection (nDPI)',
-    help: 'Names the apps in each conversation and flags risks.',
-  },
+  // nDPI and tshark always run (docs ADR 0001).
   {
     key: 'enableSuricata',
     label: 'IDS alerts (Suricata)',
@@ -94,7 +91,7 @@ export function FileTabPage() {
 
   const openModal = () => {
     setOpts({
-      enableNdpi: current.enableNdpi,
+      enableNdpi: true, // always runs (ADR 0001)
       enableSuricata: current.enableSuricata,
       enableFileExtraction: current.enableFileExtraction,
     });
@@ -119,7 +116,8 @@ export function FileTabPage() {
     }
   };
 
-  const unchanged = OPTIONS.every(o => opts[o.key] === current[o.key]);
+  // A capture analysed without nDPI gets it on re-analysis, so that's never "the same options".
+  const unchanged = current.enableNdpi && OPTIONS.every(o => opts[o.key] === current[o.key]);
 
   return (
     <div data-testid="file-tab">
@@ -176,12 +174,19 @@ export function FileTabPage() {
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
               </li>
             ))}
+            {!current.enableNdpi && (
+              // Analysed before nDPI always ran (ADR 0001); a re-analysis adds it.
+              <li className="py-1" data-testid="ndpi-skipped">
+                <i className="bi bi-dash-circle text-muted me-2" aria-hidden="true" />
+                Application detection (nDPI): <strong>off</strong>
+              </li>
+            )}
           </ul>
           <p className="small text-muted mt-2 mb-0">
             {current.fileName}
             {current.packetCount != null && <> · {current.packetCount.toLocaleString()} packets</>}
             {current.uploadedAt && (
-              <> · analysed {new Date(parseDateTime(current.uploadedAt)).toLocaleString()}</>
+              <> · analysed {formatDateTime(current.uploadedAt)}</>
             )}
           </p>
         </Card.Body>
@@ -204,15 +209,16 @@ export function FileTabPage() {
                 {versions.map(v => (
                   <tr key={v.fileId} className={v.fileId === fileId ? 'table-active' : undefined}>
                     <td>
-                      {v.uploadedAt ? new Date(parseDateTime(v.uploadedAt)).toLocaleString() : '—'}
+                      {v.uploadedAt ? formatDateTime(v.uploadedAt) : '—'}
                       <div className="text-muted">
                         {v.version ? 'Re-analysis' : 'Original upload'}
                       </div>
                     </td>
                     <td>
-                      {OPTIONS.filter(o => v[o.key])
-                        .map(o => o.label.split(' (')[0])
-                        .join(', ') || 'none'}
+                      {[
+                        ...OPTIONS.filter(o => v[o.key]).map(o => o.label.split(' (')[0]),
+                        ...(v.enableNdpi ? [] : ['no application detection']),
+                      ].join(', ') || 'none'}
                     </td>
                     <td>{v.status}</td>
                     <td className="text-end">
@@ -263,6 +269,12 @@ export function FileTabPage() {
           kept, along with its labels and notes; the capture's own detection rules are copied to the
           new version.
         </p>
+        {!current.enableNdpi && (
+          <p className="small text-muted" data-testid="ndpi-added-note">
+            This capture was analysed without application detection. The new version adds it: nDPI
+            and tshark enrichment now always run.
+          </p>
+        )}
         {submitError && (
           <Alert variant="danger" className="py-2 small">
             {submitError}

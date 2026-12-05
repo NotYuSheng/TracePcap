@@ -66,6 +66,10 @@ export interface Conversation {
   protocol: Protocol;
   appName?: string;
   tsharkProtocol?: string;
+  /** 802.1Q VLAN its frames were tagged with (#464); undefined when untagged, as is usual. */
+  vlanId?: number;
+  /** IP fragments its packets arrived in (#345); undefined when none. */
+  fragmentedPackets?: number;
   category?: string;
   hostname?: string;
   ja3Client?: string;
@@ -389,10 +393,20 @@ export interface InvestigationStep {
 }
 
 // Story Types
+/** What the story's investigating agent concluded about one hypothesis (#622). */
+export interface AgentHypothesis {
+  hypothesis: string;
+  status: 'SUPPORTED' | 'REFUTED' | 'OPEN';
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  evidence: string | null;
+}
+
 export interface Story {
   id: string;
   fileId: string;
   generatedAt: number;
+  /** The verdict in one sentence, the page's headline; absent on older stories. */
+  headline?: string | null;
   narrative: NarrativeSection[];
   highlights: Highlight[];
   timeline: StoryTimelineEvent[];
@@ -400,6 +414,10 @@ export interface Story {
   aggregates?: StoryAggregates;
   findings?: Finding[];
   investigationSteps?: InvestigationStep[];
+  /** The agent's tool steps (#622); absent on stories from the fixed two-phase chain. */
+  agentSteps?: import('@/features/chat/chatService').ChatStep[] | null;
+  agentHypotheses?: AgentHypothesis[] | null;
+  agentStopped?: string | null;
   /** The network whose detection rules the story used (#925); absent for the shared rules only. */
   networkId?: string | null;
   networkName?: string | null;
@@ -409,6 +427,12 @@ export interface NarrativeSection {
   title: string;
   content: string;
   type: 'summary' | 'detail' | 'anomaly' | 'conclusion';
+  /** The section's point in one sentence; absent on stories written before the briefing layout. */
+  lede?: string | null;
+  /** Up to three numbers the section rests on, each a short label. */
+  keyFacts?: string[] | null;
+  /** How serious what it describes is, when the model said. */
+  severity?: 'normal' | 'suspicious' | 'critical' | null;
   relatedData: {
     packets?: string[];
     conversations?: string[];
@@ -425,7 +449,8 @@ export interface Highlight {
 }
 
 export interface StoryTimelineEvent {
-  timestamp: number;
+  /** Capture time in ms; null when the model gave no time for it. */
+  timestamp: number | null;
   title: string;
   description: string;
   type: 'normal' | 'suspicious' | 'critical';
@@ -505,7 +530,7 @@ export interface HostClassification {
   manufacturer?: string;
   /** Passively-discovered hostname for the host (DHCP/mDNS/NBNS/reverse DNS). */
   hostname?: string;
-  /** How `hostname` was discovered: reverse_dns | mdns | nbns | ntlm | dhcp | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: HostnameSource;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
@@ -588,7 +613,8 @@ export interface HostIdentityEvidence {
 }
 
 /** How a host's name was discovered from passive traffic. */
-export type HostnameSource = 'reverse_dns' | 'mdns' | 'nbns' | 'ntlm' | 'dhcp' | 'manual';
+export type HostnameSource =
+  | 'reverse_dns' | 'mdns' | 'llmnr' | 'nbns' | 'ntlm' | 'dhcp' | 'manual' | 'tls_cert' | 'sni';
 
 // Filter Generator Types
 export interface FilterGenerationRequest {

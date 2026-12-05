@@ -1,5 +1,7 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.net.TsharkFields;
+import com.tracepcap.common.net.IpLocality;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
@@ -39,18 +41,32 @@ import org.springframework.stereotype.Service;
 @Service
 public class FailoverAddressResolverService {
 
+  /**
+   * The row layout read below. The router's own address comes from ip.src, or ipv6.src for an
+   * IPv6 group (folded, #1357); IPv6 virtual addresses have their own fields. VRRPv3 and HSRPv2
+   * advertise over IPv6 from the router's link-local address (fe80::/10), so that is the member an
+   * IPv6 group lists: the same address the router's Router Advertisements come from.
+   */
+  static final String[] FIELDS = {
+    "ip.src", "vrrp.ip_addr", "hsrp.virt_ip", "hsrp2.virt_ip", "vrrp.ipv6_addr", "hsrp2.virt_ip_v6"
+  };
+
   /** A virtual address: which protocol, and the routers seen advertising it (may be empty). */
   public record VirtualAddress(String ip, String protocol, Set<String> members) {}
 
-  private static final Pattern VRRP_MAC = Pattern.compile("(?i)^00:00:5e:00:01:[0-9a-f]{2}$");
+  // VRRP's virtual MAC: 00:00:5e:00:01:{vrid} for IPv4 groups, 00:00:5e:00:02:{vrid} for IPv6 (RFC 5798).
+  private static final Pattern VRRP_MAC = Pattern.compile("(?i)^00:00:5e:00:0[12]:[0-9a-f]{2}$");
   private static final Pattern HSRP1_MAC = Pattern.compile("(?i)^00:00:0c:07:ac:[0-9a-f]{2}$");
   private static final Pattern HSRP2_MAC = Pattern.compile("(?i)^00:00:0c:9f:f[0-9a-f]:[0-9a-f]{2}$");
+  // HSRP for IPv6: 00:05:73:a0:0{group high nibble}:{group low byte}.
+  private static final Pattern HSRP_V6_MAC = Pattern.compile("(?i)^00:05:73:a0:0[0-9a-f]:[0-9a-f]{2}$");
 
   /** The protocol a virtual-router MAC belongs to, or null if it isn't one. */
   public static String virtualRouterProtocol(String mac) {
     if (mac == null) return null;
     if (VRRP_MAC.matcher(mac).matches()) return "VRRP/CARP";
-    if (HSRP1_MAC.matcher(mac).matches() || HSRP2_MAC.matcher(mac).matches()) return "HSRP";
+    if (HSRP1_MAC.matcher(mac).matches() || HSRP2_MAC.matcher(mac).matches()
+        || HSRP_V6_MAC.matcher(mac).matches()) return "HSRP";
     return null;
   }
 
@@ -64,6 +80,8 @@ public class FailoverAddressResolverService {
     Map<String, Set<String>> membersByIp = new LinkedHashMap<>();
     ProcessBuilder pb =
         new ProcessBuilder(
+            TsharkFields.command(
+            FIELDS,
             "tshark",
             "-r",
             pcapFile.getAbsolutePath(),
@@ -78,15 +96,7 @@ public class FailoverAddressResolverService {
             "-E",
             "occurrence=a",
             "-E",
-            "aggregator=,",
-            "-e",
-            "ip.src",
-            "-e",
-            "vrrp.ip_addr",
-            "-e",
-            "hsrp.virt_ip",
-            "-e",
-            "hsrp2.virt_ip");
+            "aggregator=,"));
     pb.redirectErrorStream(false);
 
     Process process = null;
@@ -117,12 +127,14 @@ public class FailoverAddressResolverService {
                     new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                   String line;
                   while ((line = reader.readLine()) != null) {
-                    String[] f = line.split("\\|", -1);
-                    if (f.length < 4) continue;
+                    String[] f = TsharkFields.fold(line.split("\\|", -1), FIELDS);
+                    if (f.length < FIELDS.length) continue;
                     String src = f[0].split(",")[0].trim();
                     record(f[1], "VRRP", src, protocolByIp, membersByIp);
                     record(f[2], "HSRP", src, protocolByIp, membersByIp);
                     record(f[3], "HSRP", src, protocolByIp, membersByIp);
+                    record(f[4], "VRRP", src, protocolByIp, membersByIp); // VRRPv3 over IPv6
+                    record(f[5], "HSRP", src, protocolByIp, membersByIp); // HSRPv2 over IPv6
                   }
                 } catch (Exception ignored) {
                   // best-effort
@@ -158,7 +170,7 @@ public class FailoverAddressResolverService {
     if (field == null || field.isBlank()) return;
     for (String vip : field.split(",")) {
       String ip = vip.trim();
-      if (ip.isEmpty() || ip.equals("0.0.0.0")) continue;
+      if (!IpLocality.isAssigned(ip)) continue;
       protocolByIp.putIfAbsent(ip, protocol);
       Set<String> members = membersByIp.computeIfAbsent(ip, k -> new TreeSet<>());
       if (!src.isEmpty() && !src.equals(ip)) members.add(src);

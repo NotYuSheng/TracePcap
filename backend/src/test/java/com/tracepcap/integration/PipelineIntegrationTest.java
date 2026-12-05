@@ -126,6 +126,25 @@ class PipelineIntegrationTest {
         .isEqualTo("JP");
   }
 
+  /**
+   * The pre-warm writes a batch of entries in one go and asks only which addresses are fresh: not an
+   * entry past the TTL, and not a country-only one missing its coordinates.
+   */
+  @Test
+  void geoCache_batchWriteAndFreshness() {
+    var now = java.time.LocalDateTime.now();
+    var b = com.tracepcap.analysis.entity.IpGeoInfoEntity.builder().geoSource("mmdb");
+    geoCache.upsertAll(java.util.List.of(
+        b.ip("203.0.113.81").countryCode("SG").lat(1.3).lon(103.8).lookedUpAt(now).build(),
+        b.ip("203.0.113.82").countryCode("SG").lat(1.3).lon(103.8).lookedUpAt(now.minusDays(90)).build(),
+        b.ip("203.0.113.83").countryCode("SG").lat(null).lon(null).lookedUpAt(now).build()));
+
+    assertThat(geoCache.findFreshIps(
+            java.util.List.of("203.0.113.81", "203.0.113.82", "203.0.113.83", "203.0.113.84"),
+            now.minusDays(30)))
+        .containsExactly("203.0.113.81");
+  }
+
   @Test
   void filesList_returnsPagedResponseEnvelope() {
     ResponseEntity<JsonNode> res =
@@ -289,6 +308,10 @@ class PipelineIntegrationTest {
   }
 
   private ResponseEntity<JsonNode> uploadBytes(String filename, byte[] bytes) {
+    return uploadBytes(filename, bytes, false);
+  }
+
+  private ResponseEntity<JsonNode> uploadBytes(String filename, byte[] bytes, boolean extractFiles) {
     MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
     form.add(
         "file",
@@ -298,9 +321,8 @@ class PipelineIntegrationTest {
             return filename;
           }
         });
-    form.add("enableNdpi", "false");
     form.add("enableSuricata", "false");
-    form.add("enableFileExtraction", "false");
+    form.add("enableFileExtraction", String.valueOf(extractFiles));
     form.add("source", "ANALYSIS");
 
     HttpHeaders headers = new HttpHeaders();
@@ -585,6 +607,7 @@ class PipelineIntegrationTest {
             url,
             HttpMethod.PUT,
             json("{\"themeMode\":\"dark\",\"conversationColumns\":[\"source\",\"users\"],"
+                + "\"displayTimeZone\":\"Asia/Singapore\","
                 + "\"nodeLabelConfig\":{\"fields\":[{\"field\":\"ip\",\"enabled\":true}]}}"),
             JsonNode.class);
     assertThat(saved.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -593,11 +616,16 @@ class PipelineIntegrationTest {
     assertThat(back.get("themeMode").asText()).isEqualTo("dark");
     assertThat(back.get("conversationColumns")).hasSize(2);
     assertThat(back.path("nodeLabelConfig").path("fields").get(0).get("field").asText()).isEqualTo("ip");
+    assertThat(back.get("displayTimeZone").asText()).isEqualTo("Asia/Singapore");
     assertThat(back.get("shared").asBoolean()).isTrue();
 
     ResponseEntity<JsonNode> bad =
         rest.exchange(url, HttpMethod.PUT, json("{\"themeMode\":\"neon\"}"), JsonNode.class);
     assertThat(bad.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    // A display zone that isn't one (#1403)
+    ResponseEntity<JsonNode> badZone =
+        rest.exchange(url, HttpMethod.PUT, json("{\"displayTimeZone\":\"Mars/Olympus\"}"), JsonNode.class);
+    assertThat(badZone.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
   /**
@@ -1449,10 +1477,12 @@ class PipelineIntegrationTest {
 
     // Switching a rule off hides its matches at once; on brings them back.
     putRule(r2, "{\"name\":\"" + tag + "-b\",\"severity\":\"low\",\"enabled\":false,\"match\":{\"protocol\":\"UDP\",\"dstPort\":5999}}");
+    awaitRuleFollowUps(); // labels are rewritten in the background (#1377)
     assertThat(labels(fileId)).containsExactly(tag + "-a");
     // Renaming relabels at once (and, being an edit, makes it stale again).
     putRule(r1, "{\"name\":\"" + tag + "-renamed\",\"severity\":\"critical\",\"match\":{\"dstPort\":5999},"
         + "\"payloadContains\":[{\"ascii\":\"" + tag + "\"}]}");
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).containsExactly(tag + "-renamed");
 
     // Retention deleted the packets: the payload rule can't be re-checked, so its match is dropped.
@@ -1467,8 +1497,10 @@ class PipelineIntegrationTest {
 
     // Deleting a rule removes its matches and its label.
     putRule(r2, "{\"name\":\"" + tag + "-b\",\"severity\":\"low\",\"enabled\":true,\"match\":{\"protocol\":\"UDP\",\"dstPort\":5999}}");
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).containsExactly(tag + "-b");
     rest.exchange("/api/v1/detection-rules/" + r2, HttpMethod.DELETE, null, Void.class);
+    awaitRuleFollowUps();
     assertThat(labels(fileId)).isEmpty();
     assertThat(jdbc.queryForObject("SELECT count(*) FROM rule_matches WHERE file_id = ?::uuid", Long.class, fileId)).isZero();
 
@@ -1495,7 +1527,8 @@ class PipelineIntegrationTest {
     assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     assertThat(created.getBody().get("scope").asText()).isEqualTo("CAPTURE");
     String id = created.getBody().get("id").asText();
-    assertThat(labels(a)).containsExactly(tag); // checked at once, no Re-apply
+    awaitRuleFollowUps(); // checked in the background, no Re-apply (#1377)
+    assertThat(labels(a)).containsExactly(tag);
     assertThat(labels(b)).doesNotContain(tag);
     assertThat(ruleStatus(a).get("staleRules")).isEmpty();
 
@@ -1517,6 +1550,7 @@ class PipelineIntegrationTest {
     assertThat(promoted.getBody().get("promotedFrom").asText()).isEqualTo(id);
     assertThat(rest.getForEntity("/api/v1/detection-rules/" + id, JsonNode.class).getStatusCode())
         .isEqualTo(HttpStatus.NOT_FOUND);
+    awaitRuleFollowUps();
     assertThat(labels(a)).containsExactly(tag);
     assertThat(ruleStatus(a).get("staleRules")).isEmpty();
     assertThat(ruleStatus(b).get("staleRules").toString()).contains(tag);
@@ -1796,8 +1830,14 @@ class PipelineIntegrationTest {
     assertThat(job3.get("reclassifiedCount").asInt()).isZero();
     assertThat(rest.getForEntity(override, JsonNode.class).getBody().get("staleSince").isNull()).isTrue();
 
-    // Deleting the rule takes its vote with it.
+    // Deleting the rule takes its vote with it, re-scored by a background job (#1377).
     rest.exchange("/api/v1/detection-rules/" + ruleId, HttpMethod.DELETE, null, Void.class);
+    JsonNode rescored = awaitJob(jdbc.queryForObject(
+        "SELECT id::text FROM rule_reapply_jobs WHERE kind = 'RESCORE' AND ?::uuid = ANY (file_ids)"
+            + " ORDER BY created_at DESC LIMIT 1",
+        String.class, file));
+    assertThat(rescored.get("status").asText()).isEqualTo("DONE");
+    assertThat(rescored.get("fileIds").toString()).contains(file);
     assertThat(deviceType(file, "10.99.0.2")).isNotEqualTo("Badge Reader");
 
     jdbc.update("DELETE FROM detection_rules WHERE name LIKE ?", tag + "%");
@@ -1873,7 +1913,7 @@ class PipelineIntegrationTest {
         json("{\"name\":\"" + tag + "-c\",\"severity\":\"low\",\"match\":{\"dstPort\":5999}}"), JsonNode.class);
 
     ResponseEntity<JsonNode> re = rest.postForEntity("/api/v1/files/" + orig + "/reanalyses",
-        json("{\"enableNdpi\":true,\"enableSuricata\":false,\"enableFileExtraction\":false}"), JsonNode.class);
+        json("{\"enableNdpi\":false,\"enableSuricata\":false,\"enableFileExtraction\":false}"), JsonNode.class);
     assertThat(re.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     String v1 = re.getBody().get("fileId").asText();
     assertThat(v1).isNotEqualTo(orig);
@@ -1881,7 +1921,7 @@ class PipelineIntegrationTest {
     JsonNode meta = rest.getForEntity("/api/v1/files/" + v1, JsonNode.class).getBody();
     assertThat(meta.get("derivedFrom").asText()).isEqualTo(orig);
     assertThat(meta.get("version").asBoolean()).isTrue();
-    assertThat(meta.get("enableNdpi").asBoolean()).isTrue();
+    assertThat(meta.get("enableNdpi").asBoolean()).as("nDPI always runs; the request is ignored (ADR 0001)").isTrue();
     assertThat(labels(v1)).as("the capture's own rule came along and was applied").contains(tag + "-c");
     assertThat(labels(orig)).contains(tag + "-c");
 
@@ -1930,6 +1970,17 @@ class PipelineIntegrationTest {
 
   private JsonNode ruleStatus(String fileId) {
     return rest.getForEntity("/api/v1/files/" + fileId + "/rule-status", JsonNode.class).getBody();
+  }
+
+  /** Waits for the background jobs rule changes leave behind (#1377): labels, device types. */
+  private void awaitRuleFollowUps() throws InterruptedException {
+    for (int i = 0; i < 240; i++) {
+      Integer running = jdbc.queryForObject(
+          "SELECT count(*) FROM rule_reapply_jobs WHERE status = 'RUNNING' AND kind <> 'REAPPLY'", Integer.class);
+      if (running == 0) return;
+      Thread.sleep(250);
+    }
+    throw new AssertionError("rule follow-up jobs didn't finish");
   }
 
   private JsonNode awaitJob(String jobId) throws InterruptedException {
@@ -2101,13 +2152,10 @@ class PipelineIntegrationTest {
         rest.exchange(url, HttpMethod.PUT, json("{\"keepForever\":false,\"expiresAt\":" + in30Days + "}"), JsonNode.class);
     assertThat(ext.getStatusCode()).as("PUT expiry: %s", ext.getBody()).isEqualTo(HttpStatus.OK);
     JsonNode extended = ext.getBody();
-    // Serialised like uploadedAt: [year, month, day, hour, minute, …].
-    java.time.LocalDateTime want =
-        java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(in30Days), java.time.ZoneId.systemDefault());
+    // An ISO time with the server's offset, the instant that was sent (to the millisecond) (#1403).
     JsonNode at = extended.get("expiresAt");
-    assertThat(at.isArray()).as("expiresAt %s", at).isTrue();
-    assertThat(java.util.List.of(at.get(0).asInt(), at.get(1).asInt(), at.get(2).asInt()))
-        .containsExactly(want.getYear(), want.getMonthValue(), want.getDayOfMonth());
+    assertThat(at.isTextual()).as("expiresAt %s", at).isTrue();
+    assertThat(java.time.OffsetDateTime.parse(at.asText()).toInstant().toEpochMilli()).isEqualTo(in30Days);
     // Expiring before tomorrow: not any more.
     assertThat(rest.getForEntity(expiring + (now + 24 * 3600_000L), JsonNode.class).getBody().get("total").asInt()).isZero();
 
@@ -2125,6 +2173,79 @@ class PipelineIntegrationTest {
     assertThat(rest.exchange(url, HttpMethod.PUT, json("{\"expiresAt\":" + (now + 400L * 24 * 3600_000L) + "}"), JsonNode.class)
             .getStatusCode())
         .isEqualTo(HttpStatus.BAD_REQUEST);
+  }
+
+  /**
+   * File extraction is optional (#1372): when it fails on a database error, the analysis still
+   * completes, and the capture says extraction failed. It used to run inside the analysis's
+   * transaction, where the failed statement marked that transaction rollback-only and the whole
+   * analysis was lost on commit. A trigger stands in for the failure: it rejects the extraction's
+   * own write to the file row.
+   */
+  @Test
+  void fileExtractionFailure_leavesTheAnalysisCompleted() throws Exception {
+    String tag = "xfail-" + UUID.randomUUID().toString().substring(0, 8);
+    jdbc.execute(
+        "CREATE OR REPLACE FUNCTION test_fail_extraction() RETURNS trigger AS $$ BEGIN"
+            + " RAISE EXCEPTION 'extraction write rejected (test)'; END $$ LANGUAGE plpgsql");
+    jdbc.execute(
+        "CREATE TRIGGER test_fail_extraction BEFORE UPDATE ON files FOR EACH ROW"
+            + " WHEN (NEW.extraction_status = 'DONE' AND NEW.file_name LIKE 'xfail-%')"
+            + " EXECUTE FUNCTION test_fail_extraction()");
+    try {
+      String file = uploadBytes(tag + ".pcap", udpPcap(tag), true).getBody().get("fileId").asText();
+      assertThat(awaitAnalysis(file)).isEqualTo("completed");
+      JsonNode warnings = null;
+      for (int i = 0; i < 120; i++) {
+        warnings = rest.getForEntity("/api/v1/files/" + file + "/extractions/warnings", JsonNode.class).getBody();
+        if (!"RUNNING".equals(warnings.path("status").asText())) break;
+        Thread.sleep(250);
+      }
+      assertThat(warnings.get("status").asText()).isEqualTo("FAILED");
+      assertThat(warnings.get("error").asText()).as("a message for people, not the SQL").contains("went wrong")
+          .doesNotContain("extraction write rejected");
+      // The analysis's own rows are all there.
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_classifications WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+    } finally {
+      jdbc.execute("DROP TRIGGER IF EXISTS test_fail_extraction ON files");
+      jdbc.execute("DROP FUNCTION IF EXISTS test_fail_extraction()");
+    }
+  }
+
+  /**
+   * An optional write failing doesn't lose the analysis (#1388). The TTL windows are optional and
+   * used to be written inside the analysis's transaction, where a failed insert aborted it and the
+   * commit then threw. A trigger stands in for the failure.
+   */
+  @Test
+  void optionalWriteFailure_leavesTheAnalysisCompleted() throws Exception {
+    String tag = "optfail-" + UUID.randomUUID().toString().substring(0, 8);
+    jdbc.execute(
+        "CREATE OR REPLACE FUNCTION test_fail_ttl() RETURNS trigger AS $$ BEGIN"
+            + " IF EXISTS (SELECT 1 FROM files WHERE id = NEW.file_id AND file_name LIKE 'optfail-%') THEN"
+            + " RAISE EXCEPTION 'ttl write rejected (test)'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql");
+    // The same capture without the trigger writes TTL windows, so the trigger below has one to reject.
+    String control = uploadBytes("optok-" + tag + ".pcap", udpPcap("optok-" + tag)).getBody().get("fileId").asText();
+    assertThat(awaitAnalysis(control)).isEqualTo("completed");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM host_ttl_windows WHERE file_id = ?::uuid", Integer.class, control))
+        .as("the capture produces TTL windows to fail on").isPositive();
+    jdbc.execute("CREATE TRIGGER test_fail_ttl BEFORE INSERT ON host_ttl_windows FOR EACH ROW EXECUTE FUNCTION test_fail_ttl()");
+    try {
+      String file = uploadBytes(tag + ".pcap", udpPcap(tag)).getBody().get("fileId").asText();
+      assertThat(awaitAnalysis(file)).isEqualTo("completed");
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_ttl_windows WHERE file_id = ?::uuid", Integer.class, file))
+          .as("the failed write rolled back alone").isZero();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM host_classifications WHERE file_id = ?::uuid", Integer.class, file))
+          .isPositive();
+    } finally {
+      jdbc.execute("DROP TRIGGER IF EXISTS test_fail_ttl ON host_ttl_windows");
+      jdbc.execute("DROP FUNCTION IF EXISTS test_fail_ttl()");
+    }
   }
 
   /** Polls a file until it leaves "processing" (or 2 minutes pass) and returns its status. */

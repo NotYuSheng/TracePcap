@@ -19,6 +19,12 @@
   <img src="https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white" alt="Docker"/>
   <img src="https://img.shields.io/badge/MinIO-C72E49?style=flat&logo=minio&logoColor=white" alt="MinIO"/>
   <img src="https://img.shields.io/badge/Java-21-007396?style=flat&logo=openjdk&logoColor=white" alt="Java 21"/>
+  <img src="https://img.shields.io/badge/Keycloak-4D4D4D?style=flat&logo=keycloak&logoColor=white" alt="Keycloak"/>
+  <a href="https://notyusheng.github.io/TracePcap"><img src="https://img.shields.io/badge/Docs-Sphinx-0A507A?style=flat&logo=sphinx&logoColor=white" alt="Docs built with Sphinx"/></a>
+  <br/>
+  <img src="https://img.shields.io/badge/tshark-1679A7?style=flat&logo=wireshark&logoColor=white" alt="tshark"/>
+  <img src="https://img.shields.io/badge/nDPI_6-2E7D32?style=flat" alt="nDPI 6"/>
+  <img src="https://img.shields.io/badge/Suricata-EF5B25?style=flat" alt="Suricata"/>
 </p>
 
 <div align="center">
@@ -59,6 +65,8 @@ docker compose up -d
 
 Open **http://localhost** and drop in a capture (`.pcap`, `.pcapng` or `.cap`, up to 327 MB by
 default). The first start takes a minute while the database and storage initialise.
+Open it through that address, on Windows too. Opened from disk, `index.html` can't reach the
+server; an upload failing with `unsupported protocol C:` is usually that.
 
 **Next steps**
 
@@ -213,4 +221,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Branch from `dev` and open pull requests
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+TracePcap is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), Copyright (c) 2026 Ong Yu Sheng.
+If you run a modified TracePcap as a service, AGPL section 13 requires you to offer the people using it your modified source.
+
+Everything published before the switch was MIT, and those copies stay MIT. That covers every tag up to v0.5.0 and `main` up to `v0.5.0-92-g641a904f` (commit `641a904f`).

@@ -51,6 +51,23 @@
         },
         "type": "object"
       },
+      "AgentHypothesis": {
+        "properties": {
+          "confidence": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "hypothesis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AiJobDto": {
         "properties": {
           "createdAt": {
@@ -1012,6 +1029,9 @@
           },
           "nodeLimitNote": {
             "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1177,6 +1197,10 @@
             },
             "type": "array"
           },
+          "fragmentedPackets": {
+            "format": "int32",
+            "type": "integer"
+          },
           "hostname": {
             "type": "string"
           },
@@ -1274,6 +1298,10 @@
           },
           "tsharkProtocol": {
             "type": "string"
+          },
+          "vlanId": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1382,6 +1410,10 @@
             },
             "type": "object"
           },
+          "fragmented": {
+            "format": "int64",
+            "type": "integer"
+          },
           "l7Protocols": {
             "additionalProperties": {
               "format": "int64",
@@ -1485,6 +1517,10 @@
             },
             "type": "array"
           },
+          "fragmentedPackets": {
+            "format": "int32",
+            "type": "integer"
+          },
           "hostname": {
             "type": "string"
           },
@@ -1569,6 +1605,10 @@
           },
           "tsharkProtocol": {
             "type": "string"
+          },
+          "vlanId": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -2385,6 +2425,9 @@
             },
             "type": "array"
           },
+          "error": {
+            "type": "string"
+          },
           "matchLimitConversationIds": {
             "items": {
               "format": "uuid",
@@ -2409,6 +2452,9 @@
               "$ref": "#/components/schemas/SkippedFile"
             },
             "type": "array"
+          },
+          "status": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3856,8 +3902,25 @@
           "content": {
             "type": "string"
           },
+          "keyFacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lede": {
+            "type": "string"
+          },
           "relatedData": {
             "$ref": "#/components/schemas/RelatedData"
+          },
+          "severity": {
+            "enum": [
+              "normal",
+              "suspicious",
+              "critical"
+            ],
+            "type": "string"
           },
           "title": {
             "type": "string"
@@ -4074,6 +4137,21 @@
       },
       "NetworkInsightDto": {
         "properties": {
+          "agentHypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHypothesis"
+            },
+            "type": "array"
+          },
+          "agentSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ChatStepDto"
+            },
+            "type": "array"
+          },
+          "agentStopped": {
+            "type": "string"
+          },
           "anomalies": {
             "items": {
               "$ref": "#/components/schemas/Anomaly"
@@ -4947,6 +5025,11 @@
             "minItems": 0,
             "type": "array"
           },
+          "displayTimeZone": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
           "nodeLabelConfig": {
             "additionalProperties": {
               "type": "object"
@@ -5247,6 +5330,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -5474,12 +5560,22 @@
             "format": "uuid",
             "type": "string"
           },
+          "fileIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
             "type": "string"
           },
           "reclassified": {
@@ -5619,6 +5715,18 @@
             "items": {
               "format": "int64",
               "type": "integer"
+            },
+            "type": "array"
+          },
+          "prefixes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "routerMacs": {
+            "items": {
+              "type": "string"
             },
             "type": "array"
           },
@@ -5925,6 +6033,16 @@
           "networkId": {
             "format": "uuid",
             "type": "string"
+          },
+          "withoutTools": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "type": "object"
@@ -5945,6 +6063,21 @@
       },
       "StoryResponse": {
         "properties": {
+          "agentHypotheses": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHypothesis"
+            },
+            "type": "array"
+          },
+          "agentSteps": {
+            "items": {
+              "$ref": "#/components/schemas/ChatStepDto"
+            },
+            "type": "array"
+          },
+          "agentStopped": {
+            "type": "string"
+          },
           "aggregates": {
             "$ref": "#/components/schemas/StoryAggregates"
           },
@@ -5960,6 +6093,9 @@
           "generatedAt": {
             "format": "int64",
             "type": "integer"
+          },
+          "headline": {
+            "type": "string"
           },
           "highlights": {
             "items": {
@@ -6182,7 +6318,6 @@
       "SubnetOverrideInput": {
         "properties": {
           "cidr": {
-            "pattern": "^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)/(\\d|[12]\\d|3[0-2])$",
             "type": "string"
           },
           "description": {
@@ -8056,6 +8191,15 @@
             }
           },
           {
+            "description": "When true, only conversations whose packets arrived in IP fragments (#345)",
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "description": "View in this network (#925): its own detection rules' matches are added to customSignatures and count for that filter",
             "in": "query",
             "name": "networkId",
@@ -8491,6 +8635,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "The zone to write times in (an IANA name or UTC, #1403); UTC when absent",
+            "in": "query",
+            "name": "timeZone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8676,6 +8837,14 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fragmented",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -9536,6 +9705,8 @@
         "operationId": "uploadFile",
         "parameters": [
           {
+            "deprecated": true,
+            "description": "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
             "in": "query",
             "name": "enableNdpi",
             "required": false,
@@ -9667,6 +9838,8 @@
         "operationId": "mergeFiles",
         "parameters": [
           {
+            "deprecated": true,
+            "description": "Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.",
             "in": "query",
             "name": "enableNdpi",
             "required": false,
@@ -10697,6 +10870,47 @@
         "summary": "Mark a capture as a favourite",
         "tags": [
           "File Management"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/honeypots/{ip}": {
+      "get": {
+        "description": "Whether this host reads as a honeypot, from its banners, certificates and behaviour, with analyst evidence and any override. Answers for any host, with no signal too, so an analyst can mark one the signatures missed: override or add evidence at the adjudication endpoints for the returned question and the host's address.",
+        "operationId": "getHoneypotRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ip",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoneypotsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One host's honeypot role",
+        "tags": [
+          "Knowledge"
         ]
       }
     },
@@ -15304,7 +15518,7 @@
             "description": "OK"
           }
         },
-        "summary": "Get the server's current local datetime",
+        "summary": "Get the server's current time, as an ISO-8601 instant",
         "tags": [
           "System"
         ]

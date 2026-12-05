@@ -1,5 +1,8 @@
 package com.tracepcap.analysis.service;
 
+import static com.tracepcap.common.net.FlowKey.flowKey;
+import static com.tracepcap.common.net.FlowKey.ipPairKey;
+
 import com.tracepcap.analysis.entity.ConversationEntity;
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
@@ -63,10 +66,14 @@ public class NdpiService implements Extractor {
     return 10;
   }
 
-  /** Per-file toggle, chosen at upload. The runner does not know this flag exists. */
+  /**
+   * Always on (ADR 0001). {@code FileEntity.enableNdpi} only records whether an older capture ran
+   * without it.
+   */
   @Override
   public boolean enabledFor(ExtractionTarget target) {
-    return target.file().isEnableNdpi();
+    // Always: 0.1 s on a typical capture, nothing worth a switch (ADR 0001).
+    return true;
   }
 
   @Override
@@ -441,6 +448,7 @@ public class NdpiService implements Extractor {
   private LocalDateTime parseTlsDate(String raw) {
     if (raw == null) return null;
     try {
+      // nDPI prints certificate dates in UTC, as every time is stored
       return LocalDateTime.parse(raw, NDPI_DATE_FMT);
     } catch (java.time.format.DateTimeParseException e) {
       log.debug("Could not parse TLS date '{}': {}", raw, e.getMessage());
@@ -463,19 +471,6 @@ public class NdpiService implements Extractor {
       return ip.substring(1, ip.length() - 1);
     }
     return ip;
-  }
-
-  /**
-   * Canonical key for portless flows keyed only by IP pair (direction-independent). Used as a
-   * fallback when the l4proto name in ndpiReader output differs from pcap4j's name.
-   */
-  private String ipPairKey(String ip1, String ip2) {
-    return ip1.compareTo(ip2) <= 0 ? "IPPAIR:" + ip1 + "<->" + ip2 : "IPPAIR:" + ip2 + "<->" + ip1;
-  }
-
-  private String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return String.format(
-        "%s:%s->%s:%s/%s", ip, port, ip2, port2, proto != null ? proto.toUpperCase() : "");
   }
 
   // Port constants for IANA-registered protocol assignments used in misclassification corrections

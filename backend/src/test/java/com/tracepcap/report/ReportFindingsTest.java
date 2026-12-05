@@ -8,6 +8,7 @@ import com.tracepcap.analysis.spi.ConversationLookup.ConversationFacts;
 import com.tracepcap.analysis.spi.ConversationLookup.Findings;
 import com.tracepcap.analysis.spi.ConversationLookup.FlowIdentity;
 import com.tracepcap.analysis.spi.HostClassificationLookup.HostFacts;
+import com.tracepcap.common.net.IpLocality;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +47,12 @@ class ReportFindingsTest {
       List.of(
           new NetworkSegmentsResponse.Segment("vlan:20", "guest.office.example (VLAN 20)", 20, null, List.of(),
               List.of("10.20.20.1"), List.of(), List.of(), "10.20.20.0/24",
-              List.of(new NetworkSegmentsResponse.Client("10.20.20.51", "8c:71:f8:b0:00:01", "Galaxy-A55")), List.of()),
+              List.of(new NetworkSegmentsResponse.Client("10.20.20.51", "8c:71:f8:b0:00:01", "Galaxy-A55")), List.of(), List.of(), List.of()),
           new NetworkSegmentsResponse.Segment("vlan:30", "devices.office.example (VLAN 30)", 30, null, List.of(),
               List.of("10.20.30.1"), List.of(), List.of(), "10.20.30.0/24",
               List.of(new NetworkSegmentsResponse.Client("10.20.30.41", "44:19:b6:c0:00:03", "CAM-ENTRANCE")),
-              List.of(new NetworkSegmentsResponse.UnansweredClient("b8:27:eb:5e:00:01", "raspberrypi", 30, 6)))),
+              List.of(new NetworkSegmentsResponse.UnansweredClient("b8:27:eb:5e:00:01", "raspberrypi", 30, 6)),
+              List.of(), List.of())),
       List.of(), List.of());
 
   private static ReportNames names() {
@@ -75,7 +77,7 @@ class ReportFindingsTest {
     flagged.add(conv("10.20.20.51", "10.20.30.41", 23, "Telnet", T0.plusMinutes(25), "unsafe_protocol", "malicious_fingerprint"));
     for (int i = 0; i < 9; i++) flagged.add(conv("10.20.20.51", "140.82.112.6", 443, "TLS", T0.plusMinutes(i), "malicious_fingerprint"));
 
-    var findings = ReportFindings.build(flagged, 20, names(), List.of(), null, true);
+    var findings = ReportFindings.build(flagged, 20, names(), List.of(), null, true, ReportClock.UTC);
 
     assertThat(findings).hasSize(2);
     var telnet = findings.get(0);
@@ -93,14 +95,28 @@ class ReportFindingsTest {
 
   @Test
   void anAddressThatChangedHands_andADeviceNobodyAnswered() {
-    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false);
+    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false, ReportClock.UTC);
 
     assertThat(findings).extracting(ReportFindings.Finding::title).containsExactly(
         "One address, 2 devices: 10.20.20.51", "A device asked for an address and got none");
     assertThat(findings.get(0).body())
-        .isEqualTo("Galaxy-A55 (8c:71:f8:b0:00:01) until 17:15:00, then Visitors-iPhone (a4:83:e7:b0:00:02) from 17:15:00. From ARP.");
+        .isEqualTo("Galaxy-A55 (8c:71:f8:b0:00:01) until 17:15:00 UTC, then Visitors-iPhone (a4:83:e7:b0:00:02) from 17:15:00 UTC. From ARP.");
     assertThat(findings.get(1).body())
         .isEqualTo("raspberrypi (b8:27:eb:5e:00:01) sent 6 DHCP requests on devices.office.example (VLAN 30). No DHCP server answered.");
+  }
+
+  /** A report is written on the reader's clock and says so (#1403): stored 17:15 UTC is 01:15 GMT+8. */
+  @Test
+  void timesAreOnTheReadersClock() {
+    var findings = ReportFindings.build(List.of(), 20, names(), SHARED, NETWORKS, false, ReportClock.of("Asia/Singapore"));
+    assertThat(findings.get(0).body()).contains("until 01:15:00 GMT+8", "from 01:15:00 GMT+8");
+    // London says its offset by season, never a bare "BT"
+    var london = ReportClock.of("Europe/London");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 7, 7, 9, 0))).isEqualTo("GMT+1");
+    assertThat(london.label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT");
+    assertThat(ReportClock.of("Asia/Kolkata").label(java.time.LocalDateTime.of(2020, 1, 7, 9, 0))).isEqualTo("GMT+5:30");
+    assertThat(ReportClock.of("not a zone").label()).isEqualTo("UTC");
+    assertThat(ReportClock.of(null).label()).isEqualTo("UTC");
   }
 
   @Test
@@ -114,11 +130,13 @@ class ReportFindingsTest {
 
   @Test
   void broadcastMulticastAndUnspecifiedAreNotHosts() {
-    assertThat(ReportService.isHost("93.184.216.50")).isTrue();
-    assertThat(ReportService.isHost("0.0.0.0")).isFalse();
-    assertThat(ReportService.isHost("255.255.255.255")).isFalse();
-    assertThat(ReportService.isHost("224.0.0.251")).isFalse();
-    assertThat(ReportService.isHost("ff02::fb")).isFalse();
+    assertThat(IpLocality.isHostAddress("93.184.216.50")).isTrue();
+    assertThat(IpLocality.isHostAddress("0.0.0.0")).isFalse();
+    assertThat(IpLocality.isHostAddress("255.255.255.255")).isFalse();
+    assertThat(IpLocality.isHostAddress("224.0.0.251")).isFalse();
+    assertThat(IpLocality.isHostAddress("ff02::fb")).isFalse();
+    // Reserved 240.0.0.0/4 too (#1339): no device holds it, so the report no longer counts one.
+    assertThat(IpLocality.isHostAddress("240.0.0.5")).isFalse();
   }
 
   @Test
@@ -134,8 +152,9 @@ class ReportFindingsTest {
 
   @Test
   void longCapturesReadInDays() {
-    assertThat(ReportService.duration(27 * 60_000L)).isEqualTo("27 min");
-    assertThat(ReportService.duration(26 * 3_600_000L)).isEqualTo("26 h 0 min");
-    assertThat(ReportService.duration(10 * 86_400_000L)).isEqualTo("10 days");
+    // The report writes spans as the answers do (#1340): "26 h", not "26 h 0 min".
+    assertThat(com.tracepcap.common.text.Humanize.span(27 * 60_000L)).isEqualTo("27 min");
+    assertThat(com.tracepcap.common.text.Humanize.span(26 * 3_600_000L)).isEqualTo("26 h");
+    assertThat(com.tracepcap.common.text.Humanize.span(10 * 86_400_000L)).isEqualTo("10 days");
   }
 }

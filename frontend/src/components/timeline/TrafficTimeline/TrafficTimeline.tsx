@@ -1,3 +1,4 @@
+import { formatClock, formatDate } from '@/utils/formatters/time';
 import { useState, useMemo } from 'react';
 import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
 import {
@@ -12,7 +13,7 @@ import {
   Cell,
 } from 'recharts';
 import type { TimelineDataPoint } from '@/types';
-import { formatTimestamp, formatBytes, formatNumber } from '@/utils/formatters';
+import { formatTimestamp, formatBytes, formatNumber, formatInterval } from '@/utils/formatters';
 import { OTHER_SERIES, selectProtocolSeries, toProtocolCounts } from './protocolSeries';
 
 const GRANULARITY_OPTIONS: { label: string; seconds: number }[] = [
@@ -49,18 +50,6 @@ function effectiveInterval(data: TimelineDataPoint[]): number | null {
   return Math.round(
     (data[data.length - 1].timestamp - data[0].timestamp) / (data.length - 1) / 1000
   );
-}
-
-/** Format seconds as a human-readable label, e.g. 90 → "1m 30s". */
-function formatInterval(secs: number): string {
-  if (secs < 60) return `${secs}s`;
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  if (secs < 3600) return s === 0 ? `${m}m` : `${m}m ${s}s`;
-  const h = Math.floor(secs / 3600);
-  const rem = Math.floor((secs % 3600) / 60);
-  if (secs < 86400) return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
-  return `${Math.floor(secs / 86400)}d`;
 }
 
 interface CustomTooltipProps {
@@ -134,14 +123,9 @@ export const TrafficTimeline = ({
   const xAxisTickFormatter = useMemo(() => {
     const secs = effectiveInterval(data);
     return (ts: number) => {
-      const date = new Date(ts);
-      if (secs !== null && secs >= 86400) {
-        return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      }
-      if (secs !== null && secs >= 3600) {
-        return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-      }
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      if (secs !== null && secs >= 86400) return formatDate(ts, { year: false });
+      if (secs !== null && secs >= 3600) return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
+      return formatClock(ts, { seconds: false });
     };
   }, [data]);
 

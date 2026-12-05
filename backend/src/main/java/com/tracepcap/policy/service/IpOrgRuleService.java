@@ -1,14 +1,13 @@
 package com.tracepcap.policy.service;
 
+import com.tracepcap.common.net.Cidr;
+import com.tracepcap.common.net.CidrBlock;
 import com.tracepcap.policy.dto.IpOrgRuleDto;
 import com.tracepcap.policy.entity.IpOrgRuleEntity;
 import com.tracepcap.policy.repository.IpOrgRuleRepository;
-import java.net.InetAddress;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,10 +22,6 @@ public class IpOrgRuleService {
   private final com.tracepcap.governance.PermissionService permissionService;
   private final com.tracepcap.governance.AuditLogService auditLog;
 
-  /** Pre-parsed CIDR cache: avoids repeated string splitting and InetAddress construction. */
-  private record ParsedCidr(byte[] networkBytes, int prefixLen) {}
-  private static final ConcurrentHashMap<String, Optional<ParsedCidr>> cidrCache =
-      new ConcurrentHashMap<>();
 
   /** The shared default. */
   public List<IpOrgRuleDto> list() {
@@ -35,25 +30,8 @@ public class IpOrgRuleService {
         .collect(Collectors.toList());
   }
 
-  /** Validates a CIDR (an address and a prefix length). */
-  private static String validCidr(String raw) {
-    if (raw == null || raw.isBlank()) throw new IllegalArgumentException("A CIDR is required");
-    String cidr = raw.trim();
-    // Validate IP and prefix before persisting
-    String[] parts = cidr.split("/");
-    if (parts.length != 2) throw new IllegalArgumentException("Invalid CIDR format: " + cidr);
-    try {
-      InetAddress addr = InetAddress.getByName(parts[0].trim());
-      int prefixMax = (addr.getAddress().length == 4) ? 32 : 128;
-      int prefix = Integer.parseInt(parts[1].trim());
-      if (prefix < 0 || prefix > prefixMax)
-        throw new IllegalArgumentException("Prefix length out of range for " + cidr);
-    } catch (IllegalArgumentException e) {
-      throw e;
-    } catch (Exception e) {
-      throw new IllegalArgumentException("Invalid IP address in CIDR: " + cidr);
-    }
-    return cidr;
+  private static java.util.Set<String> savedCidrs(List<IpOrgRuleEntity> rows) {
+    return rows.stream().map(IpOrgRuleEntity::getCidr).collect(Collectors.toCollection(java.util.HashSet::new));
   }
 
   /**
@@ -63,7 +41,7 @@ public class IpOrgRuleService {
   @org.springframework.transaction.annotation.Transactional
   public IpOrgRuleDto create(IpOrgRuleDto dto) {
     permissionService.require(com.tracepcap.governance.PermissionAction.ADDRESS_DEFAULTS);
-    String cidr = validCidr(dto.getCidr());
+    String cidr = Cidr.asSaved(dto.getCidr(), savedCidrs(loadRules()), Cidr::normalise);
     if (dto.getLabel() == null || dto.getLabel().isBlank()) throw new IllegalArgumentException("A label is required");
     IpOrgRuleEntity entity =
         loadRules().stream()
@@ -152,7 +130,9 @@ public class IpOrgRuleService {
   @org.springframework.transaction.annotation.Transactional
   public IpOrgRuleDto putForNetwork(UUID networkId, IpOrgRuleDto dto, boolean hidden) {
     permissionService.require(com.tracepcap.governance.PermissionAction.NETWORK_SETTINGS);
-    String cidr = validCidr(dto.getCidr());
+    java.util.Set<String> saved = savedCidrs(loadRules());
+    saved.addAll(savedCidrs(repository.findByNetworkIdOrderByPrefixLengthDescLabelAsc(networkId)));
+    String cidr = Cidr.asSaved(dto.getCidr(), saved, Cidr::normalise);
     String label;
     if (hidden) {
       label =
@@ -207,7 +187,7 @@ public class IpOrgRuleService {
    */
   public String matchIp(String ip, List<IpOrgRuleEntity> rules) {
     for (IpOrgRuleEntity rule : rules) {
-      if (inCidr(ip, rule.getCidr())) {
+      if (CidrBlock.contains(rule.getCidr(), ip)) {
         return rule.getLabel();
       }
     }
@@ -227,45 +207,5 @@ public class IpOrgRuleService {
     } catch (NumberFormatException ignored) {
     }
     throw new IllegalArgumentException("Invalid CIDR: " + cidr);
-  }
-
-  private boolean inCidr(String ip, String cidr) {
-    if (ip == null || cidr == null) return false;
-    try {
-      Optional<ParsedCidr> opt = cidrCache.computeIfAbsent(cidr, this::parseCidr);
-      if (opt.isEmpty()) return false;
-      ParsedCidr parsed = opt.get();
-      byte[] addrBytes = InetAddress.getByName(ip).getAddress();
-      byte[] netBytes = parsed.networkBytes();
-      int prefixLen = parsed.prefixLen();
-      if (netBytes.length != addrBytes.length) return false;
-      int fullBytes = prefixLen / 8;
-      int remainingBits = prefixLen % 8;
-      for (int i = 0; i < fullBytes; i++) {
-        if (netBytes[i] != addrBytes[i]) return false;
-      }
-      if (remainingBits > 0 && fullBytes < netBytes.length) {
-        int mask = 0xFF & (0xFF << (8 - remainingBits));
-        if ((netBytes[fullBytes] & mask) != (addrBytes[fullBytes] & mask)) return false;
-      }
-      return true;
-    } catch (Exception e) {
-      log.warn("CIDR match error ip={} cidr={}: {}", ip, cidr, e.getMessage());
-      return false;
-    }
-  }
-
-  /** Pre-parses a CIDR string into network bytes + prefix length, cached by the caller. */
-  private Optional<ParsedCidr> parseCidr(String cidr) {
-    try {
-      String[] parts = cidr.split("/");
-      if (parts.length != 2) return Optional.empty();
-      byte[] networkBytes = InetAddress.getByName(parts[0].trim()).getAddress();
-      int prefixLen = Integer.parseInt(parts[1].trim());
-      return Optional.of(new ParsedCidr(networkBytes, prefixLen));
-    } catch (Exception e) {
-      log.warn("Failed to pre-parse CIDR {}: {}", cidr, e.getMessage());
-      return Optional.empty();
-    }
   }
 }

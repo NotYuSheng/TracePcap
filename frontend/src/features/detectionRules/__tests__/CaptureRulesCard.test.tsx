@@ -58,7 +58,7 @@ describe('CaptureRulesCard (#925 phase 3)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(posted).toMatchObject({ name: 'odd_port', match: { dstPort: 5999 } }))
-    expect(await screen.findByText('Rule added and checked against this capture.')).toBeInTheDocument()
+    expect(await screen.findByText('Rule added; checking it against this capture…')).toBeInTheDocument()
     expect(onChanged).toHaveBeenCalled()
     expect(await screen.findByText('odd_port')).toBeInTheDocument()
   })

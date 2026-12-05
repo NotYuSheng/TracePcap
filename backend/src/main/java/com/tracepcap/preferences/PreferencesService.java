@@ -46,10 +46,16 @@ public class PreferencesService {
         throw new IllegalArgumentException("nodeLabelConfig is not valid JSON");
       }
     }
+    if (dto.getDisplayTimeZone() != null
+        && !"browser".equals(dto.getDisplayTimeZone())
+        && !com.tracepcap.common.time.ServerTime.isZone(dto.getDisplayTimeZone())) {
+      throw new IllegalArgumentException("displayTimeZone is not a time zone: " + dto.getDisplayTimeZone());
+    }
     Map<String, Object> prefs = new LinkedHashMap<>();
     if (dto.getThemeMode() != null) prefs.put("themeMode", dto.getThemeMode());
     if (dto.getNodeLabelConfig() != null) prefs.put("nodeLabelConfig", dto.getNodeLabelConfig());
     if (dto.getConversationColumns() != null) prefs.put("conversationColumns", dto.getConversationColumns());
+    if (dto.getDisplayTimeZone() != null) prefs.put("displayTimeZone", dto.getDisplayTimeZone());
     repository.save(
         UserPreferencesEntity.builder()
             .profileKey(profile)
@@ -65,6 +71,7 @@ public class PreferencesService {
         .themeMode((String) p.get("themeMode"))
         .nodeLabelConfig((Map<String, Object>) p.get("nodeLabelConfig"))
         .conversationColumns((List<String>) p.get("conversationColumns"))
+        .displayTimeZone((String) p.get("displayTimeZone"))
         .shared(CurrentActor.SHARED_PROFILE.equals(profile))
         .build();
   }

@@ -63,6 +63,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # Stage 3: Runtime
 FROM eclipse-temurin:21-jre-jammy
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/NotYuSheng/TracePcap"
 
 ARG TARGETARCH
 # Signing key of Launchpad's ~oisf/suricata-8.0 PPA (api.launchpad.net …/suricata-8.0 → signing_key_fingerprint).
@@ -156,11 +158,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     test "$(grep -c '^alert' /etc/suricata/rules/suricata.rules)" -gt 10000 && \
     rm -rf /tmp/etrules && \
     date -u +%Y-%m-%d > /opt/suricata-ruleset-version && \
-    # Log each TLS session's certificate and chain (#1235), on top of the fields already read.
+    # Log each TLS session's certificate and chain (#1235) and its JA4 (#599), on top of the fields
+    # already read.
     # The packaged yaml ships this list commented out; the grep fails the build if a Suricata
     # upgrade moves it, rather than silently losing certificate detail.
-    sed -i 's|^\( *\)#custom: \[subject, issuer, session_resumed.*\]|\1custom: [subject, issuer, serial, fingerprint, sni, version, not_before, not_after, certificate, chain, ja3, ja3s]|' /etc/suricata/suricata.yaml && \
-    grep -q '^ *custom: \[subject, issuer, serial, fingerprint, sni, version, not_before, not_after, certificate, chain' /etc/suricata/suricata.yaml && \
+    sed -i 's|^\( *\)#custom: \[subject, issuer, session_resumed.*\]|\1custom: [subject, issuer, serial, fingerprint, sni, version, not_before, not_after, certificate, chain, ja3, ja3s, ja4]|' /etc/suricata/suricata.yaml && \
+    grep -q '^ *custom: \[subject, issuer, serial, fingerprint, sni, version, not_before, not_after, certificate, chain, ja3, ja3s, ja4\]' /etc/suricata/suricata.yaml && \
     # The PPA's yaml reads rules from suricata-update's /var/lib/suricata/rules; ours are baked into
     # /etc/suricata/rules (SuricataRuleset.BAKED_RULES). Without this Suricata 8 loads no rules and
     # still exits 0, so the grep fails the build instead.

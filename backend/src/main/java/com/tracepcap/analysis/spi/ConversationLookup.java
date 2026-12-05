@@ -69,7 +69,32 @@ public interface ConversationLookup {
       String connectionOutcome,
       String transport,
       Long bytesSrcToDst,
-      Long bytesDstToSrc) {
+      Long bytesDstToSrc,
+      Integer vlanId,
+      Integer fragmentedPackets) {
+
+    /** Without fragments (#345): none, or a capture analysed before they were counted. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc,
+        Integer vlanId) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, vlanId, null);
+    }
+
+    /** Without the VLAN (#464): untagged, or a capture analysed before tags were read. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, null, null);
+    }
 
     /** Without the transport and per-direction bytes: unknown (captures analysed before them). */
     public FlowIdentity(
@@ -78,7 +103,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, null, null, null, null, null);
     }
 
     /** Without per-direction bytes: unknown (captures analysed before they were kept). */
@@ -88,7 +113,7 @@ public interface ConversationLookup {
         LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
         String connectionOutcome, String transport) {
       this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
-          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null);
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport, null, null, null, null);
     }
 
     /** Bytes {@code ip} sent in this flow, or null when unknown. */
@@ -336,7 +361,8 @@ public interface ConversationLookup {
       Map<String, Long> suricataAlerts,
       Map<String, Long> countries,
       Map<String, Long> deviceTypes,
-      Map<String, Long> outcomes) {}
+      Map<String, Long> outcomes,
+      long fragmented) {}
 
   /** Per-value conversation counts for every filter facet, aggregated in the database. */
   FacetCounts facetCounts(UUID fileId);
@@ -508,6 +534,42 @@ public interface ConversationLookup {
    */
   long distinctAnsweredPorts(UUID fileId, String ip);
 
+  /**
+   * How one host's conversations were opened, counted in the database: {@code opened} by it,
+   * {@code answered} (opened to it by another host), from how many distinct {@code openers}, and on
+   * how many distinct {@code answeredPorts}. Conversations with no known opener count in none.
+   */
+  record HostOpenings(long opened, long answered, long openers, long answeredPorts) {}
+
+  /** {@link HostOpenings} for one host, without reading every host pair. */
+  HostOpenings hostOpenings(UUID fileId, String ip);
+
+  /** {@code conversations} that {@code opener} opened to {@code target}. */
+  record Opening(String opener, String target, long conversations) {}
+
+  /**
+   * Who opened conversations to any of {@code targets}, per opener and target, aggregated in the
+   * database: the target is the side that didn't open it, so a target's own outbound
+   * conversations aren't here (one target opening to another is). Only conversations with a known
+   * opener; none for an empty {@code targets}.
+   */
+  List<Opening> openingsTo(UUID fileId, Collection<String> targets);
+
+  /**
+   * A certificate one server presented on a port. The server is the side that didn't open the
+   * conversation, or the destination when nobody knows who opened it.
+   */
+  record ServerCertificate(String server, Integer port, String subject, String issuer) {}
+
+  /**
+   * Each distinct certificate a server presented, without loading the TLS conversations: the same
+   * rows {@link #tlsConversations(UUID)} reads (an issuer recorded).
+   */
+  List<ServerCertificate> serverCertificates(UUID fileId);
+
+  /** {@link #serverCertificates(UUID)} for one server. */
+  List<ServerCertificate> serverCertificates(UUID fileId, String server);
+
   /** One host's outbound volume. */
   record HostVolume(String srcIp, long totalBytes, long flowCount) {}
 
@@ -583,7 +645,10 @@ public interface ConversationLookup {
     APP_NAME,
     /** Every IP seen as either endpoint. MEASURED. */
     IP,
-    /** Transport protocols observed. MEASURED. */
+    /**
+     * tshark's application-layer protocol names ({@code TLS}, {@code SMB2}), upper case, as the
+     * Conversations L7 filter takes them. MEASURED.
+     */
     PROTOCOL,
     /** HTTP User-Agent strings clients sent. REPORTED — a client says what it likes. */
     HTTP_USER_AGENT

@@ -1,7 +1,8 @@
-/** "Today 14:05", "3 Nov 2026 09:12": when someone, or a role, last signed in. */
+import { formatClock, formatDate } from '@/utils/formatters/time';
+
+/** "Today 14:05", "3 Nov 2026 09:12": when someone, or a role, last signed in, on the display clock. */
 export function signInTime(at: string): string {
-  const d = new Date(at);
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  if (d.toDateString() === new Date().toDateString()) return `Today ${time}`;
-  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} ${time}`;
+  const time = formatClock(at, { seconds: false });
+  if (formatDate(at) === formatDate(Date.now())) return `Today ${time}`;
+  return `${formatDate(at)} ${time}`;
 }

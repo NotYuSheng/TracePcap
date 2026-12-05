@@ -1,3 +1,5 @@
+import { formatClock } from '@/utils/formatters/time';
+
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
@@ -294,14 +296,14 @@ export const AnalysisOverview = () => {
                       <span
                         key={a.timestamp}
                         style={{ height: `${Math.max(4, (a.packetCount / maxBin) * 100)}%` }}
-                        title={`${new Date(a.timestamp).toLocaleTimeString()}: ${a.packetCount} packets`}
+                        title={`${formatClock(a.timestamp)}: ${a.packetCount} packets`}
                       />
                     ))}
                   </div>
                   <div className="ov-activity-axis">
-                    <span>{new Date(activity[0].timestamp).toLocaleTimeString()}</span>
+                    <span>{formatClock(activity[0].timestamp)}</span>
                     <span>
-                      {new Date(activity[activity.length - 1].timestamp).toLocaleTimeString()}
+                      {formatClock(activity[activity.length - 1].timestamp)}
                     </span>
                   </div>
                 </>

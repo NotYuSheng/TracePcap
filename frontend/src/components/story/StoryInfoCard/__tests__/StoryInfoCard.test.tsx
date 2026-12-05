@@ -7,7 +7,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { StoryPromptSettings } from '../StoryInfoCard'
+import { StoryHowItWorks, StoryPromptSettings } from '../StoryInfoCard'
 
 function renderCard(props: Parameters<typeof StoryPromptSettings>[0] = {}) {
   const onMaxFindingsChange = vi.fn()
@@ -108,5 +108,15 @@ describe('StoryPromptSettings cap controls', () => {
     await userEvent.type(input, '37{Enter}')
 
     expect(input.value).toBe('')
+  })
+})
+
+describe('StoryHowItWorks', () => {
+  it('says what the lookups send, what is never sent, and which parts of the page are computed', () => {
+    render(<StoryHowItWorks />)
+    expect(screen.getByText(/DNS names looked up and their answers/)).toBeInTheDocument()
+    expect(screen.getByText(/TLS server name \(SNI\)/)).toBeInTheDocument()
+    expect(screen.getByText(/packet payloads, HTTP bodies, or the contents of transferred files/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /isn.t the LLM.s/ })).toBeInTheDocument()
   })
 })

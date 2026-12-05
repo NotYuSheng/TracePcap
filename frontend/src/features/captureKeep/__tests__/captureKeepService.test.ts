@@ -22,7 +22,7 @@ describe('extendedTo', () => {
 
 describe('ownExpiry', () => {
   it('reads the API date array, a number, or none', () => {
-    expect(ownExpiry([2026, 12, 15, 18, 0])).toBe(new Date(2026, 11, 15, 18, 0).getTime())
+    expect(ownExpiry([2026, 12, 15, 18, 0])).toBe(Date.UTC(2026, 11, 15, 18, 0))
     expect(ownExpiry(NOW)).toBe(NOW)
     expect(ownExpiry(null)).toBeNull()
   })

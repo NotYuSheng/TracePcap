@@ -176,7 +176,7 @@ documented in its own section below with the surrounding detail.
 .. note::
 
    These are **deployment-wide**. Several analysis features also have per-upload
-   toggles in the UI (nDPI, Suricata, file extraction) which apply to a single
+   toggles in the UI (Suricata, file extraction) which apply to a single
    capture. Where both exist the deployment-wide switch wins: turning Suricata
    off here skips it even for an upload that requested it.
 
@@ -337,6 +337,23 @@ and MinIO) with a queue of a few hundred is a reasonable starting point.
        with size. On a
        538 KB test capture the fixed floor alone was ~94% of total analysis time;
        on a large capture it is a much smaller share.
+
+Time Zone
+---------
+
+TracePcap stores every time in UTC: when a file was uploaded, and when each packet,
+conversation and alert in it happened. The backend runs in UTC whatever ``TZ`` says, so
+``TZ`` (``Asia/Singapore`` in the compose files) changes nothing that is stored, and you
+can change it at any time. The API sends times as instants (``2020-07-07T09:46:33Z``), and
+each person sees them on the clock they pick under Settings → Personal → *Show times in*
+(this browser's zone by default).
+
+PDF reports and CSV exports are written on the reader's chosen clock and say which zone
+they're in. What the LLM is given is UTC, and says so.
+
+Upgrading moves the times stored before this change from the zone the backend ran in (its
+``TZ`` at the time of the upgrade) to UTC, once (migration V93). Keep ``TZ`` as it was until
+that upgrade has run.
 
 Nginx
 -----
@@ -507,8 +524,15 @@ LLM
        for a 32k model.
    * - ``LLM_TIMEOUT``
      - ``300``
-     - HTTP timeout in seconds for LLM API requests. Local models can be slow —
-       increase if you get timeout errors.
+     - Seconds the LLM may go silent. Replies are streamed (#1422), so this is the
+       longest gap between two pieces of a reply, or the wait for the first while a
+       busy server queues the request; a reply still being written never times out
+       (up to an hour in all). For a server that rejects streaming, TracePcap stops
+       asking and this is the timeout for the whole reply. Increase it if requests
+       wait long in the server's queue. nginx waits ``LLM_TIMEOUT`` + 60 s for a
+       response, which only the legacy synchronous LLM endpoints (``POST /stories`` and
+       the like, kept for API clients) can reach; the app's LLM work runs as
+       background jobs.
    * - ``LLM_TOOL_CALLING``
      - ``auto``
      - Whether Story mode's investigation phase declares its query as a native
@@ -664,6 +688,11 @@ rebuild (``docker compose up -d --build``).
    * - ``VITE_SUPPORTED_FILE_TYPES``
      - ``.pcap,.pcapng,.cap``
      - Comma-separated list of accepted upload extensions.
+   * - ``VITE_SOURCE_URL``
+     - ``https://github.com/NotYuSheng/TracePcap``
+     - Where the footer's *Source (AGPL-3.0)* link points. TracePcap is AGPL-3.0: if you run a
+       modified copy as a service, section 13 requires you to offer its users your modified
+       source, so point this at your fork.
    * - ``VITE_NETWORK_DIAGRAM_CONVERSATION_LIMIT``
      - ``false``
      - Toggles the 500-conversation rendering cap in the Network Topology

@@ -73,6 +73,16 @@ describe('networkGroups', () => {
     expect(find(tree, 'special')?.nodeIds).not.toContain('10.20.31.255')
   })
 
+  it('groups multicast and reserved 240.0.0.0/4 with the broadcasts, as isHostAddress reads them (#1339)', () => {
+    const tree = buildGroupTree([
+      node('93.184.216.34'),
+      node('224.0.0.251'),
+      node('240.1.2.3'),
+    ])
+    expect(find(tree, 'special')?.nodeIds).toEqual(expect.arrayContaining(['224.0.0.251', '240.1.2.3']))
+    expect(find(tree, 'special')?.nodeIds).not.toContain('93.184.216.34')
+  })
+
   it('puts a client nobody answered in the network on the VLAN it asked on', () => {
     const devices = { ...seg('vlan:30', 'devices.office.example', [['10.20.30.31', 'aa:00:00:00:00:31']], '10.20.30'),
       unanswered: [{ mac: 'b8:27:eb:5e:00:01', hostname: 'raspberrypi', vlanId: 30, requests: 6 }] }
@@ -128,6 +138,9 @@ describe('networkGroups', () => {
   it('subnets and domains', () => {
     expect(subnetOf('10.1.2.3')).toBe('10.1.2.0/24')
     expect(subnetOf('2001:db8:1:2::5')).toBe('2001:db8:1:2::/64')
+    // compressed forms: the address is read, not split on colons (#1354)
+    expect(subnetOf('fe80::1')).toBe('fe80::/64')
+    expect(subnetOf('2001:db8::1:2')).toBe('2001:db8::/64')
     expect(domainOf('cdn.example.co.uk')).toBe('example.co.uk')
     expect(domainOf('www.google.com')).toBe('google.com')
   })
@@ -164,6 +177,16 @@ describe('networkGroups', () => {
       seg('vlan:20', 'Branch', [['192.168.1.22', 'bb:00:00:00:00:01']]),
     ]
     expect(buildGroupTree([node('192.168.1.10')], { segments: two })[0].children[0].label).toBe('Other local addresses')
+  })
+
+  it('a dual-stack network holds its IPv6 hosts too, and link-local never rules one out (#1357)', () => {
+    const hq = { ...seg('vlan:10', 'HQ', [['192.168.10.21', 'aa:00:00:00:00:01'], ['fd00:10::21', 'aa:00:00:00:00:01']], '192.168.10'), prefixes: ['fd00:10::/64'] }
+    // A static IPv6 host in the advertised prefix, and the laptop's DHCPv6 address, join HQ.
+    const tree = buildGroupTree([node('fd00:10::99'), node('fd00:10::21', { mac: 'aa:00:00:00:00:01' })], { segments: [hq] })
+    expect(allNodeIds(find(tree, 'network:vlan:10')!)).toEqual(expect.arrayContaining(['fd00:10::99', 'fd00:10::21']))
+    // Its link-local address is on the link, whatever the range.
+    const ll = buildGroupTree([node('fe80::21', { mac: 'aa:00:00:00:00:01' })], { segments: [hq] })
+    expect(find(ll, 'network:vlan:10')).toBeDefined()
   })
 
   it('groups device types by family: a DNS server and a server are both servers', () => {

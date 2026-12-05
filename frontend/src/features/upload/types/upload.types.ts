@@ -4,7 +4,7 @@ export interface UploadResponse {
   fileName: string;
   fileSize: number;
   status: string; // 'processing' | 'completed' | 'failed' | 'uploading'
-  uploadedAt: number[] | number; // Backend returns LocalDateTime as array [year, month, day, hour, min, sec, nano]
+  uploadedAt: string | number[] | number; // ISO with the server's offset (older: an array)
   storageLocation?: string;
 }
 

@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { Button, Form } from '@govtechsg/sgds-react';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -51,7 +52,7 @@ export function NotesTab({
       />
       {savedNote && (
         <p className="text-muted" style={{ fontSize: '0.7rem' }}>
-          Last updated: {new Date(savedNote.updatedAt).toLocaleString('en-GB')}
+          Last updated: {formatDateTime(savedNote.updatedAt)}
         </p>
       )}
       <div className="d-flex gap-2">

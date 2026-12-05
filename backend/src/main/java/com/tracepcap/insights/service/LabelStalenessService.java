@@ -40,9 +40,11 @@ public class LabelStalenessService implements LabelStalenessCheck {
 
   public static final String ORIGIN_CARRIED_FORWARD = "CARRIED_FORWARD";
 
-  /** Adjudication questions whose human overrides carry forward + go stale in monitor mode (#499). */
-  private static final List<String> OVERRIDE_QUESTIONS =
-      List.of("host-identity", "host-hardware", "host-service", "host-behaviour");
+  /**
+   * Adjudication questions whose human overrides carry forward + go stale in monitor mode (#499).
+   * The evidence axes had their own until #536 folded them into host-identity evidence.
+   */
+  private static final List<String> OVERRIDE_QUESTIONS = List.of("host-identity");
 
   private final NodeRoleRepository nodeRoleRepository;
   private final HumanOverrideRepository humanOverrideRepository;

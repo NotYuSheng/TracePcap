@@ -1,5 +1,7 @@
 package com.tracepcap.analysis.service;
 
+import static com.tracepcap.common.net.FlowKey.flowKey;
+
 import com.tracepcap.analysis.spi.ExtractionManifest;
 import com.tracepcap.analysis.spi.ExtractionTarget;
 import com.tracepcap.analysis.spi.Extractor;
@@ -137,14 +139,16 @@ public class SuricataService implements Extractor {
       Map<String, List<KerberosRecords.Reply>> kerberos,
       java.util.concurrent.atomic.AtomicInteger kerberosCount,
       Map<String, JsonNode> kerberosRequests,
-      Map<String, Integer> alertTotals) {
+      Map<String, Integer> alertTotals,
+      Map<String, HttpRecord> http) {
     static Eve empty() {
       return new Eve(new HashMap<>(), new HashMap<>(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(),
           new java.util.concurrent.atomic.AtomicReference<>(), new HashMap<>(),
           new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>(),
-          new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>());
+          new java.util.concurrent.atomic.AtomicInteger(), new HashMap<>(), new HashMap<>(),
+          new HashMap<>());
     }
   }
 
@@ -163,7 +167,28 @@ public class SuricataService implements Extractor {
    */
   public record CaptureStats(
       Long packets, Long invalidPackets, Long tcpSessions, Long reassemblyGaps,
-      Long streamDepthReached, Long memcapDrops) {}
+      Long streamDepthReached, Long memcapDrops) {
+
+    /** Two runs' counters added up (a capture split by link type, #1273); either may be null. */
+    static CaptureStats sum(CaptureStats a, CaptureStats b) {
+      if (a == null) return b;
+      if (b == null) return a;
+      return new CaptureStats(add(a.packets, b.packets), add(a.invalidPackets, b.invalidPackets),
+          add(a.tcpSessions, b.tcpSessions), add(a.reassemblyGaps, b.reassemblyGaps),
+          add(a.streamDepthReached, b.streamDepthReached), add(a.memcapDrops, b.memcapDrops));
+    }
+
+    /** A run's counters less the {@code added} packets that were only there for Suricata (#1277). */
+    static CaptureStats withoutAdded(CaptureStats s, long added) {
+      if (s == null || added == 0 || s.packets == null) return s;
+      return new CaptureStats(Math.max(0, s.packets - added), s.invalidPackets, s.tcpSessions,
+          s.reassemblyGaps, s.streamDepthReached, s.memcapDrops);
+    }
+
+    private static Long add(Long x, Long y) {
+      return x == null ? y : y == null ? x : x + y;
+    }
+  }
 
   /** At most this many anomaly records are kept per capture. */
   static final int MAX_ANOMALIES = 5_000;
@@ -247,15 +272,37 @@ public class SuricataService implements Extractor {
       String version,
       String ja3,
       String ja3s,
-      com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert) {
+      com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert,
+      String ja4) {
 
     /** Without the parsed certificate (#1235). */
     TlsRecord(
         String sni, String subject, String issuer, java.time.LocalDateTime notBefore,
         java.time.LocalDateTime notAfter, String version, String ja3, String ja3s) {
-      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, null);
+      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, null, null);
+    }
+
+    /** Without JA4 (#599). */
+    TlsRecord(
+        String sni, String subject, String issuer, java.time.LocalDateTime notBefore,
+        java.time.LocalDateTime notAfter, String version, String ja3, String ja3s,
+        com.tracepcap.analysis.spi.ConversationLookup.CertFacts cert) {
+      this(sni, subject, issuer, notBefore, notAfter, version, ja3, ja3s, cert, null);
     }
   }
+
+  /**
+   * What one flow's {@code http} records said (#599): the first Host header (a conversation has one
+   * hostname, and an earlier source wins anyway) and its User-Agents, which fill what tshark didn't
+   * find. Suricata adds agents only while the conversation has fewer than {@link #MAX_HTTP_AGENTS};
+   * what tshark found is kept as it is.
+   */
+  record HttpRecord(String hostname, Set<String> userAgents) {}
+
+  static final int MAX_HTTP_AGENTS = 10;
+
+  /** A User-Agent longer than this is cut, and agents are compared cut and trimmed (#599). */
+  static final int HTTP_AGENT_MAX = 2048;
 
   private static final String SURICATA_BINARY = "suricata";
 
@@ -265,6 +312,9 @@ public class SuricataService implements Extractor {
    * something asks for it, which would silently drop the client JA3 that #599 reads.
    */
   static final String JA3_ON = "app-layer.protocols.tls.ja3-fingerprints=yes";
+
+  /** JA4 as well (#599): the image's {@code tls} custom list asks for it, and this computes it. */
+  static final String JA4_ON = "app-layer.protocols.tls.ja4-fingerprints=yes";
 
   /**
    * Inspects TCP streams that were already open when the capture began (#1266). Suricata's default
@@ -292,7 +342,7 @@ public class SuricataService implements Extractor {
    * different alerts depending on which path happened to run it.
    */
   static final List<String> SHARED_SETTINGS = List.of(
-      "--set", JA3_ON, "--set", MIDSTREAM_ON,
+      "--set", JA3_ON, "--set", JA4_ON, "--set", MIDSTREAM_ON,
       "--set", NO_CHECKSUM_DROP_PCAP, "--set", NO_CHECKSUM_DROP_STREAM);
 
   /** Suricata writes its JSON event log here, relative to the {@code -l} output directory. */
@@ -318,6 +368,7 @@ public class SuricataService implements Extractor {
   void apply(Eve eve, List<PcapParserService.ConversationInfo> conversations) {
     if (conversations.isEmpty()) return;
     int filled = 0;
+    int httpFilled = 0;
     // One flow key can match several conversations (DHCP clients split by MAC): each SMB/RPC
     // operation goes to the first, so none is stored and counted twice.
     Set<SmbRpcRecords.Op> opsGiven = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -352,11 +403,14 @@ public class SuricataService implements Extractor {
       }
       TlsRecord tls = resolve(eve.tls(), conv);
       if (tls != null && fillTls(conv, tls)) filled++;
+      HttpRecord http = resolve(eve.http(), conv);
+      if (http != null && fillHttp(conv, http)) httpFilled++;
     }
     long enriched = conversations.stream().filter(c -> !c.getSuricataAlerts().isEmpty()).count();
     log.info(
-        "Suricata flagged {}/{} conversations with IDS alerts; TLS records filled facts on {}",
-        enriched, conversations.size(), filled);
+        "Suricata flagged {}/{} conversations with IDS alerts; TLS records filled facts on {},"
+            + " HTTP records on {}",
+        enriched, conversations.size(), filled, httpFilled);
   }
 
   /**
@@ -367,6 +421,7 @@ public class SuricataService implements Extractor {
     boolean any = false;
     if (conv.getJa3Client() == null && t.ja3() != null) { conv.setJa3Client(t.ja3()); any = true; }
     if (conv.getJa3Server() == null && t.ja3s() != null) { conv.setJa3Server(t.ja3s()); any = true; }
+    if (conv.getJa4Client() == null && t.ja4() != null) { conv.setJa4Client(t.ja4()); any = true; }
     if (isBlank(conv.getHostname()) && t.sni() != null) { conv.setHostname(t.sni()); any = true; }
     if (conv.getTlsSubject() == null && t.subject() != null) { conv.setTlsSubject(t.subject()); any = true; }
     if (conv.getTlsIssuer() == null && t.issuer() != null) { conv.setTlsIssuer(t.issuer()); any = true; }
@@ -376,6 +431,30 @@ public class SuricataService implements Extractor {
     // The certificate's own detail (#1235): only Suricata has it, so it's set whenever present.
     if (conv.getTlsCert() == null && t.cert() != null) { conv.setTlsCert(t.cert()); any = true; }
     return any;
+  }
+
+  /**
+   * Fills the conversation's HTTP facts tshark didn't find (#599): the Host when it has no hostname,
+   * and User-Agents it hadn't seen. Returns whether anything was filled.
+   */
+  static boolean fillHttp(PcapParserService.ConversationInfo conv, HttpRecord h) {
+    boolean any = false;
+    if (isBlank(conv.getHostname()) && h.hostname() != null) { conv.setHostname(h.hostname()); any = true; }
+    for (String agent : h.userAgents()) {
+      if (conv.getHttpUserAgents().size() >= MAX_HTTP_AGENTS) break;
+      // tshark's agents are stored as sent: compare in Suricata's form so one isn't listed twice.
+      boolean known = conv.getHttpUserAgents().stream().anyMatch(a -> sameAgent(a, agent));
+      if (!known) { conv.getHttpUserAgents().add(agent); any = true; }
+    }
+    return any;
+  }
+
+  private static boolean sameAgent(String a, String b) {
+    if (a == null || b == null) return false;
+    String x = a.strip(), y = b.strip();
+    if (x.length() > HTTP_AGENT_MAX) x = x.substring(0, HTTP_AGENT_MAX);
+    if (y.length() > HTTP_AGENT_MAX) y = y.substring(0, HTTP_AGENT_MAX);
+    return x.equals(y);
   }
 
   private static boolean isBlank(String s) {
@@ -392,6 +471,41 @@ public class SuricataService implements Extractor {
    */
   private Eve runSuricata(File pcapFile) {
     Eve result = Eve.empty();
+    // A pcapng mixing link types reads as 0 packets: one run per type, records merged (#1273).
+    try (CaptureLinkTypes.Parts parts = CaptureLinkTypes.readableParts(pcapFile)) {
+      for (File part : parts.files()) {
+        if (Thread.currentThread().isInterrupted()) break;
+        CaptureStats before = result.stats().getAndSet(null);
+        // Mid-stream connections get a handshake first, so Suricata can't turn them round (#1277).
+        try (MidstreamHandshakes.Primed primed = MidstreamHandshakes.prime(part)) {
+          runSuricataOn(primed.file(), result);
+          result.stats().set(CaptureStats.sum(before, CaptureStats.withoutAdded(result.stats().get(), primed.added())));
+        }
+      }
+      if (parts.files().size() > 1) dropRepeats(result);
+    }
+    return result;
+  }
+
+  /**
+   * Traffic captured on two interfaces of different kinds (a router's ingress and egress) is in two
+   * parts, so the same alert or anomaly comes back from both runs: keep one of each, and count
+   * each alert once.
+   */
+  static void dropRepeats(Eve eve) {
+    eve.alertEvents().forEach((key, events) -> {
+      List<AlertEvent> distinct = new ArrayList<>(new LinkedHashSet<>(events));
+      int repeats = events.size() - distinct.size();
+      if (repeats == 0) return;
+      events.clear();
+      events.addAll(distinct);
+      eve.alertTotals().computeIfPresent(key, (k, n) -> Math.max(distinct.size(), n - repeats));
+    });
+    eve.anomalies().replaceAll((key, list) -> new ArrayList<>(new LinkedHashSet<>(list)));
+  }
+
+  /** One Suricata run over one capture, its records added to {@code result}. */
+  private void runSuricataOn(File pcapFile, Eve result) {
     Path outDir = null;
 
     try {
@@ -409,7 +523,7 @@ public class SuricataService implements Extractor {
         // with the cold fallback below.
         parseEveJson(SuricataEngine.warmDir(outDir).resolve(EVE_JSON), result);
         log.debug("Suricata (warm) produced alerts for {} flow keys, TLS records for {}", result.alerts().size(), result.tls().size());
-        return result;
+        return;
       }
 
       List<String> command =
@@ -441,7 +555,7 @@ public class SuricataService implements Extractor {
 
         if (exitCode != 0) {
           log.warn("suricata exited with code {} — skipping IDS alerts", exitCode);
-          return result;
+          return;
         }
 
         engine.recordLoad(outDir.resolve("suricata.log"), "per-file run");
@@ -466,8 +580,6 @@ public class SuricataService implements Extractor {
     } finally {
       if (outDir != null) deleteRecursively(outDir);
     }
-
-    return result;
   }
 
   /**
@@ -494,31 +606,34 @@ public class SuricataService implements Extractor {
     // Cheap pre-check: most lines are flow records, which we don't read.
     if (!line.contains("\"event_type\":\"alert\"") && !line.contains("\"event_type\":\"tls\"")
         && !line.contains("\"event_type\":\"anomaly\"") && !line.contains("\"event_type\":\"stats\"")
+        && !line.contains("\"event_type\":\"http\"")
         && !SmbRpcRecords.mayBe(line) && !KerberosRecords.mayBe(line)) return;
     try {
       JsonNode root = objectMapper.readTree(line);
       String type = root.path("event_type").asText();
       if ("krb5".equals(type)) {
-        String srcIp = root.path("src_ip").asText(null), dstIp = root.path("dest_ip").asText(null);
+        String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
         if (srcIp == null || dstIp == null) return;
         String key = flowKey(srcIp, root.has("src_port") ? root.get("src_port").asInt() : null,
-            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null,
-            root.path("proto").asText(null));
+            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null, null);
         KerberosRecords.read(root, key, result.kerberos(), result.kerberosCount(), result.kerberosRequests());
         return;
       }
       if ("smb".equals(type) || "dcerpc".equals(type)
           || ("fileinfo".equals(type) && "smb".equals(root.path("app_proto").asText()))) {
-        String srcIp = root.path("src_ip").asText(null), dstIp = root.path("dest_ip").asText(null);
+        String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
         if (srcIp == null || dstIp == null) return;
         String key = flowKey(srcIp, root.has("src_port") ? root.get("src_port").asInt() : null,
-            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null,
-            root.path("proto").asText(null));
+            dstIp, root.has("dest_port") ? root.get("dest_port").asInt() : null, null);
         SmbRpcRecords.read(root, type, key, result.remoteOps(), result.remoteOpCount(), result.smbTrees());
         return;
       }
       if ("tls".equals(type)) {
         parseTls(root, result.tls());
+        return;
+      }
+      if ("http".equals(type)) {
+        parseHttp(root, result.http());
         return;
       }
       if ("anomaly".equals(type)) {
@@ -540,14 +655,13 @@ public class SuricataService implements Extractor {
       int severity = alert.path("severity").asInt(0);
       String formatted = formatAlert(signature, sid, severity);
 
-      String srcIp = root.path("src_ip").asText(null);
-      String dstIp = root.path("dest_ip").asText(null);
+      String srcIp = eveAddress(root, "src_ip");
+      String dstIp = eveAddress(root, "dest_ip");
       if (srcIp == null || dstIp == null) return;
       Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
       Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
-      String proto = root.path("proto").asText(null);
-
-      String key = flowKey(srcIp, srcPort, dstIp, dstPort, proto);
+      // Suricata names transports its own way: the key leaves the protocol out (see FlowKey).
+      String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
       result.alerts().computeIfAbsent(key, k -> new LinkedHashSet<>()).add(formatted);
       // Every alert is counted; only the first of each flow's, and of the capture's, are kept (#1284).
       int seenOnFlow = result.alertTotals().merge(key, 1, Integer::sum);
@@ -592,14 +706,14 @@ public class SuricataService implements Extractor {
   private static void parseAnomaly(JsonNode root, Eve result) {
     JsonNode a = root.path("anomaly");
     String event = a.path("event").asText("").trim();
-    String srcIp = root.path("src_ip").asText(null);
-    String dstIp = root.path("dest_ip").asText(null);
+    String srcIp = eveAddress(root, "src_ip");
+    String dstIp = eveAddress(root, "dest_ip");
     // Decoder anomalies on a lone packet have no flow to hang on: only flow-level ones are kept.
     if (event.isEmpty() || srcIp == null || dstIp == null) return;
     if (result.anomalyCount().getAndIncrement() >= MAX_ANOMALIES) return; // a running count, as for alerts
     Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
     Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
-    String key = flowKey(srcIp, srcPort, dstIp, dstPort, root.path("proto").asText(null));
+    String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
     String app = text(a, "app_proto", 64);
     if (app == null) app = text(root, "app_proto", 64);
     result.anomalies().computeIfAbsent(key, k -> new ArrayList<>()).add(new Anomaly(
@@ -629,14 +743,13 @@ public class SuricataService implements Extractor {
       java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ");
 
   /**
-   * Eve's {@code timestamp} ("2024-11-26T05:08:49.123456+0000") as the local time the conversations'
-   * own times use (the JVM zone, as {@code PcapParserService} converts packet times); null if absent.
+   * Eve's {@code timestamp} ("2024-11-26T05:08:49.123456+0000") in UTC, as every stored time is ({@link com.tracepcap.common.time.ServerTime}); null if absent.
    */
   static java.time.LocalDateTime eveTime(String ts) {
     if (ts == null || ts.isBlank()) return null;
     try {
-      return java.time.LocalDateTime.ofInstant(
-          java.time.OffsetDateTime.parse(ts, EVE_TIME).toInstant(), java.time.ZoneId.systemDefault());
+      return com.tracepcap.common.time.ServerTime.of(
+          java.time.OffsetDateTime.parse(ts, EVE_TIME).toInstant());
     } catch (Exception e) {
       return null;
     }
@@ -650,8 +763,8 @@ public class SuricataService implements Extractor {
    */
   private void parseTls(JsonNode root, Map<String, TlsRecord> out) {
     JsonNode tls = root.path("tls");
-    String srcIp = root.path("src_ip").asText(null);
-    String dstIp = root.path("dest_ip").asText(null);
+    String srcIp = eveAddress(root, "src_ip");
+    String dstIp = eveAddress(root, "dest_ip");
     if (tls.isMissingNode() || srcIp == null || dstIp == null) return;
     Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
     Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
@@ -667,8 +780,27 @@ public class SuricataService implements Extractor {
             hash(tls.path("ja3s")),
             TlsCertificateParser.parse(
                 tls.path("certificate").asText(null),
-                tls.path("chain").isArray() ? tls.path("chain").size() : 1));
+                tls.path("chain").isArray() ? tls.path("chain").size() : 1),
+            text(tls, "ja4", ConversationEntity.JA4_MAX_LENGTH));
     out.merge(flowKey(srcIp, srcPort, dstIp, dstPort, null), parsed, SuricataService::firstSeen);
+  }
+
+  /** One {@code http} record: its Host and User-Agent, added to its flow's (#599). */
+  private static void parseHttp(JsonNode root, Map<String, HttpRecord> out) {
+    JsonNode http = root.path("http");
+    String srcIp = eveAddress(root, "src_ip"), dstIp = eveAddress(root, "dest_ip");
+    if (http.isMissingNode() || srcIp == null || dstIp == null) return;
+    Integer srcPort = root.has("src_port") ? root.get("src_port").asInt() : null;
+    Integer dstPort = root.has("dest_port") ? root.get("dest_port").asInt() : null;
+    String key = flowKey(srcIp, srcPort, dstIp, dstPort, null);
+    HttpRecord r = out.computeIfAbsent(key, k -> new HttpRecord(
+        text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH), new LinkedHashSet<>()));
+    String agent = text(http, "http_user_agent", HTTP_AGENT_MAX);
+    if (agent != null && r.userAgents().size() < MAX_HTTP_AGENTS) r.userAgents().add(agent);
+    if (r.hostname() == null) {
+      String host = text(http, "hostname", ConversationEntity.HOSTNAME_MAX_LENGTH);
+      if (host != null) out.put(key, new HttpRecord(host, r.userAgents()));
+    }
   }
 
   private static TlsRecord firstSeen(TlsRecord a, TlsRecord b) {
@@ -681,7 +813,23 @@ public class SuricataService implements Extractor {
         a.version() != null ? a.version() : b.version(),
         a.ja3() != null ? a.ja3() : b.ja3(),
         a.ja3s() != null ? a.ja3s() : b.ja3s(),
-        a.cert() != null ? a.cert() : b.cert());
+        a.cert() != null ? a.cert() : b.cert(),
+        a.ja4() != null ? a.ja4() : b.ja4());
+  }
+
+  /**
+   * An eve address as tshark writes it (#1357). Suricata writes IPv6 in full ("fd00:0000:…:0010"),
+   * tshark compressed ("fd00::10"), so an IPv6 alert's flow key never matched its conversation and
+   * its addresses never matched a host. IPv4 and anything that isn't an address are unchanged.
+   */
+  static String eveAddress(JsonNode node, String field) {
+    String v = node.path(field).asText(null);
+    if (v == null || v.indexOf(':') < 0) return v;
+    byte[] b = com.tracepcap.common.net.Cidr.addressBytes(v);
+    if (b == null) return v;
+    // An IPv4-mapped address reads as 4 bytes; tshark writes it ::ffff:10.0.0.1, so keep the prefix.
+    String a = com.tracepcap.common.net.Cidr.formatAddress(b);
+    return b.length == 4 ? "::ffff:" + a : a;
   }
 
   private static String text(JsonNode node, String field, int max) {
@@ -700,6 +848,7 @@ public class SuricataService implements Extractor {
     String v = node.path(field).asText("").trim();
     if (v.isEmpty()) return null;
     try {
+      // eve prints certificate dates in UTC, as every time is stored
       return java.time.LocalDateTime.parse(v);
     } catch (java.time.format.DateTimeParseException e) {
       return null;
@@ -742,9 +891,8 @@ public class SuricataService implements Extractor {
       PcapParserService.ConversationInfo conv,
       java.util.function.Supplier<C> into) {
     C out = into.get();
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     if (map.get(forward) != null) out.addAll(map.get(forward));
     if (!reverse.equals(forward) && map.get(reverse) != null) out.addAll(map.get(reverse));
     return out;
@@ -752,17 +900,15 @@ public class SuricataService implements Extractor {
 
   /** The alerts Suricata logged on this conversation's flow, both directions. */
   static int totalOf(Map<String, Integer> totals, PcapParserService.ConversationInfo conv) {
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     return totals.getOrDefault(forward, 0) + (reverse.equals(forward) ? 0 : totals.getOrDefault(reverse, 0));
   }
 
   /** The conversation's flow, the same whichever way round it is written. */
   static String flowOf(PcapParserService.ConversationInfo conv) {
-    String t = transportOf(conv);
-    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), t);
-    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), t);
+    String forward = flowKey(conv.getSrcIp(), conv.getSrcPort(), conv.getDstIp(), conv.getDstPort(), null);
+    String reverse = flowKey(conv.getDstIp(), conv.getDstPort(), conv.getSrcIp(), conv.getSrcPort(), null);
     return forward.compareTo(reverse) <= 0 ? forward : reverse;
   }
 
@@ -774,7 +920,7 @@ public class SuricataService implements Extractor {
             conv.getSrcPort(),
             conv.getDstIp(),
             conv.getDstPort(),
-            transportOf(conv));
+            null);
     T alerts = alertMap.get(key1);
     if (alerts == null) {
       String key2 =
@@ -783,19 +929,10 @@ public class SuricataService implements Extractor {
               conv.getDstPort(),
               conv.getSrcIp(),
               conv.getSrcPort(),
-              transportOf(conv));
+              null);
       alerts = alertMap.get(key2);
     }
     return alerts;
-  }
-
-  /**
-   * Canonical 5-tuple key. The transport protocol is intentionally ignored (set to "") because
-   * Suricata's {@code proto} field ("TCP"/"UDP") and pcap4j's {@code protocol} string may differ in
-   * casing/naming; IP+port pairs are unique enough to map an alert to its conversation.
-   */
-  private static String flowKey(String ip, Integer port, String ip2, Integer port2, String proto) {
-    return ip + ":" + port + "->" + ip2 + ":" + port2;
   }
 
   /** Drains a process stream on a daemon thread so the subprocess never blocks on a full pipe. */
@@ -830,8 +967,4 @@ public class SuricataService implements Extractor {
     return msg != null && (msg.contains("No such file") || msg.contains("error=2"));
   }
 
-  /** The transport a flow record is matched by (TCP/UDP); the display label for older rows. */
-  private static String transportOf(PcapParserService.ConversationInfo conv) {
-    return conv.getTransport() != null ? conv.getTransport() : conv.getProtocol();
-  }
 }

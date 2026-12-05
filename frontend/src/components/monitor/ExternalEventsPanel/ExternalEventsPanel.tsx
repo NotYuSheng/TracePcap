@@ -1,3 +1,4 @@
+import { formatDateTime, fromZonedInputValue, toZonedInputValue } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
@@ -14,13 +15,8 @@ interface ExternalEventsPanelProps {
   onDelete: (eventId: string) => Promise<void>;
 }
 
-/** Convert an ISO/Date-parseable string to a value for an <input type="datetime-local">. */
-const toInputValue = (value: string): string => {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+/** A time as the value of an <input type="datetime-local">, on the display zone's clock. */
+const toInputValue = (value: string): string => toZonedInputValue(value, { seconds: false });
 
 export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: ExternalEventsPanelProps) => {
   const [showForm, setShowForm] = useState(false);
@@ -56,7 +52,7 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
     setTitle('');
     setDescription('');
     setError(null);
-    // Pre-fill with server time so the datetime reflects the deployment timezone
+    // Pre-fill with the server's time (it may differ from this machine's clock)
     try {
       const res = await apiClient.get<{ now: string }>(API_ENDPOINTS.SYSTEM_TIME);
       setEventTime(toInputValue(res.data.now));
@@ -82,9 +78,9 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
     setError(null);
     try {
       if (editingId) {
-        await onUpdate(editingId, eventTime, title.trim(), description.trim() || undefined);
+        await onUpdate(editingId, fromZonedInputValue(eventTime), title.trim(), description.trim() || undefined);
       } else {
-        await onAdd(eventTime, title.trim(), description.trim() || undefined);
+        await onAdd(fromZonedInputValue(eventTime), title.trim(), description.trim() || undefined);
       }
       resetForm();
     } catch {
@@ -126,7 +122,7 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
               {visibleEvents.map(ev => (
                 <tr key={ev.id}>
                   <td className="text-nowrap small text-muted">
-                    {new Date(ev.eventTime).toLocaleString('en-GB')}
+                    {formatDateTime(ev.eventTime)}
                   </td>
                   <td>
                     <div className="small fw-semibold">{ev.title}</div>

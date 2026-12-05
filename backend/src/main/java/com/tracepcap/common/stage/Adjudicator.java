@@ -40,6 +40,16 @@ public interface Adjudicator {
    */
   String question();
 
+  /**
+   * The other questions whose human answers (overrides, appended evidence) this adjudicator reads,
+   * besides its own (#1329). A human changing one of them re-runs it; a change to any other
+   * question doesn't. Leave one out and an override of it stops taking effect until the next
+   * analysis, so list every question it reads.
+   */
+  default java.util.Set<String> reads() {
+    return java.util.Set.of();
+  }
+
   /** How this adjudicator reaches its answer — see {@link Tier}. */
   Tier tier();
 

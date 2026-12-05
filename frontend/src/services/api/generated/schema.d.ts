@@ -1185,6 +1185,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/honeypots/{ip}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One host's honeypot role
+         * @description Whether this host reads as a honeypot, from its banners, certificates and behaviour, with analyst evidence and any override. Answers for any host, with no signal too, so an analyst can mark one the signatures missed: override or add evidence at the adjudication endpoints for the returned question and the host's address.
+         */
+        get: operations["getHoneypotRole"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/host-classifications": {
         parameters: {
             query?: never;
@@ -3005,7 +3025,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the server's current local datetime */
+        /** Get the server's current time, as an ISO-8601 instant */
         get: operations["getServerTime"];
         put?: never;
         post?: never;
@@ -3171,6 +3191,12 @@ export interface components {
             ip?: string;
             /** Format: int32 */
             lastSnapshot?: number;
+        };
+        AgentHypothesis: {
+            confidence?: string;
+            evidence?: string;
+            hypothesis?: string;
+            status?: string;
         };
         AiJobDto: {
             /** Format: date-time */
@@ -3519,6 +3545,7 @@ export interface components {
             forceDirectedImage?: string;
             hierarchicalImage?: string;
             nodeLimitNote?: string;
+            timeZone?: string;
         };
         CompletenessResponse: {
             label?: string;
@@ -3576,6 +3603,8 @@ export interface components {
             /** Format: date-time */
             endTime?: string;
             flowRisks?: string[];
+            /** Format: int32 */
+            fragmentedPackets?: number;
             hostname?: string;
             httpUserAgents?: string[];
             /** Format: int32 */
@@ -3610,6 +3639,8 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
             tsharkProtocol?: string;
+            /** Format: int32 */
+            vlanId?: number;
         };
         ConversationEvidence: {
             appName?: string;
@@ -3652,6 +3683,8 @@ export interface components {
             fileTypes?: {
                 [key: string]: number;
             };
+            /** Format: int64 */
+            fragmented?: number;
             l7Protocols?: {
                 [key: string]: number;
             };
@@ -3691,6 +3724,8 @@ export interface components {
             /** Format: date-time */
             endTime?: string;
             flowRisks?: string[];
+            /** Format: int32 */
+            fragmentedPackets?: number;
             hostname?: string;
             httpUserAgents?: string[];
             initiatorIp?: string;
@@ -3722,6 +3757,8 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
             tsharkProtocol?: string;
+            /** Format: int32 */
+            vlanId?: number;
         };
         ConversationSummary: {
             appName?: string;
@@ -4013,6 +4050,7 @@ export interface components {
             /** Format: int32 */
             conversationLimitSkippedCount?: number;
             conversationLimitSkippedIds?: string[];
+            error?: string;
             matchLimitConversationIds?: string[];
             /** Format: int32 */
             maxFileSizeMb?: number;
@@ -4021,6 +4059,7 @@ export interface components {
             /** Format: int32 */
             maxStreamConversations?: number;
             sizeLimitFiles?: components["schemas"]["SkippedFile"][];
+            status?: string;
         };
         FailedTarget: {
             dstIp?: string;
@@ -4523,7 +4562,11 @@ export interface components {
         };
         NarrativeSection: {
             content?: string;
+            keyFacts?: string[];
+            lede?: string;
             relatedData?: components["schemas"]["RelatedData"];
+            /** @enum {string} */
+            severity?: "normal" | "suspicious" | "critical";
             title?: string;
             /** @enum {string} */
             type?: "summary" | "detail" | "anomaly" | "conclusion";
@@ -4604,6 +4647,9 @@ export interface components {
             title?: string;
         };
         NetworkInsightDto: {
+            agentHypotheses?: components["schemas"]["AgentHypothesis"][];
+            agentSteps?: components["schemas"]["ChatStepDto"][];
+            agentStopped?: string;
             anomalies?: components["schemas"]["Anomaly"][];
             audience?: string;
             correlations?: components["schemas"]["Correlation"][];
@@ -4910,6 +4956,7 @@ export interface components {
         };
         PreferencesDto: {
             conversationColumns?: string[];
+            displayTimeZone?: string;
             nodeLabelConfig?: {
                 [key: string]: Record<string, never>;
             };
@@ -5022,6 +5069,7 @@ export interface components {
             /** Format: uuid */
             networkId?: string;
             sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
+            timeZone?: string;
         };
         ReusedAddress: {
             ip?: string;
@@ -5091,10 +5139,12 @@ export interface components {
             failed?: number;
             /** Format: uuid */
             fileId?: string;
+            fileIds?: string[];
             /** Format: date-time */
             finishedAt?: string;
             /** Format: uuid */
             id?: string;
+            kind?: string;
             reclassified?: {
                 [key: string]: Record<string, never>;
             }[];
@@ -5145,6 +5195,8 @@ export interface components {
             key?: string;
             label?: string;
             leaseSeconds?: number[];
+            prefixes?: string[];
+            routerMacs?: string[];
             routers?: string[];
             serverIds?: string[];
             serverMac?: string;
@@ -5250,17 +5302,22 @@ export interface components {
             maxRiskMatrix?: number;
             /** Format: uuid */
             networkId?: string;
+            withoutTools?: string[];
         };
         StoryQuestionRequest: {
             history?: components["schemas"]["HistoryEntry"][];
             question?: string;
         };
         StoryResponse: {
+            agentHypotheses?: components["schemas"]["AgentHypothesis"][];
+            agentSteps?: components["schemas"]["ChatStepDto"][];
+            agentStopped?: string;
             aggregates?: components["schemas"]["StoryAggregates"];
             fileId?: string;
             findings?: components["schemas"]["Finding"][];
             /** Format: int64 */
             generatedAt?: number;
+            headline?: string;
             highlights?: components["schemas"]["Highlight"][];
             id?: string;
             investigationSteps?: components["schemas"]["InvestigationStep"][];
@@ -6118,6 +6175,8 @@ export interface operations {
                 dstIp?: string;
                 /** @description Comma-separated connection outcomes (#1233): ANSWERED, NO_ANSWER, REJECTED, UNKNOWN (not TCP, or the capture joined after the SYN) */
                 outcomes?: string;
+                /** @description When true, only conversations whose packets arrived in IP fragments (#345) */
+                fragmented?: boolean;
                 /** @description View in this network (#925): its own detection rules' matches are added to customSignatures and count for that filter */
                 networkId?: string;
             };
@@ -6302,6 +6361,9 @@ export interface operations {
                 srcIp?: string;
                 dstIp?: string;
                 outcomes?: string;
+                fragmented?: boolean;
+                /** @description The zone to write times in (an IANA name or UTC, #1403); UTC when absent */
+                timeZone?: string;
             };
             header?: never;
             path: {
@@ -6343,6 +6405,7 @@ export interface operations {
                 srcIp?: string;
                 dstIp?: string;
                 outcomes?: string;
+                fragmented?: boolean;
             };
             header?: never;
             path: {
@@ -6889,6 +6952,10 @@ export interface operations {
     uploadFile: {
         parameters: {
             query?: {
+                /**
+                 * @deprecated
+                 * @description Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.
+                 */
                 enableNdpi?: boolean;
                 enableSuricata?: boolean;
                 enableFileExtraction?: boolean;
@@ -6947,6 +7014,10 @@ export interface operations {
     mergeFiles: {
         parameters: {
             query?: {
+                /**
+                 * @deprecated
+                 * @description Ignored: nDPI always runs (ADR 0001). Kept so existing clients work.
+                 */
                 enableNdpi?: boolean;
                 enableSuricata?: boolean;
                 enableFileExtraction?: boolean;
@@ -7541,6 +7612,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getHoneypotRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HoneypotsResponse"];
+                };
             };
         };
     };

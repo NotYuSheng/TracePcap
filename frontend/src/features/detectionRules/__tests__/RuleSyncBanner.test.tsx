@@ -113,4 +113,57 @@ describe('RuleSyncBanner (#925 phase 2)', () => {
     render(<RuleSyncBanner canReapply />)
     expect(await screen.findByText(/Re-applying rules: 2 of 4/)).toBeInTheDocument()
   })
+
+  it('picks up the re-scoring a rule edit started, and says what it is (#1377)', async () => {
+    let jobs: unknown[] = []
+    server.use(
+      http.get('*/detection-rules/status', () => HttpResponse.json(status())),
+      http.get('*/rule-reapply-jobs', () => HttpResponse.json(jobs)),
+      http.get('*/rule-reapply-jobs/r1', () =>
+        HttpResponse.json({ id: 'r1', kind: 'RESCORE', status: 'DONE', total: 1, done: 1, failed: 0, requestedBy: 'alice', createdAt: '' })
+      )
+    )
+    const { rerender } = render(<RuleSyncBanner canReapply refreshKey={0} />)
+    await waitFor(() => expect(screen.queryByTestId('rule-sync-banner')).not.toBeInTheDocument())
+    // The rule was deleted: the page bumps refreshKey, and the banner finds the job it queued.
+    jobs = [{ id: 'r1', kind: 'RESCORE', status: 'RUNNING', total: 1, done: 0, failed: 0, requestedBy: 'alice', createdAt: '' }]
+    rerender(<RuleSyncBanner canReapply refreshKey={1} />)
+    expect(await screen.findByText(/Updating labels and device types after the rule change: 0 of 1/)).toBeInTheDocument()
+    expect(
+      await screen.findByText('Updated labels and device types on 1 capture.', {}, { timeout: 4000 })
+    ).toBeInTheDocument()
+  })
+
+  it("shows a re-scoring job only on the captures it touches (#1377)", async () => {
+    let asked = false
+    server.use(
+      http.get('*/files/f1/rule-status', () => HttpResponse.json(status())),
+      http.get('*/rule-reapply-jobs', () => {
+        asked = true
+        return HttpResponse.json([
+          { id: 'r2', kind: 'RESCORE', fileId: null, fileIds: ['f2', 'f3'], status: 'RUNNING', total: 2, done: 0, failed: 0, requestedBy: 'alice', createdAt: '' },
+        ])
+      })
+    )
+    render(<RuleSyncBanner fileId="f1" canReapply />)
+    await waitFor(() => expect(asked).toBe(true))
+    expect(screen.queryByText(/Updating labels/)).not.toBeInTheDocument()
+  })
+
+  it('shows a follow-up that finished before the banner looked, and reloads for it (#1377)', async () => {
+    let jobs: unknown[] = []
+    let reloaded = 0
+    server.use(
+      http.get('*/files/f1/rule-status', () => HttpResponse.json(status())),
+      http.get('*/rule-reapply-jobs', () => HttpResponse.json(jobs))
+    )
+    const { rerender } = render(
+      <RuleSyncBanner fileId="f1" canReapply refreshKey={0} onReapplied={() => reloaded++} />
+    )
+    await waitFor(() => expect(screen.queryByTestId('rule-sync-banner')).not.toBeInTheDocument())
+    jobs = [{ id: 'q1', kind: 'RECHECK', fileId: 'f1', fileIds: ['f1'], status: 'DONE', total: 1, done: 1, failed: 0, requestedBy: 'alice', createdAt: '' }]
+    rerender(<RuleSyncBanner fileId="f1" canReapply refreshKey={1} onReapplied={() => reloaded++} />)
+    expect(await screen.findByText('Checked the saved rule on 1 capture.')).toBeInTheDocument()
+    expect(reloaded).toBe(1)
+  })
 })

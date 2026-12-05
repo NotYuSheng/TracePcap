@@ -33,7 +33,7 @@ export interface NodeData {
   /** True when this node is identified by a MAC address (pure L2 device with no IP). */
   isL2?: boolean;
   hostname?: string;
-  /** How `hostname` was discovered: reverse_dns | mdns | nbns | ntlm | dhcp | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: string;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
@@ -182,7 +182,7 @@ export interface NetworkGraphData {
  * The same device (by MAC) on two nodes: it left one address and took another during the capture.
  * Drawn as a dashed line between the nodes, labelled with when it moved.
  */
-/** The network graph's layouts: circular, hierarchical (ELK), and the grouped network map. */
+/** The network graph's layouts: circular, hierarchical (dagre), and the grouped network map. */
 export type GraphLayoutType = 'circular' | 'hierarchicalTd' | 'grouped';
 
 export interface DeviceLink {

@@ -25,6 +25,7 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    architecture/adjudication-explainability
    architecture/knowledge-layer
    architecture/investigation-framework
+   architecture/decisions/index
 
 .. toctree::
    :maxdepth: 2

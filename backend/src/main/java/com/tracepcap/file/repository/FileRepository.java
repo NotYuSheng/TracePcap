@@ -20,6 +20,27 @@ import org.springframework.stereotype.Repository;
 public interface FileRepository
     extends JpaRepository<FileEntity, UUID>, JpaSpecificationExecutor<FileEntity> {
 
+  /** Records how file extraction ended (#1372), in the caller's transaction. */
+  @Modifying
+  @Transactional
+  @Query("UPDATE FileEntity f SET f.extractionStatus = :status, f.extractionError = :error WHERE f.id = :id")
+  int setExtractionStatus(@Param("id") UUID id, @Param("status") String status, @Param("error") String error);
+
+  /**
+   * Extractions a restart cut short (#1372): they run in memory, so one started before this
+   * process did isn't still going. One started since (a capture finishing as the app comes up) is
+   * left alone. Like the Re-apply jobs, this assumes one backend instance.
+   */
+  @Modifying
+  @Transactional
+  @Query("UPDATE FileEntity f SET f.extractionStatus = 'FAILED', f.extractionError = :error"
+      + " WHERE f.extractionStatus = 'RUNNING' AND (f.extractionStartedAt IS NULL OR f.extractionStartedAt < :bootedAt)")
+  int failRunningExtractions(@Param("error") String error, @Param("bootedAt") LocalDateTime bootedAt);
+
+  /** Whether files are still being extracted from this capture (#1372). */
+  @Query("SELECT count(f) > 0 FROM FileEntity f WHERE f.id = :id AND f.extractionStatus = 'RUNNING'")
+  boolean isExtracting(@Param("id") UUID id);
+
   /** Find all files with pagination and sorting */
   Page<FileEntity> findAll(Pageable pageable);
 

@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Form, Modal } from '@govtechsg/sgds-react';
 import { SideDrawer } from '@components/common/SideDrawer';
@@ -224,7 +226,7 @@ export function DetectionRulesPanel() {
                   <td className="text-nowrap">
                     {r.updatedBy}
                     <div className="text-muted">
-                      {new Date(r.updatedAt).toLocaleString()} · v{r.version}
+                      {formatDateTime(r.updatedAt)} · v{r.version}
                     </div>
                   </td>
                   <td className="text-end text-nowrap">

@@ -1,3 +1,5 @@
+import { formatDateTime, toMs } from '@/utils/formatters/time';
+
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Form } from '@govtechsg/sgds-react';
@@ -42,9 +44,8 @@ type Entry =
   | { kind: 'event'; at: number; event: NetworkExternalEvent }
   | { kind: 'note'; at: number; note: NetworkAnnotation };
 
-const when = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const timeOf = (s: NetworkSnapshot) => new Date(s.startTime ?? s.addedAt).getTime();
+const when = (ms: number) => formatDateTime(ms, { seconds: false });
+const timeOf = (s: NetworkSnapshot) => toMs(s.startTime ?? s.addedAt) ?? 0;
 
 /**
  * Everything that happened to the network on one time axis: each capture with the changes it

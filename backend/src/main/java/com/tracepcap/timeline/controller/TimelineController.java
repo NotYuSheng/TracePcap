@@ -82,8 +82,9 @@ public class TimelineController {
           @Max(value = 10000, message = "maxDataPoints must not exceed 10000")
           Integer maxDataPoints) {
 
-    LocalDateTime startTime = LocalDateTime.parse(start);
-    LocalDateTime endTime = LocalDateTime.parse(end);
+    // The client sends instants ("…Z"); a zone-less time is UTC, as stored (#1403).
+    LocalDateTime startTime = com.tracepcap.common.time.ServerTime.parse(start);
+    LocalDateTime endTime = com.tracepcap.common.time.ServerTime.parse(end);
 
     log.info(
         "GET /api/timeline/{}/range from {} to {} with interval {}s and maxDataPoints {}",

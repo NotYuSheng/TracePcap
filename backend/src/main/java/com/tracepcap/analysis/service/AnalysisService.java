@@ -193,6 +193,22 @@ public class AnalysisService {
   }
 
   /**
+   * A transaction of its own, beside the pipeline's, for an optional write (#1388). Inside the
+   * pipeline's transaction a failed statement aborts it (Postgres) and marks it rollback-only (JPA),
+   * and the stage's catch can't undo either: the commit then throws and the whole analysis is lost.
+   * Only for tables keyed by the file alone, whose rows nothing in the pipeline writes first: they
+   * can't wait on the pipeline's uncommitted rows. Their readers later in the pipeline see them
+   * committed. If the analysis then fails, their rows stay with the FAILED file (as the hostname
+   * claims' always have) and go when it's deleted; a re-analysis is a new file. Package-private
+   * for the boundary test.
+   */
+  org.springframework.transaction.support.TransactionTemplate optionalWriteTx() {
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return tx;
+  }
+
+  /**
    * Runs the capture through the pipeline (#512 slice 7).
    *
    * <p>This was one 290-line method with the stages marked by comments, which meant the stage
@@ -244,8 +260,7 @@ public class AnalysisService {
         prepareExtractors(run);
 
         // One transaction for every write. The batch flush in the streaming parse
-        // (EntityManager.flush) throws without one. AFTER_COMMIT listeners (analysis trigger,
-        // identity adjudication) fire when it commits.
+        // (EntityManager.flush) throws without one.
         pipelineTx()
             .executeWithoutResult(
                 status -> {
@@ -263,9 +278,14 @@ public class AnalysisService {
                   // Each device that held a reused address, classified from its own traffic (#918
                   // slice 2). After stage 6, because it reads the finished conversation rows.
                   occupancyClassificationService.classifyFile(run.fileId);
-                  extractEmbeddedFiles(run);
                   completeFile(run);
                 });
+        // The analysis is complete and committed; the Files tab reports extraction itself.
+        analysisProgressService.clear(fileId);
+        // Optional stages, after the commit (#1372). Inside the transaction, a failed query in
+        // one marked it rollback-only, and the stage's catch couldn't undo that: the whole
+        // analysis was lost to an optional step. Nothing here may fail the committed analysis.
+        afterCommit(run);
 
         log.info(
             "[{}] Analysis complete: total {}ms",
@@ -326,6 +346,7 @@ public class AnalysisService {
     Map<String, FailoverAddressResolverService.VirtualAddress> failoverAddresses = Map.of();
     List<DhcpLeaseResolverService.Lease> dhcpLeases = List.of();
     List<DhcpLeaseResolverService.Unanswered> dhcpUnanswered = List.of();
+    List<DhcpLeaseResolverService.Advert> routerAdverts = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -502,10 +523,12 @@ public class AnalysisService {
     // Router failover virtual addresses (VRRP/HSRP, #918): a small filtered pass. Never throws.
     run.failoverAddresses = failoverAddressResolverService.resolve(run.pcap);
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
-    // The same pass finds the clients that asked and were never answered.
+    // The same pass finds the clients that asked and were never answered, and IPv6's networks:
+    // DHCPv6 leases and router advertisements (#1357).
     DhcpLeaseResolverService.Resolution dhcp = dhcpLeaseResolverService.resolveAll(run.pcap);
     run.dhcpLeases = dhcp.leases();
     run.dhcpUnanswered = dhcp.unanswered();
+    run.routerAdverts = dhcp.adverts();
     log.info(
         "[{}] [3/7] Extract (tool runs, no transaction): {}ms",
         run.fileId,
@@ -525,7 +548,10 @@ public class AnalysisService {
     // resolve() degrades gracefully and never throws. Claims are persisted conflict-preserving
     // (#512 slice 4); the adjudicator picks display winners with the same semantics the
     // resolver used to apply at write time, so downstream behaviour is unchanged.
-    List<HostnameResolverService.Claim> hostnameClaims = run.hostnameClaims;
+    // Plus the names servers are reached by, from the conversations (#511): weakest, so they only
+    // name a server nothing else did.
+    List<HostnameResolverService.Claim> hostnameClaims = new ArrayList<>(run.hostnameClaims);
+    hostnameClaims.addAll(HostnameResolverService.fromConversations(run.parseResult.getConversations()));
     try {
       hostnameClaimWriter.replaceForFile(fileId, hostnameClaims);
     } catch (Exception e) {
@@ -587,26 +613,43 @@ public class AnalysisService {
         hostClassifications, windowsIdentityClaimsByIp,
         WindowsIdentityResolverService.fullNamesByIp(run.logons));
     try {
-      persistIpMacObservations(
-          run.file, run.parseResult.getHostMacObservations(), run.parseResult.getArpClaimWindows());
+      optionalWriteTx().executeWithoutResult(s -> persistIpMacObservations(
+          run.file, run.parseResult.getHostMacObservations(), run.parseResult.getArpClaimWindows()));
     } catch (Exception e) {
       // Quiet, low-false-positive supplementary signal — never fail the whole analysis for it.
       log.warn("Failed to persist IP/MAC observations for file {}: {}", fileId, e.getMessage());
     }
     try {
-      persistTtlWindows(fileId, run.parseResult.getHostTtlWindows());
+      optionalWriteTx().executeWithoutResult(s -> persistTtlWindows(fileId, run.parseResult.getHostTtlWindows()));
     } catch (Exception e) {
       log.warn("Failed to persist TTL windows for file {}: {}", fileId, e.getMessage());
     }
     // Which device held each address when (#918 item 3), from the ARP claims above and the DHCP
     // leases, plus any split/merge decisions (a re-analysis version inherits them).
+    // Each in a transaction of its own (#1388). The leases and adverts first, committed on their
+    // own: the capture's networks are read from them, so a failed recompute mustn't take them with
+    // it. Then recompute, which reads them and the IP/MAC observations above, committed by then.
     Map<String, Integer> occupancyCounts = Map.of();
     Map<String, List<String>> severalNetworks = Map.of();
     try {
-      hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
-      hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
-      occupancyCounts = hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet());
-      severalNetworks = hostOccupancyService.severalNetworks(fileId);
+      optionalWriteTx().executeWithoutResult(s -> {
+        hostOccupancyService.saveLeases(fileId, run.dhcpLeases);
+        hostOccupancyService.saveUnanswered(fileId, run.dhcpUnanswered);
+        hostOccupancyService.saveAdverts(fileId, run.routerAdverts);
+      });
+    } catch (Exception e) {
+      log.warn("Failed to save DHCP leases and router adverts for file {}: {}", fileId, e.getMessage());
+    }
+    try {
+      record Occupancy(Map<String, Integer> counts, Map<String, List<String>> severalNetworks) {}
+      Occupancy o =
+          optionalWriteTx()
+              .execute(
+                  s -> new Occupancy(
+                      hostOccupancyService.recompute(fileId, run.failoverAddresses.keySet()),
+                      hostOccupancyService.severalNetworks(fileId)));
+      occupancyCounts = o.counts();
+      severalNetworks = o.severalNetworks();
     } catch (Exception e) {
       log.warn("Failed to compute host occupancies for file {}: {}", fileId, e.getMessage());
     }
@@ -619,21 +662,34 @@ public class AnalysisService {
         occupancyCounts.keySet(),
         severalNetworks);
     hostClassificationRepository.saveAll(hostClassifications);
+    // Written now and never read back as entities: let them go. Each carries three JSON maps, and
+    // the session holds a snapshot of every managed row until the analysis commits; a 200k-host
+    // scan held a gigabyte of them and ran the analysis out of heap.
+    entityManager.flush();
+    hostClassifications.forEach(entityManager::detach);
 
+    log.info(
+        "[{}] [4/7] Signatures + classification: {}ms",
+        fileId,
+        System.currentTimeMillis() - t);
+  }
+
+  /**
+   * Looks up every address's location now, so the first view doesn't (#1374). Optional, and after
+   * the analysis committed (#1372): the cache writes in transactions of its own.
+   */
+  private void warmGeoCache(Run run) {
+    long t = System.currentTimeMillis();
     try {
       Set<String> allIps =
           run.parseResult.getConversations().stream()
               .flatMap(c -> java.util.stream.Stream.of(c.getSrcIp(), c.getDstIp()))
               .collect(Collectors.toSet());
-      geoIpService.lookupExternal(allIps);
+      geoIpService.warm(allIps);
+      log.info("[{}] Geo-IP pre-warm: {}ms", run.fileId, System.currentTimeMillis() - t);
     } catch (Exception e) {
-      log.warn("Geo enrichment pre-warm failed: {}", e.getMessage());
+      log.warn("[{}] Geo enrichment pre-warm failed: {}", run.fileId, e.getMessage());
     }
-
-    log.info(
-        "[{}] [4/7] Signatures + classification + geo-IP: {}ms",
-        fileId,
-        System.currentTimeMillis() - t);
   }
 
   // ── Stage 5: persist the analysis result ────────────────────────────────────
@@ -705,6 +761,8 @@ public class AnalysisService {
       conversation.setInitiatorPort(convInfo.getInitiatorPort());
       conversation.setAppName(convInfo.getAppName());
       conversation.setTsharkProtocol(convInfo.getTsharkProtocol());
+      conversation.setVlanId(convInfo.getVlanId());
+      conversation.setFragmentedPackets(convInfo.getFragmentedPackets());
       conversation.setCategory(convInfo.getCategory());
       conversation.setHostname(convInfo.getHostname());
       conversation.setJa3Client(convInfo.getJa3Client());
@@ -888,9 +946,51 @@ public class AnalysisService {
     }
   }
 
+  /**
+   * The optional stages, then the completion event (#1372). Nothing here may reach the caller's
+   * failure path: the analysis is committed, and marking it FAILED now would be a lie. The event
+   * goes last, so the auto story and identity adjudication see the extracted files.
+   */
+  private void afterCommit(Run run) {
+    try {
+      warmGeoCache(run);
+    } catch (Throwable t) {
+      log.warn("[{}] Geo enrichment pre-warm failed: {}", run.fileId, t.toString());
+    }
+    try {
+      extractEmbeddedFiles(run);
+    } catch (Throwable t) {
+      log.error("[{}] File extraction failed", run.fileId, t);
+      recordExtractionFailure(run.fileId);
+    }
+    try {
+      // AFTER_COMMIT listeners (identity adjudication, the auto story) need a transaction to
+      // commit; the pipeline never learns who is listening (#512 slice 5).
+      pipelineTx().executeWithoutResult(s -> eventPublisher.publishEvent(new AnalysisCompletedEvent(run.fileId)));
+    } catch (Throwable t) {
+      log.error("[{}] Couldn't announce the completed analysis", run.fileId, t);
+    }
+  }
+
+  /** What the Files tab shows when extraction failed; the details are in the log. */
+  static final String EXTRACTION_FAILED_MESSAGE =
+      "Something went wrong while extracting files from this capture. The backend log has the details.";
+
+  private void recordExtractionFailure(UUID fileId) {
+    try {
+      analysisRecordService.markExtraction(fileId, FileEntity.EXTRACTION_FAILED, EXTRACTION_FAILED_MESSAGE);
+    } catch (Exception markEx) {
+      log.error("[{}] Couldn't record the extraction failure: {}", fileId, markEx.getMessage());
+    }
+  }
+
   // ── Stage 7: carve embedded files ───────────────────────────────────────────
 
-  /** Optional, and never fatal: a capture with unreadable payloads is still a valid analysis. */
+  /**
+   * Optional, and never fatal: a capture with unreadable payloads is still a valid analysis. Runs
+   * after the analysis committed, in its own transaction (#1372), so a failure rolls back only the
+   * extracted files; the file's extraction status says how it went.
+   */
   private void extractEmbeddedFiles(Run run) {
     long t = System.currentTimeMillis();
     if (!run.file.isEnableFileExtraction()) {
@@ -900,14 +1000,22 @@ public class AnalysisService {
     // Only in the plan when enabled — index 6.
     reportStage(run.fileId, run.plan, 6);
     try {
-      fileExtractionStage.extractFiles(run.file, run.pcap, run.savedConversationIds);
+      pipelineTx()
+          .executeWithoutResult(
+              status -> {
+                FileEntity file =
+                    fileRepository
+                        .findById(run.fileId)
+                        .orElseThrow(() -> new ResourceNotFoundException("File not found: " + run.fileId));
+                fileExtractionStage.extractFiles(file, run.pcap, run.savedConversationIds);
+                file.setExtractionStatus(FileEntity.EXTRACTION_DONE);
+                file.setExtractionError(null);
+                fileRepository.save(file);
+              });
       log.info("[{}] [7/7] File extraction: {}ms", run.fileId, System.currentTimeMillis() - t);
     } catch (Exception e) {
-      log.warn(
-          "[{}] [7/7] File extraction failed ({}ms): {}",
-          run.fileId,
-          System.currentTimeMillis() - t,
-          e.getMessage());
+      log.warn("[{}] [7/7] File extraction failed ({}ms)", run.fileId, System.currentTimeMillis() - t, e);
+      recordExtractionFailure(run.fileId);
     }
   }
 
@@ -918,6 +1026,10 @@ public class AnalysisService {
     PcapParserService.PcapAnalysisResult parseResult = run.parseResult;
 
     file.setStatus(com.tracepcap.file.entity.FileEntity.FileStatus.COMPLETED);
+    // Extraction runs after this commits (#1372); until it ends, the Files tab says it's running.
+    file.setExtractionStatus(file.isEnableFileExtraction() ? FileEntity.EXTRACTION_RUNNING : null);
+    file.setExtractionError(null);
+    file.setExtractionStartedAt(file.isEnableFileExtraction() ? java.time.LocalDateTime.now() : null);
     file.setPacketCount(
         parseResult.getPacketCount() != null ? parseResult.getPacketCount().intValue() : null);
     file.setTotalBytes(parseResult.getTotalBytes());
@@ -925,13 +1037,12 @@ public class AnalysisService {
     file.setEndTime(parseResult.getEndTime());
     file.setDuration(run.analysis.getDurationMs());
     fileRepository.save(file);
-
-    // AFTER_COMMIT listeners (identity adjudication in insights) fire once this tx lands —
-    // the pipeline never learns who is listening (#512 slice 5).
-    eventPublisher.publishEvent(new AnalysisCompletedEvent(run.fileId));
+    // AnalysisCompletedEvent is published after the optional stages (afterCommit), not here.
   }
 
-  @Transactional(readOnly = true)
+  // One snapshot for all its queries: a re-analysis rewriting the file mid-request mustn't mix
+  // old and new rows into one summary.
+  @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
   public AnalysisSummaryResponse getAnalysisSummary(UUID fileId) {
     AnalysisResultEntity analysis =
         analysisResultRepository
@@ -943,17 +1054,11 @@ public class AnalysisService {
 
     // Convert time to Unix timestamps (milliseconds)
     Long startTimeMs =
-        analysis.getStartTime() != null
-            ? analysis.getStartTime().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(analysis.getStartTime());
     Long endTimeMs =
-        analysis.getEndTime() != null
-            ? analysis.getEndTime().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(analysis.getEndTime());
     Long uploadTimeMs =
-        file.getUploadedAt() != null
-            ? file.getUploadedAt().toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-            : null;
+        com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(file.getUploadedAt());
 
     // Build protocol distribution
     List<AnalysisSummaryResponse.ProtocolStat> protocolDistribution = new ArrayList<>();
@@ -977,18 +1082,12 @@ public class AnalysisService {
               });
     }
 
-    // Get top conversations
-    List<ConversationEntity> conversations = conversationRepository.findByFileId(fileId);
+    // Sums and lists come from aggregate queries: loading a scan capture's 200k conversations to
+    // add them up held them all in the heap (#1377).
     Map<String, long[]> appStatsMap = new java.util.TreeMap<>();
-    conversations.stream()
-        .filter(conv -> conv.getAppName() != null && !conv.getAppName().isBlank())
-        .forEach(
-            conv -> {
-              long[] stats =
-                  appStatsMap.computeIfAbsent(conv.getAppName(), k -> new long[] {0L, 0L});
-              stats[0] += conv.getPacketCount() != null ? conv.getPacketCount() : 0L;
-              stats[1] += conv.getTotalBytes() != null ? conv.getTotalBytes() : 0L;
-            });
+    for (Object[] row : conversationRepository.sumTrafficByApp(fileId)) {
+      appStatsMap.put((String) row[0], new long[] {longOf(row[1]), longOf(row[2])});
+    }
     List<AnalysisSummaryResponse.DetectedApplication> allApps =
         appStatsMap.entrySet().stream()
             .map(
@@ -1004,41 +1103,28 @@ public class AnalysisService {
         appsTruncated ? allApps.subList(0, overviewAppsMax) : allApps;
 
     List<String> detectedL7Protocols =
-        conversations.stream()
-            .map(ConversationEntity::getTsharkProtocol)
-            .filter(p -> p != null && !p.isBlank())
+        conversationRepository.findDistinctTsharkProtocols(fileId).stream()
             .map(TsharkEnrichmentService::normalizeL7Protocol)
             .distinct()
             .sorted()
             .collect(Collectors.toList());
 
-    // Aggregate category distribution
-    class CategoryAggregate {
-      long packetCount = 0L;
-      long totalBytes = 0L;
+    Map<String, long[]> catStatsMap = new java.util.TreeMap<>();
+    for (Object[] row : conversationRepository.sumTrafficByCategory(fileId)) {
+      catStatsMap.put((String) row[0], new long[] {longOf(row[1]), longOf(row[2])});
     }
-    Map<String, CategoryAggregate> catStatsMap = new java.util.TreeMap<>();
-    conversations.stream()
-        .filter(conv -> conv.getCategory() != null && !conv.getCategory().isBlank())
-        .forEach(
-            conv -> {
-              CategoryAggregate agg =
-                  catStatsMap.computeIfAbsent(conv.getCategory(), k -> new CategoryAggregate());
-              agg.packetCount += conv.getPacketCount() != null ? conv.getPacketCount() : 0L;
-              agg.totalBytes += conv.getTotalBytes() != null ? conv.getTotalBytes() : 0L;
-            });
-    long totalCatPackets = catStatsMap.values().stream().mapToLong(a -> a.packetCount).sum();
+    long totalCatPackets = catStatsMap.values().stream().mapToLong(a -> a[0]).sum();
     List<AnalysisSummaryResponse.CategoryStat> categoryDistribution =
         catStatsMap.entrySet().stream()
             .map(
                 e ->
                     AnalysisSummaryResponse.CategoryStat.builder()
                         .category(e.getKey())
-                        .count(e.getValue().packetCount)
-                        .bytes(e.getValue().totalBytes)
+                        .count(e.getValue()[0])
+                        .bytes(e.getValue()[1])
                         .percentage(
                             totalCatPackets > 0
-                                ? (e.getValue().packetCount * 100.0 / totalCatPackets)
+                                ? (e.getValue()[0] * 100.0 / totalCatPackets)
                                 : 0.0)
                         .build())
             .sorted(
@@ -1046,30 +1132,18 @@ public class AnalysisService {
                     .reversed())
             .collect(Collectors.toList());
 
-    long securityAlertCount =
-        conversations.stream()
-            .filter(
-                conv ->
-                    (conv.getFlowRisks() != null && conv.getFlowRisks().length > 0)
-                        || (conv.getCustomSignatures() != null
-                            && conv.getCustomSignatures().length > 0)
-                        || (conv.getSuricataAlerts() != null
-                            && conv.getSuricataAlerts().length > 0))
-            .count();
+    long securityAlertCount = conversationRepository.countWithSecuritySignals(fileId);
 
     List<String> triggeredCustomRules =
-        conversations.stream()
-            .filter(
-                conv -> conv.getCustomSignatures() != null && conv.getCustomSignatures().length > 0)
-            .flatMap(conv -> Arrays.stream(conv.getCustomSignatures()))
-            .distinct()
+        conversationRepository.findTriggeredCustomRules(fileId).stream()
             .sorted()
             .collect(Collectors.toList());
 
     List<AnalysisSummaryResponse.ConversationSummary> topConversations =
-        conversations.stream()
-            .sorted((a, b) -> Long.compare(b.getTotalBytes(), a.getTotalBytes()))
-            .limit(10)
+        conversationRepository
+            .findTopByFileIdOrderByTotalBytesDesc(
+                fileId, org.springframework.data.domain.PageRequest.of(0, 10))
+            .stream()
             .map(
                 conv ->
                     AnalysisSummaryResponse.ConversationSummary.builder()
@@ -1082,17 +1156,11 @@ public class AnalysisService {
                         .appName(conv.getAppName())
                         .hostname(conv.getHostname())
                         .startTime(
-                            conv.getStartTime() != null
-                                ? conv.getStartTime()
-                                    .toInstant(java.time.ZoneOffset.UTC)
-                                    .toEpochMilli()
-                                : null)
+                            com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(
+                                conv.getStartTime()))
                         .endTime(
-                            conv.getEndTime() != null
-                                ? conv.getEndTime()
-                                    .toInstant(java.time.ZoneOffset.UTC)
-                                    .toEpochMilli()
-                                : null)
+                            com.tracepcap.common.time.ServerTime.toEpochMilliOrNull(
+                                conv.getEndTime()))
                         .packetCount(conv.getPacketCount())
                         .totalBytes(conv.getTotalBytes())
                         .flowRisks(
@@ -1110,26 +1178,17 @@ public class AnalysisService {
                         .build())
             .collect(Collectors.toList());
 
-    // Get unique hosts
-    Set<String> uniqueIps = new HashSet<>();
     List<AnalysisSummaryResponse.UniqueHost> uniqueHosts = new ArrayList<>();
-    conversations.forEach(
-        conv -> {
-          if (uniqueIps.add(conv.getSrcIp())) {
-            uniqueHosts.add(
-                AnalysisSummaryResponse.UniqueHost.builder()
-                    .ip(conv.getSrcIp())
-                    .port(conv.getSrcPort())
-                    .build());
-          }
-          if (uniqueIps.add(conv.getDstIp())) {
-            uniqueHosts.add(
-                AnalysisSummaryResponse.UniqueHost.builder()
-                    .ip(conv.getDstIp())
-                    .port(conv.getDstPort())
-                    .build());
-          }
-        });
+    for (Object[] row : conversationRepository.findEndpointsByFileId(fileId)) {
+      uniqueHosts.add(
+          AnalysisSummaryResponse.UniqueHost.builder()
+              .ip((String) row[0])
+              .port(row[1] == null ? null : ((Number) row[1]).intValue())
+              .build());
+    }
+    uniqueHosts.sort(
+        java.util.Comparator.comparing(
+            AnalysisSummaryResponse.UniqueHost::getIp, com.tracepcap.common.net.Cidr.ADDRESS_ORDER));
 
     return AnalysisSummaryResponse.builder()
         .analysisId(analysis.getId())
@@ -1141,7 +1200,7 @@ public class AnalysisService {
         .timeRange(
             startTimeMs != null && endTimeMs != null ? List.of(startTimeMs, endTimeMs) : List.of())
         .protocolDistribution(protocolDistribution)
-        .totalConversations((long) conversations.size())
+        .totalConversations(conversationRepository.countByFileId(fileId))
         .topConversations(topConversations)
         .securityAlertCount(securityAlertCount)
         .triggeredCustomRules(triggeredCustomRules)
@@ -1436,4 +1495,10 @@ public class AnalysisService {
     for (String n : names) seen.putIfAbsent(n.toLowerCase(java.util.Locale.ROOT), n);
     return List.copyOf(seen.values());
   }
+
+  /** A SUM from a native query (numeric or bigint), as a long; null when there were no rows. */
+  private static long longOf(Object n) {
+    return n == null ? 0L : ((Number) n).longValue();
+  }
+
 }

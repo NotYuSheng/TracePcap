@@ -149,4 +149,43 @@ class AdjudicatorRegistryTest {
 
     assertThat(survivor.answered).as("a peer's failure must not silence this one").containsExactly(fileId);
   }
+
+  /** Answers "probe-question", and reads a human's answer to "probe-axis". */
+  static class ReadingAdjudicator extends ProbeAdjudicator {
+    @Override
+    public java.util.Set<String> reads() {
+      return java.util.Set.of("probe-axis");
+    }
+  }
+
+  /**
+   * An override re-runs only the adjudicators that answer or read its question (#1329): overriding
+   * the vantage point needn't re-answer every host's identity.
+   */
+  @Test
+  void anOverrideReRunsOnlyTheAdjudicatorsThatAnswerOrReadItsQuestion() {
+    ReadingAdjudicator reader = new ReadingAdjudicator();
+    AdjudicatorRunner runner = new AdjudicatorRunner(List.of(reader), NO_OP_TX);
+    UUID fileId = UUID.randomUUID();
+
+    runner.onAdjudicationOverridden(
+        new com.tracepcap.common.event.AdjudicationOverriddenEvent(fileId, "vantage-point"));
+    assertThat(reader.answered).as("a question it neither answers nor reads").isEmpty();
+
+    runner.onAdjudicationOverridden(
+        new com.tracepcap.common.event.AdjudicationOverriddenEvent(fileId, "probe-axis"));
+    assertThat(reader.answered).as("a question it reads").containsExactly(fileId);
+
+    runner.onAdjudicationOverridden(
+        new com.tracepcap.common.event.AdjudicationOverriddenEvent(fileId, "probe-question"));
+    assertThat(reader.answered).as("its own question").containsExactly(fileId, fileId);
+  }
+
+  /** Host identity reads only its own question since the axis overrides went (#536). */
+  @Test
+  void hostIdentityReadsOnlyItsOwnQuestion() {
+    HostIdentityService service =
+        org.mockito.Mockito.mock(HostIdentityService.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+    assertThat(service.reads()).isEmpty();
+  }
 }

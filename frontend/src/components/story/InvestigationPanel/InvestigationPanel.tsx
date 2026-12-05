@@ -1,3 +1,4 @@
+import { formatClock } from '@/utils/formatters/time';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState } from 'react';
@@ -118,7 +119,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                         <td>{conv.appName ?? '-'}</td>
                         <td>{conv.totalBytes != null ? formatBytes(conv.totalBytes) : '-'}</td>
                         <td className="text-muted">
-                          {conv.startTime ? conv.startTime.substring(11, 19) : '-'}
+                          {conv.startTime ? formatClock(conv.startTime) : '-'}
                         </td>
                         <td>
                           {conv.flowRisks && conv.flowRisks.length > 0 ? (

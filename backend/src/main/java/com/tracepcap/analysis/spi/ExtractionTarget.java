@@ -42,7 +42,7 @@ public interface ExtractionTarget {
 
   /**
    * The file record, for extractors whose {@link Extractor#enabledFor} depends on how it was
-   * uploaded (per-file toggles like {@code enableNdpi}, size, source).
+   * uploaded (per-file toggles like {@code enableSuricata}, size, source).
    */
   FileEntity file();
 }

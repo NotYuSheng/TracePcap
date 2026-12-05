@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useOutletContext } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { StoryPage } from '../StoryPage';
@@ -15,8 +15,16 @@ vi.mock('@/features/story/services/storyService', () => ({
     getInvestigationReport: vi.fn().mockResolvedValue({ goals: [], additional: [], unknowns: [], coverage: [] }),
   },
 }));
-vi.mock('@components/story/StoryNarrative', () => ({
-  StoryNarrative: () => <div>narrative</div>,
+vi.mock('@components/story/StoryBriefing', () => ({
+  StoryBriefing: ({ head, onAsk }: { head: React.ReactNode; onAsk: (t: string) => void }) => (
+    <div>
+      narrative
+      {head}
+      <button type="button" onClick={() => onAsk('About "Ports": ')}>
+        Ask about this section
+      </button>
+    </div>
+  ),
 }));
 vi.mock('@components/story/StorySummary', () => ({ StorySummary: () => null }));
 vi.mock('@components/story/StoryProgress/StoryProgress', () => ({
@@ -26,11 +34,10 @@ vi.mock('@components/story/StoryInfoCard', () => ({
   StoryHowItWorks: () => null,
   StoryPromptSettings: () => null,
 }));
-vi.mock('@components/story/StoryChat', () => ({ StoryChat: () => null }));
+vi.mock('@components/story/StoryChat', () => ({
+  StoryChat: ({ draft }: { draft?: { text: string } | null }) => <div>chat {draft?.text}</div>,
+}));
 vi.mock('@/features/detectionRules/useNetworkContext', () => ({ useNetworkContext: () => [null, () => {}] }));
-vi.mock('@components/story/AggregatesPanel', () => ({ AggregatesPanel: () => null }));
-vi.mock('@components/story/FindingsPanel', () => ({ FindingsPanel: () => null }));
-vi.mock('@components/story/InvestigationPanel', () => ({ InvestigationPanel: () => null }));
 vi.mock('@components/timeline/TrafficTimeline', () => ({ TrafficTimeline: () => null }));
 
 const storyState = (overrides: Record<string, unknown>) => ({
@@ -95,5 +102,21 @@ describe('StoryPage', () => {
     render(<StoryPage />);
     expect(screen.getByText(/couldn.t be written: LLM server is not responding/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Write the story/ })).toBeInTheDocument();
+  });
+
+  it('opens the chat from the round button, and from a section with that section quoted', async () => {
+    withStoryState({ story: { id: 's', narrative: [] } });
+    render(<StoryPage />);
+    const panel = await screen.findByTestId('chat-panel');
+    expect(panel).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about this capture' }));
+    expect(panel).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Close the chat' }));
+    expect(panel).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about this section' }));
+    expect(panel).toBeVisible();
+    expect(panel).toHaveTextContent('About "Ports":');
   });
 });

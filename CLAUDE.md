@@ -12,10 +12,45 @@ Only build a custom component if SGDS has no equivalent.
 
 - **Explainer / help content behind a `bi bi-info-circle`** must open an **SGDS `Modal`** (or, for a small inline hint, a click-toggled help block) — never rely on a native `title=` tooltip, which is unreliable and inconsistent across the app. Make the trigger a real `<button>` (with an `aria-label` and the icon `aria-hidden`) so it is focusable and keyboard-activatable; if an element genuinely cannot be a button, it needs `role="button"` **plus** `tabIndex={0}` and Enter/Space key handling — `role="button"` with only `cursor: pointer` is not clickable for keyboard users.
 - **Forms that create/edit a thing** (add evidence, override a label, add a snapshot, change a setting) open in the **right-hand drawer**, `SideDrawer` from `@components/common/SideDrawer` (`wide` for tables or several columns), not a centred modal and not an inline expanding panel. Put Save/Cancel in its `footer`; a `<form>` goes inside the body with an `id`, and the submit button names it with `form=`. Panels you read beside the page (host details, "How we got here", "Every category", a subnet, Manage PCAPs, a file preview) open in the drawer too. Centred SGDS `Modal`s are only for diagrams and the tracer (they need the width; the heatmap goes fullscreen), explainers behind an info icon, and yes/no confirmations ("Delete rule?").
+- **The capture chat is the one floating panel**: a round button at the bottom right (`ChatLauncher` from `@components/story/StoryChat/ChatLauncher`) opens it over the page, so the story stays readable. Don't add other floating panels; a new conversation-style surface reuses `ChatLauncher`.
 - Keep the copy inside these modals task-oriented: say what the thing is and how to act on it (e.g. "click a badge to inspect it and add evidence").
 - **Escape must close exactly one popup — the topmost one.** SGDS `Modal`s get this for free, so always wire `onHide` (leave it unwired only to deliberately block dismissal, e.g. mid-upload). Any popup that is *not* an SGDS `Modal` — an overlay panel, a portalled popover, a CSS-fullscreen mode — must call `useEscapeLayer(onClose, { ref })` from `@utils/useEscapeLayer` instead of installing its own `keydown` listener; the shared stack is what keeps one press from closing two layers.
 - **Click-toggled info/help popovers** use `EscapableOverlayTrigger` from `@components/common/EscapableOverlayTrigger` — same props as SGDS `OverlayTrigger`, but it owns `show` and joins the Escape stack. Never `OverlayTrigger … rootClose`: inside a `Modal`, one Escape closes both. Give the `Popover` an `id` (it locates the layer by it).
 - **The popover itself is `InfoPopover`** from `@components/common/InfoPopover`: a small `kind` label ("How it works", "How it's measured"), a `title`, the note, and a footer with its `source` and a `docs` page link. Every SGDS popover already gets the card style (rounded, shadow, no grey title bar) from `sgds-overrides.css`; use `InfoPopover` for any explainer so they all read the same.
+
+## Shared Concepts
+
+Some concepts have **one definition and one way in**. Before writing a helper that formats, counts, or classifies, look here and use the owner. The second module that needs something moves it into `common/` (backend) or `utils/` (frontend); it doesn't get a private copy.
+
+| Concept | Backend | Frontend |
+|---|---|---|
+| Is this address inside the network | `LocalityRules` from `KnowledgeContext.locality()` / `ScanContext.locality()` / `LocalityPolicy` (custom ranges first). Never `IpLocality.isLocal` directly: only `common/net`, the policy and GeoIP may | `isPrivateIp` (custom ranges) / `isRfc1918` in `utils/ipClassification.ts` |
+| Is this a real host / unspecified / a filled-in address field / link-local | `IpLocality.isHostAddress` / `isUnspecified` / `isAssigned` / `isLinkLocal` (`isIpv6LinkLocal`) | `isHostAddress` / `isUnspecified` / `isLinkLocal` in `utils/ipClassification.ts` |
+| Bytes, lengths of time, counted nouns | `common/text/Humanize` (`bytes`, `span`, `plural`) | `utils/formatters` (`formatBytes`, `formatSpan`, `formatDuration`, `formatNumber`) |
+| A CIDR typed into settings | `common/net/Cidr.normalise` (bare IP → /32, host bits zeroed, literals only) | — (the backend validates) |
+| Is this address inside a CIDR (IPv4 and IPv6) | `common/net/CidrBlock.contains`; in SQL `ip_inet(col) <<= CAST(? AS inet)` | `ipInCidr` in `utils/ipClassification.ts` |
+| An address in new code (SPI records, contributors) | `common/net/IpAddress` (`parse`/`of`, `isLocal(rules)`, `isHost`, `isUnspecified`, `isLinkLocal`, `isIn`): it asks the owners below; entities and DTOs keep `String`. No check yet: adoption is gradual, and today's SPI records hold `String` | — |
+| Reading, writing, sorting an address | `Cidr.addressBytes` / `Cidr.formatAddress` (RFC 5952) / `Cidr.ADDRESS_ORDER` | `parseIp` / `formatIp` / `networkOf` / `compareIps` in `utils/ipClassification.ts` |
+| Reading tshark fields: a packet's addresses (IPv4 and IPv6), booleans | `common/net/TsharkFields`: `command`/`withIpv6` + `fold`, never `ip.src` alone; `isTrue`, never `"1".equals` (tshark 4 writes `True`) | — |
+| A flow's key in an analysis (the parser's conversations, nDPI/tshark/Suricata lookups) | `common/net/FlowKey`: `flowKey` (one direction), `canonicalFlowKey` (both), `ipPairKey` (no ports); never a private copy (#426) | — |
+| An address with a port, for people (`[fd00::1]:443`) | `common/net/Endpoints.of` | `formatIpPort` in `utils/formatters` |
+| MAC addresses (same address, vendor prefix, multicast) | `common/net/MacAddress` | — |
+| A capture's networks (DHCP v4/v6, IPv6 router adverts) | `NetworkSegmentReader.of(fileId)`; outside analysis, `NetworkSegmentLookup` | `segmentRanges` / `segmentHolds` / `segmentAdmits` in `features/networkSegments/segmentRanges.ts` |
+| Looking rows up by a caller-sized list of keys (`IN`) | `common/db/InBatches.of(keys, repo::findAllByXIn)`: Postgres binds at most 65,535 parameters, and a scan capture has 200k addresses | — |
+| A scheduled job, with several backend instances | `common/db/ClusterLock.runAlone(name, job)` (a Postgres advisory lock: one instance runs it, the others skip that tick); `SharedConceptTest` fails a `@Scheduled` method in a class without one (#381) | — |
+| Every row of a file, mapped to facts | `common/db/InPages.of` over keyset pages (`findByFileIdOrderByIdAsc` / `…AndIdGreaterThan…`, indexed on `(file_id, id)`): never load a whole file's entities and then map them | — |
+| Well-known ports | `common/net/ServicePorts` | `utils/portUtils.ts` |
+| A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — (the API sends instants) |
+| A time shown to people, on the clock they chose | `report/ReportClock` (reports), `ServerTime.iso(at, zone)` (exports) | `utils/formatters/time.ts`: `formatDateTime` / `formatDate` / `formatClock` / `toMs`; never `toLocaleString` or `getHours` on a `Date` (#1413) |
+| Severity colours | — | `utils/severityColors.ts` |
+
+Three checks hold this in place; when you add a shared concept, add it to the table **and** to a check, or it erodes:
+
+- `scripts/check_shared_vocabulary.py`: a concept's literals (address ranges, the byte and duration unit ladders) appear only in its owner, and no tshark pass asks for `ip.src`/`ip.dst` without its IPv6 twin.
+- `scripts/check_duplicate_helpers.py`: a concept-named helper (`format*`, `plural`, `pct`, `is*Local*`, `bytes`, `duration`, `severity*`, …) is defined in one file per side. Today's duplicates are a baseline that **may only shrink**: fix one, delete its line.
+- `SharedConceptTest` (ArchUnit): callers go through the entry point, not around it.
+
+**In code review**, a new helper that repeats a concept in this table is a finding, even when it's correct today: that's how five "is this local" helpers came to disagree (#694, #1338).
 
 ## Branching
 

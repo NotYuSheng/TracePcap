@@ -1,7 +1,9 @@
 Ask About a Capture (Chat and Tools)
 ====================================
 
-On a capture's **Story** tab, **Ask about this capture** answers questions in plain English. The
+On a capture's **Story** tab, the round button at the bottom right opens **Ask about this
+capture**, which answers questions in plain English. *Ask about this section*, beside each part of
+the story, opens it with that part quoted. The
 LLM looks things up with **tools** before it answers, and every answer shows the tools it used.
 It also writes Wireshark display filters, checked against the capture, which is what the old
 Filter Generator tab did.
@@ -29,7 +31,7 @@ A filter comes back as a card, already checked against this capture: **Valid · 
 The Tools
 ---------
 
-**Tools · 8** in the chat's header lists them. All are read-only, and all work only on the capture
+**Tools · 10** in the chat's header lists them. All are read-only, and all work only on the capture
 you are looking at: the capture is fixed by the server, never chosen by the model.
 
 .. list-table::
@@ -56,6 +58,16 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        says what was looked up and the answer, not which client asked.
    * - **Where traffic goes**
      - Traffic by organisation or country.
+   * - **IDS alerts**
+     - Suricata's alerts, grouped by signature: severity, how often it fired, between whom, first
+       and last time, and a sample request. Filter by address, signature text or severity. Empty
+       when Suricata was off. Records stop at 100 each way per connection, so a count on a
+       busy connection says *at least*.
+   * - **Files transferred**
+     - Files carried in the traffic: name, type, size, SHA-256, the URL it came from, and whether
+       the protocol delimited it or it was guessed from bytes. Files seen but not stored (over the
+       size limit) are listed too, without a hash. Never the contents. Empty when file extraction
+       was off.
    * - **Check a filter**
      - Whether a Wireshark display filter is valid on this capture, and how many packets match.
 

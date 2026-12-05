@@ -1,5 +1,6 @@
 package com.tracepcap.hostlog.service;
 
+import com.tracepcap.common.net.TsharkFields;
 import com.tracepcap.analysis.spi.HostServiceLogExtractor;
 import com.tracepcap.analysis.spi.HostServiceLogResult;
 import com.tracepcap.analysis.spi.ServiceLogRoles;
@@ -66,8 +67,35 @@ public class WebServerLogExtractor implements HostServiceLogExtractor {
 
   private final HttpEndpointLogRepository httpEndpointLogRepository;
 
+  /**
+   * A transaction of its own for the write (#1388): inside the analysis's, a failed insert aborted
+   * it and the catch below couldn't undo that, so the whole analysis was lost to an optional log.
+   * Null in unit tests, which write in the caller's.
+   */
+  private final org.springframework.transaction.support.TransactionTemplate ownTx;
+
+  private static org.springframework.transaction.support.TransactionTemplate requiresNew(
+      org.springframework.transaction.PlatformTransactionManager tm) {
+    var tx = new org.springframework.transaction.support.TransactionTemplate(tm);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return tx;
+  }
+
+  private void write(Runnable save) {
+    if (ownTx == null) save.run();
+    else ownTx.executeWithoutResult(s -> save.run());
+  }
+
   public WebServerLogExtractor(HttpEndpointLogRepository httpEndpointLogRepository) {
+    this(httpEndpointLogRepository, null);
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public WebServerLogExtractor(
+      HttpEndpointLogRepository httpEndpointLogRepository,
+      org.springframework.transaction.PlatformTransactionManager transactionManager) {
     this.httpEndpointLogRepository = httpEndpointLogRepository;
+    this.ownTx = transactionManager == null ? null : requiresNew(transactionManager);
   }
 
   @Override
@@ -186,7 +214,7 @@ public class WebServerLogExtractor implements HostServiceLogExtractor {
     }
     if (!rows.isEmpty()) {
       try {
-        httpEndpointLogRepository.saveAll(rows);
+        write(() -> httpEndpointLogRepository.saveAll(rows));
       } catch (Exception ex) {
         log.warn("Failed to persist {} HTTP endpoint row(s): {}", rows.size(), ex.getMessage());
       }
@@ -292,10 +320,8 @@ public class WebServerLogExtractor implements HostServiceLogExtractor {
     cmd.add("fields");
     cmd.add("-E");
     cmd.add("separator=|");
-    for (String field : fields) {
-      cmd.add("-e");
-      cmd.add(field);
-    }
+    // IPv6 packets carry their addresses in ipv6.*: ask for both, and fold them back (#1357).
+    cmd.addAll(TsharkFields.args(TsharkFields.withIpv6(fields)));
     ProcessBuilder pb = new ProcessBuilder(cmd);
 
     Process process = null;
@@ -315,7 +341,9 @@ public class WebServerLogExtractor implements HostServiceLogExtractor {
                         new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                   String line;
                   while ((line = reader.readLine()) != null) {
-                    if (!line.isEmpty()) rowConsumer.accept(line.split("\\|", -1));
+                    if (!line.isEmpty()) {
+                      rowConsumer.accept(TsharkFields.fold(line.split("\\|", -1), fields));
+                    }
                   }
                 } catch (Exception ignored) {
                   // best-effort

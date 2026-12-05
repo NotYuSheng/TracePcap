@@ -1,3 +1,4 @@
+import { BROWSER_ZONE, setDisplayTimeZone } from '@/utils/formatters/time'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -167,9 +168,16 @@ describe('HostOccupancySection (#918 item 3)', () => {
     await waitFor(() => expect(screen.queryByTestId('host-occupancy')).not.toBeInTheDocument())
   })
 
-  it('formats an API date for a datetime-local input', () => {
-    expect(toInputValue([2024, 1, 2, 3, 4, 5, 6000000])).toBe('2024-01-02T03:04:05')
-    expect(toInputValue('2024-01-02T03:04:05.123')).toBe('2024-01-02T03:04:05')
-    expect(toInputValue(null)).toBe('')
+  it('formats an API date for a datetime-local input, on the display clock (#1403)', () => {
+    setDisplayTimeZone('UTC')
+    try {
+      expect(toInputValue([2024, 1, 2, 3, 4, 5, 6000000])).toBe('2024-01-02T03:04:05')
+      expect(toInputValue('2024-01-02T03:04:05.123Z')).toBe('2024-01-02T03:04:05')
+      expect(toInputValue(null)).toBe('')
+      setDisplayTimeZone('Asia/Singapore')
+      expect(toInputValue('2024-01-02T03:04:05Z')).toBe('2024-01-02T11:04:05')
+    } finally {
+      setDisplayTimeZone(BROWSER_ZONE)
+    }
   })
 })

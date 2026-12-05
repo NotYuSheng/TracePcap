@@ -148,10 +148,15 @@ class LlmConnectionTesterTest {
 
   @Test
   void aModelTooSlowForTheTimeoutIsWarnedOf() {
-    // 24 tokens in 4.8 s: 5 a second, so a 4000-token story takes 800 s against a 300 s timeout.
-    var slow = LlmConnectionTester.capacityStep(131_072, false, 24, 4_800, 0, 300);
+    // Streamed replies (#1422): one reply may take an hour. 24 tokens in 24 s is 1 a second, so a
+    // 4000-token story takes 4000 s, past the 3600 s cap.
+    var slow = LlmConnectionTester.capacityStep(131_072, false, 24, 24_000, 0, 300);
     assertThat(slow.getStatus()).isEqualTo("WARN");
-    assertThat(slow.getDetail()).contains("about 5 tokens a second").contains("13 minutes").contains("LLM_TIMEOUT to 860");
+    assertThat(slow.getDetail()).contains("about 1 tokens a second").contains("4000 s").contains("LLM_TIMEOUT to 4,060");
+
+    // 5 a second (800 s) used to trip a 300 s LLM_TIMEOUT; streamed, LLM_TIMEOUT is the silence allowed.
+    var steady = LlmConnectionTester.capacityStep(131_072, false, 24, 4_800, 0, 300);
+    assertThat(steady.getStatus()).isEqualTo("OK");
 
     var fast = LlmConnectionTester.capacityStep(131_072, false, 24, 480, 0, 300);
     assertThat(fast.getStatus()).isEqualTo("OK");

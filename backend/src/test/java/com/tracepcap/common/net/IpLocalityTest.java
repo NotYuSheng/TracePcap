@@ -91,4 +91,42 @@ class IpLocalityTest {
   void whitespaceIsTolerated() {
     assertThat(IpLocality.isLocal("  10.0.0.1  ")).isTrue();
   }
+
+  @Test
+  void theUnspecifiedAddressIsASenderWithNoAddressYet() {
+    assertThat(IpLocality.isUnspecified("0.0.0.0")).isTrue();
+    assertThat(IpLocality.isUnspecified(" :: ")).isTrue();
+    // Broadcast and multicast are specified; they just aren't one machine (isHostAddress).
+    assertThat(IpLocality.isUnspecified("255.255.255.255")).isFalse();
+    assertThat(IpLocality.isUnspecified("224.0.0.251")).isFalse();
+    assertThat(IpLocality.isUnspecified(null)).isFalse();
+  }
+
+  @Test
+  void anAssignedFieldHoldsAnAddress() {
+    assertThat(IpLocality.isAssigned("10.0.0.5")).isTrue();
+    assertThat(IpLocality.isAssigned("0.0.0.0")).isFalse(); // a DHCP field left empty
+    assertThat(IpLocality.isAssigned("::")).isFalse();
+    assertThat(IpLocality.isAssigned("  ")).isFalse();
+    assertThat(IpLocality.isAssigned(null)).isFalse();
+  }
+
+  @Test
+  void anIpv4MappedAddressIsItsIpv4Address() {
+    // #1357: CidrBlock and the frontend read ::ffff:a.b.c.d as a.b.c.d; locality agrees.
+    assertThat(IpLocality.isLocal("::ffff:10.0.0.1")).isTrue();
+    assertThat(IpLocality.isLocal("::ffff:8.8.8.8")).isFalse();
+    assertThat(IpLocality.isLocal("fd00::1")).isTrue();
+  }
+
+  @Test
+  void linkLocalAndLoopback() {
+    assertThat(IpLocality.isLinkLocal("fe80::1")).isTrue();
+    assertThat(IpLocality.isLinkLocal("febf::1")).isTrue();
+    assertThat(IpLocality.isLinkLocal("169.254.1.1")).isTrue();
+    assertThat(IpLocality.isLinkLocal("fd00::1")).isFalse();
+    assertThat(IpLocality.isLoopback("::1")).isTrue();
+    assertThat(IpLocality.isLoopback("127.0.0.2")).isTrue();
+    assertThat(IpLocality.isLoopback("::2")).isFalse();
+  }
 }

@@ -74,4 +74,8 @@ export interface NetworkInsight {
   anomalies: Anomaly[] | null;
   correlations: Correlation[] | null;
   recommendations: string[] | null;
+  /** The investigating agent's lookups (#626); absent on insights written in one call. */
+  agentSteps?: import('@/features/chat/chatService').ChatStep[] | null;
+  agentHypotheses?: import('@/types').AgentHypothesis[] | null;
+  agentStopped?: string | null;
 }

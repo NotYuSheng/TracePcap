@@ -45,15 +45,17 @@ Analyse With
 The stages to run are on the home page, under the drop zone. Set them before
 you choose files; there is no popup afterwards.
 
-- **Protocols and apps** (nDPI): application identification, risk detection,
-  TLS metadata, and JA3/JA3S fingerprints (see :doc:`ndpi-analysis`). On by
-  default.
 - **Intrusion alerts** (Suricata): known attack signatures. **Off by
   default**, because it is the slowest stage.
 - **Files in the traffic**: HTTP object and raw stream extraction from
   TCP/UDP payloads (see :doc:`file-extraction`). On by default.
 
 Turning a stage off shortens analysis of a large capture.
+
+Application detection (nDPI, see :doc:`ndpi-analysis`) and tshark enrichment
+always run: together they take about a second on a 25 MB capture, and much of
+the analysis depends on them (see
+:doc:`/architecture/decisions/0001-analysis-tools-always-on-or-optional`).
 
 Two more options sit with them:
 

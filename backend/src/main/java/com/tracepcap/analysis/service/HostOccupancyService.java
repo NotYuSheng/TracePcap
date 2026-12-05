@@ -1,5 +1,6 @@
 package com.tracepcap.analysis.service;
 
+import com.tracepcap.common.text.Humanize;
 import com.tracepcap.analysis.dto.occupancy.HostOccupancyResponse;
 import com.tracepcap.analysis.dto.occupancy.OccupancyDecisionRequest;
 import com.tracepcap.analysis.entity.DhcpLeaseEntity;
@@ -55,6 +56,8 @@ public class HostOccupancyService {
   private final IpMacObservationRepository observations;
   private final DhcpLeaseRepository leases;
   private final com.tracepcap.analysis.repository.DhcpUnansweredClientRepository unanswered;
+  private final com.tracepcap.analysis.repository.RouterAdvertRepository adverts;
+  private final NetworkSegmentReader networks;
   private final OccupancyDecisionRepository decisions;
   private final IpOccupancyRepository occupancies;
   private final ConversationRepository conversations;
@@ -69,8 +72,8 @@ public class HostOccupancyService {
   // ── Analysis ────────────────────────────────────────────────────────────────
 
   /**
-   * Stores the capture's DHCP leases. Joins the analysis transaction; a failure here is logged by
-   * the caller and mustn't roll the analysis back.
+   * Stores the capture's DHCP leases. The analysis calls this in a transaction of its own (#1388),
+   * so a failure here rolls back only the occupancy writes, not the analysis.
    */
   @Transactional(noRollbackFor = RuntimeException.class)
   public void saveLeases(UUID fileId, List<DhcpLeaseResolverService.Lease> found) {
@@ -98,6 +101,28 @@ public class HostOccupancyService {
               .build());
     }
     leases.saveAll(rows);
+  }
+
+  /** Stores the capture's IPv6 router advertisements (#1357). Like {@link #saveLeases}. */
+  @Transactional(noRollbackFor = RuntimeException.class)
+  public void saveAdverts(UUID fileId, List<DhcpLeaseResolverService.Advert> found) {
+    adverts.deleteAll(adverts.findByFileId(fileId));
+    if (found == null || found.isEmpty()) return;
+    adverts.saveAll(
+        found.stream()
+            .map(
+                a ->
+                    com.tracepcap.analysis.entity.RouterAdvertEntity.builder()
+                        .fileId(fileId)
+                        .routerMac(a.routerMac())
+                        .routerIp(a.routerIp())
+                        .vlanId(a.vlanId())
+                        .prefixes(a.prefixes().toArray(String[]::new))
+                        .domain(a.domain())
+                        .firstSeen(a.firstSeen())
+                        .lastSeen(a.lastSeen())
+                        .build())
+            .toList());
   }
 
   /** Stores the clients that asked for an address and were never answered. Like {@link #saveLeases}. */
@@ -530,9 +555,9 @@ public class HostOccupancyService {
     return rows.size();
   }
 
-  /** The capture's networks, from its DHCP leases (#462). */
+  /** The capture's networks, from its DHCP leases and router advertisements (#462, #1357). */
   private NetworkSegments.Result segments(UUID fileId) {
-    return NetworkSegments.of(leases.findByFileId(fileId));
+    return networks.of(fileId);
   }
 
   /** Not a failover address, and not used on several networks at once (#462). */
@@ -546,11 +571,9 @@ public class HostOccupancyService {
   }
 
   private Set<String> virtualIps(UUID fileId) {
-    Set<String> out = new HashSet<>();
-    for (HostClassificationEntity h : hostClassifications.findByFileId(fileId)) {
-      if (HostIdentityChecks.VIRTUAL_FAILOVER.equals(h.getAddressKind())) out.add(h.getIp());
-    }
-    return out;
+    // The addresses alone: loading every host to test one column held a scan capture's 200k (#1377).
+    return new HashSet<>(
+        hostClassifications.findIpsByAddressKind(fileId, HostIdentityChecks.VIRTUAL_FAILOVER));
   }
 
   private List<LocalDateTime[]> conversationTimes(UUID fileId, String ip) {
@@ -602,7 +625,7 @@ public class HostOccupancyService {
       if (t[0] == null) continue;
       if (reach != null && Duration.between(reach, t[0]).compareTo(SILENCE) >= 0 && !boundaries.contains(t[0])) {
         long minutes = Duration.between(reach, t[0]).toMinutes();
-        gaps.add(new Gap(suggestion(t[0], "silence", "No traffic for " + humanMinutes(minutes) + " before this"), minutes));
+        gaps.add(new Gap(suggestion(t[0], "silence", "No traffic for " + Humanize.span(minutes * 60_000L) + " before this"), minutes));
       }
       LocalDateTime end = t[1] != null ? t[1] : t[0];
       if (reach == null || end.isAfter(reach)) reach = end;
@@ -623,13 +646,6 @@ public class HostOccupancyService {
         .kind(kind)
         .description(description)
         .build();
-  }
-
-  private static String humanMinutes(long minutes) {
-    if (minutes < 60) return minutes + " min";
-    long h = minutes / 60;
-    long m = minutes % 60;
-    return m == 0 ? h + " h" : h + " h " + m + " min";
   }
 
   private void requireFile(UUID fileId) {

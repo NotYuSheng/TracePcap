@@ -8,6 +8,7 @@ import com.tracepcap.analysis.entity.PacketEntity;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Subquery;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,13 @@ public interface ConversationRepository
     extends JpaRepository<ConversationEntity, UUID>, JpaSpecificationExecutor<ConversationEntity> {
 
   List<ConversationEntity> findByFileId(UUID fileId);
+
+  /** The first page of a file's rows in id order: {@code InPages}. */
+  List<ConversationEntity> findByFileIdOrderByIdAsc(UUID fileId, org.springframework.data.domain.Limit limit);
+
+  /** The page after {@code after}: {@code InPages}. */
+  List<ConversationEntity> findByFileIdAndIdGreaterThanOrderByIdAsc(
+      UUID fileId, UUID after, org.springframework.data.domain.Limit limit);
 
   long countByFileId(UUID fileId);
 
@@ -109,6 +117,64 @@ public interface ConversationRepository
       nativeQuery = true)
   List<ConversationEntity> findByFileIdWithRisks(@Param("fileId") UUID fileId);
 
+  /** Packets and bytes per application, for the analysis summary: [app, packets, bytes]. */
+  @Query(
+      value =
+          "SELECT app_name, SUM(packet_count), SUM(total_bytes) FROM conversations"
+              + " WHERE file_id = :fileId AND app_name IS NOT NULL AND app_name !~ '^\\s*$'"
+              + " GROUP BY app_name ORDER BY app_name",
+      nativeQuery = true)
+  List<Object[]> sumTrafficByApp(@Param("fileId") UUID fileId);
+
+  /** Packets and bytes per category: [category, packets, bytes]. Blank categories are left out. */
+  @Query(
+      value =
+          "SELECT category, SUM(packet_count), SUM(total_bytes) FROM conversations"
+              + " WHERE file_id = :fileId AND category IS NOT NULL AND category !~ '^\\s*$'"
+              + " GROUP BY category",
+      nativeQuery = true)
+  List<Object[]> sumTrafficByCategory(@Param("fileId") UUID fileId);
+
+  /** The file's tshark protocols, as stored (the caller normalises them). */
+  @Query(
+      value =
+          "SELECT DISTINCT tshark_protocol FROM conversations"
+              + " WHERE file_id = :fileId AND tshark_protocol IS NOT NULL AND tshark_protocol !~ '^\\s*$'",
+      nativeQuery = true)
+  List<String> findDistinctTsharkProtocols(@Param("fileId") UUID fileId);
+
+  /** Conversations with a risk flag, custom signature or IDS alert (as {@link #findByFileIdWithRisks}). */
+  @Query(
+      value =
+          "SELECT COUNT(*) FROM conversations WHERE file_id = :fileId"
+              + " AND ((flow_risks IS NOT NULL AND array_length(flow_risks, 1) > 0)"
+              + " OR (custom_signatures IS NOT NULL AND array_length(custom_signatures, 1) > 0)"
+              + " OR (suricata_alerts IS NOT NULL AND array_length(suricata_alerts, 1) > 0))",
+      nativeQuery = true)
+  long countWithSecuritySignals(@Param("fileId") UUID fileId);
+
+  /** The custom rules that matched anything in the file, sorted. */
+  @Query(
+      value =
+          "SELECT DISTINCT s FROM conversations c, unnest(c.custom_signatures) AS s"
+              + " WHERE c.file_id = :fileId AND s IS NOT NULL ORDER BY s",
+      nativeQuery = true)
+  List<String> findTriggeredCustomRules(@Param("fileId") UUID fileId);
+
+  /**
+   * Every address in the file with one port it used: [ip, port]. The port is from the address's
+   * earliest conversation. Sorted as text: the caller sorts them as addresses.
+   */
+  @Query(
+      value =
+          "SELECT DISTINCT ON (ip) ip, port FROM ("
+              + "  SELECT src_ip AS ip, src_port AS port, start_time FROM conversations WHERE file_id = :fileId"
+              + "  UNION ALL"
+              + "  SELECT dst_ip, dst_port, start_time FROM conversations WHERE file_id = :fileId"
+              + ") ends WHERE ip IS NOT NULL ORDER BY ip, start_time, port",
+      nativeQuery = true)
+  List<Object[]> findEndpointsByFileId(@Param("fileId") UUID fileId);
+
   /** Returns the top-N conversations for a file, ordered by total bytes descending. */
   @Query("SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId ORDER BY c.totalBytes DESC")
   List<ConversationEntity> findTopByFileIdOrderByTotalBytesDesc(
@@ -141,6 +207,12 @@ public interface ConversationRepository
       nativeQuery = true)
   List<ConversationEntity> findTopAtRiskByFileId(
       @Param("fileId") UUID fileId, @Param("lim") int lim);
+
+  /** Conversations whose packets arrived in IP fragments (#345). */
+  @Query(
+      value = "SELECT COUNT(*) FROM conversations WHERE file_id = :fileId AND fragmented_packets > 0",
+      nativeQuery = true)
+  long countFragmentedByFileId(@Param("fileId") UUID fileId);
 
   /** Total count of at-risk conversations for a file (used for prompt summary line). */
   @Query(
@@ -399,6 +471,61 @@ public interface ConversationRepository
   long countDistinctAnsweredPorts(@Param("fileId") UUID fileId, @Param("ip") String ip);
 
   /**
+   * One host's conversations by who opened them. Columns: [opened, answered, openers,
+   * answered_ports]. An opener that is neither side (bad data) counts in neither opened nor
+   * answered; answered_ports matches {@link #countDistinctAnsweredPorts}.
+   */
+  @Query(
+      value =
+          "SELECT COUNT(*) FILTER (WHERE initiator_ip = :ip),"
+              + " COUNT(*) FILTER (WHERE initiator_ip <> :ip AND initiator_ip IN (src_ip, dst_ip)),"
+              + " COUNT(DISTINCT initiator_ip) FILTER"
+              + "   (WHERE initiator_ip <> :ip AND initiator_ip IN (src_ip, dst_ip)),"
+              // the same ports countDistinctAnsweredPorts counts
+              + " COUNT(DISTINCT CASE WHEN dst_ip = :ip THEN dst_port ELSE src_port END) FILTER"
+              + "   (WHERE initiator_ip <> :ip)"
+              + " FROM conversations WHERE file_id = :fileId AND (src_ip = :ip OR dst_ip = :ip)",
+      nativeQuery = true)
+  List<Object[]> findHostOpenings(@Param("fileId") UUID fileId, @Param("ip") String ip);
+
+  /**
+   * Who opened conversations to any of the targets, the target being the side that didn't open it.
+   * Columns: [opener, target, conversations].
+   */
+  @Query(
+      value =
+          "SELECT initiator_ip,"
+              + " CASE WHEN initiator_ip = src_ip THEN dst_ip ELSE src_ip END AS target, COUNT(*)"
+              + " FROM conversations WHERE file_id = :fileId AND initiator_ip IN (src_ip, dst_ip)"
+              + " AND (src_ip IN (:targets) OR dst_ip IN (:targets))"
+              + " AND CASE WHEN initiator_ip = src_ip THEN dst_ip ELSE src_ip END IN (:targets)"
+              + " GROUP BY 1, 2",
+      nativeQuery = true)
+  List<Object[]> findOpeningsTo(
+      @Param("fileId") UUID fileId, @Param("targets") Collection<String> targets);
+
+  /**
+   * Each distinct certificate a server presented. The server is the side that didn't open the
+   * conversation, or the destination when nobody knows. Columns: [server, port, subject, issuer].
+   */
+  @Query(
+      value =
+          "SELECT DISTINCT"
+              + " CASE WHEN initiator_ip = dst_ip THEN src_ip ELSE dst_ip END AS server,"
+              + " CASE WHEN initiator_ip = dst_ip THEN src_port ELSE dst_port END AS port,"
+              + " tls_subject, tls_issuer"
+              + " FROM conversations WHERE file_id = :fileId"
+              // the rows the old whole-conversation read took
+              + " AND tls_issuer IS NOT NULL"
+              // the plain columns first, so one server's read uses the address indexes
+              + " AND (CAST(:server AS varchar) IS NULL OR ((src_ip = :server OR dst_ip = :server)"
+              + "   AND CASE WHEN initiator_ip = dst_ip THEN src_ip ELSE dst_ip END = :server))"
+              + " ORDER BY 1, 2, 3, 4",
+      nativeQuery = true)
+  List<Object[]> findServerCertificates(
+      @Param("fileId") UUID fileId, @Param("server") String server);
+
+  /**
    * Returns top senders by total bytes for volume anomaly detection. Columns: [src_ip, total_bytes,
    * flow_count]
    */
@@ -591,6 +718,10 @@ public interface ConversationRepository
         predicates.add(cb.or(any.toArray(new Predicate[0])));
       }
 
+      // Packets that arrived in IP fragments (#345).
+      if (Boolean.TRUE.equals(params.getFragmented())) {
+        predicates.add(cb.greaterThan(root.get("fragmentedPackets"), 0));
+      }
       // Has flow risks, custom signature, or Suricata IDS alert matches
       if (Boolean.TRUE.equals(params.getHasRisks())) {
         predicates.add(

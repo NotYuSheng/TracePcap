@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
@@ -19,7 +20,7 @@ interface ChangeEventBadgeProps {
 export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }: ChangeEventBadgeProps) => {
   const toSnap = snapshots.find(s => s.id === event.toSnapshotId);
   const detectedMs = parseDateTime(event.detectedAt as unknown as string | number[]);
-  const formattedTime = new Date(detectedMs).toLocaleString('en-GB');
+  const formattedTime = formatDateTime(detectedMs);
 
   const [showNotes, setShowNotes] = useState(false);
   const [draftNotes, setDraftNotes] = useState(event.notes ?? '');

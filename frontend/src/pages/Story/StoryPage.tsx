@@ -1,11 +1,12 @@
+import { formatDateTime } from '@/utils/formatters/time';
+
 import { SideDrawer } from '@components/common/SideDrawer';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
 import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
-import { createPortal } from 'react-dom';
 import { useOutletContext } from 'react-router-dom';
 import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots, TimelineDataPoint } from '@/types';
 import type { AnalysisOutletContext } from '@/pages/Analysis/AnalysisPage';
@@ -19,31 +20,25 @@ import { StoryProgress } from '@components/story/StoryProgress/StoryProgress';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { placeInLine } from '@/features/aiJobs/aiJobText';
 import { StorySummary } from '@components/story/StorySummary';
-import { StoryNarrative } from '@components/story/StoryNarrative';
+import { StoryBriefing } from '@components/story/StoryBriefing';
 import { StoryHowItWorks, StoryPromptSettings } from '@components/story/StoryInfoCard';
 import { StoryChat } from '@components/story/StoryChat';
-import { AggregatesPanel } from '@components/story/AggregatesPanel';
-import { FindingsPanel } from '@components/story/FindingsPanel';
-import { InvestigationPanel } from '@components/story/InvestigationPanel';
+import { ChatLauncher } from '@components/story/StoryChat/ChatLauncher';
+import { plural } from '@/utils/formatters';
 import { TrafficTimeline } from '@components/timeline/TrafficTimeline';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import './StoryPage.css';
 
-type EvidenceTab = 'findings' | 'aggregates' | 'investigation' | 'traffic';
-
-const written = (ms: number) =>
-  new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const written = (ms: number) => formatDateTime(ms, { year: false, seconds: false });
 
 /**
- * Story mode, laid out as an investigation: where it stands first (summary-first, design F), the
- * narrative told as a timeline, Q&A open beside it, and the evidence the story rests on in tabs
- * underneath. Settings live in the Regenerate dialog rather than on the page.
+ * Story mode as one document (canvas Story I): the verdict as the headline with where the checks
+ * stand, each part with its point first, its numbers in the margin and its findings under it, the
+ * traffic strip carrying the events, then what was tested, what's open and every finding.
+ * The chat opens from a round button at the bottom right. Settings live in the Regenerate drawer.
  */
-/** Where the chat column sticks: just under the top bar (matches .story-aside's top). */
-const STICKY_TOP = 96;
-
 export const StoryPage = () => {
-  const { fileId, storyState, asideSlot } = useOutletContext<AnalysisOutletContext>();
+  const { fileId, storyState } = useOutletContext<AnalysisOutletContext>();
   const [networkContext] = useNetworkContext();
   const {
     story, generating, error,
@@ -61,9 +56,10 @@ export const StoryPage = () => {
     cancelJob,
   } = storyState;
 
-  const [timelineData, setTimelineData] = useState<TimelineDataPoint[]>([]);
+  // Packets over time, kept with the capture they belong to: another capture's bars never show.
+  const [timeline, setTimeline] = useState<{ fileId: string; data: TimelineDataPoint[] } | null>(null);
+  const timelineData = useMemo(() => (timeline?.fileId === fileId ? timeline.data : []), [timeline, fileId]);
   const [granularity, setGranularity] = useState<number | 'auto'>('auto');
-  const [loadingTimeline, setLoadingTimeline] = useState(true);
   const [goals, setGoals] = useState<GoalOutcome[]>([]);
   const [additional, setAdditional] = useState<Answer[]>([]);
   const [categories, setCategories] = useState<CategoryStatus[] | null>(null);
@@ -73,40 +69,19 @@ export const StoryPage = () => {
   // role, to re-read it.
   const [investigationRev, setInvestigationRev] = useState(0);
   const loadedFileId = useRef<string | null>(null);
-  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  // The capture whose investigation has been read: another capture shows the loading state.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const goalsLoaded = loadedFor === fileId;
   const [showRegenerate, setShowRegenerate] = useState(false);
   const ai = usePermission('ASK_AI');
   const [showHowItWorks, setShowHowItWorks] = useState(false);
-  const [evidenceTab, setEvidenceTab] = useState<EvidenceTab | null>(null);
 
-  // The chat column fills the visible part of the story grid: from the grid's top (or the sticky
-  // line under the header, once scrolled past it) to the window's bottom (or the grid's end, near
-  // the footer). Both move while the page scrolls, so it is measured rather than set in CSS.
-  const asideRef = useRef<HTMLElement>(null);
-  const hasStory = !!story;
-  useEffect(() => {
-    const el = asideRef.current;
-    // Docked in the page's own column, the chat is that column's height: nothing to measure.
-    if (!el || asideSlot) return;
-    let frame = 0;
-    const fit = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const grid = (el.parentElement ?? el).getBoundingClientRect();
-        const start = Math.max(grid.top, STICKY_TOP);
-        const end = Math.min(window.innerHeight - 16, grid.bottom);
-        el.style.setProperty('--story-chat-h', `${Math.max(360, end - start)}px`);
-      });
-    };
-    fit();
-    window.addEventListener('scroll', fit, { passive: true });
-    window.addEventListener('resize', fit);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', fit);
-      window.removeEventListener('resize', fit);
-    };
-  }, [hasStory, asideSlot]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState<{ text: string; id: number } | null>(null);
+  const askInChat = useCallback((text: string) => {
+    setChatDraft({ text, id: Date.now() });
+    setChatOpen(true);
+  }, []);
 
   // The investigation as reported — every goal with its outcome — so a conclusion reached by
   // following a lead (a beacon classified as a C2 with no IDS rule) shows on its card too.
@@ -115,7 +90,6 @@ export const StoryPage = () => {
     // Only a new capture shows the loading state: re-reading after an override keeps the summary
     // (and the modal the analyst is in) on screen.
     const refresh = loadedFileId.current === fileId;
-    if (!refresh) setGoalsLoaded(false);
     loadedFileId.current = fileId;
     storyService
       .getInvestigationReport(fileId)
@@ -136,39 +110,23 @@ export const StoryPage = () => {
         setCaptureContext(null);
         setHoneypots(null);
       })
-      .finally(() => { if (alive) setGoalsLoaded(true); });
+      .finally(() => { if (alive) setLoadedFor(fileId); });
     return () => { alive = false; };
   }, [fileId, investigationRev]);
 
+  // Packets over time, for the strip under "What happened" and its full chart. A new granularity
+  // keeps the old bars up until the new ones arrive.
   useEffect(() => {
-    const fetchTimeline = async () => {
-      try {
-        setLoadingTimeline(true);
-        const data =
-          granularity === 'auto'
-            ? await timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
-            : await timelineService.getTimelineData(fileId, granularity);
-        setTimelineData(data);
-      } catch (err) {
-        console.error('Failed to load timeline:', err);
-      } finally {
-        setLoadingTimeline(false);
-      }
-    };
-    if (fileId) fetchTimeline();
+    if (!fileId) return;
+    let alive = true;
+    (granularity === 'auto'
+      ? timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
+      : timelineService.getTimelineData(fileId, granularity)
+    )
+      .then(data => { if (alive) setTimeline({ fileId, data }); })
+      .catch(err => console.error('Failed to load timeline:', err));
+    return () => { alive = false; };
   }, [fileId, granularity]);
-
-  // The evidence tabs that have something in them (above the early returns: hooks can't follow them).
-  const tabs = useMemo(() => {
-    const t: { id: EvidenceTab; label: string; count?: number }[] = [];
-    if (story?.findings?.length) t.push({ id: 'findings', label: 'Findings', count: story.findings.length });
-    if (story?.aggregates) t.push({ id: 'aggregates', label: 'Traffic intelligence' });
-    if (story?.investigationSteps?.length)
-      t.push({ id: 'investigation', label: 'LLM investigation', count: story.investigationSteps.length });
-    if (!loadingTimeline && timelineData.length > 0) t.push({ id: 'traffic', label: 'Traffic over time' });
-    return t;
-  }, [story, loadingTimeline, timelineData.length]);
-  const activeTab = tabs.find(t => t.id === evidenceTab)?.id ?? tabs[0]?.id;
 
   const settings = (
     <StoryPromptSettings
@@ -206,6 +164,37 @@ export const StoryPage = () => {
         <StoryHowItWorks />
       </Modal.Body>
     </Modal>
+  );
+
+  const rereadInvestigation = useCallback(() => setInvestigationRev(r => r + 1), []);
+  // In the briefing, where the checks stand is one of the story's parts; the counts sit under the
+  // headline. Left out when there is nothing to say (StorySummary would render nothing).
+  const hasChecks =
+    !goalsLoaded || !!categories?.length || additional.length > 0 || goals.some(g => g.answered && g.headline);
+  const checks = useMemo(
+    () =>
+      hasChecks ? (
+        <StorySummary
+          fileId={fileId}
+          goals={goals}
+          additional={additional}
+          categories={categories}
+          context={captureContext}
+          honeypots={honeypots}
+          onContextChanged={rereadInvestigation}
+          loading={!goalsLoaded}
+          bare
+        />
+      ) : undefined,
+    [hasChecks, fileId, goals, additional, categories, captureContext, honeypots, rereadInvestigation, goalsLoaded]
+  );
+
+  const trafficChart = useMemo(
+    () =>
+      timelineData.length > 0 ? (
+        <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
+      ) : undefined,
+    [timelineData, granularity]
   );
 
   // No story yet, and one is waiting for the model: say where it is in line.
@@ -325,29 +314,24 @@ export const StoryPage = () => {
     );
   }
 
-  // The chat is there before a story is: it answers from the findings and its tools (#1161).
-  // On a wide screen it sits in the analysis page's own column, beside the capture bar and the
-  // story and the window's full height; otherwise beside or under the story, as before.
-  const chatPanel = (
-    <StoryChat
-      fileId={fileId}
-      networkId={networkContext}
-      suggestedQuestions={story?.suggestedQuestions}
-      hasStory={!!story}
-    />
+  // The chat is there before a story is: it answers from the findings and its tools (#1161). It
+  // opens from the round button at the bottom right, over the page.
+  const chat = (
+    <ChatLauncher open={chatOpen} onOpenChange={setChatOpen}>
+      <StoryChat
+        fileId={fileId}
+        networkId={networkContext}
+        suggestedQuestions={story?.suggestedQuestions}
+        hasStory={!!story}
+        draft={chatDraft}
+        onClose={() => setChatOpen(false)}
+      />
+    </ChatLauncher>
   );
-  const chat = asideSlot ? (
-    createPortal(<aside className="story-aside story-aside-docked">{chatPanel}</aside>, asideSlot)
-  ) : (
-    <aside className="story-aside" ref={asideRef}>
-      {chatPanel}
-    </aside>
-  );
-  const gridClass = asideSlot ? 'story-grid story-grid-docked' : 'story-grid';
 
   if (!story) {
     return (
-      <div className={gridClass}>
+      <>
       <div className="story-start">
         {summary}
         {background?.status === 'FAILED' && (
@@ -378,19 +362,22 @@ export const StoryPage = () => {
         {howItWorks}
       </div>
       {chat}
-      </div>
+      </>
     );
   }
 
-  return (
-    <div className="story-page">
+  const lookups = story.agentSteps?.length ?? 0;
+  const head = (
+    <>
       <div className="story-head">
         <div className="story-head-text">
-          <h1 className="story-title">Story</h1>
+          <div className="story-eyebrow">
+            Story · written {written(story.generatedAt)}
+            {lookups > 0 && <> · {plural(lookups, 'lookup')}</>}
+          </div>
           <small className="text-muted" data-testid="story-rules-scope">
-            Written {written(story.generatedAt)} ·{' '}
             {story.networkId
-              ? <>uses the shared detection rules and <strong>{story.networkName ?? 'a network'}</strong>'s own.</>
+              ? <>Uses the shared detection rules and <strong>{story.networkName ?? 'a network'}</strong>'s own.</>
               : <>Uses the shared detection rules. Pick a network under “Custom detection rules” and regenerate to include its rules.</>}
           </small>
         </div>
@@ -403,67 +390,35 @@ export const StoryPage = () => {
         </Button>
         <PermissionLock action="ASK_AI" />
       </div>
-
       {error && (
         <Alert variant="danger" className="py-2 mb-3">
           <i className="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
           {error}
         </Alert>
       )}
+      {generating && job && (
+        <AiJobStatus
+          job={job}
+          doing="Rewriting the story"
+          whenDone="The new story replaces this one when it's ready."
+          onCancel={() => cancelJob()}
+        />
+      )}
+    </>
+  );
 
-      <div className={gridClass}>
-        <div className="story-main">
-          {summary}
-
-          {generating && job && (
-            <AiJobStatus
-              job={job}
-              doing="Rewriting the story"
-              whenDone="The new story replaces this one when it's ready."
-              onCancel={() => cancelJob()}
-            />
-          )}
-
-          <Card className="story-card">
-            <Card.Body>
-              <h2 className="story-card-title">The story</h2>
-              <StoryNarrative sections={story.narrative} events={story.timeline ?? []} />
-            </Card.Body>
-          </Card>
-
-          {tabs.length > 0 && activeTab && (
-            <Card className="story-card">
-              <div className="story-tabs" role="tablist" aria-label="What the story rests on">
-                {tabs.map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === t.id}
-                    className={`story-tab${activeTab === t.id ? ' active' : ''}`}
-                    onClick={() => setEvidenceTab(t.id)}
-                  >
-                    {t.label}
-                    {t.count !== undefined && <span className="story-tab-count">{t.count}</span>}
-                  </button>
-                ))}
-              </div>
-              <div className="story-tab-body" role="tabpanel">
-                {activeTab === 'findings' && story.findings && <FindingsPanel findings={story.findings} />}
-                {activeTab === 'aggregates' && story.aggregates && <AggregatesPanel aggregates={story.aggregates} />}
-                {activeTab === 'investigation' && story.investigationSteps && (
-                  <InvestigationPanel steps={story.investigationSteps} />
-                )}
-                {activeTab === 'traffic' && (
-                  <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
-                )}
-              </div>
-            </Card>
-          )}
-        </div>
-
-        {chat}
-      </div>
+  return (
+    <div className="story-page">
+      <StoryBriefing
+        story={story}
+        categories={categories}
+        head={head}
+        checks={checks}
+        traffic={timelineData}
+        trafficChart={trafficChart}
+        onAsk={askInChat}
+      />
+      {chat}
 
       <SideDrawer
         show={showRegenerate}

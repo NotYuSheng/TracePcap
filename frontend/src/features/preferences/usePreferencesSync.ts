@@ -17,6 +17,7 @@ function currentPreferences(): Preferences {
     themeMode: s.themeMode,
     nodeLabelConfig: s.nodeLabelConfig,
     conversationColumns: storedVisibleColumns(),
+    displayTimeZone: s.displayTimeZone,
   };
 }
 
@@ -27,7 +28,7 @@ function currentPreferences(): Preferences {
  *
  * - On load: server values win. If the server has none yet, this browser's existing preferences
  *   are uploaded once, so nobody's setup is lost by the move.
- * - On change (theme, node labels, table columns): saved to the server, debounced.
+ * - On change (theme, node labels, table columns, time zone): saved to the server, debounced.
  */
 export function usePreferencesSync(): void {
   const ready = useRef(false);
@@ -50,11 +51,12 @@ export function usePreferencesSync(): void {
       .get()
       .then(p => {
         if (!active) return;
-        const hasServerValues = !!(p.themeMode || p.nodeLabelConfig || p.conversationColumns);
+        const hasServerValues = !!(p.themeMode || p.nodeLabelConfig || p.conversationColumns || p.displayTimeZone);
         if (hasServerValues) {
           applying.current = true;
           const store = useStore.getState();
           if (p.themeMode) store.setThemeMode(p.themeMode);
+          if (p.displayTimeZone) store.setDisplayTimeZone(p.displayTimeZone);
           if (p.nodeLabelConfig) store.setNodeLabelConfig(normalizeNodeLabelConfig(p.nodeLabelConfig));
           if (p.conversationColumns) {
             try {
@@ -76,7 +78,7 @@ export function usePreferencesSync(): void {
       });
 
     const unsubscribe = useStore.subscribe((s, prev) => {
-      if (s.themeMode !== prev.themeMode || s.nodeLabelConfig !== prev.nodeLabelConfig) save();
+      if (s.themeMode !== prev.themeMode || s.nodeLabelConfig !== prev.nodeLabelConfig || s.displayTimeZone !== prev.displayTimeZone) save();
     });
     window.addEventListener(COLUMNS_SAVED_EVENT, save);
     return () => {

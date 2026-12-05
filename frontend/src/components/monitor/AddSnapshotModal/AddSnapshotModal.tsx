@@ -47,10 +47,9 @@ export const AddSnapshotModal = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Analysis options (mirrors the upload page): nDPI + file extraction on by default,
+  // Analysis options (mirrors the upload page): file extraction on by default (nDPI always runs, ADR 0001),
   // Suricata IDS off by default because it adds significant processing time.
   const [showAnalysisOptions, setShowAnalysisOptions] = useState(false);
-  const [enableNdpi, setEnableNdpi] = useState(true);
   const [enableSuricata, setEnableSuricata] = useState(false);
   const [enableFileExtraction, setEnableFileExtraction] = useState(true);
 
@@ -70,7 +69,6 @@ export const AddSnapshotModal = ({
     setUploadCurrent(0);
     setUploadError(null);
     setShowAnalysisOptions(false);
-    setEnableNdpi(true);
     setEnableSuricata(false);
     setEnableFileExtraction(true);
     setShowSubnets(false);
@@ -127,7 +125,7 @@ export const AddSnapshotModal = ({
 
   // Warn before discarding unsaved work (selected files, edited subnet overrides, or analysis
   // options changed away from their defaults).
-  const analysisOptionsChanged = !enableNdpi || enableSuricata || !enableFileExtraction;
+  const analysisOptionsChanged = enableSuricata || !enableFileExtraction;
   const hasUnsavedChanges = uploadFiles.length > 0 || subnetOverridesActive || analysisOptionsChanged || newCidr.trim().length > 0 || newLabel.trim().length > 0;
 
   const handleClose = () => {
@@ -166,7 +164,7 @@ export const AddSnapshotModal = ({
             file,
             p => setUploadProgress(p),
             {
-              enableNdpi,
+              enableNdpi: true,
               enableSuricata,
               enableFileExtraction,
               source: 'MONITOR',
@@ -298,21 +296,6 @@ export const AddSnapshotModal = ({
                 </p>
 
                 <div className="d-flex flex-column gap-2">
-                  <label className="d-flex align-items-start gap-2" style={{ cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      className="form-check-input mt-1 flex-shrink-0"
-                      checked={enableNdpi}
-                      onChange={e => setEnableNdpi(e.target.checked)}
-                    />
-                    <span>
-                      <span className="fw-semibold small d-block">Protocol &amp; application classification</span>
-                      <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                        Identifies apps, traffic categories, and security risks.
-                      </span>
-                    </span>
-                  </label>
-
                   <label
                     className="tp-suricata-option d-flex align-items-start gap-2 p-2 rounded border"
                     style={{ cursor: 'pointer' }}

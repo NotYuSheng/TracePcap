@@ -36,14 +36,6 @@ public final class IpLocality {
   };
 
   /**
-   * True when the address is loopback, link-local, or private/unique-local — anything not
-   * routable on the public internet.
-   *
-   * <p>A null, blank or unparseable address is <b>not</b> local. Three of the four old
-   * implementations already agreed on that; the fourth treated null as local, which silently
-   * counted rows with no address as internal traffic.
-   */
-  /**
    * True when the address can be one machine (#918). False for the unspecified address
    * ({@code 0.0.0.0}, {@code ::}, a DHCP client before it has an address), IPv4 limited broadcast
    * and multicast/reserved space ({@code 224.0.0.0/3} and up), IPv6 multicast ({@code ff00::/8}),
@@ -72,6 +64,14 @@ public final class IpLocality {
     return true;
   }
 
+  /**
+   * True when the address is loopback, link-local, or private/unique-local — anything not
+   * routable on the public internet.
+   *
+   * <p>A null, blank or unparseable address is <b>not</b> local. Three of the four old
+   * implementations already agreed on that; the fourth treated null as local, which silently
+   * counted rows with no address as internal traffic.
+   */
   public static boolean isLocal(String ip) {
     if (ip == null) {
       return false;
@@ -80,7 +80,58 @@ public final class IpLocality {
     if (addr.isEmpty()) {
       return false;
     }
-    return addr.indexOf(':') >= 0 ? isLocalV6(addr) : isLocalV4(addr);
+    if (addr.indexOf(':') >= 0) {
+      // An IPv4-mapped address (::ffff:10.0.0.1) is its IPv4 address, as CidrBlock reads it (#1357).
+      // Parsed only when it could be one (a dotted tail or a ::ffff: prefix): isLocal is hot.
+      boolean couldBeMapped = addr.indexOf('.') >= 0 || addr.regionMatches(true, 0, "::ffff:", 0, 7);
+      byte[] b = couldBeMapped ? Cidr.addressBytes(addr) : null;
+      return b != null && b.length == 4 ? isLocalV4(Cidr.formatAddress(b)) : isLocalV6(addr);
+    }
+    return isLocalV4(addr);
+  }
+
+  /**
+   * Link-local: {@code 169.254.0.0/16} or {@code fe80::/10}. Unique on its own link only, so the
+   * same address on two links is two machines, and it never names a subnet (#1357).
+   */
+  public static boolean isLinkLocal(String ip) {
+    return CidrBlock.contains("fe80::/10", ip) || CidrBlock.contains("169.254.0.0/16", ip);
+  }
+
+  /**
+   * The IPv6 link-local network every link has ({@code fe80::/64}): what two networks share when
+   * they reuse a link-local address (#1357).
+   */
+  public static final String IPV6_LINK_LOCAL_NETWORK = "fe80::/64";
+
+  /** IPv6 link-local only ({@code fe80::/10}), not IPv4's {@code 169.254.0.0/16}. */
+  public static boolean isIpv6LinkLocal(String ip) {
+    return CidrBlock.contains("fe80::/10", ip);
+  }
+
+  /** Loopback: {@code 127.0.0.0/8} or {@code ::1}. Never a machine on the network. */
+  public static boolean isLoopback(String ip) {
+    return CidrBlock.contains("::1/128", ip) || CidrBlock.contains("127.0.0.0/8", ip);
+  }
+
+  /**
+   * The unspecified address, {@code 0.0.0.0} or {@code ::}: what a sender with no address yet (a
+   * DHCP client) sends from, and what a protocol writes in an address field it leaves empty. A
+   * narrower question than {@link #isHostAddress}: broadcast and multicast are specified, they just
+   * aren't one machine.
+   */
+  public static boolean isUnspecified(String ip) {
+    if (ip == null) return false;
+    String a = ip.trim();
+    return a.equals("0.0.0.0") || a.equals("::");
+  }
+
+  /**
+   * An address field that holds an address: not null, blank or unspecified. For fields a protocol
+   * fills in (a DHCP lease, a DNS answer, a failover VIP), where {@code 0.0.0.0} means "none".
+   */
+  public static boolean isAssigned(String ip) {
+    return ip != null && !ip.isBlank() && !isUnspecified(ip);
   }
 
   private static boolean isLocalV4(String ip) {

@@ -1,3 +1,5 @@
+import { formatDate } from '@/utils/formatters/time';
+
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -65,7 +67,7 @@ function ago(ms: number, now: number): string {
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours} h ago`;
-  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return formatDate(ms, { year: false });
 }
 
 /**

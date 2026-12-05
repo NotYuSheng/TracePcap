@@ -85,15 +85,14 @@ Risk flags are color-coded badges displayed alongside conversations:
 Custom signature rules (see :doc:`custom-signatures`) add additional badges
 to these nDPI-native detections.
 
-Enabling nDPI
--------------
+When nDPI Runs
+--------------
 
-nDPI analysis is enabled by default. To skip it for an upload, untick
-**Protocols and apps (nDPI)** under **Analyse with** on the home page before
-choosing the file.
-
-Either way, nDPI results cannot be added after upload — re-upload the file
-if you need nDPI data for a capture that was processed without it.
+nDPI runs on every capture; there is no switch for it (see
+:doc:`/architecture/decisions/0001-analysis-tools-always-on-or-optional`).
+The upload API still accepts ``enableNdpi`` for older clients, but ignores it.
+A capture analysed before this change without nDPI gets its results when it is
+re-analysed from its **File** tab.
 
 Graceful Degradation
 --------------------

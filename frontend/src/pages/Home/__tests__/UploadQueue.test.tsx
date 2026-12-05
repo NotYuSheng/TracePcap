@@ -82,15 +82,16 @@ describe('UploadQueue', () => {
 })
 
 describe('stagesText', () => {
-  it('names the stages that will run', () => {
+  it('names the optional stages that will run on top of the standard pass', () => {
     expect(stagesText({ enableNdpi: true, enableSuricata: false, enableFileExtraction: true })).toBe(
-      'nDPI and file extraction',
+      'file extraction',
     )
     expect(stagesText({ enableNdpi: true, enableSuricata: true, enableFileExtraction: true })).toBe(
-      'nDPI, Suricata and file extraction',
+      'Suricata and file extraction',
     )
+    // nDPI and tshark always run (ADR 0001): with neither option, it's the standard analysis.
     expect(stagesText({ enableNdpi: false, enableSuricata: false, enableFileExtraction: false })).toBe(
-      'the basic analysis only',
+      'the standard analysis',
     )
   })
 })

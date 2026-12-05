@@ -1,3 +1,5 @@
+import { toMs } from '@/utils/formatters/time';
+
 import type { CSSProperties } from 'react';
 import type { AbsentEntity, NetworkSettings, NetworkSnapshot } from '../types/monitor.types';
 
@@ -7,11 +9,7 @@ export const DEFAULT_NETWORK_SETTINGS: NetworkSettings = { inactivityMode: 'SNAP
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function startMs(snap: NetworkSnapshot | undefined): number | null {
-  const t = snap?.startTime as unknown as string | number[] | null | undefined;
-  if (!t) return null;
-  if (Array.isArray(t)) return new Date(t[0], t[1] - 1, t[2], t[3] ?? 0, t[4] ?? 0, t[5] ?? 0).getTime();
-  const ms = new Date(t).getTime();
-  return Number.isNaN(ms) ? null : ms;
+  return toMs(snap?.startTime as unknown as string | number[] | null | undefined);
 }
 
 /**
