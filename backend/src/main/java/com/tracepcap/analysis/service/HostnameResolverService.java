@@ -328,7 +328,7 @@ public class HostnameResolverService {
    * The name cleaned as every source's is, or null when it names no one host: a wildcard, an
    * address literal, {@code localhost}, or anything that isn't a host name.
    */
-  private static String nameForOneHost(String raw) {
+  static String nameForOneHost(String raw) {
     String name = cleanHostname(raw);
     if (name == null || name.startsWith("*")) return null; // a wildcard names a domain's hosts
     if (com.tracepcap.common.net.Cidr.addressBytes(name) != null) return null; // an address

@@ -27,13 +27,17 @@ What it changes
 ---------------
 
 **The host's name.** The configured name becomes the host's hostname, shown with an
-**LLDP** or **CDP** badge. It ranks with mDNS: below a DHCP hostname, above NetBIOS,
+**LLDP** or **CDP** badge, unless it names no host (an address, a MAC, or free text
+with spaces). It ranks with mDNS: below a DHCP hostname, above NetBIOS,
 LLMNR and reverse DNS.
 
 **The host's type.** What the device says it is votes for its device type, at **+60**
 (the MAC vendor's guess is +40): a router, switch, access point, repeater or cable
 modem votes *Router / Gateway*, and a phone votes *IoT* (a phone also bridges the PC
-port behind it, which doesn't make it a switch). An end host votes nothing. It is a
+port behind it, which doesn't make it a switch). An end host votes nothing. A Linux
+server's bridge and router flags count for little (+20): lldpd sets them for a Docker or
+virtual-machine bridge and for IP forwarding. A Linux-based network OS (Cumulus, SONiC)
+still counts in full. It is a
 vote, not an override: strong contrary evidence can still win, and you can change
 the identity from the host's details.
 
@@ -46,7 +50,8 @@ Which host it is
 
 An announcement belongs to the host at its **management address**. A device that
 gives none is matched by **the MAC it sent from**: the host whose traffic came from
-that MAC (or the chassis MAC LLDP names). The section says when a match was by MAC,
+that MAC (or the chassis MAC LLDP names), among the addresses inside your network: an
+address beyond a router is seen with the router's MAC, and isn't the router. The section says when a match was by MAC,
 because a switch often sends from a port's MAC, not the one its own IP traffic uses,
 so that match can miss or, rarely, land on the wrong host.
 

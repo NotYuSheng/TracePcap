@@ -78,7 +78,13 @@ public class OccupancyClassificationService {
           o.getMac() != null
               && (com.tracepcap.common.net.MacAddress.sameAddress(o.getMac(), e.getMac())
                   || com.tracepcap.common.net.MacAddress.sameAddress(o.getMac(), e.getChassisId()));
-      if (onlyDevice || sentByIt) {
+      // Placed by the address it gave: the device that held this address when it last said so (a
+      // switch sends from a port's MAC, not the one its IP traffic uses).
+      boolean heldIt =
+          LinkAnnouncementResolverService.MATCHED_BY_MANAGEMENT.equals(e.getMatchedBy())
+              && e.getLastSeen() != null
+              && within(e.getLastSeen(), o);
+      if (onlyDevice || sentByIt || heldIt) {
         mine.add(new LinkAnnouncementResolverService.Placed(ip, e.getMatchedBy(), LinkAnnouncementResolverService.of(e)));
       }
     }

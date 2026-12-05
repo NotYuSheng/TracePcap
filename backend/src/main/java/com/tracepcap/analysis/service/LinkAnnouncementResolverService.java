@@ -249,7 +249,8 @@ public class LinkAnnouncementResolverService {
       if (TsharkFields.isTrue(first(f[25])) || TsharkFields.isTrue(first(f[26]))) caps.add(CAP_BRIDGE);
       if (TsharkFields.isTrue(first(f[27]))) caps.add(CAP_PHONE);
       if (TsharkFields.isTrue(first(f[28]))) caps.add(CAP_REPEATER);
-      if (!caps.isEmpty()) b.capabilities = caps;
+      // Present whenever the Capabilities TLV is, even with no flag we map (host, IGMP).
+      if (first(f[24]) != null) b.capabilities = caps;
     } else {
       b.systemName = latest(b.systemName, clip(first(f[2]), NAME_MAX));
       b.description = latest(b.description, clip(first(f[4]), TEXT_MAX));
@@ -280,9 +281,12 @@ public class LinkAnnouncementResolverService {
    * @param hosts the capture's host addresses; MAC-only nodes (a device's non-IP traffic) are
    *     skipped, so a device is named on its IP host the same way whichever way it was matched
    * @param macsByIp the MAC each address's traffic came from
+   * @param locality what's inside the network: the MAC match is kept to those addresses, since an
+   *     address beyond a router is seen with the router's MAC and isn't the router
    */
   public static List<Placed> place(
-      Collection<Announcement> announcements, Set<String> hosts, Map<String, String> macsByIp) {
+      Collection<Announcement> announcements, Set<String> hosts, Map<String, String> macsByIp,
+      com.tracepcap.common.net.LocalityRules locality) {
     Map<String, Set<String>> ipsByMac = new LinkedHashMap<>();
     macsByIp.forEach(
         (ip, mac) -> {
@@ -302,7 +306,7 @@ public class LinkAnnouncementResolverService {
       }
       Set<String> byMac = new TreeSet<>(ipsByMac.getOrDefault(a.mac(), Set.of()));
       if (a.chassisId() != null) byMac.addAll(ipsByMac.getOrDefault(a.chassisId(), Set.of()));
-      byMac.removeIf(ip -> !ipHosts.contains(ip));
+      byMac.removeIf(ip -> !ipHosts.contains(ip) || !locality.isLocal(ip));
       if (byMac.isEmpty()) {
         out.add(new Placed(null, null, a)); // kept: it was on the wire, even if no host is it
       } else {
@@ -329,8 +333,10 @@ public class LinkAnnouncementResolverService {
   public static List<HostnameResolverService.Claim> hostnameClaims(Collection<Placed> placed) {
     Set<HostnameResolverService.Claim> out = new LinkedHashSet<>();
     for (Placed p : placed) {
-      String name = p.announcement().systemName();
-      if (p.ip() == null || name == null || name.isBlank()) continue;
+      // The checks every name source passes: an address, a MAC, localhost or free text ("Lobby AP
+      // 2nd floor", a default left unset) names no host.
+      String name = HostnameResolverService.nameForOneHost(p.announcement().systemName());
+      if (p.ip() == null || name == null) continue;
       String source =
           CDP.equals(p.announcement().protocol())
               ? HostnameResolverService.SOURCE_CDP
@@ -354,12 +360,17 @@ public class LinkAnnouncementResolverService {
       String type = deviceType(p.announcement().capabilities());
       if (type == null) continue;
       Announcement a = p.announcement();
+      // lldpd on a Linux server sets Bridge for a docker0 or virbr0 bridge and Router when IP
+      // forwarding is on (Docker turns it on), so from a Linux host those flags weigh little.
+      boolean linuxHost = ROUTER.equals(type) && isLinux(a.description());
+      int weight = linuxHost ? LINUX_FLAGS_WEIGHT : VOTE_WEIGHT;
       String says = String.join(", ", a.capabilities());
       String source =
-          a.protocol() + (a.systemName() == null ? "" : " \"" + a.systemName() + "\"") + " announces " + says;
+          a.protocol() + (a.systemName() == null ? "" : " \"" + a.systemName() + "\"") + " announces " + says
+              + (linuxHost ? " (a Linux host's bridge/forwarding flags, weighed low)" : "");
       List<ClassificationHint> votes = out.computeIfAbsent(p.ip(), k -> new ArrayList<>());
       if (votes.stream().noneMatch(v -> v.source().equals(source))) {
-        votes.add(new ClassificationHint(source, type, VOTE_WEIGHT));
+        votes.add(new ClassificationHint(source, type, weight));
       }
     }
     return out;
@@ -368,12 +379,27 @@ public class LinkAnnouncementResolverService {
   /** The weight of an announcement's vote: above the MAC vendor's +40. */
   public static final int VOTE_WEIGHT = 60;
 
+  /** A Linux host's bridge or router flags: below the MAC vendor's guess. */
+  public static final int LINUX_FLAGS_WEIGHT = 20;
+
+  /** A general-purpose Linux host's description, not a Linux-based network OS's. */
+  static boolean isLinux(String description) {
+    if (description == null) return false;
+    String d = description.toLowerCase(java.util.Locale.ROOT);
+    if (!d.contains("linux")) return false;
+    // Network operating systems built on Linux describe themselves as such.
+    return !(d.contains("cumulus") || d.contains("sonic") || d.contains("openwrt") || d.contains("routeros")
+        || d.contains("vyos") || d.contains("edgeos"));
+  }
+
   // The classifier's device types (hostclassification's DeviceTypes, which analysis can't import).
   static final String ROUTER = "ROUTER";
   static final String IOT = "IOT";
 
   static String deviceType(Set<String> capabilities) {
     if (capabilities.contains(CAP_PHONE)) return IOT;
+    // An end host that also sets other flags is telling us it's an end host.
+    if (capabilities.contains(CAP_STATION)) return null;
     for (String c : List.of(CAP_ROUTER, CAP_BRIDGE, CAP_ACCESS_POINT, CAP_REPEATER, CAP_CABLE_MODEM)) {
       if (capabilities.contains(c)) return ROUTER;
     }

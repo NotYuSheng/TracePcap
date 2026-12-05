@@ -175,6 +175,7 @@ public class AnalysisService {
   private final HostnameAdjudicator hostnameAdjudicator;
   private final LinkAnnouncementResolverService linkAnnouncementResolverService;
   private final LinkAnnouncementWriter linkAnnouncementWriter;
+  private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
   private final SuricataEngine suricataEngine;
@@ -572,7 +573,7 @@ public class AnalysisService {
     List<LinkAnnouncementResolverService.Placed> announced =
         LinkAnnouncementResolverService.place(
             run.linkAnnouncements, hostAddresses(run.parseResult.getConversations()),
-            run.parseResult.getHostMacs());
+            run.parseResult.getHostMacs(), localityPolicy.currentRules());
     hostnameClaims.addAll(LinkAnnouncementResolverService.hostnameClaims(announced));
     try {
       linkAnnouncementWriter.replaceForFile(fileId, announced);
