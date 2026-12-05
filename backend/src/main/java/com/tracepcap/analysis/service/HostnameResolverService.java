@@ -64,6 +64,12 @@ public class HostnameResolverService {
    * of the destination, possibly one of many on a CDN, so the weakest claim of all.
    */
   public static final String SOURCE_SNI = "sni";
+  /**
+   * A network device's configured system name, from its LLDP or CDP announcements (#1459): what an
+   * administrator named the switch, access point or phone. See {@link LinkAnnouncementResolverService}.
+   */
+  public static final String SOURCE_LLDP = "lldp";
+  public static final String SOURCE_CDP = "cdp";
 
   private static final int HOSTNAME_MAX_LENGTH = 255;
 
@@ -322,7 +328,7 @@ public class HostnameResolverService {
    * The name cleaned as every source's is, or null when it names no one host: a wildcard, an
    * address literal, {@code localhost}, or anything that isn't a host name.
    */
-  private static String nameForOneHost(String raw) {
+  static String nameForOneHost(String raw) {
     String name = cleanHostname(raw);
     if (name == null || name.startsWith("*")) return null; // a wildcard names a domain's hosts
     if (com.tracepcap.common.net.Cidr.addressBytes(name) != null) return null; // an address

@@ -173,6 +173,9 @@ public class AnalysisService {
   private final AnalysisProgressService analysisProgressService;
   private final ExtractionRunService extractionRunService;
   private final HostnameAdjudicator hostnameAdjudicator;
+  private final LinkAnnouncementResolverService linkAnnouncementResolverService;
+  private final LinkAnnouncementWriter linkAnnouncementWriter;
+  private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
   private final SuricataEngine suricataEngine;
@@ -347,6 +350,8 @@ public class AnalysisService {
     List<DhcpLeaseResolverService.Lease> dhcpLeases = List.of();
     List<DhcpLeaseResolverService.Unanswered> dhcpUnanswered = List.of();
     List<DhcpLeaseResolverService.Advert> routerAdverts = List.of();
+    /** Network devices naming themselves over LLDP/CDP (#1459). */
+    List<LinkAnnouncementResolverService.Announcement> linkAnnouncements = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -508,6 +513,16 @@ public class AnalysisService {
     log.info("[{}] [3/7] Extract (apply): {}ms", run.fileId, System.currentTimeMillis() - t);
   }
 
+  /** Every address on either end of a conversation: the capture's hosts. */
+  private static java.util.Set<String> hostAddresses(List<PcapParserService.ConversationInfo> conversations) {
+    java.util.Set<String> out = new java.util.HashSet<>();
+    for (PcapParserService.ConversationInfo c : conversations) {
+      if (c.getSrcIp() != null) out.add(c.getSrcIp());
+      if (c.getDstIp() != null) out.add(c.getDstIp());
+    }
+    return out;
+  }
+
   /** Runs the analysers' tools on the file, before the pipeline transaction opens (#409). */
   private void prepareExtractors(Run run) {
     reportStage(run.fileId, run.plan, 1);
@@ -522,6 +537,8 @@ public class AnalysisService {
     run.logons = windowsIdentityResolverService.resolveLogons(run.pcap);
     // Router failover virtual addresses (VRRP/HSRP, #918): a small filtered pass. Never throws.
     run.failoverAddresses = failoverAddressResolverService.resolve(run.pcap);
+    // Switches, access points and phones naming themselves over LLDP/CDP (#1459). Never throws.
+    run.linkAnnouncements = linkAnnouncementResolverService.resolve(run.pcap);
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
     // The same pass finds the clients that asked and were never answered, and IPv6's networks:
     // DHCPv6 leases and router advertisements (#1357).
@@ -552,6 +569,17 @@ public class AnalysisService {
     // name a server nothing else did.
     List<HostnameResolverService.Claim> hostnameClaims = new ArrayList<>(run.hostnameClaims);
     hostnameClaims.addAll(HostnameResolverService.fromConversations(run.parseResult.getConversations()));
+    // Network devices' configured names, placed on the hosts they are (#1459).
+    List<LinkAnnouncementResolverService.Placed> announced =
+        LinkAnnouncementResolverService.place(
+            run.linkAnnouncements, hostAddresses(run.parseResult.getConversations()),
+            run.parseResult.getHostMacs(), localityPolicy.currentRules());
+    hostnameClaims.addAll(LinkAnnouncementResolverService.hostnameClaims(announced));
+    try {
+      linkAnnouncementWriter.replaceForFile(fileId, announced);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} LLDP/CDP announcement(s) for file {}: {}", announced.size(), fileId, e.getMessage());
+    }
     try {
       hostnameClaimWriter.replaceForFile(fileId, hostnameClaims);
     } catch (Exception e) {
@@ -602,7 +630,8 @@ public class AnalysisService {
                 hostnames,
                 serviceLogs.rolesByIp(),
                 windowsIdentityClaimsByIp,
-                boards));
+                boards,
+                LinkAnnouncementResolverService.deviceVotes(announced)));
     // Each host's whole score board and rule votes, so a rule change can be re-scored (#925).
     for (HostClassificationEntity h : hostClassifications) {
       HostClassifier.Board board = boards.get(h.getIp());

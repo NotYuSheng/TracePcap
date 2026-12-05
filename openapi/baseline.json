@@ -3703,6 +3703,66 @@
         },
         "type": "object"
       },
+      "LinkAnnouncementResponse": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mac": {
+            "type": "string"
+          },
+          "managementAddresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "matchedBy": {
+            "type": "string"
+          },
+          "nativeVlan": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "portDescription": {
+            "type": "string"
+          },
+          "portId": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "seenCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "software": {
+            "type": "string"
+          },
+          "systemName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "LlmTestRequest": {
         "properties": {
           "apiKey": {
@@ -11035,6 +11095,49 @@
         "summary": "Adjudicated identity plus evidence axes for one host",
         "tags": [
           "Host Identities"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/hosts/{ip}/link-announcements": {
+      "get": {
+        "operationId": "getLinkAnnouncements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ip",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkAnnouncementResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a network device announced about itself over LLDP/CDP",
+        "tags": [
+          "Host Classifications"
         ]
       }
     },

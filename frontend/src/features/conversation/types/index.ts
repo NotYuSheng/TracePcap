@@ -59,6 +59,33 @@ export interface ConversationFilters {
   pageSize: number;
 }
 
+/**
+ * What a network device on a host announced about itself over LLDP or CDP (#1459). Mirrors
+ * LinkAnnouncementResponse. Reported by the device; nothing checks it.
+ */
+export interface LinkAnnouncement {
+  protocol: 'LLDP' | 'CDP' | string;
+  /** management-address: the device gave this address. mac: this address's traffic came from the MAC that sent it. */
+  matchedBy?: 'management-address' | 'mac' | string | null;
+  mac: string;
+  systemName?: string | null;
+  /** LLDP's system description: often the model and software in one line. */
+  description?: string | null;
+  /** CDP's platform: the model. */
+  platform?: string | null;
+  /** CDP's software version. */
+  software?: string | null;
+  portId?: string | null;
+  portDescription?: string | null;
+  managementAddresses: string[];
+  nativeVlan?: number | null;
+  /** router, bridge, access-point, phone, repeater, cable-modem, station-only */
+  capabilities: string[];
+  firstSeen?: string | number[] | null;
+  lastSeen?: string | number[] | null;
+  seenCount: number;
+}
+
 /** One Windows account seen on a host (#812). Mirrors WindowsLogonResponse. */
 export interface WindowsLogon {
   username: string;

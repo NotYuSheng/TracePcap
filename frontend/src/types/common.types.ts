@@ -530,7 +530,7 @@ export interface HostClassification {
   manufacturer?: string;
   /** Passively-discovered hostname for the host (DHCP/mDNS/NBNS/reverse DNS). */
   hostname?: string;
-  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | lldp | cdp | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: HostnameSource;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
@@ -614,7 +614,7 @@ export interface HostIdentityEvidence {
 
 /** How a host's name was discovered from passive traffic. */
 export type HostnameSource =
-  | 'reverse_dns' | 'mdns' | 'llmnr' | 'nbns' | 'ntlm' | 'dhcp' | 'manual' | 'tls_cert' | 'sni';
+  | 'reverse_dns' | 'mdns' | 'lldp' | 'cdp' | 'llmnr' | 'nbns' | 'ntlm' | 'dhcp' | 'manual' | 'tls_cert' | 'sni';
 
 // Filter Generator Types
 export interface FilterGenerationRequest {

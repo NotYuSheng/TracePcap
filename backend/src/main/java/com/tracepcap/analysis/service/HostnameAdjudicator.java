@@ -27,19 +27,23 @@ public class HostnameAdjudicator {
 
   /** Lower value = more authoritative for a host's own identity; the lowest wins per IP. */
   private static final Map<String, Integer> SOURCE_PRIORITY =
-      Map.of(
-          HostnameResolverService.SOURCE_MANUAL, 0,
-          HostnameResolverService.SOURCE_DHCP, 1,
-          HostnameResolverService.SOURCE_MDNS, 2,
+      Map.ofEntries(
+          Map.entry(HostnameResolverService.SOURCE_MANUAL, 0),
+          Map.entry(HostnameResolverService.SOURCE_DHCP, 1),
+          Map.entry(HostnameResolverService.SOURCE_MDNS, 2),
+          // A network device's configured name, announced on its own link (#1459): the device
+          // naming itself, like mDNS, and switches don't forward it, so it can't come from afar.
+          Map.entry(HostnameResolverService.SOURCE_LLDP, 2),
+          Map.entry(HostnameResolverService.SOURCE_CDP, 2),
           // Poisonable, like NBNS (Responder answers both): ranked with it, not with mDNS.
-          HostnameResolverService.SOURCE_LLMNR, 3,
-          HostnameResolverService.SOURCE_NBNS, 3,
-          HostnameResolverService.SOURCE_NTLM, 3,
-          HostnameResolverService.SOURCE_REVERSE_DNS, 4,
+          Map.entry(HostnameResolverService.SOURCE_LLMNR, 3),
+          Map.entry(HostnameResolverService.SOURCE_NBNS, 3),
+          Map.entry(HostnameResolverService.SOURCE_NTLM, 3),
+          Map.entry(HostnameResolverService.SOURCE_REVERSE_DNS, 4),
           // What a server's certificate says, then what a client asked for: both name the
           // destination as a service, so they only fill in for a host nothing else named (#511).
-          HostnameResolverService.SOURCE_TLS_CERT, 5,
-          HostnameResolverService.SOURCE_SNI, 6);
+          Map.entry(HostnameResolverService.SOURCE_TLS_CERT, 5),
+          Map.entry(HostnameResolverService.SOURCE_SNI, 6));
 
   /** The per-IP winners, preserving the old first-seen-wins tie behaviour. */
   public Map<String, ResolvedHostname> adjudicate(Collection<Claim> claims) {

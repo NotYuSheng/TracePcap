@@ -18,7 +18,12 @@ import type {
   IdsAlert,
   ProtocolAnomaly,
 } from '@/types';
-import type { ConversationFacetCounts, ConversationFilters, WindowsLogon } from '../types';
+import type {
+  ConversationFacetCounts,
+  ConversationFilters,
+  LinkAnnouncement,
+  WindowsLogon,
+} from '../types';
 
 // Backend response types
 interface ConversationApiResponse {
@@ -488,6 +493,12 @@ export const conversationService = {
   /** Every Windows account seen on one host, oldest first: its login timeline (#812). */
   getWindowsLogons: async (fileId: string, ip: string): Promise<WindowsLogon[]> => {
     const response = await apiClient.get<WindowsLogon[]>(API_ENDPOINTS.WINDOWS_LOGONS(fileId, ip));
+    return response.data;
+  },
+
+  /** What a network device on one host announced about itself over LLDP/CDP (#1459). */
+  getLinkAnnouncements: async (fileId: string, ip: string): Promise<LinkAnnouncement[]> => {
+    const response = await apiClient.get<LinkAnnouncement[]>(API_ENDPOINTS.LINK_ANNOUNCEMENTS(fileId, ip));
     return response.data;
   },
 
