@@ -35,10 +35,9 @@ const FLOW = { hosts: [{ ip: '10.7.10.47', tactics: ['TA0007', 'TA0011'], steps:
   { first: '2024-07-30T14:03:52Z', last: '2024-07-30T15:41:05Z', tacticId: 'TA0011', tacticName: 'Command and Control', techniqueId: null, techniqueName: null, source: 'RULE_CLASS', basis: 'command-and-control', what: 'ET MALWARE STRRAT CnC Checkin', peer: '141.98.10.79', count: 102 },
 ] }] }
 
-function renderPage() {
+function renderPage(attackFlow: unknown = FLOW) {
   server.use(
-    http.get('*/files/f1/investigation', () => HttpResponse.json({ goals: [], additional: [], unknowns: [], coverage: [], categories: [RECON, DISCOVERY, PERSIST, C2] })),
-    http.get('*/files/f1/attack-flow', () => HttpResponse.json(FLOW)),
+    http.get('*/files/f1/investigation', () => HttpResponse.json({ goals: [], additional: [], unknowns: [], coverage: [], categories: [RECON, DISCOVERY, PERSIST, C2], attackFlow })),
   )
   return render(
     <MemoryRouter initialEntries={['/analysis/f1/attack']}>
@@ -81,6 +80,14 @@ describe('ATT&CK tab (#1478)', () => {
     expect(first).toHaveTextContent('TA0007 Discovery')
     expect(first).toHaveTextContent('with 208.95.112.1')
     expect(second).toHaveTextContent('102×')
+  })
+})
+
+describe('ATT&CK tab without a flow', () => {
+  it("says the flow couldn't be read rather than that no host took part", async () => {
+    renderPage(null)
+    expect(await screen.findByTestId('attack-flow-missing')).toHaveTextContent("Couldn't read the attack flow")
+    expect(screen.queryByText(/No host took part/)).not.toBeInTheDocument()
   })
 })
 

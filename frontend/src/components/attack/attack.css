@@ -1,4 +1,5 @@
-/* The ATT&CK tab and its pieces (#1478). Status hues follow Story's tags (StorySummary.css); an
+/* The ATT&CK tab and its pieces (#1478). The state colours match STATE_SWATCH in
+   features/attack/tacticState.ts; change both together. Status hues follow Story's tags (StorySummary.css); an
    answered tactic is solid so it differs from an open one in lightness, not hue alone. */
 .attack-strip {
   display: grid;
@@ -89,8 +90,8 @@
 }
 
 .attack-tile.is-RULED_OUT {
-  background: #f3f4f6;
-  border-color: #f3f4f6;
+  background: #e5e7eb;
+  border-color: #e5e7eb;
   color: #525a68;
 }
 
@@ -208,7 +209,7 @@
 .attack-status.is-ANSWERED { background: #166534; color: #fff; }
 .attack-status.is-OPEN { background: #fef3c7; color: #92400e; border-color: #b45309; }
 .attack-status.is-UNCHECKED { background: #fff; color: #374151; border-color: #9ca3af; }
-.attack-status.is-RULED_OUT { background: #f3f4f6; color: #525a68; }
+.attack-status.is-RULED_OUT { background: #e5e7eb; color: #525a68; }
 .attack-status.is-NOT_OBSERVABLE { background: #fff; color: #525a68; border: 1px dashed #9ca3af; }
 
 /* A check's headline can carry a URL and a hash: four lines, the rest in the tactic's drawer. */

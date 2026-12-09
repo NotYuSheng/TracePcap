@@ -1,6 +1,5 @@
-import type { CSSProperties } from 'react';
 import type { CategoryStatus } from '@/types';
-import { tacticState, STATE_LABEL } from '@/features/attack/tacticState';
+import { tacticState, STATE_LABEL, STATE_SWATCH, summarise } from '@/features/attack/tacticState';
 import './attack.css';
 
 /** The technique ids under a tactic, for its chips: distinct, with "+N" past two. */
@@ -46,26 +45,12 @@ export function TacticStrip({ tactics, selected, onSelect }: Props) {
   );
 }
 
-const MINI_STYLE: Record<ReturnType<typeof tacticState>, CSSProperties> = {
-  ANSWERED: { background: '#166534' },
-  OPEN: { background: '#fef3c7', border: '1px solid #b45309' },
-  UNCHECKED: { background: '#fff', border: '1px solid #9ca3af' },
-  RULED_OUT: { background: '#e5e7eb' },
-  NOT_OBSERVABLE: { background: '#fff', border: '1px dashed #9ca3af' },
-};
-
 /** The strip as a row of squares, for the Overview card. */
 export function TacticMiniStrip({ tactics }: { tactics: CategoryStatus[] }) {
-  const counts = tactics.reduce<Record<string, number>>((acc, c) => {
-    const s = tacticState(c);
-    acc[s] = (acc[s] ?? 0) + 1;
-    return acc;
-  }, {});
-  const summary = Object.entries(counts).map(([s, n]) => `${n} ${STATE_LABEL[s as keyof typeof STATE_LABEL].toLowerCase()}`).join(', ');
   return (
-    <div className="attack-mini" role="img" aria-label={`ATT&CK tactics: ${summary}`}>
+    <div className="attack-mini" role="img" aria-label={`ATT&CK tactics: ${summarise(tactics)}`}>
       {tactics.map(c => (
-        <span key={c.key} style={MINI_STYLE[tacticState(c)]} />
+        <span key={c.key} style={STATE_SWATCH[tacticState(c)]} />
       ))}
     </div>
   );

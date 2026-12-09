@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '@govtechsg/sgds-react';
 import { Alert } from '@components/common/Alert';
@@ -6,11 +6,10 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { storyService } from '@/features/story/services/storyService';
-import { attackService } from '@/features/attack/attackService';
 import type { HostAttackFlow } from '@/features/attack/types';
 import type { CategoryStatus } from '@/types';
 import { TacticStrip } from '@components/attack/TacticStrip';
-import { tacticState, STATE_LABEL } from '@/features/attack/tacticState';
+import { STATE_ORDER, STATE_SWATCH, summarise } from '@/features/attack/tacticState';
 import { TacticDrawer } from '@components/attack/TacticDrawer';
 import { AttackFlowTimeline } from '@components/attack/AttackFlowTimeline';
 import '@components/attack/attack.css';
@@ -36,19 +35,27 @@ function AboutSources() {
   );
 }
 
-const LEGEND: { state: keyof typeof STATE_LABEL; style: CSSProperties; label: string }[] = [
-  { state: 'ANSWERED', style: { background: '#166534' }, label: 'Answered' },
-  { state: 'OPEN', style: { background: '#fef3c7', border: '1px solid #b45309' }, label: 'Open: evidence to look at' },
-  { state: 'UNCHECKED', style: { background: '#fff', border: '1px solid #9ca3af' }, label: 'Open: no check yet' },
-  { state: 'RULED_OUT', style: { background: '#e5e7eb' }, label: 'Ruled out' },
-  { state: 'NOT_OBSERVABLE', style: { background: '#fff', border: '1px dashed #9ca3af' }, label: 'Not observable in a capture' },
-];
+const LEGEND_LABEL: Record<(typeof STATE_ORDER)[number], string> = {
+  ANSWERED: 'Answered',
+  OPEN: 'Open: evidence to look at',
+  UNCHECKED: 'Open: no check yet',
+  RULED_OUT: 'Ruled out',
+  NOT_OBSERVABLE: 'Not observable in a capture',
+};
 
-/** The ATT&CK tab (#1478): every tactic on this capture, its techniques, and each host's flow. */
+/**
+ * The ATT&CK tab (#1478): every tactic on this capture, its techniques, and each host's flow. Keyed
+ * by the capture, so moving to another one starts fresh: nothing of the last one shows while it loads.
+ */
 export function AttackPage() {
   const { fileId } = useParams<{ fileId: string }>();
+  return <AttackView key={fileId} fileId={fileId} />;
+}
+
+function AttackView({ fileId }: { fileId?: string }) {
   const [tactics, setTactics] = useState<CategoryStatus[] | null>(null);
-  const [flows, setFlows] = useState<HostAttackFlow[]>([]);
+  /** Null when the backend sent none (an older one): then the flow says it couldn't be read. */
+  const [flows, setFlows] = useState<HostAttackFlow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [host, setHost] = useState<string | null>(null);
@@ -58,23 +65,14 @@ export function AttackPage() {
     let alive = true;
     storyService
       .getInvestigationReport(fileId)
-      .then(r => { if (alive) setTactics((r.categories ?? []).filter(c => c.axis === 'ACTIVITY')); })
+      .then(r => {
+        if (!alive) return;
+        setTactics((r.categories ?? []).filter(c => c.axis === 'ACTIVITY'));
+        setFlows(r.attackFlow ? r.attackFlow.hosts : null);
+      })
       .catch(() => { if (alive) setError("Couldn't load this capture's investigation."); });
-    attackService
-      .getAttackFlow(fileId)
-      .then(f => { if (alive) setFlows(f.hosts); })
-      .catch(() => { if (alive) setFlows([]); });
     return () => { alive = false; };
   }, [fileId]);
-
-  const counts = useMemo(() => {
-    const out: Partial<Record<keyof typeof STATE_LABEL, number>> = {};
-    (tactics ?? []).forEach(c => {
-      const s = tacticState(c);
-      out[s] = (out[s] ?? 0) + 1;
-    });
-    return out;
-  }, [tactics]);
 
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!tactics) {
@@ -89,10 +87,7 @@ export function AttackPage() {
     return <Alert variant="info">This capture has no investigation categories yet. Re-analyse it to see ATT&amp;CK.</Alert>;
   }
   const tactic = tactics.find(c => c.key === selected) ?? null;
-  const summary = (['ANSWERED', 'OPEN', 'UNCHECKED', 'RULED_OUT', 'NOT_OBSERVABLE'] as const)
-    .filter(s => counts[s])
-    .map(s => `${counts[s]} ${STATE_LABEL[s].toLowerCase()}`)
-    .join(' · ');
+  const summary = summarise(tactics);
 
   return (
     <div className="d-flex flex-column gap-4" data-testid="attack-page">
@@ -110,10 +105,10 @@ export function AttackPage() {
         <h3 id="attack-tactics-h" className="h6 mb-0">Tactics</h3>
         <TacticStrip tactics={tactics} selected={selected} onSelect={setSelected} />
         <div className="attack-legend">
-          {LEGEND.map(l => (
-            <span key={l.state}>
-              <span className="attack-legend-swatch" style={l.style} />
-              {l.label}
+          {STATE_ORDER.map(s => (
+            <span key={s}>
+              <span className="attack-legend-swatch" style={STATE_SWATCH[s]} />
+              {LEGEND_LABEL[s]}
             </span>
           ))}
         </div>
@@ -124,7 +119,13 @@ export function AttackPage() {
         <p className="small text-muted mb-0">
           The tactics one host took part in, earliest first, from its IDS alerts and the checks that name it.
         </p>
-        <AttackFlowTimeline flows={flows} host={host} onHost={setHost} tactics={tactics} />
+        {flows ? (
+          <AttackFlowTimeline flows={flows} host={host} onHost={setHost} tactics={tactics} />
+        ) : (
+          <p className="small text-muted mb-0" data-testid="attack-flow-missing">
+            Couldn&apos;t read the attack flow for this capture.
+          </p>
+        )}
       </section>
 
       <p className="small text-muted mb-0">
@@ -134,7 +135,7 @@ export function AttackPage() {
       <TacticDrawer
         fileId={fileId!}
         tactic={tactic}
-        flows={flows}
+        flows={flows ?? []}
         onHide={() => setSelected(null)}
         onShowFlow={ip => {
           setHost(ip);

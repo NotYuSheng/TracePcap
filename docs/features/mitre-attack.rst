@@ -44,7 +44,8 @@ Attack flow
 
 Pick a host to see the tactics it took part in, earliest first, from the IDS alerts it
 sent or received and the checks that name it. An alert belongs to its internal side
-(the victim), or to both sides when neither is internal. Repeats merge into one step
+(the victim), or to both sides when neither is internal; a C2 check's step belongs to the
+internal hosts that talked to the server. Repeats merge into one step
 with how often and over what span.
 
 The same tags appear on each IDS alert in a conversation's details.
@@ -56,5 +57,5 @@ Filtering conversations by tactic, a Navigator layer export, an ATT&CK section i
 report, and adding or dismissing a technique by hand are planned (epic #1476).
 
 How the tags are made: :doc:`../architecture/investigation-framework`.
-API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``) and
-``GET /api/v1/files/{fileId}/attack-flow``.
+API: ``GET /api/v1/files/{fileId}/investigation``: each tactic's ``techniques``, and
+``attackFlow``, each host's steps.

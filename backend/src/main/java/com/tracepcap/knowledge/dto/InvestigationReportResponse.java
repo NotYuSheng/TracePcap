@@ -21,7 +21,9 @@ public record InvestigationReportResponse(
     CaptureContextResponse context,
     // Hosts read against the honeypot signatures: every one with a signal, analyst evidence or an
     // override, honeypots first. Null when not computed.
-    HoneypotsResponse honeypots) {
+    HoneypotsResponse honeypots,
+    // Each host's part in an attack, in time order (#1478). Null when not computed.
+    AttackFlowResponse attackFlow) {
 
   /** The honeypot role, host by host. */
   public record HoneypotsResponse(
@@ -199,6 +201,15 @@ public record InvestigationReportResponse(
       List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> categories,
       CaptureContextService.CaptureContext context,
       HoneypotRoleService.HoneypotReport honeypots) {
+    return from(report, categories, context, honeypots, null);
+  }
+
+  public static InvestigationReportResponse from(
+      InvestigationReport report,
+      List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> categories,
+      CaptureContextService.CaptureContext context,
+      HoneypotRoleService.HoneypotReport honeypots,
+      List<com.tracepcap.knowledge.service.AttackFlow.HostFlow> attackFlow) {
     return new InvestigationReportResponse(
         report.outcomes().stream().map(GoalOutcomeDto::from).toList(),
         report.additional().stream().map(AnswerResponse::from).toList(),
@@ -209,7 +220,8 @@ public record InvestigationReportResponse(
             .toList(),
         categories.stream().map(CategoryStatusResponse::from).toList(),
         CaptureContextResponse.from(context),
-        HoneypotsResponse.from(honeypots));
+        HoneypotsResponse.from(honeypots),
+        attackFlow == null ? null : AttackFlowResponse.from(attackFlow));
   }
 
   public record GoalOutcomeDto(

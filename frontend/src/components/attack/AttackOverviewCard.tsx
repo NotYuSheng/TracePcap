@@ -1,22 +1,14 @@
 import { Link } from 'react-router-dom';
 import type { CategoryStatus } from '@/types';
 import { TacticMiniStrip } from './TacticStrip';
-import { tacticState, STATE_LABEL } from '@/features/attack/tacticState';
+import { summarise } from '@/features/attack/tacticState';
 import './attack.css';
 
 /** The Overview's ATT&CK card (#1478): the 14 tactics as squares, the answered techniques, a link. */
 export function AttackOverviewCard({ fileId, categories }: { fileId: string; categories: CategoryStatus[] | null }) {
   const tactics = (categories ?? []).filter(c => c.axis === 'ACTIVITY');
   if (tactics.length === 0) return null;
-  const counts: Partial<Record<keyof typeof STATE_LABEL, number>> = {};
-  tactics.forEach(c => {
-    const s = tacticState(c);
-    counts[s] = (counts[s] ?? 0) + 1;
-  });
-  const summary = (['ANSWERED', 'OPEN', 'UNCHECKED', 'RULED_OUT', 'NOT_OBSERVABLE'] as const)
-    .filter(s => counts[s])
-    .map(s => `${counts[s]} ${STATE_LABEL[s].toLowerCase()}`)
-    .join(' · ');
+  const summary = summarise(tactics);
   const answered = tactics.filter(c => c.status === 'ANSWERED');
   return (
     <section className="ov-card" aria-labelledby="ov-attack" data-testid="attack-overview-card">

@@ -8,10 +8,10 @@ import java.util.List;
  * Each host's part in an attack, in time order (#1478): the ATT&CK tactics it took part in, from its
  * IDS alerts and the checks that name it. Busiest hosts first.
  */
-public record AttackFlowResponse(List<HostFlowResponse> hosts) {
+public record AttackFlowResponse(List<AttackHostFlowResponse> hosts) {
 
   /** One host and its steps, earliest first. */
-  public record HostFlowResponse(String ip, List<String> tactics, List<StepResponse> steps) {}
+  public record AttackHostFlowResponse(String ip, List<String> tactics, List<AttackStepResponse> steps) {}
 
   /**
    * One step: a tactic (and technique, when known) with where its tag came from.
@@ -21,7 +21,7 @@ public record AttackFlowResponse(List<HostFlowResponse> hosts) {
    * @param peer the other side of an alert
    * @param count the alerts or answers merged into it
    */
-  public record StepResponse(
+  public record AttackStepResponse(
       LocalDateTime first,
       LocalDateTime last,
       String tacticId,
@@ -36,8 +36,8 @@ public record AttackFlowResponse(List<HostFlowResponse> hosts) {
 
   public static AttackFlowResponse from(List<AttackFlow.HostFlow> flows) {
     return new AttackFlowResponse(flows.stream()
-        .map(h -> new HostFlowResponse(h.ip(), List.copyOf(h.tactics()), h.steps().stream()
-            .map(s -> new StepResponse(s.first(), s.last(), s.tag().tacticId(), s.tag().tacticName(),
+        .map(h -> new AttackHostFlowResponse(h.ip(), List.copyOf(h.tactics()), h.steps().stream()
+            .map(s -> new AttackStepResponse(s.first(), s.last(), s.tag().tacticId(), s.tag().tacticName(),
                 s.tag().techniqueId(), s.tag().techniqueName(), s.tag().source().name(), s.tag().basis(),
                 s.what(), s.peer(), s.count()))
             .toList()))

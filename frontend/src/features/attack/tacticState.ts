@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CategoryStatus } from '@/types';
 
 /** A tactic's look: open with nothing to look at reads as "no check yet", like Story's grid. */
@@ -15,3 +16,30 @@ export const STATE_LABEL: Record<ReturnType<typeof tacticState>, string> = {
   RULED_OUT: 'Ruled out',
   NOT_OBSERVABLE: 'Not observable',
 };
+
+export type TacticState = ReturnType<typeof tacticState>;
+
+/** The states in the order they're counted and shown. */
+export const STATE_ORDER: TacticState[] = ['ANSWERED', 'OPEN', 'UNCHECKED', 'RULED_OUT', 'NOT_OBSERVABLE'];
+
+/**
+ * Each state's swatch, for the legend and the Overview's squares. The tiles' own colours are the
+ * same values in attack.css; change both together.
+ */
+export const STATE_SWATCH: Record<TacticState, CSSProperties> = {
+  ANSWERED: { background: '#166534' },
+  OPEN: { background: '#fef3c7', border: '1px solid #b45309' },
+  UNCHECKED: { background: '#fff', border: '1px solid #9ca3af' },
+  RULED_OUT: { background: '#e5e7eb' },
+  NOT_OBSERVABLE: { background: '#fff', border: '1px dashed #9ca3af' },
+};
+
+/** "2 answered · 3 open · 4 no check yet": how many tactics are in each state. */
+export function summarise(tactics: CategoryStatus[]): string {
+  const counts: Partial<Record<TacticState, number>> = {};
+  tactics.forEach(c => {
+    const s = tacticState(c);
+    counts[s] = (counts[s] ?? 0) + 1;
+  });
+  return STATE_ORDER.filter(s => counts[s]).map(s => `${counts[s]} ${STATE_LABEL[s].toLowerCase()}`).join(' · ');
+}

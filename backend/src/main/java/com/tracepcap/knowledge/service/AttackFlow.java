@@ -52,8 +52,9 @@ public class AttackFlow {
     }
   }
 
-  /** The busiest rule-and-pair groups read: enough for any flow a person reads. */
-  static final int MAX_PAIRS = 2000;
+  /** Each rule's busiest host pairs read, and the most read in all: enough for any flow a person reads. */
+  static final int PAIRS_PER_RULE = 50;
+  static final int MAX_PAIRS = 5000;
   static final int MAX_HOSTS = 25;
   static final int MAX_STEPS = 60;
 
@@ -65,7 +66,7 @@ public class AttackFlow {
     List<Answer> answers = AttackTagging.answers(report);
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
-    return build(answers, alerts.countsByPair(fileId, MAX_PAIRS),
+    return build(answers, alerts.countsByPair(fileId, PAIRS_PER_RULE, MAX_PAIRS),
         alerts.endpointsInvolving(fileId, c2s), rules, locality.currentRules());
   }
 
@@ -78,8 +79,14 @@ public class AttackFlow {
 
     for (Answer a : answers) {
       LocalDateTime at = time(a.attributes().get("firstSeen"));
+      List<String> c2s = CheckTechniques.c2Addresses(a);
+      // A C2 answer names the server; the step belongs to the internal hosts that talked to it.
+      List<String> hosts = c2s.isEmpty() ? hostsOf(a) : victimsOf(c2s, c2Endpoints, local);
       for (AttackTag tag : CheckTechniques.of(a, ip -> ports.getOrDefault(ip, Set.of()))) {
-        for (String host : hostsOf(a)) add(byHost, host, new Step(at, at, tag, a.headline(), null, 1));
+        for (String host : hosts) {
+          String peer = c2s.isEmpty() || c2s.contains(host) ? null : String.join(", ", c2s);
+          add(byHost, host, new Step(at, at, tag, a.headline(), peer, 1));
+        }
       }
     }
     for (IdsAlertLookup.PairCount p : pairs) {
@@ -115,6 +122,20 @@ public class AttackFlow {
     List<Object> key = java.util.Arrays.asList(s.tag(), s.what(), s.peer());
     byHost.computeIfAbsent(host, k -> new LinkedHashMap<>()).merge(key, s, (x, y) -> new Step(
         min(x.first(), y.first()), max(x.last(), y.last()), x.tag(), x.what(), x.peer(), x.count() + y.count()));
+  }
+
+  /**
+   * The internal hosts that talked to these C2 servers in the alerts; the servers themselves when no
+   * internal host did (a capture of two outside hosts).
+   */
+  static List<String> victimsOf(
+      List<String> c2s, List<IdsAlertLookup.AlertEndpoints> endpoints, LocalityRules local) {
+    Set<String> out = new LinkedHashSet<>();
+    for (IdsAlertLookup.AlertEndpoints e : endpoints) {
+      if (c2s.contains(e.srcIp()) && e.dstIp() != null && local.isLocal(e.dstIp())) out.add(e.dstIp());
+      if (c2s.contains(e.dstIp()) && e.srcIp() != null && local.isLocal(e.srcIp())) out.add(e.srcIp());
+    }
+    return out.isEmpty() ? c2s : new ArrayList<>(out);
   }
 
   /** The hosts an answer is about, by the attributes checks record them under. */

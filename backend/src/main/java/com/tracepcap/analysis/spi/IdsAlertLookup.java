@@ -89,8 +89,11 @@ public interface IdsAlertLookup {
       long sid, String signature, String category, String srcIp, String dstIp,
       LocalDateTime first, LocalDateTime last, long count) {}
 
-  /** A capture's alerts counted per rule and host pair, the busiest {@code limit} first. */
-  default List<PairCount> countsByPair(UUID fileId, int limit) {
+  /**
+   * A capture's alerts counted per rule and host pair: each rule's busiest {@code perRule} pairs,
+   * so a noisy rule can't crowd out a quiet one, then the busiest {@code total} of those.
+   */
+  default List<PairCount> countsByPair(UUID fileId, int perRule, int total) {
     Map<List<Object>, PairCount> acc = new java.util.LinkedHashMap<>();
     for (IdsAlertFacts a : forFile(fileId)) {
       List<Object> k = java.util.Arrays.asList(a.sid(), a.signature(), a.category(), a.srcIp(), a.dstIp());
@@ -102,8 +105,11 @@ public interface IdsAlertLookup {
               t != null && (p.first() == null || t.isBefore(p.first())) ? t : p.first(),
               t != null && (p.last() == null || t.isAfter(p.last())) ? t : p.last(), p.count() + 1));
     }
-    return acc.values().stream()
-        .sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(limit).toList();
+    Map<Long, List<PairCount>> byRule = new java.util.LinkedHashMap<>();
+    acc.values().forEach(p -> byRule.computeIfAbsent(p.sid(), k -> new java.util.ArrayList<>()).add(p));
+    return byRule.values().stream()
+        .flatMap(l -> l.stream().sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(perRule))
+        .sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(total).toList();
   }
 
   /** A capture's alerts counted per rule (#1477), without loading every record. */

@@ -955,26 +955,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/files/{fileId}/attack-flow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Each host's part in an attack, in time order
-         * @description The MITRE ATT&CK tactics each host took part in, earliest first, from the IDS alerts it sent or received and the checks that name it (#1478). Each step's tag says where it came from: the rule's own metadata, a TracePcap check, or the rule's class. Busiest hosts first.
-         */
-        get: operations["getAttackFlow"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/files/{fileId}/capture-quality": {
         parameters: {
             query?: never;
@@ -1385,7 +1365,7 @@ export interface paths {
         };
         /**
          * Autonomous investigation report for a file
-         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; and which hosts read as honeypots.
+         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic, in time order (#1478).
          */
         get: operations["getInvestigation"];
         put?: never;
@@ -3340,7 +3320,28 @@ export interface components {
             pct?: number;
         };
         AttackFlowResponse: {
-            hosts?: components["schemas"]["HostFlowResponse"][];
+            hosts?: components["schemas"]["AttackHostFlowResponse"][];
+        };
+        AttackHostFlowResponse: {
+            ip?: string;
+            steps?: components["schemas"]["AttackStepResponse"][];
+            tactics?: string[];
+        };
+        AttackStepResponse: {
+            basis?: string;
+            /** Format: int64 */
+            count?: number;
+            /** Format: date-time */
+            first?: string;
+            /** Format: date-time */
+            last?: string;
+            peer?: string;
+            source?: string;
+            tacticId?: string;
+            tacticName?: string;
+            techniqueId?: string;
+            techniqueName?: string;
+            what?: string;
         };
         AttackTag: {
             basis?: string;
@@ -4328,11 +4329,6 @@ export interface components {
             ttl?: number;
             ttls?: number[];
         };
-        HostFlowResponse: {
-            ip?: string;
-            steps?: components["schemas"]["StepResponse"][];
-            tactics?: string[];
-        };
         HostIdentityDto: {
             basis?: string;
             candidates?: {
@@ -4517,6 +4513,7 @@ export interface components {
         };
         InvestigationReportResponse: {
             additional?: components["schemas"]["AnswerResponse"][];
+            attackFlow?: components["schemas"]["AttackFlowResponse"];
             categories?: components["schemas"]["CategoryStatusResponse"][];
             considered?: components["schemas"]["ConsideredResponse"][];
             context?: components["schemas"]["CaptureContextResponse"];
@@ -7378,28 +7375,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnswerResponse"][];
-                };
-            };
-        };
-    };
-    getAttackFlow: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fileId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AttackFlowResponse"];
                 };
             };
         };

@@ -70,4 +70,18 @@ class AttackFlowTest {
     assertThat(step.first()).isEqualTo(T);
     assertThat(step.last()).isEqualTo(T.plusHours(1));
   }
+
+  /** A C2 answer names the server; its step goes to the internal host that talked to it. */
+  @Test
+  void aC2ChecksStepGoesToTheVictimNotTheServer() {
+    Answer c2 = new Answer("c2", "141.98.10.79 — C2 for STRRAT", Grade.MEASURED, List.of(), List.of(),
+        Map.of("address", "141.98.10.79"));
+    var endpoints = List.of(new com.tracepcap.analysis.spi.IdsAlertLookup.AlertEndpoints(
+        "10.7.10.47", 50123, "141.98.10.79", 12132));
+    var flows = AttackFlow.build(List.of(c2), List.of(), endpoints, RULES, LocalityRules.RFC_ONLY);
+    assertThat(flows).extracting(AttackFlow.HostFlow::ip).containsExactly("10.7.10.47");
+    var step = flows.get(0).steps().get(0);
+    assertThat(step.tag().techniqueId()).isEqualTo("T1571");
+    assertThat(step.peer()).isEqualTo("141.98.10.79");
+  }
 }
