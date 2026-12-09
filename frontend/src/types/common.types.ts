@@ -538,7 +538,7 @@ export interface AttackTag {
   /** Null for a tactic-only tag. */
   techniqueId: string | null;
   techniqueName: string | null;
-  source: 'RULE' | 'CHECK' | 'RULE_CLASS';
+  source: 'RULE' | 'CHECK' | 'RULE_CLASS' | 'ANALYST';
   /** What it was tagged from: the check, the rule's class, or "rule metadata". */
   basis: string | null;
 }
@@ -846,6 +846,8 @@ export interface CategoryStatus {
   leads: CategoryLead[];
   /** The ATT&CK techniques the capture shows for this tactic (#1477); empty off the activity axis. */
   techniques?: TechniqueEvidence[];
+  /** Tags an analyst dismissed on this capture, with why and who (#1481). */
+  dismissed?: { tacticId: string; techniqueId: string | null; reason: string | null; actor: string | null }[];
 }
 
 /** One technique (or tactic-only tag) on a capture, and how much evidence stands behind it. */

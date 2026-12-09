@@ -435,7 +435,8 @@
             "enum": [
               "RULE",
               "CHECK",
-              "RULE_CLASS"
+              "RULE_CLASS",
+              "ANALYST"
             ],
             "type": "string"
           },
@@ -722,6 +723,12 @@
           },
           "axis": {
             "type": "string"
+          },
+          "dismissed": {
+            "items": {
+              "$ref": "#/components/schemas/DismissedResponse"
+            },
+            "type": "array"
           },
           "key": {
             "type": "string"
@@ -2228,6 +2235,23 @@
             "type": "string"
           },
           "toKey": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DismissedResponse": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "techniqueId": {
             "type": "string"
           }
         },

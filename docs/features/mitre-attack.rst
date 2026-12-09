@@ -77,11 +77,29 @@ Filtering, exporting and reporting
   something to say, its status and techniques with their sources, and the rest summed
   up in a line.
 
+Your own calls
+--------------
+
+A tag TracePcap got wrong, or a technique it missed, is yours to correct, from a
+tactic's drawer:
+
+- **I disagree** on a technique dismisses it from this capture, whatever its source,
+  with your reason. It's listed under *Dismissed by an analyst*, with who and why, and
+  **Undo** puts it back.
+- **Add a technique** adds one by hand: its id (or none, for the tactic alone), its
+  name and what in the capture shows it. It's tagged *Added by* you and counts as
+  evidence for its tactic like any other.
+
+Both are stored as human overrides (question ``attack-technique``, key
+``TA0011:T1071``, or ``TA0011:-`` for a tactic alone), so they're audited with the
+actor, need the same permission as any other answer you change, and carry through
+the tab, the story, the filter options, the report and the Navigator layer.
+
 Not yet
 -------
 
-Adding or dismissing a technique by hand, and a Monitor event when a technique is new
-to a network, are planned (epic #1476).
+ATT&CK techniques on your own detection rules, and a Monitor event when a technique is
+new to a network, are planned (epic #1476).
 
 How the tags are made: :doc:`../architecture/investigation-framework`.
 API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``, and

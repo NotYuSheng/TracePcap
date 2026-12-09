@@ -344,4 +344,16 @@ class CategoryCoverageTest {
     assertThat(m.get(Category.LATERAL_MOVEMENT).reason())
         .isEqualTo("no SMB or DCE-RPC in this capture, but 1 IDS alert here is tagged with it");
   }
+
+  /** A tactic shows the tags an analyst dismissed, so they can be seen and undone (#1481). */
+  @Test
+  void aTacticCarriesItsDismissedTags() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of(), Set.of("DNS"), Set.of());
+    var m = CategoryCoverage.withTechniques(statuses, Map.of(),
+            List.of(new AttackOverrides.Call("TA0043", null, null, false, "our own scanner", "alice")))
+        .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
+    assertThat(m.get(Category.RECONNAISSANCE).dismissed()).singleElement()
+        .satisfies(c -> assertThat(c.reason()).isEqualTo("our own scanner"));
+    assertThat(m.get(Category.DISCOVERY).dismissed()).isEmpty();
+  }
 }

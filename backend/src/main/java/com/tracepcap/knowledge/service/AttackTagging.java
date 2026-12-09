@@ -52,6 +52,7 @@ public class AttackTagging {
 
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
+  private final AttackOverrides overrides;
 
   /** The capture's tags, tactic id → its techniques, strongest source first. */
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, InvestigationReport report) {
@@ -62,7 +63,15 @@ public class AttackTagging {
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, List<Answer> answers) {
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
-    return group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules);
+    // An analyst's calls win (#1481): their dismissals come out, their additions go in.
+    return AttackOverrides.apply(
+        group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules),
+        overrides.forFile(fileId));
+  }
+
+  /** The tags an analyst dismissed on this capture (#1481), for showing and undoing. */
+  public List<AttackOverrides.Call> dismissed(UUID fileId) {
+    return overrides.forFile(fileId).stream().filter(c -> !c.added()).toList();
   }
 
   /** Board-free seam: the grouping over plain inputs, unit-testable without a capture. */
@@ -94,9 +103,10 @@ public class AttackTagging {
 
   private static int rank(AttackTag.Source s) {
     return switch (s) {
-      case CHECK -> 0;
-      case RULE -> 1;
-      case RULE_CLASS -> 2;
+      case ANALYST -> 0;
+      case CHECK -> 1;
+      case RULE -> 2;
+      case RULE_CLASS -> 3;
     };
   }
 

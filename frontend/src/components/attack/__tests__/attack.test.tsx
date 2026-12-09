@@ -126,3 +126,75 @@ describe('ATT&CK filter and export (#1480)', () => {
     expect(await screen.findByRole('button', { name: /Navigator layer/ })).toBeEnabled()
   })
 })
+
+describe("an analyst's ATT&CK calls (#1481)", () => {
+  it('dismisses a tag with a reason, as an attack-technique override', async () => {
+    let put: { url: string; body: unknown } | null = null
+    server.use(http.put('*/files/f1/adjudications/attack-technique/:key/override', async ({ request, params }) => {
+      put = { url: String(params.key), body: await request.json() }
+      return HttpResponse.json({ label: 'DISMISSED' })
+    }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Command and Control, Answered' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getAllByRole('button', { name: 'I disagree' })[0])
+    await userEvent.type(within(drawer).getByLabelText(/Why isn't T1571 right here/), 'the vendor uses that port')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Dismiss it' }))
+    await waitFor(() => expect(put).not.toBeNull())
+    expect(put!.url).toBe('TA0011:T1571')
+    expect(put!.body).toEqual({ label: 'DISMISSED', rationale: 'the vendor uses that port' })
+  })
+
+  it('adds a technique with its name and reason', async () => {
+    let put: { url: string; body: unknown } | null = null
+    server.use(http.put('*/files/f1/adjudications/attack-technique/:key/override', async ({ request, params }) => {
+      put = { url: String(params.key), body: await request.json() }
+      return HttpResponse.json({ label: 'ADDED' })
+    }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discovery, Open' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Add a technique' }))
+    await userEvent.type(within(drawer).getByLabelText(/Technique id/), 't1016')
+    await userEvent.type(within(drawer).getByLabelText('Its name'), 'System Network Configuration Discovery')
+    await userEvent.type(within(drawer).getByLabelText(/Why/), 'ipconfig output over SMB')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Add it' }))
+    await waitFor(() => expect(put).not.toBeNull())
+    expect(put!.url).toBe('TA0007:T1016')
+    expect(put!.body).toEqual({ label: 'ADDED:System Network Configuration Discovery', rationale: 'ipconfig output over SMB' })
+  })
+
+  it('shows a dismissed tag with an undo that clears the override', async () => {
+    let deleted: string | null = null
+    server.use(
+      http.get('*/files/f1/investigation', () => HttpResponse.json({ goals: [], additional: [], unknowns: [], coverage: [],
+        categories: [{ ...RECON, dismissed: [{ tacticId: 'TA0043', techniqueId: null, reason: 'our own scanner', actor: 'alice' }] }],
+        attackFlow: FLOW })),
+      http.delete('*/files/f1/adjudications/attack-technique/:key/override', ({ params }) => {
+        deleted = String(params.key)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/analysis/f1/attack']}>
+        <Routes><Route path="/analysis/:fileId/attack" element={<AttackPage />} /></Routes>
+      </MemoryRouter>
+    )
+    await userEvent.click(await screen.findByRole('button', { name: /^Reconnaissance,/ }))
+    const calls = await screen.findByTestId('attack-calls')
+    expect(calls).toHaveTextContent('our own scanner (alice)')
+    await userEvent.click(within(calls).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(deleted).toBe('TA0043:-'))
+  })
+
+  it("says so when the analyst can't change answers", async () => {
+    server.use(http.put('*/files/f1/adjudications/attack-technique/:key/override', () => new HttpResponse(null, { status: 403 })))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Command and Control, Answered' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getAllByRole('button', { name: 'I disagree' })[0])
+    await userEvent.type(within(drawer).getByLabelText(/Why isn't/), 'x')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Dismiss it' }))
+    expect(await within(drawer).findByText(/permission/)).toBeInTheDocument()
+  })
+})

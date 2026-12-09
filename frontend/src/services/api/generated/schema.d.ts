@@ -3383,7 +3383,7 @@ export interface components {
         AttackTag: {
             basis?: string;
             /** @enum {string} */
-            source?: "RULE" | "CHECK" | "RULE_CLASS";
+            source?: "RULE" | "CHECK" | "RULE_CLASS" | "ANALYST";
             tacticId?: string;
             tacticName?: string;
             techniqueId?: string;
@@ -3491,6 +3491,7 @@ export interface components {
         CategoryStatusResponse: {
             attackId?: string;
             axis?: string;
+            dismissed?: components["schemas"]["DismissedResponse"][];
             key?: string;
             label?: string;
             leads?: components["schemas"]["CategoryLeadResponse"][];
@@ -4024,6 +4025,12 @@ export interface components {
             toHostname?: string;
             toIp?: string;
             toKey?: string;
+        };
+        DismissedResponse: {
+            actor?: string;
+            reason?: string;
+            tacticId?: string;
+            techniqueId?: string;
         };
         DnsQueryEntryDto: {
             /** Format: int64 */

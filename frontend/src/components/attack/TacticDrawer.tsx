@@ -3,6 +3,7 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import type { CategoryStatus } from '@/types';
 import type { HostAttackFlow } from '@/features/attack/types';
 import { AttackSourceBadge } from './AttackSourceBadge';
+import { DisagreeButton, TacticCalls } from './TacticCalls';
 import { STATE_LABEL, tacticState } from '@/features/attack/tacticState';
 import './attack.css';
 
@@ -13,15 +14,17 @@ interface Props {
   flows: HostAttackFlow[];
   onHide: () => void;
   onShowFlow: (ip: string) => void;
+  /** After an analyst adds or dismisses a tag: reload the capture's tactics. */
+  onChanged: () => void;
 }
 
 /** One tactic on this capture: its techniques and where each tag came from, and where to look. */
-export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Props) {
+export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow, onChanged }: Props) {
   const techniques = tactic?.techniques ?? [];
   const hosts = tactic ? flows.filter(h => h.tactics.includes(tactic.attackId ?? '')) : [];
   const state = tactic ? tacticState(tactic) : 'UNCHECKED';
   // Alert tags, which the Conversations ATT&CK filter reads; a check's tag has no alerts to filter by.
-  const alertTagged = techniques.some(t => t.source !== 'CHECK');
+  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS');
   return (
     <SideDrawer
       show={tactic != null}
@@ -58,6 +61,7 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
                       <AttackSourceBadge source={t.source} basis={t.basis} />
                       <span className="small text-muted">{t.evidence}</span>
                     </div>
+                    {t.source !== 'ANALYST' && <DisagreeButton fileId={fileId} technique={t} onChanged={onChanged} />}
                   </li>
                 ))}
               </ul>
@@ -85,6 +89,8 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
               </ul>
             </section>
           )}
+
+          <TacticCalls fileId={fileId} tactic={tactic} onChanged={onChanged} />
 
           {hosts.length > 0 && (
             <section>
