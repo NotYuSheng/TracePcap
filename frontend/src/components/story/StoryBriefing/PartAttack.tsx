@@ -15,14 +15,23 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
   const tactics = categories.filter(c => c.axis === 'ACTIVITY');
   const all: TechniqueEvidence[] = tactics.flatMap(c => c.techniques ?? []);
   const tacticName = (id: string) => tactics.find(c => c.attackId === id)?.label;
-  const techniques = ids.filter(id => !isTactic(id));
+  // Only ids the capture's tags hold now: a story written before a re-analysis can cite one it lost.
+  const techniques = ids.filter(id => !isTactic(id) && all.some(e => e.techniqueId === id));
   const cited = ids.filter(isTactic);
   // A cited tactic with none of its techniques cited shows its tactic-only evidence.
-  const evidence = [
+  const rows = [
     ...all.filter(e => e.techniqueId && techniques.includes(e.techniqueId)),
     ...all.filter(e => !e.techniqueId && cited.includes(e.tacticId)
       && !all.some(x => x.tacticId === e.tacticId && x.techniqueId && techniques.includes(x.techniqueId))),
   ];
+  // One technique can sit under two tactics: show its evidence once.
+  const seen = new Set<string>();
+  const evidence = rows.filter(e => {
+    const k = `${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   const chips = [
     ...cited.filter(id => tacticName(id)).map(id => ({ id, label: `${id} ${tacticName(id)}` })),
     ...techniques.map(id => ({ id, label: `${id} ${all.find(e => e.techniqueId === id)?.techniqueName ?? ''}`.trim() })),
@@ -39,8 +48,8 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
       </div>
       {evidence.length > 0 && (
         <ul className="list-unstyled small mb-0 d-flex flex-column gap-1">
-          {evidence.map((e, i) => (
-            <li key={i} className="d-flex flex-wrap align-items-center gap-2">
+          {evidence.map(e => (
+            <li key={`${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`} className="d-flex flex-wrap align-items-center gap-2">
               <code>{e.techniqueId ?? e.tacticId}</code>
               <AttackSourceBadge source={e.source} basis={e.basis} />
               <span className="text-muted">{e.evidence}</span>

@@ -51,4 +51,17 @@ describe("a story part's ATT&CK tags (#1479)", () => {
     expect(line).toHaveTextContent('1 answered · 1 open')
     expect(within(line).getByRole('link', { name: 'Open the ATT&CK tab' })).toHaveAttribute('href', '/analysis/f1/attack')
   })
+
+  it("doesn't chip a technique the capture's tags no longer hold", () => {
+    renderPart(['TA0011', 'T1486'])
+    const part = screen.getByTestId('part-attack')
+    expect(within(part).queryByRole('link', { name: /T1486/ })).not.toBeInTheDocument()
+    expect(within(part).getByRole('link', { name: 'TA0011 Command and Control' })).toBeInTheDocument()
+  })
+
+  it('shows a technique filed under two tactics once', () => {
+    const twice = { ...DISCOVERY, techniques: [...(DISCOVERY.techniques ?? []), { ...C2.techniques![0] }] }
+    render(<MemoryRouter><PartAttack ids={['T1571']} fileId="f1" categories={[twice, C2]} /></MemoryRouter>)
+    expect(screen.getAllByText('141.98.10.79 — C2 for STRRAT')).toHaveLength(1)
+  })
 })
