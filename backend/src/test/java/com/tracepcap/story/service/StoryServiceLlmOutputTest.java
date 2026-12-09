@@ -20,11 +20,30 @@ class StoryServiceLlmOutputTest {
   private final StoryService service =
       new StoryService(
           null, null, null, null, null, null, null, new ObjectMapper(), null, null, null, null, null,
-          null, null, null, null, List.of(), null);
+          null, null, null, null, List.of(), null, null);
 
   private StoryResponse parse(String content) {
+    return parse(content, java.util.Set.of());
+  }
+
+  private StoryResponse parse(String content, java.util.Set<String> givenAttack) {
     return ReflectionTestUtils.invokeMethod(
-        service, "parseStoryContent", content, UUID.randomUUID(), UUID.randomUUID());
+        service, "parseStoryContent", content, UUID.randomUUID(), UUID.randomUUID(), givenAttack);
+  }
+
+  /** A section keeps only the ATT&CK ids the prompt gave the writer (#1479). */
+  @Test
+  void aSectionKeepsOnlyTheAttackIdsItWasGiven() {
+    StoryResponse r = parse("""
+        {"headline": "h", "narrative": [
+          {"title": "C2", "content": "c", "type": "detail", "attack": ["TA0011", "T1571", "T1059", "T9999", " TA0011 "]},
+          {"title": "Other", "content": "c", "type": "detail", "attack": ["T1059"]},
+          {"title": "None", "content": "c", "type": "detail"}
+        ]}""", java.util.Set.of("TA0011", "T1571"));
+    assertThat(r.getNarrative().get(0).getAttack()).containsExactly("TA0011", "T1571");
+    // An id the writer wasn't given is dropped.
+    assertThat(r.getNarrative().get(1).getAttack()).isNull();
+    assertThat(r.getNarrative().get(2).getAttack()).isNull();
   }
 
   @Test
@@ -96,5 +115,15 @@ class StoryServiceLlmOutputTest {
     assertThat(b.getLede()).isNull();
     assertThat(b.getSeverity()).isNull();
     assertThat(b.getKeyFacts()).isEmpty();
+  }
+
+  /** A null among a section's ids is dropped, not a failed story. */
+  @Test
+  void aNullAttackIdIsDroppedNotFatal() {
+    StoryResponse r = parse("""
+        {"headline": "h", "narrative": [
+          {"title": "C2", "content": "c", "type": "detail", "attack": [null, "TA0011", null]}
+        ]}""", java.util.Set.of("TA0011"));
+    assertThat(r.getNarrative().get(0).getAttack()).containsExactly("TA0011");
   }
 }

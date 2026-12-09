@@ -53,6 +53,8 @@ public class StoryService {
   private final com.tracepcap.knowledge.service.InvestigationOrchestrator investigationOrchestrator;
   private final List<com.tracepcap.story.spi.AnalystAnnotationSource> annotationSources;
   private final AgentInvestigator agentInvestigator;
+  /** The capture's ATT&CK tags, given to the writer to cite (#1479). */
+  private final com.tracepcap.knowledge.service.AttackTagging attackTagging;
 
   /**
    * Generate a story for a PCAP file using LLM
@@ -141,7 +143,7 @@ public class StoryService {
         }
 
         String storyContent = llmClient.generateCompletion(buildSystemPrompt(), customPrompt);
-        StoryResponse storyResponse = parseStoryContent(storyContent, storyId, fileId);
+        StoryResponse storyResponse = parseStoryContent(storyContent, storyId, fileId, attackIdsFor(fileId));
         storyResponse.setAggregates(aggregates);
         storyResponse.setFindings(findings);
         markNetwork(storyResponse, networkId);
@@ -223,13 +225,15 @@ public class StoryService {
       }
 
       // Phase 2: LLM writes narrative with investigation results
+      // The ATT&CK ids the narrative is given, the only ones its sections may keep (#1479).
+      Set<String> givenAttack = new java.util.LinkedHashSet<>();
       StringBuilder narrativePrompt = new StringBuilder(
-          buildNarrativeUserPrompt(file, analysis, additionalContext, aggregates, findings, timelineBins, investigationSteps, maxFindings, maxRiskMatrix));
+          buildNarrativeUserPrompt(file, analysis, additionalContext, aggregates, findings, timelineBins, investigationSteps, maxFindings, maxRiskMatrix, givenAttack));
       if (agent != null) appendAgentInvestigation(narrativePrompt, agent);
       String storyContent = llmClient.generateCompletion(buildSystemPrompt(), narrativePrompt.toString());
 
       // Parse LLM response and attach aggregates + findings
-      StoryResponse storyResponse = parseStoryContent(storyContent, storyId, fileId);
+      StoryResponse storyResponse = parseStoryContent(storyContent, storyId, fileId, givenAttack);
       storyResponse.setAggregates(aggregates);
       storyResponse.setFindings(findings);
       markNetwork(storyResponse, networkId);
@@ -557,7 +561,7 @@ public class StoryService {
               "headline": "...",
               "narrative": [
                 { "title": "...", "lede": "...", "content": "...", "type": "summary|detail|anomaly|conclusion",
-                  "severity": "normal|suspicious|critical", "keyFacts": ["...", "..."],
+                  "severity": "normal|suspicious|critical", "keyFacts": ["...", "..."], "attack": ["<ids from the ATT&CK block>"],
                   "relatedData": { "packets": [], "conversations": [], "hosts": [] } }
               ],
               "highlights": [
@@ -579,6 +583,7 @@ public class StoryService {
             - Each section's "lede": its point in one sentence of at most 30 words, which the content then backs up. Don't repeat the lede as the content's first sentence, and don't make the summary's lede restate the headline: it adds the next most important point.
             - Each section's "keyFacts": up to 3 of the numbers it rests on, each a label of at most 6 words that starts with the number ("246 exploit alerts", "Longest session 20h 58m"). Use [] when it has none.
             - Each section's "severity": critical if it describes CRITICAL findings or confirmed attack activity, suspicious for HIGH findings, normal otherwise.
+            - Each section's "attack": the MITRE ATT&CK ids it describes, ONLY from the "MITRE ATT&CK tags on this capture" block (tactic ids like TA0011, technique ids like T1571). Never add an id that block doesn't list. Use [] when the section describes none, or when there is no such block.
             - suggestedQuestions: exactly 3, specific to the actual findings, not generic.
             - Narrative: "summary" section first covering overall picture, then "detail" sections per major finding cluster, "conclusion" last with recommendations.
             - Write for a technical security analyst. Reference specific IPs, ports, counts, and ratios from the findings.
@@ -695,7 +700,7 @@ public class StoryService {
    * the ground truth includes what following a lead uncovered — e.g. a beacon classified as STRRAT's
    * C2 with no IDS rule — not only what the producers alone could answer.
    */
-  private void appendConfirmedFindings(StringBuilder prompt, UUID fileId) {
+  private List<com.tracepcap.knowledge.spi.Answer> appendConfirmedFindings(StringBuilder prompt, UUID fileId) {
     List<com.tracepcap.knowledge.spi.Answer> answers;
     List<com.tracepcap.knowledge.spi.Considered> considered;
     try {
@@ -704,10 +709,87 @@ public class StoryService {
       considered = com.tracepcap.knowledge.service.InvestigationOrchestrator.considered(board);
     } catch (Exception e) {
       log.warn("Confirmed-findings context unavailable for file {}: {}", fileId, e.getMessage());
-      return;
+      return List.of();
     }
     appendConfirmedFindings(prompt, answers);
     appendConsidered(prompt, considered);
+    return answers;
+  }
+
+  /**
+   * The capture's ATT&CK block for the narrative (#1479), from answers already in hand; the ids it
+   * lists go into {@code given}, the only ones a section may keep.
+   */
+  private void appendAttack(
+      StringBuilder prompt, UUID fileId, List<com.tracepcap.knowledge.spi.Answer> answers, Set<String> given) {
+    try {
+      given.addAll(appendAttack(prompt, attackTagging.byTactic(fileId, answers)));
+    } catch (Exception e) {
+      log.warn("ATT&CK tags unavailable for the story of file {}: {}", fileId, e.getMessage());
+    }
+  }
+
+  /** The ATT&CK ids the capture's tags hold, for a prompt that wasn't built here (the edited retry). */
+  private Set<String> attackIdsFor(UUID fileId) {
+    try {
+      var board = investigationOrchestrator.investigatedBoard(fileId);
+      return appendAttack(new StringBuilder(), attackTagging.byTactic(fileId, standardQuestionService.answer(board)));
+    } catch (Exception e) {
+      log.warn("ATT&CK tags unavailable for the story of file {}: {}", fileId, e.getMessage());
+      return Set.of();
+    }
+  }
+
+  /** The heading of the prompt's ATT&CK block; its ids are the only ones a section may cite. */
+  static final String ATTACK_HEADER = "## MITRE ATT&CK tags on this capture";
+  private static final int ATTACK_TECHNIQUES_PER_TACTIC = 6;
+
+  /**
+   * The capture's ATT&CK tags (#1479), tactic by tactic in the matrix's order, each technique with
+   * where its tag came from and what it rests on. The writer cites these ids; it adds none.
+   */
+  static Set<String> appendAttack(
+      StringBuilder prompt,
+      Map<String, List<com.tracepcap.knowledge.service.AttackTagging.TechniqueEvidence>> byTactic) {
+    Set<String> given = new java.util.LinkedHashSet<>();
+    if (byTactic == null || byTactic.isEmpty()) return given;
+    prompt.append(ATTACK_HEADER).append('\n');
+    prompt.append("Tag each section with the ids below that it describes, in its \"attack\" list."
+        + " Use only these ids; a tactic-only line gives the tactic id alone.\n");
+    for (String tactic : com.tracepcap.common.attack.AttackMatrix.tacticIds()) {
+      var tags = byTactic.get(tactic);
+      if (tags == null || tags.isEmpty()) continue;
+      given.add(tactic);
+      prompt.append("- ").append(tactic).append(' ')
+          .append(com.tracepcap.common.attack.AttackMatrix.tacticName(tactic)).append(":\n");
+      tags.stream().limit(ATTACK_TECHNIQUES_PER_TACTIC).forEach(e -> {
+        var tag = e.tag();
+        if (tag.techniqueId() != null) given.add(tag.techniqueId());
+        prompt.append("  - ")
+            .append(tag.techniqueId() == null ? "tactic only" : tag.techniqueId() + " " + tag.techniqueName())
+            .append(" (").append(sourceLabel(tag)).append("): ").append(oneLine(e.evidence())).append('\n');
+      });
+    }
+    prompt.append('\n');
+    return given;
+  }
+
+  private static String sourceLabel(com.tracepcap.common.attack.AttackTag tag) {
+    return switch (tag.source()) {
+      case RULE -> "the IDS rule's own tag";
+      case CHECK -> "TracePcap check " + tag.basis();
+      case RULE_CLASS -> "the IDS rule's class " + tag.basis() + ", tactic only";
+    };
+  }
+
+  /** Drops every ATT&CK id a section cites that the writer wasn't given; no list when none is left. */
+  static void keepGivenAttackIds(List<NarrativeSection> sections, Set<String> given) {
+    for (NarrativeSection s : sections) {
+      if (s.getAttack() == null) continue;
+      List<String> kept = s.getAttack().stream()
+          .filter(java.util.Objects::nonNull).map(String::trim).filter(given::contains).distinct().toList();
+      s.setAttack(kept.isEmpty() ? null : kept);
+    }
   }
 
   /** At most this many alternatives go into a prompt; the rest are counted. */
@@ -811,6 +893,18 @@ public class StoryService {
       FileEntity file, CaptureSummary analysis, String additionalContext,
       StoryAggregates agg, List<Finding> findings,
       Integer maxFindingsOverride, Integer maxRiskMatrixOverride) {
+    return buildBasePromptContext(file, analysis, additionalContext, agg, findings,
+        maxFindingsOverride, maxRiskMatrixOverride, null);
+  }
+
+  /**
+   * @param givenAttack non-null only for the narrative: then the capture's ATT&CK block is added, and
+   *     the ids it lists are put here (#1479). The hypothesis and agent prompts don't tag sections.
+   */
+  private String buildBasePromptContext(
+      FileEntity file, CaptureSummary analysis, String additionalContext,
+      StoryAggregates agg, List<Finding> findings,
+      Integer maxFindingsOverride, Integer maxRiskMatrixOverride, Set<String> givenAttack) {
 
     UUID fileId = file.getId();
     List<ConversationLookup.NamedTotals> categoryRows = conversationLookup.breakdown(fileId, Breakdown.CATEGORY);
@@ -819,7 +913,8 @@ public class StoryService {
     prompt.append(
         NARRATIVE_OPENING);
 
-    appendConfirmedFindings(prompt, fileId);
+    List<com.tracepcap.knowledge.spi.Answer> answers = appendConfirmedFindings(prompt, fileId);
+    if (givenAttack != null) appendAttack(prompt, fileId, answers, givenAttack);
     appendAnnotations(prompt, annotations(fileId));
 
     prompt.append("## File Information\n");
@@ -1086,10 +1181,10 @@ public class StoryService {
       FileEntity file, CaptureSummary analysis, String additionalContext,
       StoryAggregates aggregates, List<Finding> findings,
       List<TimelineDataDto> timelineBins, List<InvestigationStep> investigationSteps,
-      Integer maxFindings, Integer maxRiskMatrix) {
+      Integer maxFindings, Integer maxRiskMatrix, Set<String> givenAttack) {
 
     StringBuilder prompt = new StringBuilder(
-        buildBasePromptContext(file, analysis, additionalContext, aggregates, findings, maxFindings, maxRiskMatrix));
+        buildBasePromptContext(file, analysis, additionalContext, aggregates, findings, maxFindings, maxRiskMatrix, givenAttack));
 
     appendTimelineBins(prompt, timelineBins);
 
@@ -1205,7 +1300,11 @@ public class StoryService {
   }
 
   /** Parse LLM response into StoryResponse */
-  private StoryResponse parseStoryContent(String content, UUID storyId, UUID fileId) {
+  /**
+   * @param givenAttack the ATT&CK ids the writer was given: a section keeps only these (#1479), so the
+   *     model can cite the capture's tags but never invent one
+   */
+  private StoryResponse parseStoryContent(String content, UUID storyId, UUID fileId, Set<String> givenAttack) {
     try {
       // Extract JSON from response (in case LLM adds extra text)
       String jsonContent = extractJson(content);
@@ -1215,6 +1314,7 @@ public class StoryService {
 
       // Parse narrative sections (required)
       List<NarrativeSection> narrative = parseNarrativeSections(data.get("narrative"));
+      keepGivenAttackIds(narrative, givenAttack == null ? Set.of() : givenAttack);
       if (narrative.isEmpty()) {
         log.warn("No narrative sections found in LLM response, adding default section");
         narrative.add(
@@ -1331,6 +1431,9 @@ public class StoryService {
                         section.get("severity") instanceof String sev && !sev.isBlank()
                             ? parseEventType(sev)
                             : null)
+                    .attack(section.get("attack") instanceof List<?> ids
+                        ? ids.stream().filter(java.util.Objects::nonNull).map(Object::toString).toList()
+                        : null)
                     .relatedData(
                         NarrativeSection.RelatedData.builder()
                             .packets(convertToStringList(relatedData.get("packets")))

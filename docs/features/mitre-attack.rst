@@ -50,6 +50,16 @@ with how often and over what span.
 
 The same tags appear on each IDS alert in a conversation's details.
 
+In the story
+------------
+
+The story's writer is given the capture's tags and tags each part of the story with
+the tactics and techniques it describes. A part shows them as chips linking to this
+tab, with the evidence behind each and where its tag came from, and a line under the
+headline counts the tactics. The writer can only cite ids the capture's tags hold: any
+other id it writes is dropped. Stories written before this carry no tags; regenerate
+one to get them.
+
 Not yet
 -------
 
