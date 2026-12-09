@@ -73,6 +73,9 @@ public class ConversationFilterParams {
    */
   private final java.util.Set<Long> attackSids;
 
+  /** Your detection rules (by name) whose ATT&CK tag the filter asked for (#1481). */
+  private final List<String> attackDetectionRules;
+
   /**
    * Restrict to conversations that contain at least one packet whose payload includes this byte
    * pattern. Accepts ASCII strings (e.g. {@code GET /admin}) or hex sequences (e.g. {@code

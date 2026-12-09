@@ -20,9 +20,9 @@ class DetectionRuleCatalogImpl implements DetectionRuleCatalog {
   public Map<String, RuleSummary> rulesInEffect(UUID fileId, UUID networkId) {
     Map<String, RuleSummary> out = new LinkedHashMap<>();
     // Global rules, minus the ones the network switches off.
-    String global = "SELECT r.name, r.severity, r.description FROM detection_rules r WHERE r.scope = 'GLOBAL' AND r.enabled";
+    String global = "SELECT r.name, r.severity, r.description, r.attack_tactic_id, r.attack_technique_id FROM detection_rules r WHERE r.scope = 'GLOBAL' AND r.enabled";
     org.springframework.jdbc.core.RowCallbackHandler addGlobal =
-        rs -> out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), "global"));
+        rs -> out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), "global", rs.getString(4), rs.getString(5)));
     if (networkId == null) {
       jdbc.query(global, addGlobal);
     } else {
@@ -32,17 +32,17 @@ class DetectionRuleCatalogImpl implements DetectionRuleCatalog {
           networkId);
     }
     jdbc.query(
-        "SELECT name, severity, description FROM detection_rules WHERE scope = 'CAPTURE' AND enabled AND file_id = ?",
+        "SELECT name, severity, description, attack_tactic_id, attack_technique_id FROM detection_rules WHERE scope = 'CAPTURE' AND enabled AND file_id = ?",
         rs -> {
-          out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), "capture"));
+          out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), "capture", rs.getString(4), rs.getString(5)));
         },
         fileId);
     if (networkId != null) {
       String scope = networkName(networkId).orElse("network");
       jdbc.query(
-          "SELECT name, severity, description FROM detection_rules WHERE scope = 'NETWORK' AND enabled AND network_id = ?",
+          "SELECT name, severity, description, attack_tactic_id, attack_technique_id FROM detection_rules WHERE scope = 'NETWORK' AND enabled AND network_id = ?",
           rs -> {
-            out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), scope));
+            out.put(rs.getString(1), new RuleSummary(rs.getString(1), rs.getString(2), rs.getString(3), scope, rs.getString(4), rs.getString(5)));
           },
           networkId);
     }

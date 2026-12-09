@@ -60,7 +60,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
   const hosts = tactic ? flows.filter(h => h.tactics.includes(tactic.attackId ?? '')) : [];
   const state = tactic ? tacticState(tactic) : 'UNCHECKED';
   // Alert tags, which the Conversations ATT&CK filter reads; a check's or an analyst's has no alerts.
-  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS');
+  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS' || t.source === 'DETECTION_RULE');
   const tacticId = tactic?.attackId ?? '';
   const idOk = techniqueId.trim() === '' || TECHNIQUE.test(techniqueId.trim().toUpperCase());
 
@@ -176,7 +176,9 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                   <li key={rowKey(t)} className="border rounded p-2">
                     <div className="d-flex flex-wrap align-items-baseline gap-2">
                       <code className="small">{t.techniqueId ?? t.tacticId}</code>
-                      <span className="fw-semibold small">{t.techniqueName ?? 'Tactic only, no technique claimed'}</span>
+                      <span className="fw-semibold small">
+                        {t.techniqueName ?? (t.techniqueId ? '' : 'Tactic only, no technique claimed')}
+                      </span>
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
                       <AttackSourceBadge source={t.source} basis={t.basis} />

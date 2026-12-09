@@ -80,6 +80,7 @@ public final class NavigatorLayer {
       case CHECK -> "TracePcap check " + tag.basis();
       case RULE_CLASS -> "IDS rule class " + tag.basis();
       case ANALYST -> "added by " + tag.basis();
+      case DETECTION_RULE -> "detection rule " + tag.basis();
     };
   }
 }

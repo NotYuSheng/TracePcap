@@ -30,6 +30,7 @@ public class AttackConversationFilter {
    *
    * @param kind {@code TACTIC} or {@code TECHNIQUE}
    * @param tacticId the tactic it falls under
+   * @param alerts how many IDS alerts carry it, plus the conversations your detection rules tagged
    */
   public record Option(String id, String name, String kind, String tacticId, long alerts) {}
 
@@ -38,6 +39,8 @@ public class AttackConversationFilter {
   private final com.tracepcap.analysis.spi.ConversationLookup conversations;
   /** The analyst's calls: a dismissed tag neither filters nor is offered (#1481). */
   private final com.tracepcap.common.attack.AttackCalls calls;
+  /** Your detection rules that name a tactic (#1481): their matches count too. */
+  private final com.tracepcap.analysis.spi.DetectionRuleCatalog detectionRules;
 
   /**
    * The conversations' alert labels in this capture that name one of these rules, for the
@@ -91,6 +94,20 @@ public class AttackConversationFilter {
         }
       }
     }
+    var rules = taggedRules(fileId);
+    if (!rules.isEmpty()) {
+      Map<String, Long> matched = conversations.facetCounts(fileId).customSignatures();
+      for (var r : rules) {
+        Long n = matched.get(r.name());
+        AttackTag t = ruleTag(r);
+        if (n == null || n == 0 || t == null || com.tracepcap.common.attack.AttackCalls.dismisses(dismissed, t)) continue;
+        tactics.merge(t.tacticId(), n, Long::sum);
+        if (t.techniqueId() != null) {
+          techniques.computeIfAbsent(t.tacticId(), k -> new LinkedHashMap<>()).merge(t.techniqueId(), n, Long::sum);
+          names.putIfAbsent(t.techniqueId(), null);
+        }
+      }
+    }
     List<Option> out = new ArrayList<>();
     for (String tactic : AttackMatrix.tacticIds()) {
       if (!tactics.containsKey(tactic)) continue;
@@ -105,6 +122,31 @@ public class AttackConversationFilter {
       IdsAlertLookup.SignatureCount c, List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
     return rules.attackFor(c.sid(), c.category()).stream()
         .filter(t -> !com.tracepcap.common.attack.AttackCalls.dismisses(dismissed, t)).toList();
+  }
+
+  /** Your detection rules in effect here whose tag carries one of {@code ids}, by name (#1481). */
+  public List<String> detectionRuleNames(UUID fileId, Collection<String> ids) {
+    var dismissed = callsOf(fileId);
+    List<String> out = new ArrayList<>();
+    for (var r : taggedRules(fileId)) {
+      AttackTag t = ruleTag(r);
+      if (t != null && !com.tracepcap.common.attack.AttackCalls.dismisses(dismissed, t) && matches(t, ids)) {
+        out.add(r.name());
+      }
+    }
+    return out;
+  }
+
+  private List<com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary> taggedRules(UUID fileId) {
+    if (detectionRules == null) return List.of();
+    return detectionRules.rulesInEffect(fileId, null).values().stream()
+        .filter(r -> r.attackTacticId() != null).toList();
+  }
+
+  private static AttackTag ruleTag(com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary r) {
+    if (!AttackMatrix.isEnterpriseTactic(r.attackTacticId())) return null;
+    String technique = AttackTag.isTechniqueId(r.attackTechniqueId()) ? r.attackTechniqueId() : null;
+    return new AttackTag(r.attackTacticId(), null, technique, null, AttackTag.Source.DETECTION_RULE, r.name());
   }
 
   private List<com.tracepcap.common.attack.AttackCalls.Call> callsOf(UUID fileId) {

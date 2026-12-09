@@ -97,11 +97,18 @@ actor, need the same permission as any other answer you change, and carry throug
 tab, the attack flow, the story, the conversation filter, the report and the Navigator
 layer.
 
+Your detection rules
+--------------------
+
+A detection rule can name the tactic, and optionally the technique, its matches show
+(see :doc:`custom-signatures`). Its matches then tag that tactic as *Detection rule*,
+counting the conversations it matched, and the conversation filter finds them. A
+dismissal covers a rule's tag like any other.
+
 Not yet
 -------
 
-ATT&CK techniques on your own detection rules, and a Monitor event when a technique is
-new to a network, are planned (epic #1476).
+A Monitor event when a technique is new to a network is planned (epic #1476).
 
 How the tags are made: :doc:`../architecture/investigation-framework`.
 API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``, and

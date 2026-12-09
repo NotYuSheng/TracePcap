@@ -436,7 +436,8 @@
               "RULE",
               "CHECK",
               "RULE_CLASS",
-              "ANALYST"
+              "ANALYST",
+              "DETECTION_RULE"
             ],
             "type": "string"
           },
@@ -1997,6 +1998,12 @@
       },
       "DetectionRuleDto": {
         "properties": {
+          "attackTacticId": {
+            "type": "string"
+          },
+          "attackTechniqueId": {
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -2079,6 +2086,16 @@
       },
       "DetectionRuleRequest": {
         "properties": {
+          "attackTacticId": {
+            "maxLength": 8,
+            "minLength": 0,
+            "type": "string"
+          },
+          "attackTechniqueId": {
+            "maxLength": 12,
+            "minLength": 0,
+            "type": "string"
+          },
           "description": {
             "maxLength": 2000,
             "minLength": 0,

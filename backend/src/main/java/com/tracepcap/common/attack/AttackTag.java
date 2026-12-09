@@ -33,7 +33,9 @@ public record AttackTag(
     /** The rule carries no tag, so its class gives the tactic, and never a technique. */
     RULE_CLASS,
     /** An analyst added it to this capture by hand, with a reason (#1481). */
-    ANALYST
+    ANALYST,
+    /** One of TracePcap's own detection rules, which names the tactic its matches show (#1481). */
+    DETECTION_RULE
   }
 
   private static final Pattern TACTIC = Pattern.compile("TA\\d{4}");

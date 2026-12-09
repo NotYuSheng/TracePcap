@@ -2,6 +2,7 @@ import { RulePreviewPanel } from '@/features/detectionRules/RulePreviewPanel';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Col, Form, Row } from '@govtechsg/sgds-react';
 import { SideDrawer } from '@components/common/SideDrawer';
+import { ATTACK_TACTICS, TECHNIQUE_ID } from '@/features/attack/tactics';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import {
@@ -93,6 +94,9 @@ function localErrors(r: DetectionRuleInput): Record<string, string> {
   if (r.deviceType && w !== null && w !== undefined && (!Number.isInteger(w) || w < 1 || w > 100)) {
     e.deviceTypeWeight = 'A weight is 1 to 100.';
   }
+  const tech = r.attackTechniqueId?.trim();
+  if (tech && !r.attackTacticId) e.attackTechniqueId = 'Choose the tactic the technique falls under.';
+  else if (tech && !TECHNIQUE_ID.test(tech.toUpperCase())) e.attackTechniqueId = 'A technique id looks like T1071 or T1071.001.';
   return e;
 }
 
@@ -536,6 +540,47 @@ export function RuleEditorModal({
               <Form.Control.Feedback type="invalid">
                 {err('deviceTypeWeight')}
               </Form.Control.Feedback>
+            </Col>
+          </Row>
+
+          {/* ATT&CK (#1481): what its matches show, on the ATT&CK tab and in the conversation filter. */}
+          <Form.Label className="small fw-semibold mb-0 mt-3">MITRE ATT&amp;CK</Form.Label>
+          <p className="small text-muted mb-2">
+            The tactic, and optionally the technique, a match shows. Its matches then tag that tactic on
+            the ATT&amp;CK tab, as <em>Detection rule</em>, and the conversation filter finds them.
+          </p>
+          <Row className="g-2 mb-2">
+            <Col md={7}>
+              <Form.Label htmlFor="rule-attack-tactic" className="small mb-0">Tactic</Form.Label>
+              <Form.Select
+                id="rule-attack-tactic"
+                size="sm"
+                value={draft.attackTacticId ?? ''}
+                onChange={e => update(
+                  { attackTacticId: e.target.value || null, ...(e.target.value ? {} : { attackTechniqueId: null }) },
+                  ['attackTacticId', 'attackTechniqueId'])}
+                isInvalid={!!err('attackTacticId')}
+                disabled={saving || readOnly}
+              >
+                <option value="">None</option>
+                {ATTACK_TACTICS.map(t => (
+                  <option key={t.id} value={t.id}>{t.id} {t.name}</option>
+                ))}
+              </Form.Select>
+              <Form.Control.Feedback type="invalid">{err('attackTacticId')}</Form.Control.Feedback>
+            </Col>
+            <Col md={5}>
+              <Form.Label htmlFor="rule-attack-technique" className="small mb-0">Technique</Form.Label>
+              <Form.Control
+                id="rule-attack-technique"
+                size="sm"
+                placeholder="e.g. T1071"
+                value={draft.attackTechniqueId ?? ''}
+                onChange={e => update({ attackTechniqueId: e.target.value || null }, ['attackTechniqueId'])}
+                isInvalid={!!err('attackTechniqueId')}
+                disabled={saving || readOnly || !draft.attackTacticId}
+              />
+              <Form.Control.Feedback type="invalid">{err('attackTechniqueId')}</Form.Control.Feedback>
             </Col>
           </Row>
         </div>

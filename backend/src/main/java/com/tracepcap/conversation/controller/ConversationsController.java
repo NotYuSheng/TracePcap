@@ -489,7 +489,11 @@ public class ConversationsController {
     List<String> ids = splitComma(attack);
     if (ids.isEmpty()) return params;
     var sids = attackFilter.sids(fileId, ids);
-    return params.toBuilder().attackSids(sids).attackSignatures(attackFilter.alertLabels(fileId, sids)).build();
+    return params.toBuilder()
+        .attackSids(sids)
+        .attackSignatures(attackFilter.alertLabels(fileId, sids))
+        .attackDetectionRules(attackFilter.detectionRuleNames(fileId, ids))
+        .build();
   }
 
   /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */

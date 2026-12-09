@@ -577,6 +577,10 @@ public class DetectionRuleService {
     e.setDeviceType(hint ? r.getDeviceType().trim() : null);
     e.setDeviceTypeWeight(
         hint ? (r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : CustomSignatureService.DEFAULT_HINT_WEIGHT) : null);
+    // ATT&CK (#1481): upper-cased, so "t1071" from a form or a file is the same id.
+    String tactic = RuleCodec.upperOrNull(r.getAttackTacticId());
+    e.setAttackTacticId(tactic);
+    e.setAttackTechniqueId(tactic == null ? null : RuleCodec.upperOrNull(r.getAttackTechniqueId()));
   }
 
   /** The request as it would be stored, so "did anything change" compares like with like. */
@@ -598,6 +602,8 @@ public class DetectionRuleService {
         .matchAll(e.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .attackTacticId(e.getAttackTacticId())
+        .attackTechniqueId(e.getAttackTechniqueId())
         .build();
   }
 
@@ -619,6 +625,8 @@ public class DetectionRuleService {
         .matchAll(r.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .attackTacticId(e.getAttackTacticId())
+        .attackTechniqueId(e.getAttackTechniqueId())
         .version(e.getVersion())
         .createdAt(e.getCreatedAt())
         .createdBy(e.getCreatedBy())
@@ -641,6 +649,8 @@ public class DetectionRuleService {
             .matchAll(d.isMatchAll())
             .deviceType(d.getDeviceType())
             .deviceTypeWeight(d.getDeviceTypeWeight())
+            .attackTacticId(d.getAttackTacticId())
+            .attackTechniqueId(d.getAttackTechniqueId())
             .build(),
         null));
     v.put("version", d.getVersion());

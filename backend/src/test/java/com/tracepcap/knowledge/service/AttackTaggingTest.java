@@ -119,4 +119,21 @@ class AttackTaggingTest {
     });
     assertThat(out).doesNotContainKey("TA0043");
   }
+
+  /** Your detection rules that name a tactic tag it for the conversations they matched (#1481). */
+  @Test
+  void aDetectionRulesMatchesTagItsTactic() {
+    var rules = List.of(
+        new com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary("rat-port", "high", null, "global", "TA0011", "T1571"),
+        new com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary("untagged", "low", null, "global", null, null),
+        new com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary("never-fired", "low", null, "global", "TA0007", null));
+    var tags = AttackTagging.fromDetectionRules(rules, Map.of("rat-port", 3L, "untagged", 9L));
+    assertThat(tags).singleElement().satisfies(e -> {
+      assertThat(e.tag().source()).isEqualTo(AttackTag.Source.DETECTION_RULE);
+      assertThat(e.tag().techniqueId()).isEqualTo("T1571");
+      assertThat(e.tag().basis()).isEqualTo("rat-port");
+      assertThat(e.count()).isEqualTo(3);
+      assertThat(e.evidence()).isEqualTo("3 conversations matched the detection rule rat-port");
+    });
+  }
 }

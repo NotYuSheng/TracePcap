@@ -538,7 +538,7 @@ export interface AttackTag {
   /** Null for a tactic-only tag. */
   techniqueId: string | null;
   techniqueName: string | null;
-  source: 'RULE' | 'CHECK' | 'RULE_CLASS' | 'ANALYST';
+  source: 'RULE' | 'CHECK' | 'RULE_CLASS' | 'ANALYST' | 'DETECTION_RULE';
   /** What it was tagged from: the check, the rule's class, or "rule metadata". */
   basis: string | null;
 }

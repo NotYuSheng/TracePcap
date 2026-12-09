@@ -3383,7 +3383,7 @@ export interface components {
         AttackTag: {
             basis?: string;
             /** @enum {string} */
-            source?: "RULE" | "CHECK" | "RULE_CLASS" | "ANALYST";
+            source?: "RULE" | "CHECK" | "RULE_CLASS" | "ANALYST" | "DETECTION_RULE";
             tacticId?: string;
             tacticName?: string;
             techniqueId?: string;
@@ -3948,6 +3948,8 @@ export interface components {
             packetCount?: number;
         };
         DetectionRuleDto: {
+            attackTacticId?: string;
+            attackTechniqueId?: string;
             /** Format: date-time */
             createdAt?: string;
             createdBy?: string;
@@ -3979,6 +3981,8 @@ export interface components {
             version?: number;
         };
         DetectionRuleRequest: {
+            attackTacticId?: string;
+            attackTechniqueId?: string;
             description?: string;
             deviceType?: string;
             /** Format: int32 */
