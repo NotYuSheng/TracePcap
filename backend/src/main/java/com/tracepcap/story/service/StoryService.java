@@ -779,6 +779,7 @@ public class StoryService {
       case RULE -> "the IDS rule's own tag";
       case CHECK -> "TracePcap check " + tag.basis();
       case RULE_CLASS -> "the IDS rule's class " + tag.basis() + ", tactic only";
+      case ANALYST -> "added by an analyst, " + tag.basis();
     };
   }
 

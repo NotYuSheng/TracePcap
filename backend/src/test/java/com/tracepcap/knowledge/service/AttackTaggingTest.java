@@ -99,4 +99,24 @@ class AttackTaggingTest {
       assertThat(e.alertsBySignature()).containsEntry("ET INFO External IP Lookup ip-api.com", 2);
     });
   }
+
+  /** An analyst's calls (#1481): a dismissal takes the machine's tag out; an addition on the same key stays. */
+  @Test
+  void callsApply_andADismissalNeverEatsAnAddition() {
+    Map<String, List<AttackTagging.TechniqueEvidence>> tags = new java.util.LinkedHashMap<>();
+    tags.put("TA0011", List.of(new AttackTagging.TechniqueEvidence(
+        AttackTag.technique("TA0011", "T1071", "Application Layer Protocol", AttackTag.Source.RULE, "rule metadata"),
+        4, "4 alerts", Map.of())));
+    tags.put("TA0043", List.of(new AttackTagging.TechniqueEvidence(
+        AttackTag.tactic("TA0043", AttackTag.Source.RULE_CLASS, "network-scan"), 34, "34 alerts", Map.of())));
+    var out = AttackTagging.applyCalls(tags, List.of(
+        new com.tracepcap.common.attack.AttackCalls.Call("TA0011", "T1071", "Application Layer Protocol", true, "HTTP check-ins", "alice"),
+        new com.tracepcap.common.attack.AttackCalls.Call("TA0011", "T1071", null, false, "the rule misfires", "bob"),
+        new com.tracepcap.common.attack.AttackCalls.Call("TA0043", null, null, false, "our own scanner", "bob")));
+    assertThat(out.get("TA0011")).singleElement().satisfies(e -> {
+      assertThat(e.tag().source()).isEqualTo(AttackTag.Source.ANALYST);
+      assertThat(e.evidence()).isEqualTo("HTTP check-ins");
+    });
+    assertThat(out).doesNotContainKey("TA0043");
+  }
 }

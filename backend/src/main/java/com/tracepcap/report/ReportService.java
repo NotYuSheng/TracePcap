@@ -589,6 +589,7 @@ public class ReportService {
           case RULE -> "IDS rule's own tag";
           case CHECK -> "TracePcap check " + tag.basis();
           case RULE_CLASS -> "IDS rule class " + tag.basis() + ", tactic only";
+          case ANALYST -> "added by " + tag.basis();
         };
         lines.add(what + " (" + from + "): " + e.evidence());
       }

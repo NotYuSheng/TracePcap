@@ -1,10 +1,31 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button, Form } from '@govtechsg/sgds-react';
 import { SideDrawer } from '@components/common/SideDrawer';
-import type { CategoryStatus } from '@/types';
+import type { CategoryStatus, TechniqueEvidence } from '@/types';
 import type { HostAttackFlow } from '@/features/attack/types';
+import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { AttackSourceBadge } from './AttackSourceBadge';
 import { STATE_LABEL, tacticState } from '@/features/attack/tacticState';
 import './attack.css';
+
+/** The override questions an analyst's calls are stored under (#1481); see AttackCalls. */
+const ADDED = 'attack-technique-added';
+const DISMISSED = 'attack-technique-dismissed';
+const keyOf = (tacticId: string, techniqueId: string | null) => `${tacticId}:${techniqueId ?? '-'}`;
+const rowKey = (t: TechniqueEvidence) => `${t.tacticId}:${t.techniqueId ?? '-'}:${t.source}:${t.basis ?? ''}`;
+const TECHNIQUE = /^T\d{4}(\.\d{3})?$/;
+/** The override's label holds an added technique's name; it takes 100 characters. */
+const NAME_MAX = 100;
+const FORM_ID = 'attack-call-form';
+
+function apiMessage(err: unknown): string {
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  if (status === 403) return "You don't have permission to change this capture's answers.";
+  return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "Couldn't save that.";
+}
+
+type Mode = { kind: 'view' } | { kind: 'add' } | { kind: 'dismiss'; technique: TechniqueEvidence };
 
 interface Props {
   fileId: string;
@@ -13,29 +34,132 @@ interface Props {
   flows: HostAttackFlow[];
   onHide: () => void;
   onShowFlow: (ip: string) => void;
+  /** After an analyst adds, dismisses or removes a tag: reload the capture's tactics. */
+  onChanged: () => void;
 }
 
-/** One tactic on this capture: its techniques and where each tag came from, and where to look. */
-export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Props) {
+/**
+ * One tactic on this capture: its techniques and where each tag came from, where to look, and the
+ * analyst's own calls (#1481). Adding or dismissing switches the drawer to a form, Save and Cancel in
+ * its footer; the drawer's content is keyed by the tactic, so another tactic starts in view.
+ */
+export function TacticDrawer(props: Props) {
+  const { tactic, onHide } = props;
+  return <TacticDrawerBody key={tactic?.key ?? 'none'} {...props} onHide={onHide} />;
+}
+
+function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged }: Props) {
+  const [mode, setMode] = useState<Mode>({ kind: 'view' });
+  const [techniqueId, setTechniqueId] = useState('');
+  const [name, setName] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const techniques = tactic?.techniques ?? [];
   const hosts = tactic ? flows.filter(h => h.tactics.includes(tactic.attackId ?? '')) : [];
   const state = tactic ? tacticState(tactic) : 'UNCHECKED';
-  // Alert tags, which the Conversations ATT&CK filter reads; a check's tag has no alerts to filter by.
-  const alertTagged = techniques.some(t => t.source !== 'CHECK');
+  // Alert tags, which the Conversations ATT&CK filter reads; a check's or an analyst's has no alerts.
+  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS');
+  const tacticId = tactic?.attackId ?? '';
+  const idOk = techniqueId.trim() === '' || TECHNIQUE.test(techniqueId.trim().toUpperCase());
+
+  const open = (m: Mode) => {
+    setMode(m);
+    setTechniqueId('');
+    setName('');
+    setReason('');
+    setError(null);
+  };
+
+  const run = async (call: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await call();
+      setMode({ kind: 'view' });
+      onChanged();
+    } catch (e) {
+      setError(apiMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode.kind === 'dismiss') {
+      const t = mode.technique;
+      void run(() => adjudicationService.setOverride(fileId, DISMISSED, keyOf(t.tacticId, t.techniqueId), 'DISMISSED', reason.trim()));
+    } else if (mode.kind === 'add') {
+      const tech = techniqueId.trim().toUpperCase() || null;
+      void run(() => adjudicationService.setOverride(fileId, ADDED, keyOf(tacticId, tech), name.trim() || 'added by hand', reason.trim()));
+    }
+  };
+
+  const remove = (t: TechniqueEvidence) =>
+    run(() => adjudicationService.clearOverride(fileId, ADDED, keyOf(t.tacticId, t.techniqueId)));
+  const undo = (techId: string | null) =>
+    run(() => adjudicationService.clearOverride(fileId, DISMISSED, keyOf(tacticId, techId)));
+
+  const inForm = mode.kind !== 'view';
+  const footer = inForm ? (
+    <>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => setMode({ kind: 'view' })}>Cancel</Button>
+      <Button type="submit" form={FORM_ID} disabled={busy || !reason.trim() || (mode.kind === 'add' && !idOk)}>
+        {mode.kind === 'add' ? 'Add it' : 'Dismiss it'}
+      </Button>
+    </>
+  ) : undefined;
+
   return (
     <SideDrawer
       show={tactic != null}
       onHide={onHide}
       titleId="attack-tactic-title"
+      footer={footer}
       title={
         tactic ? (
           <span>
+            {mode.kind === 'add' ? 'Add a technique to ' : mode.kind === 'dismiss' ? 'Dismiss a tag from ' : ''}
             {tactic.label} <span className="text-muted fw-normal small">{tactic.attackId}</span>
           </span>
         ) : ''
       }
     >
-      {tactic && (
+      {tactic && inForm && (
+        <form id={FORM_ID} onSubmit={submit} className="d-flex flex-column gap-3" data-testid="attack-call-form">
+          {mode.kind === 'dismiss' ? (
+            <p className="small mb-0">
+              <code>{mode.technique.techniqueId ?? `${mode.technique.tacticId}, tactic only`}</code>{' '}
+              {mode.technique.techniqueName ?? ''} comes out of this capture&apos;s tags, wherever it&apos;s shown. Undo puts it back.
+            </p>
+          ) : (
+            <>
+              <div>
+                <Form.Label htmlFor="attack-add-id" className="small mb-1">Technique id (leave empty for the tactic alone)</Form.Label>
+                <Form.Control id="attack-add-id" value={techniqueId} placeholder="T1071" isInvalid={!idOk}
+                  onChange={e => setTechniqueId(e.target.value)} />
+                {!idOk && <div className="small text-danger">A technique id looks like T1071 or T1071.001.</div>}
+              </div>
+              <div>
+                <Form.Label htmlFor="attack-add-name" className="small mb-1">Its name</Form.Label>
+                <Form.Control id="attack-add-name" value={name} maxLength={NAME_MAX} placeholder="Application Layer Protocol"
+                  onChange={e => setName(e.target.value)} />
+              </div>
+            </>
+          )}
+          <div>
+            <Form.Label htmlFor="attack-call-reason" className="small mb-1">
+              {mode.kind === 'dismiss' ? "Why isn't it right here?" : 'Why: what in this capture shows it'}
+            </Form.Label>
+            <Form.Control id="attack-call-reason" as="textarea" rows={3} value={reason} onChange={e => setReason(e.target.value)} />
+          </div>
+          {error && <p className="small text-danger mb-0">{error}</p>}
+        </form>
+      )}
+
+      {tactic && !inForm && (
         <div className="d-flex flex-column gap-4" data-testid="attack-tactic-drawer">
           <div>
             <span className={`attack-status is-${state}`}>{STATE_LABEL[state]}</span>
@@ -48,8 +172,8 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
               <p className="small text-muted mb-0">No technique is tagged for this tactic on this capture.</p>
             ) : (
               <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
-                {techniques.map((t, i) => (
-                  <li key={i} className="border rounded p-2">
+                {techniques.map(t => (
+                  <li key={rowKey(t)} className="border rounded p-2">
                     <div className="d-flex flex-wrap align-items-baseline gap-2">
                       <code className="small">{t.techniqueId ?? t.tacticId}</code>
                       <span className="fw-semibold small">{t.techniqueName ?? 'Tactic only, no technique claimed'}</span>
@@ -58,11 +182,47 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
                       <AttackSourceBadge source={t.source} basis={t.basis} />
                       <span className="small text-muted">{t.evidence}</span>
                     </div>
+                    {t.source === 'ANALYST' ? (
+                      <Button type="button" variant="link" size="sm" className="p-0" disabled={busy} onClick={() => remove(t)}>
+                        Remove
+                      </Button>
+                    ) : (
+                      <Button type="button" variant="link" size="sm" className="p-0" onClick={() => open({ kind: 'dismiss', technique: t })}>
+                        I disagree
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          {(tactic.dismissed?.length ?? 0) > 0 && (
+            <section data-testid="attack-dismissed">
+              <h3 className="h6 mb-2">Dismissed by an analyst</h3>
+              <ul className="list-unstyled d-flex flex-column gap-2 mb-0 small">
+                {tactic.dismissed!.map(d => (
+                  <li key={keyOf(d.tacticId, d.techniqueId)} className="d-flex flex-wrap gap-2 align-items-baseline">
+                    <code>{d.techniqueId ?? `${d.tacticId}, tactic only`}</code>
+                    <span className="text-muted">
+                      {d.reason}
+                      {d.actor ? ` (${d.actor})` : ''}
+                    </span>
+                    <Button type="button" variant="link" size="sm" className="p-0" disabled={busy} onClick={() => undo(d.techniqueId)}>
+                      Undo
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div>
+            <Button type="button" variant="outline-primary" size="sm" onClick={() => open({ kind: 'add' })}>
+              Add a technique
+            </Button>
+            {error && <p className="small text-danger mt-2 mb-0">{error}</p>}
+          </div>
 
           {(tactic.leads.length > 0 || alertTagged) && (
             <section>
@@ -76,8 +236,8 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
                     <span className="text-muted"> · every conversation whose IDS alerts carry {tactic.attackId}</span>
                   </li>
                 )}
-                {tactic.leads.map((l, i) => (
-                  <li key={i}>
+                {tactic.leads.map(l => (
+                  <li key={`${l.label}|${l.query}`}>
                     <Link to={`/analysis/${fileId}/conversations?${l.query}`}>{l.label}</Link>
                     {l.shows && <span className="text-muted"> · {l.shows}</span>}
                   </li>

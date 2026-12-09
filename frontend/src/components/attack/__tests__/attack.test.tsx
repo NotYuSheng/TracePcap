@@ -126,3 +126,100 @@ describe('ATT&CK filter and export (#1480)', () => {
     expect(await screen.findByRole('button', { name: /Navigator layer/ })).toBeEnabled()
   })
 })
+
+describe("an analyst's ATT&CK calls (#1481)", () => {
+  it('dismisses a tag with a reason, as an attack-technique-dismissed override', async () => {
+    let put: { key: string; body: unknown } | null = null
+    server.use(http.put('*/files/f1/adjudications/attack-technique-dismissed/:key/override', async ({ request, params }) => {
+      put = { key: String(params.key), body: await request.json() }
+      return HttpResponse.json({ label: 'DISMISSED' })
+    }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Command and Control, Answered' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getAllByRole('button', { name: 'I disagree' })[0])
+    // The drawer turns into the form, Save in its footer.
+    await userEvent.type(await screen.findByLabelText("Why isn't it right here?"), 'the vendor uses that port')
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss it' }))
+    await waitFor(() => expect(put).not.toBeNull())
+    expect(put!.key).toBe('TA0011:T1571')
+    expect(put!.body).toEqual({ label: 'DISMISSED', rationale: 'the vendor uses that port' })
+  })
+
+  it('adds a technique with its name and reason', async () => {
+    let put: { key: string; body: unknown } | null = null
+    server.use(http.put('*/files/f1/adjudications/attack-technique-added/:key/override', async ({ request, params }) => {
+      put = { key: String(params.key), body: await request.json() }
+      return HttpResponse.json({ label: 'x' })
+    }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discovery, Open' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Add a technique' }))
+    await userEvent.type(await screen.findByLabelText(/Technique id/), 't1016')
+    await userEvent.type(screen.getByLabelText('Its name'), 'System Network Configuration Discovery')
+    await userEvent.type(screen.getByLabelText(/what in this capture shows it/), 'ipconfig output over SMB')
+    await userEvent.click(screen.getByRole('button', { name: 'Add it' }))
+    await waitFor(() => expect(put).not.toBeNull())
+    expect(put!.key).toBe('TA0007:T1016')
+    expect(put!.body).toEqual({ label: 'System Network Configuration Discovery', rationale: 'ipconfig output over SMB' })
+  })
+
+  it("removes an analyst's own addition", async () => {
+    let deleted: string | null = null
+    const added = { tacticId: 'TA0007', techniqueId: 'T1016', techniqueName: 'System Network Configuration Discovery',
+      source: 'ANALYST' as const, basis: 'alice', count: 1, evidence: 'ipconfig over SMB', signatures: [] }
+    server.use(
+      http.get('*/files/f1/investigation', () => HttpResponse.json({ goals: [], additional: [], unknowns: [], coverage: [],
+        categories: [{ ...DISCOVERY, techniques: [added, ...(DISCOVERY.techniques ?? [])] }], attackFlow: FLOW })),
+      http.delete('*/files/f1/adjudications/attack-technique-added/:key/override', ({ params }) => {
+        deleted = String(params.key)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/analysis/f1/attack']}>
+        <Routes><Route path="/analysis/:fileId/attack" element={<AttackPage />} /></Routes>
+      </MemoryRouter>
+    )
+    await userEvent.click(await screen.findByRole('button', { name: /^Discovery,/ }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    expect(within(drawer).getByText('Added by alice')).toBeInTheDocument()
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(deleted).toBe('TA0007:T1016'))
+  })
+
+  it('shows a dismissed tag with an undo that clears the dismissal', async () => {
+    let deleted: string | null = null
+    server.use(
+      http.get('*/files/f1/investigation', () => HttpResponse.json({ goals: [], additional: [], unknowns: [], coverage: [],
+        categories: [{ ...RECON, dismissed: [{ tacticId: 'TA0043', techniqueId: null, reason: 'our own scanner', actor: 'alice' }] }],
+        attackFlow: FLOW })),
+      http.delete('*/files/f1/adjudications/attack-technique-dismissed/:key/override', ({ params }) => {
+        deleted = String(params.key)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/analysis/f1/attack']}>
+        <Routes><Route path="/analysis/:fileId/attack" element={<AttackPage />} /></Routes>
+      </MemoryRouter>
+    )
+    await userEvent.click(await screen.findByRole('button', { name: /^Reconnaissance,/ }))
+    const dismissed = await screen.findByTestId('attack-dismissed')
+    expect(dismissed).toHaveTextContent('our own scanner (alice)')
+    await userEvent.click(within(dismissed).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(deleted).toBe('TA0043:-'))
+  })
+
+  it("says so when the analyst can't change answers", async () => {
+    server.use(http.put('*/files/f1/adjudications/attack-technique-dismissed/:key/override', () => new HttpResponse(null, { status: 403 })))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Command and Control, Answered' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    await userEvent.click(within(drawer).getAllByRole('button', { name: 'I disagree' })[0])
+    await userEvent.type(await screen.findByLabelText("Why isn't it right here?"), 'x')
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss it' }))
+    expect(await screen.findByText(/permission/)).toBeInTheDocument()
+  })
+})

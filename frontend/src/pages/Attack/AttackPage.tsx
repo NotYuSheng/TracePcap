@@ -60,6 +60,8 @@ function AttackView({ fileId }: { fileId?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [host, setHost] = useState<string | null>(null);
+  /** Bumped after an analyst's call, to re-read the tactics. */
+  const [version, setVersion] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -88,7 +90,7 @@ function AttackView({ fileId }: { fileId?: string }) {
       })
       .catch(() => { if (alive) setError("Couldn't load this capture's investigation."); });
     return () => { alive = false; };
-  }, [fileId]);
+  }, [fileId, version]);
 
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!tactics) {
@@ -167,6 +169,7 @@ function AttackView({ fileId }: { fileId?: string }) {
         tactic={tactic}
         flows={flows ?? []}
         onHide={() => setSelected(null)}
+        onChanged={() => setVersion(v => v + 1)}
         onShowFlow={ip => {
           setHost(ip);
           setSelected(null);

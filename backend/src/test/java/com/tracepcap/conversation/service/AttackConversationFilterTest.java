@@ -37,7 +37,7 @@ class AttackConversationFilterTest {
     }
   };
 
-  private final AttackConversationFilter filter = new AttackConversationFilter(ALERTS, RULES, null);
+  private final AttackConversationFilter filter = new AttackConversationFilter(ALERTS, RULES, null, null);
 
   @Test
   void aTacticOrTechniquePicksTheRulesTaggedWithIt() {

@@ -135,6 +135,7 @@
 .attack-source.src-RULE { background: #dbeafe; color: #1e3a8a; }
 .attack-source.src-CHECK { background: #ede9fe; color: #4c1d95; }
 .attack-source.src-RULE_CLASS { background: #f1f5f9; color: #334155; }
+.attack-source.src-ANALYST { background: #ccfbf1; color: #115e59; }
 
 .attack-mini {
   display: grid;

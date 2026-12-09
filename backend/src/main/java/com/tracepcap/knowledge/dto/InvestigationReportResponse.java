@@ -147,7 +147,8 @@ public record InvestigationReportResponse(
       boolean unchecked,
       String reason,
       List<CategoryLeadResponse> leads,
-      List<TechniqueResponse> techniques) {
+      List<TechniqueResponse> techniques,
+      List<DismissedResponse> dismissed) {
 
     public static CategoryStatusResponse from(
         com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus s) {
@@ -155,9 +156,17 @@ public record InvestigationReportResponse(
       return new CategoryStatusResponse(c.key(), c.axis().name(), c.label(), c.attackId(),
           s.status().name(), s.unchecked(), s.reason(),
           s.leads().stream().map(l -> new CategoryLeadResponse(l.label(), l.shows(), l.query())).toList(),
-          s.techniques().stream().map(TechniqueResponse::from).toList());
+          s.techniques().stream().map(TechniqueResponse::from).toList(),
+          s.dismissed().stream().map(d -> new DismissedResponse(d.tacticId(), d.techniqueId(), d.reason(), d.actor()))
+              .toList());
     }
   }
+
+  /**
+   * A tag an analyst dismissed on this capture (#1481), with why and who; undo by clearing the
+   * {@code attack-technique} override at {@code tacticId:techniqueId} ({@code -} for none).
+   */
+  public record DismissedResponse(String tacticId, String techniqueId, String reason, String actor) {}
 
   /**
    * One ATT&CK technique on this capture, or a tactic-only tag (#1477), with where the tag came
