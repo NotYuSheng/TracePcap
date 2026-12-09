@@ -2087,13 +2087,9 @@
       "DetectionRuleRequest": {
         "properties": {
           "attackTacticId": {
-            "maxLength": 8,
-            "minLength": 0,
             "type": "string"
           },
           "attackTechniqueId": {
-            "maxLength": 12,
-            "minLength": 0,
             "type": "string"
           },
           "description": {
@@ -4851,6 +4847,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "ruleMatches": {
+            "format": "int64",
+            "type": "integer"
           },
           "tacticId": {
             "type": "string"

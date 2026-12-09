@@ -102,6 +102,7 @@ public class DetectionRuleService {
       throw new ResourceNotFoundException("Network not found: " + networkId);
     }
     validateOrThrow(request);
+    refuseAttackOnNetworkRule(request);
     requireUniqueName(request.getName(), null, Scope.NETWORK, networkId, null);
     DetectionRuleEntity e = newEntity(request, null);
     e.setScope(Scope.NETWORK);
@@ -315,6 +316,7 @@ public class DetectionRuleService {
     DetectionRuleEntity e = find(id);
     permissionService.require(permissionFor(e.getScope()));
     validateOrThrow(request);
+    if (e.getScope() == Scope.NETWORK) refuseAttackOnNetworkRule(request);
     requireUniqueName(
         request.getName(),
         id,
@@ -479,6 +481,17 @@ public class DetectionRuleService {
       case NETWORK -> PermissionAction.DETECTION_RULES_NETWORK;
       case CAPTURE -> PermissionAction.DETECTION_RULES_CAPTURE;
     };
+  }
+
+  /**
+   * A network rule's matches are read per network, and the ATT&CK tags are read per capture (#1481),
+   * so a tactic on one would be saved and never shown: refused rather than ignored.
+   */
+  private static void refuseAttackOnNetworkRule(DetectionRuleRequest r) {
+    if (RuleCodec.upperOrNull(r.getAttackTacticId()) != null || RuleCodec.upperOrNull(r.getAttackTechniqueId()) != null) {
+      throw new FieldValidationException("The rule isn't valid", Map.of("attackTacticId",
+          "A network rule can't name an ATT&CK tactic yet; put the rule on the capture or make it global."));
+    }
   }
 
   private static void validateOrThrow(DetectionRuleRequest r) {

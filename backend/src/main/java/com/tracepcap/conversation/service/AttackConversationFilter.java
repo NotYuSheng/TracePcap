@@ -30,9 +30,11 @@ public class AttackConversationFilter {
    *
    * @param kind {@code TACTIC} or {@code TECHNIQUE}
    * @param tacticId the tactic it falls under
-   * @param alerts how many IDS alerts carry it, plus the conversations your detection rules tagged
+   * @param alerts how many IDS alerts carry it
+   * @param ruleMatches how many conversations your detection rules tagged with it matched (a
+   *     conversation two rules match counts twice)
    */
-  public record Option(String id, String name, String kind, String tacticId, long alerts) {}
+  public record Option(String id, String name, String kind, String tacticId, long alerts, long ruleMatches) {}
 
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
@@ -73,7 +75,7 @@ public class AttackConversationFilter {
   }
 
   /**
-   * Every tactic and technique this capture's alerts carry, in matrix order, each tactic's techniques
+   * Every tactic and technique this capture's alerts, and your detection rules' matches, carry, in matrix order, each tactic's techniques
    * under it: a technique filed under two tactics is listed under both.
    */
   public List<Option> options(UUID fileId) {
@@ -94,6 +96,9 @@ public class AttackConversationFilter {
         }
       }
     }
+    // Rule matches are conversations, not alerts: counted apart (#1481).
+    Map<String, Long> ruleTactics = new LinkedHashMap<>();
+    Map<String, Map<String, Long>> ruleTechniques = new LinkedHashMap<>();
     var rules = taggedRules(fileId);
     if (!rules.isEmpty()) {
       Map<String, Long> matched = conversations.facetCounts(fileId).customSignatures();
@@ -101,19 +106,26 @@ public class AttackConversationFilter {
         Long n = matched.get(r.name());
         AttackTag t = ruleTag(r);
         if (n == null || n == 0 || t == null || com.tracepcap.common.attack.AttackCalls.dismisses(dismissed, t)) continue;
-        tactics.merge(t.tacticId(), n, Long::sum);
+        ruleTactics.merge(t.tacticId(), n, Long::sum);
         if (t.techniqueId() != null) {
-          techniques.computeIfAbsent(t.tacticId(), k -> new LinkedHashMap<>()).merge(t.techniqueId(), n, Long::sum);
+          ruleTechniques.computeIfAbsent(t.tacticId(), k -> new LinkedHashMap<>()).merge(t.techniqueId(), n, Long::sum);
           names.putIfAbsent(t.techniqueId(), null);
         }
       }
     }
     List<Option> out = new ArrayList<>();
     for (String tactic : AttackMatrix.tacticIds()) {
-      if (!tactics.containsKey(tactic)) continue;
-      out.add(new Option(tactic, AttackMatrix.tacticName(tactic), "TACTIC", tactic, tactics.get(tactic)));
-      techniques.getOrDefault(tactic, Map.of()).forEach((id, n) ->
-          out.add(new Option(id, names.get(id), "TECHNIQUE", tactic, n)));
+      if (!tactics.containsKey(tactic) && !ruleTactics.containsKey(tactic)) continue;
+      out.add(new Option(tactic, AttackMatrix.tacticName(tactic), "TACTIC", tactic,
+          tactics.getOrDefault(tactic, 0L), ruleTactics.getOrDefault(tactic, 0L)));
+      Map<String, Long> byAlerts = techniques.getOrDefault(tactic, Map.of());
+      Map<String, Long> byRules = ruleTechniques.getOrDefault(tactic, Map.of());
+      Set<String> ids = new LinkedHashSet<>(byAlerts.keySet());
+      ids.addAll(byRules.keySet());
+      for (String id : ids) {
+        out.add(new Option(id, names.get(id), "TECHNIQUE", tactic,
+            byAlerts.getOrDefault(id, 0L), byRules.getOrDefault(id, 0L)));
+      }
     }
     return out;
   }

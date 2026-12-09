@@ -61,11 +61,9 @@ public class DetectionRuleRequest {
    * The MITRE ATT&CK tactic its matches show (#1481), e.g. {@code TA0011}: they then tag that tactic
    * on the ATT&CK tab and in the conversation filter. Optional.
    */
-  @Size(max = 8)
   private String attackTacticId;
 
   /** The technique under that tactic, e.g. {@code T1071}; needs the tactic. Optional. */
-  @Size(max = 12)
   private String attackTechniqueId;
 
   /** All optional; a rule fires when every field given matches. */

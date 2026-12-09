@@ -356,4 +356,20 @@ class CategoryCoverageTest {
         .satisfies(c -> assertThat(c.reason()).isEqualTo("our own scanner"));
     assertThat(m.get(Category.DISCOVERY).dismissed()).isEmpty();
   }
+
+  /** A detection rule that reopens a ruled-out tactic is named, with a link to its matches (#1481). */
+  @Test
+  void aDetectionRuleThatReopensATacticIsNamedAndLinked() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of(), Set.of("DNS"), Set.of());
+    var rule = new AttackTagging.TechniqueEvidence(
+        new com.tracepcap.common.attack.AttackTag("TA0008", null, "T1021", null, com.tracepcap.common.attack.AttackTag.Source.DETECTION_RULE, "smb-admin-share"),
+        3, "3 conversations matched the detection rule smb-admin-share", Map.of());
+    var m = CategoryCoverage.withTechniques(statuses, Map.of("TA0008", List.of(rule)))
+        .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
+    assertThat(m.get(Category.LATERAL_MOVEMENT).status()).isEqualTo(Status.OPEN);
+    assertThat(m.get(Category.LATERAL_MOVEMENT).reason())
+        .endsWith("but the detection rule smb-admin-share matched 3 conversations");
+    assertThat(m.get(Category.LATERAL_MOVEMENT).leads())
+        .anySatisfy(l -> assertThat(l.query()).isEqualTo("customSignatures=smb-admin-share"));
+  }
 }

@@ -115,6 +115,8 @@ export function RuleEditorModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
+  // A network rule can't name an ATT&CK tactic yet: the tags are read per capture (#1481).
+  const isNetworkRule = rule ? rule.scope === 'NETWORK' : !!networkId;
 
   useEffect(() => {
     if (show) {
@@ -544,6 +546,8 @@ export function RuleEditorModal({
           </Row>
 
           {/* ATT&CK (#1481): what its matches show, on the ATT&CK tab and in the conversation filter. */}
+          {!isNetworkRule && (
+            <>
           <Form.Label className="small fw-semibold mb-0 mt-3">MITRE ATT&amp;CK</Form.Label>
           <p className="small text-muted mb-2">
             The tactic, and optionally the technique, a match shows. Its matches then tag that tactic on
@@ -583,6 +587,8 @@ export function RuleEditorModal({
               <Form.Control.Feedback type="invalid">{err('attackTechniqueId')}</Form.Control.Feedback>
             </Col>
           </Row>
+            </>
+          )}
         </div>
       </form>
     </SideDrawer>

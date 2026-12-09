@@ -4947,6 +4947,8 @@ export interface components {
             id?: string;
             kind?: string;
             name?: string;
+            /** Format: int64 */
+            ruleMatches?: number;
             tacticId?: string;
         };
         Overlap: {
