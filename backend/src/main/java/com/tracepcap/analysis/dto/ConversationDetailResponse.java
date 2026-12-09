@@ -121,6 +121,11 @@ public class ConversationDetailResponse {
     private String httpUrl;
     private String httpUserAgent;
     private Integer httpStatus;
+    /**
+     * Its MITRE ATT&CK tags (#1477): the rule's own, else the tactic its class implies, each saying
+     * where it came from. Empty when the rule says nothing about either.
+     */
+    private List<com.tracepcap.common.attack.AttackTag> attack;
   }
   private List<String> httpUserAgents;
   private Long packetCount;

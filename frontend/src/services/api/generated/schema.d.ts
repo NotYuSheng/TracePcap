@@ -3319,6 +3319,15 @@ export interface components {
             /** Format: double */
             pct?: number;
         };
+        AttackTag: {
+            basis?: string;
+            /** @enum {string} */
+            source?: "RULE" | "CHECK" | "RULE_CLASS";
+            tacticId?: string;
+            tacticName?: string;
+            techniqueId?: string;
+            techniqueName?: string;
+        };
         AuditLogDto: {
             action?: string;
             actor?: string;
@@ -3426,6 +3435,7 @@ export interface components {
             leads?: components["schemas"]["CategoryLeadResponse"][];
             reason?: string;
             status?: string;
+            techniques?: components["schemas"]["TechniqueResponse"][];
             unchecked?: boolean;
         };
         ChangeEventDto: {
@@ -4419,6 +4429,7 @@ export interface components {
             queryRef?: string;
         };
         IdsAlert: {
+            attack?: components["schemas"]["AttackTag"][];
             attackTarget?: string;
             category?: string;
             confidence?: string;
@@ -5482,6 +5493,17 @@ export interface components {
             takesEffect?: string;
             type?: string;
             value?: string;
+        };
+        TechniqueResponse: {
+            basis?: string;
+            /** Format: int32 */
+            count?: number;
+            evidence?: string;
+            signatures?: string[];
+            source?: string;
+            tacticId?: string;
+            techniqueId?: string;
+            techniqueName?: string;
         };
         TimeSpanResponse: {
             /** Format: int64 */

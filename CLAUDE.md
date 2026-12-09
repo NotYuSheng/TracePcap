@@ -43,10 +43,11 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — (the API sends instants) |
 | A time shown to people, on the clock they chose | `report/ReportClock` (reports), `ServerTime.iso(at, zone)` (exports) | `utils/formatters/time.ts`: `formatDateTime` / `formatDate` / `formatClock` / `toMs`; never `toLocaleString` or `getHours` on a `Date` (#1413) |
 | Severity colours | — | `utils/severityColors.ts` |
+| MITRE ATT&CK: the tactic ids, a rule class's tactic, an alert's tags | `common/attack/AttackMatrix` (tactics, `forAlert`) and `AttackTag` (each tag says its source: rule, check or rule class); a check's techniques in `knowledge/service/CheckTechniques`. Never a tactic id written out (#1477) | — |
 
 Three checks hold this in place; when you add a shared concept, add it to the table **and** to a check, or it erodes:
 
-- `scripts/check_shared_vocabulary.py`: a concept's literals (address ranges, the byte and duration unit ladders) appear only in its owner, and no tshark pass asks for `ip.src`/`ip.dst` without its IPv6 twin.
+- `scripts/check_shared_vocabulary.py`: a concept's literals (address ranges, the byte and duration unit ladders, ATT&CK tactic ids) appear only in its owner, and no tshark pass asks for `ip.src`/`ip.dst` without its IPv6 twin.
 - `scripts/check_duplicate_helpers.py`: a concept-named helper (`format*`, `plural`, `pct`, `is*Local*`, `bytes`, `duration`, `severity*`, …) is defined in one file per side. Today's duplicates are a baseline that **may only shrink**: fix one, delete its line.
 - `SharedConceptTest` (ArchUnit): callers go through the entry point, not around it.
 

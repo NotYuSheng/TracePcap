@@ -144,14 +144,41 @@ public record InvestigationReportResponse(
       String status,
       boolean unchecked,
       String reason,
-      List<CategoryLeadResponse> leads) {
+      List<CategoryLeadResponse> leads,
+      List<TechniqueResponse> techniques) {
 
     public static CategoryStatusResponse from(
         com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus s) {
       var c = s.category();
       return new CategoryStatusResponse(c.key(), c.axis().name(), c.label(), c.attackId(),
           s.status().name(), s.unchecked(), s.reason(),
-          s.leads().stream().map(l -> new CategoryLeadResponse(l.label(), l.shows(), l.query())).toList());
+          s.leads().stream().map(l -> new CategoryLeadResponse(l.label(), l.shows(), l.query())).toList(),
+          s.techniques().stream().map(TechniqueResponse::from).toList());
+    }
+  }
+
+  /**
+   * One ATT&CK technique on this capture, or a tactic-only tag (#1477), with where the tag came
+   * from: {@code CHECK} (a TracePcap check), {@code RULE} (the IDS rule's own metadata) or {@code
+   * RULE_CLASS} (the rule's class, tactic only).
+   *
+   * @param count the answers or alerts behind it
+   * @param signatures for alert tags, the rules that fired, most first
+   */
+  public record TechniqueResponse(
+      String tacticId,
+      String techniqueId,
+      String techniqueName,
+      String source,
+      String basis,
+      int count,
+      String evidence,
+      List<String> signatures) {
+
+    static TechniqueResponse from(com.tracepcap.knowledge.service.AttackTagging.TechniqueEvidence e) {
+      var tag = e.tag();
+      return new TechniqueResponse(tag.tacticId(), tag.techniqueId(), tag.techniqueName(),
+          tag.source().name(), tag.basis(), e.count(), e.evidence(), e.signatures());
     }
   }
 

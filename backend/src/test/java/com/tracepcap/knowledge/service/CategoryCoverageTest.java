@@ -260,4 +260,61 @@ class CategoryCoverageTest {
     assertThat(s.status()).isEqualTo(Status.OPEN);
     assertThat(s.reason()).contains("no server banners or certificates");
   }
+
+  private static AttackTagging.TechniqueEvidence alerts(String tactic, String technique, String sig, int n) {
+    var tag = technique == null
+        ? com.tracepcap.common.attack.AttackTag.tactic(tactic, com.tracepcap.common.attack.AttackTag.Source.RULE_CLASS, "x")
+        : com.tracepcap.common.attack.AttackTag.technique(tactic, technique, "n", com.tracepcap.common.attack.AttackTag.Source.RULE, "rule metadata");
+    return new AttackTagging.TechniqueEvidence(tag, n, n + " alerts", Map.of(sig, n));
+  }
+
+  /** ATT&CK tags from IDS alerts give an uncovered or unseen tactic a lead (#1477). */
+  @Test
+  void alertsTaggedWithATacticOpenItWithALeadToThem() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of("c2"), Set.of("data-transfer"), Set.of("DNS"), Set.of());
+    var byTactic = Map.of(
+        "TA0007", List.of(alerts("TA0007", "T1614", "ET INFO External IP Lookup ip-api.com", 2)),
+        "TA0003", List.of(alerts("TA0003", null, "ET MALWARE persistence beacon", 1)),
+        "TA0010", List.of(alerts("TA0010", "T1041", "ET POLICY big upload", 4)),
+        "TA0011", List.of(alerts("TA0011", null, "ET MALWARE STRRAT CnC Checkin", 3)));
+    var m = CategoryCoverage.withTechniques(statuses, byTactic).stream()
+        .collect(Collectors.toMap(CategoryStatus::category, s -> s));
+
+    var discovery = m.get(Category.DISCOVERY);
+    assertThat(discovery.status()).isEqualTo(Status.OPEN);
+    assertThat(discovery.reason()).isEqualTo("no check covers this yet, but 2 IDS alerts here are tagged with it");
+    assertThat(discovery.techniques()).hasSize(1);
+    assertThat(discovery.leads()).anySatisfy(l -> {
+      assertThat(l.label()).isEqualTo("IDS alerts tagged with it");
+      assertThat(l.query()).isEqualTo("suricataAlerts=ET%20INFO%20External%20IP%20Lookup%20ip-api.com");
+    });
+    // Rarely on the wire, but here it is.
+    assertThat(m.get(Category.PERSISTENCE).status()).isEqualTo(Status.OPEN);
+    // Ruled out by the checks, reopened by the IDS.
+    assertThat(m.get(Category.EXFILTRATION).status()).isEqualTo(Status.OPEN);
+    assertThat(m.get(Category.EXFILTRATION).reason()).startsWith("the checks ruled it out, but");
+    // Answered stays answered, with its techniques.
+    assertThat(m.get(Category.COMMAND_AND_CONTROL).status()).isEqualTo(Status.ANSWERED);
+    assertThat(m.get(Category.COMMAND_AND_CONTROL).techniques()).hasSize(1);
+    // Untagged tactics are untouched.
+    assertThat(m.get(Category.IMPACT).techniques()).isEmpty();
+  }
+
+  @Test
+  void anAlertWhoseRuleGivesTwoTechniquesCountsOnce() {
+    var tags = List.of(alerts("TA0011", "T1071", "sig", 5), alerts("TA0011", "T1573", "sig", 5));
+    assertThat(CategoryCoverage.alertCount(tags)).isEqualTo(5);
+  }
+
+  @Test
+  void aTacticTaggedOnlyByAChecksTechniqueSaysWhichCheck() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of(), Set.of("HTTP"), Set.of());
+    var tag = com.tracepcap.common.attack.AttackTag.technique("TA0002", "T1569.002", "Service Execution",
+        com.tracepcap.common.attack.AttackTag.Source.CHECK, "lateral-movement: remote-service");
+    var m = CategoryCoverage.withTechniques(statuses,
+            Map.of("TA0002", List.of(new AttackTagging.TechniqueEvidence(tag, 1, "a → b", Map.of()))))
+        .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
+    assertThat(m.get(Category.EXECUTION).status()).isEqualTo(Status.OPEN);
+    assertThat(m.get(Category.EXECUTION).reason()).endsWith("the lateral-movement check tags it");
+  }
 }
