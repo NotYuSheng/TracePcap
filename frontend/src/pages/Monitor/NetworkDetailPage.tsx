@@ -1,3 +1,4 @@
+import { AttackDriftPanel } from '@components/monitor/AttackDriftPanel/AttackDriftPanel';
 import { formatClock, formatDate } from '@/utils/formatters/time';
 
 import { useEffect, useState } from 'react';
@@ -73,7 +74,7 @@ export const NetworkDetailPage = () => {
   const [showInactivity, setShowInactivity] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showEvents, setShowEvents] = useState(false);
-  const [inventoryTab, setInventoryTab] = useState<'devices' | 'addresses' | 'apps'>('devices');
+  const [inventoryTab, setInventoryTab] = useState<'devices' | 'addresses' | 'apps' | 'attack'>('devices');
 
   const [params, setParams] = useSearchParams();
   const sectionParam = params.get('section');
@@ -425,6 +426,7 @@ export const NetworkDetailPage = () => {
                       ['devices', 'Devices', deviceCounts?.all],
                       ['addresses', 'Addresses', undefined],
                       ['apps', 'Apps and protocols', undefined],
+                      ['attack', 'ATT&CK', undefined],
                     ] as const
                   ).map(([key, label, count]) => (
                     <button
@@ -452,6 +454,7 @@ export const NetworkDetailPage = () => {
                       settings={network.settings}
                     />
                   )}
+                  {inventoryTab === 'attack' && networkId && <AttackDriftPanel networkId={networkId} snapshots={snapshots} />}
                   {inventoryTab === 'apps' && (
                     <ProtocolDriftPanel snapshots={snapshots} settings={network.settings} />
                   )}

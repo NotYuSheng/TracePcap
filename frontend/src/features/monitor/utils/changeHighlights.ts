@@ -17,6 +17,7 @@ export function labelForChange(changeType: string, oldValue: Record<string, unkn
     case 'VPN_DRIFT':      return newValue?.['riskType'] ? 'VPN detected' : 'VPN stopped';
     case 'SECURITY_ALERT_ADDED':   return 'Security alert';
     case 'SECURITY_ALERT_REMOVED': return 'Security alert cleared';
+    case 'ATTACK_TECHNIQUE_NEW':   return 'New ATT&CK technique';
     default:               return changeType;
   }
 }

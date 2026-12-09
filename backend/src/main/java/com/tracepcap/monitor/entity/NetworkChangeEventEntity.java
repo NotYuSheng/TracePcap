@@ -96,7 +96,9 @@ public class NetworkChangeEventEntity {
     /** A baselined entity the operator declared should be present is absent from this snapshot. */
     BASELINE_MISSING,
     /** A baselined entity is present but bound to a different value than declared. */
-    BASELINE_MISMATCH
+    BASELINE_MISMATCH,
+    /** An ATT&CK technique no earlier snapshot of the network showed (#1482). */
+    ATTACK_TECHNIQUE_NEW
   }
 
   public enum EntityType {
@@ -106,7 +108,9 @@ public class NetworkChangeEventEntity {
     PROTOCOL,
     APP,
     SECURITY,
-    NODE_ROLE
+    NODE_ROLE,
+    /** A MITRE ATT&CK technique, keyed by its id (#1482). */
+    ATTACK_TECHNIQUE
   }
 
   public enum Severity {

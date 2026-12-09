@@ -105,10 +105,13 @@ A detection rule can name the tactic, and optionally the technique, its matches 
 counting the conversations it matched, and the conversation filter finds them. A
 dismissal covers a rule's tag like any other.
 
-Not yet
--------
+In the Network Monitor
+----------------------
 
-A Monitor event when a technique is new to a network is planned (epic #1476).
+When a capture added to a monitored network shows a technique no earlier capture of
+the network showed, Monitor raises a WARNING ``ATTACK_TECHNIQUE_NEW`` change event,
+and the network's Inventory has an **ATT&CK** tab: each tactic across the captures
+(see :doc:`network-monitor`).
 
 How the tags are made: :doc:`../architecture/investigation-framework`.
 API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``, and

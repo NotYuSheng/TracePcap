@@ -1,0 +1,19 @@
+.attack-drift-scroll { overflow-x: auto; }
+.attack-drift-grid { border-collapse: separate; border-spacing: 3px; font-size: 0.8rem; }
+.attack-drift-grid th { font-weight: 600; padding: 2px 6px; text-align: left; }
+.attack-drift-grid td { padding: 0; text-align: center; min-width: 2.6rem; }
+.attack-drift-cell {
+  position: relative; width: 100%; min-height: 1.8rem; border: 1px solid transparent; border-radius: 4px;
+  font-size: 0.8rem; cursor: pointer; color: #1e293b;
+}
+.attack-drift-cell.level-1 { background: #fee2e2; }
+.attack-drift-cell.level-2 { background: #fecaca; }
+.attack-drift-cell.level-3 { background: #f87171; }
+.attack-drift-cell.level-4 { background: #dc2626; color: #fff; }
+.attack-drift-cell.active { border-color: #1e293b; box-shadow: 0 0 0 1px #1e293b; }
+.attack-drift-cell:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.attack-drift-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b;
+  border: 1px solid #fff; vertical-align: middle;
+}
+.attack-drift-cell .attack-drift-dot { position: absolute; top: 2px; right: 2px; }

@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -126,7 +126,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -592,7 +592,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -636,7 +636,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -1060,7 +1060,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1506,7 +1506,7 @@ export interface paths {
             cookie?: never;
         };
         /** The networks this capture is a snapshot of */
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1546,7 +1546,7 @@ export interface paths {
          * Every address that more than one device held
          * @description Each address with its devices in time order, and each device's own classification from the traffic in its stretch. Addresses one device held throughout aren't listed.
          */
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1751,7 +1751,7 @@ export interface paths {
             cookie?: never;
         };
         /** List IP organization rules */
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         /**
          * Set an IP organization rule in the shared default
@@ -1849,7 +1849,7 @@ export interface paths {
             cookie?: never;
         };
         /** List annotations for a network */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /** Create an annotation */
         post: operations["create_3"];
@@ -1875,6 +1875,23 @@ export interface paths {
         head?: never;
         /** Update an annotation's body */
         patch: operations["update_2"];
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/attack-techniques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each snapshot's ATT&CK techniques, in snapshot order, marking the ones new to the network */
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/monitor/networks/{networkId}/baseline/definitions": {
@@ -5402,6 +5419,14 @@ export interface components {
             inherited?: boolean;
             label?: string;
         };
+        SnapshotTechniquesDto: {
+            read?: boolean;
+            /** Format: uuid */
+            snapshotId?: string;
+            /** Format: int32 */
+            snapshotOrder?: number;
+            techniques?: components["schemas"]["TechniqueDto"][];
+        };
         StartReapplyRequest: {
             /** Format: uuid */
             fileId?: string;
@@ -5598,6 +5623,12 @@ export interface components {
             score?: number;
             tactic?: string;
             techniqueID?: string;
+        };
+        TechniqueDto: {
+            firstSeen?: boolean;
+            tacticIds?: string[];
+            techniqueId?: string;
+            techniqueName?: string;
         };
         TechniqueResponse: {
             basis?: string;
@@ -5855,7 +5886,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 kind?: string;
@@ -5989,7 +6020,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 page?: number;
@@ -6703,7 +6734,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -6767,7 +6798,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -7578,7 +7609,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -8200,7 +8231,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -8244,7 +8275,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -8511,7 +8542,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -8707,7 +8738,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8799,6 +8830,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NetworkAnnotationDto"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnapshotTechniquesDto"][];
                 };
             };
         };

@@ -109,8 +109,8 @@ A network's page has the same layout as a capture's analysis (see
   list is **the picked capture** (see `Capture Details`_): its network map and
   everything else about it, in tabs. Pick a capture in the list, or step with
   the arrows or ← →.
-- **Inventory** is one card with three tabs: **Devices**, **Addresses**, and
-  **Apps and protocols**.
+- **Inventory** is one card with four tabs: **Devices**, **Addresses**,
+  **Apps and protocols**, and **ATT&CK**.
 
 The section is in the address (``?section=timeline``), so a link can open a
 network straight on its timeline. Older links still work: ``changes``,
@@ -124,7 +124,7 @@ network straight on its timeline. Older links still work: ``changes``,
 Change Detection Signals
 ------------------------
 
-The engine runs five independent detection passes when comparing two consecutive
+The engine runs six independent detection passes when comparing two consecutive
 snapshots:
 
 Signal 1 — Device (MAC) Drift
@@ -285,6 +285,23 @@ intent from the rest of the snapshot. Both appear in the demo:
 
    See :doc:`../sample-files`.
 
+Signal 6 — New ATT&CK Technique
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Raises a WARNING ``ATTACK_TECHNIQUE_NEW`` event when a capture shows a MITRE
+ATT&CK technique that **no earlier capture of the network** showed, such as
+"New ATT&CK technique on this network: T1219 Remote Access Software (Command and
+Control)". Earlier means every snapshot before it, not just the previous one: a
+technique that comes and goes is new only the first time. The techniques are the
+capture's ATT&CK tab's, after the analyst's calls on it (see :doc:`mitre-attack`);
+tactic-only tags are left out.
+
+Each snapshot's techniques are recorded when it is first compared. A capture added
+between two others is compared in its place, and a later capture's event is taken
+back if the technique is no longer new there; an event that still holds keeps its
+reviewed flag and notes. A dismissal made after a snapshot was compared doesn't take
+back its event: mark it reviewed.
+
 Severity Levels
 ---------------
 
@@ -424,6 +441,14 @@ Shows all protocols and nDPI application names seen across all snapshots.
 Entries missing from the latest snapshot are quiet or no longer seen, as above. Click any badge to open the
 **Entity Detail** modal showing stats for that protocol or application in the
 latest snapshot, and its capture history across all uploaded files.
+
+ATT&CK Panel
+~~~~~~~~~~~~
+
+A grid of the ATT&CK tactics (rows) across the network's captures (columns), each
+cell the number of techniques that capture showed under that tactic; an amber dot
+marks one new to the network. Click a cell to list its techniques, with a link to
+that capture's ATT&CK tab. ``?`` marks a capture whose techniques couldn't be read.
 
 IP Addresses Panel
 ~~~~~~~~~~~~~~~~~~

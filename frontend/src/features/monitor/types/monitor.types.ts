@@ -81,10 +81,11 @@ export type ChangeType =
   | 'SECURITY_ALERT_REMOVED'
   | 'LABEL_STALE'
   | 'BASELINE_MISSING'
-  | 'BASELINE_MISMATCH';
+  | 'BASELINE_MISMATCH'
+  | 'ATTACK_TECHNIQUE_NEW';
 
 export type EntityType =
-  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE';
+  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE';
 
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 
