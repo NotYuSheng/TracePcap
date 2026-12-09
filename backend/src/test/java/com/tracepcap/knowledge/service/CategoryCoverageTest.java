@@ -350,7 +350,7 @@ class CategoryCoverageTest {
   void aTacticCarriesItsDismissedTags() {
     var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of(), Set.of("DNS"), Set.of());
     var m = CategoryCoverage.withTechniques(statuses, Map.of(),
-            List.of(new AttackOverrides.Call("TA0043", null, null, false, "our own scanner", "alice")))
+            List.of(new com.tracepcap.common.attack.AttackCalls.Call("TA0043", null, null, false, "our own scanner", "alice")))
         .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
     assertThat(m.get(Category.RECONNAISSANCE).dismissed()).singleElement()
         .satisfies(c -> assertThat(c.reason()).isEqualTo("our own scanner"));

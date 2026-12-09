@@ -84,4 +84,14 @@ class AttackFlowTest {
     assertThat(step.tag().techniqueId()).isEqualTo("T1571");
     assertThat(step.peer()).isEqualTo("141.98.10.79");
   }
+
+  /** A tag an analyst dismissed leaves the flow too (#1481). */
+  @Test
+  void aDismissedTagLeavesTheFlow() {
+    var pairs = List.of(new PairCount(2022082L, "ET INFO External IP Lookup ip-api.com", null,
+        "10.7.10.47", "208.95.112.1", T, T, 2));
+    var calls = List.of(new com.tracepcap.common.attack.AttackCalls.Call("TA0007", "T1614", null, false, "our updater", "bob"));
+    assertThat(AttackFlow.build(List.of(), pairs, List.of(), RULES, LocalityRules.RFC_ONLY, calls)).isEmpty();
+    assertThat(AttackFlow.build(List.of(), pairs, List.of(), RULES, LocalityRules.RFC_ONLY)).hasSize(1);
+  }
 }

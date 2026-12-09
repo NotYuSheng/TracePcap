@@ -36,6 +36,8 @@ public class AttackConversationFilter {
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
   private final com.tracepcap.analysis.spi.ConversationLookup conversations;
+  /** The analyst's calls: a dismissed tag neither filters nor is offered (#1481). */
+  private final com.tracepcap.common.attack.AttackCalls calls;
 
   /**
    * The conversations' alert labels in this capture that name one of these rules, for the
@@ -49,9 +51,10 @@ public class AttackConversationFilter {
 
   /** The rules in this capture tagged with any of {@code ids}, by sid: two rules can share a message. */
   public Set<Long> sids(UUID fileId, Collection<String> ids) {
+    var dismissed = callsOf(fileId);
     Set<Long> out = new LinkedHashSet<>();
     for (IdsAlertLookup.SignatureCount c : alerts.countsBySignature(fileId)) {
-      if (tagsOf(c).stream().anyMatch(t -> matches(t, ids))) out.add(c.sid());
+      if (tagsOf(c, dismissed).stream().anyMatch(t -> matches(t, ids))) out.add(c.sid());
     }
     return out;
   }
@@ -75,10 +78,11 @@ public class AttackConversationFilter {
     // tactic id → technique id → [alerts, name]
     Map<String, Map<String, Long>> techniques = new LinkedHashMap<>();
     Map<String, String> names = new LinkedHashMap<>();
+    var dismissed = callsOf(fileId);
     for (IdsAlertLookup.SignatureCount c : alerts.countsBySignature(fileId)) {
       Set<String> seenTactics = new LinkedHashSet<>();
       Set<List<String>> seenTechniques = new LinkedHashSet<>();
-      for (AttackTag t : tagsOf(c)) {
+      for (AttackTag t : tagsOf(c, dismissed)) {
         if (seenTactics.add(t.tacticId())) tactics.merge(t.tacticId(), c.count(), Long::sum);
         if (t.techniqueId() != null && seenTechniques.add(List.of(t.tacticId(), t.techniqueId()))) {
           techniques.computeIfAbsent(t.tacticId(), k -> new LinkedHashMap<>())
@@ -97,8 +101,14 @@ public class AttackConversationFilter {
     return out;
   }
 
-  private List<AttackTag> tagsOf(IdsAlertLookup.SignatureCount c) {
-    return rules.attackFor(c.sid(), c.category());
+  private List<AttackTag> tagsOf(
+      IdsAlertLookup.SignatureCount c, List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
+    return rules.attackFor(c.sid(), c.category()).stream()
+        .filter(t -> !com.tracepcap.common.attack.AttackCalls.dismisses(dismissed, t)).toList();
+  }
+
+  private List<com.tracepcap.common.attack.AttackCalls.Call> callsOf(UUID fileId) {
+    return calls == null ? List.of() : calls.forFile(fileId);
   }
 
   /** Whether a tag carries one of the ids: its tactic, its technique, or a parent of its technique. */

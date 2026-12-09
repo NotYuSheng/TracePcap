@@ -60,19 +60,32 @@ public class AttackFlow {
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
   private final LocalityPolicy locality;
+  private final com.tracepcap.common.attack.AttackCalls calls;
 
   public List<HostFlow> forFile(UUID fileId, InvestigationReport report) {
     List<Answer> answers = AttackTagging.answers(report);
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
     return build(answers, alerts.countsByPair(fileId, PAIRS_PER_RULE, MAX_PAIRS),
-        alerts.endpointsInvolving(fileId, c2s), rules, locality.currentRules());
+        alerts.endpointsInvolving(fileId, c2s), rules, locality.currentRules(), calls.forFile(fileId));
   }
 
-  /** Board-free seam: the flows over plain inputs. */
+  /** {@link #build} with no analyst calls. */
   static List<HostFlow> build(
       List<Answer> answers, List<IdsAlertLookup.PairCount> pairs,
       List<IdsAlertLookup.AlertEndpoints> c2Endpoints, IdsRuleMetadata rules, LocalityRules local) {
+    return build(answers, pairs, c2Endpoints, rules, local, List.of());
+  }
+
+  /** Board-free seam: the flows over plain inputs. */
+  /**
+   * @param calls the analyst's calls: a dismissed tag leaves the flow too (#1481). An addition has
+   *     no host or time, so it shows on the tab, not here.
+   */
+  static List<HostFlow> build(
+      List<Answer> answers, List<IdsAlertLookup.PairCount> pairs,
+      List<IdsAlertLookup.AlertEndpoints> c2Endpoints, IdsRuleMetadata rules, LocalityRules local,
+      List<com.tracepcap.common.attack.AttackCalls.Call> calls) {
     Map<String, Map<List<Object>, Step>> byHost = new LinkedHashMap<>();
     Map<String, Set<Integer>> ports = AttackTagging.serverPorts(c2Endpoints);
 
@@ -82,6 +95,7 @@ public class AttackFlow {
       // A C2 answer names the server; the step belongs to the internal hosts that talked to it.
       List<String> hosts = c2s.isEmpty() ? hostsOf(a) : victimsOf(c2s, c2Endpoints, local);
       for (AttackTag tag : CheckTechniques.of(a, ip -> ports.getOrDefault(ip, Set.of()))) {
+        if (com.tracepcap.common.attack.AttackCalls.dismisses(calls, tag)) continue;
         for (String host : hosts) {
           String peer = c2s.isEmpty() || c2s.contains(host) ? null : String.join(", ", c2s);
           add(byHost, host, new Step(at, at, tag, a.headline(), peer, 1));
@@ -89,7 +103,8 @@ public class AttackFlow {
       }
     }
     for (IdsAlertLookup.PairCount p : pairs) {
-      List<AttackTag> tags = rules.attackFor(p.sid(), p.category());
+      List<AttackTag> tags = rules.attackFor(p.sid(), p.category()).stream()
+          .filter(t -> !com.tracepcap.common.attack.AttackCalls.dismisses(calls, t)).toList();
       if (tags.isEmpty()) continue;
       boolean srcLocal = p.srcIp() != null && local.isLocal(p.srcIp());
       boolean dstLocal = p.dstIp() != null && local.isLocal(p.dstIp());

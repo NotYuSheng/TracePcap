@@ -48,7 +48,7 @@ public class CategoryCoverage {
    */
   public record CategoryStatus(
       Category category, Status status, boolean unchecked, String reason, List<Lead> leads,
-      List<AttackTagging.TechniqueEvidence> techniques, List<AttackOverrides.Call> dismissed) {
+      List<AttackTagging.TechniqueEvidence> techniques, List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
 
     public CategoryStatus {
       leads = leads == null ? List.of() : List.copyOf(leads);
@@ -103,14 +103,14 @@ public class CategoryCoverage {
    */
   static List<CategoryStatus> withTechniques(
       List<CategoryStatus> statuses, Map<String, List<AttackTagging.TechniqueEvidence>> byTactic,
-      List<AttackOverrides.Call> dismissed) {
+      List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
     if (byTactic.isEmpty() && dismissed.isEmpty()) return statuses;
     List<CategoryStatus> out = new ArrayList<>();
     for (CategoryStatus s : statuses) {
       String tactic = s.category().attackId();
       List<AttackTagging.TechniqueEvidence> tags =
           tactic == null ? List.of() : byTactic.getOrDefault(tactic, List.of());
-      List<AttackOverrides.Call> gone =
+      List<com.tracepcap.common.attack.AttackCalls.Call> gone =
           tactic == null ? List.of() : dismissed.stream().filter(c -> c.tacticId().equals(tactic)).toList();
       if (tags.isEmpty()) {
         out.add(gone.isEmpty() ? s : new CategoryStatus(s.category(), s.status(), s.unchecked(), s.reason(),
@@ -141,6 +141,12 @@ public class CategoryCoverage {
 
   /** "2 IDS alerts here are tagged with it" / "the downloads check tags it". */
   private static String tagged(List<AttackTagging.TechniqueEvidence> tags) {
+    // An analyst's own addition is said as theirs: a reader must see a person reopened it.
+    List<String> analysts = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.ANALYST)
+        .map(e -> e.tag().basis()).distinct().toList();
+    if (!analysts.isEmpty()) {
+      return String.join(" and ", analysts) + " added it by hand";
+    }
     int alerts = alertCount(tags);
     String byChecks = checksTagging(tags);
     if (alerts == 0) return byChecks == null ? "it is tagged here" : byChecks;

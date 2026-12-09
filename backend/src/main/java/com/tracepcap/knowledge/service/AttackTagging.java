@@ -52,7 +52,7 @@ public class AttackTagging {
 
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
-  private final AttackOverrides overrides;
+  private final com.tracepcap.common.attack.AttackCalls calls;
 
   /** The capture's tags, tactic id → its techniques, strongest source first. */
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, InvestigationReport report) {
@@ -64,14 +64,35 @@ public class AttackTagging {
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
     // An analyst's calls win (#1481): their dismissals come out, their additions go in.
-    return AttackOverrides.apply(
+    return applyCalls(
         group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules),
-        overrides.forFile(fileId));
+        calls.forFile(fileId));
   }
 
   /** The tags an analyst dismissed on this capture (#1481), for showing and undoing. */
-  public List<AttackOverrides.Call> dismissed(UUID fileId) {
-    return overrides.forFile(fileId).stream().filter(c -> !c.added()).toList();
+  public List<com.tracepcap.common.attack.AttackCalls.Call> dismissed(UUID fileId) {
+    return calls.forFile(fileId).stream().filter(c -> !c.added()).toList();
+  }
+
+  /**
+   * The tags with the analyst's calls applied: dismissed machine tags taken out, additions put in
+   * first as the analyst's own. A dismissal never takes out an addition: that's removed by clearing it.
+   */
+  static Map<String, List<TechniqueEvidence>> applyCalls(
+      Map<String, List<TechniqueEvidence>> byTactic, List<com.tracepcap.common.attack.AttackCalls.Call> calls) {
+    if (calls.isEmpty()) return byTactic;
+    Map<String, List<TechniqueEvidence>> out = new LinkedHashMap<>();
+    byTactic.forEach((tactic, list) -> {
+      List<TechniqueEvidence> kept = list.stream()
+          .filter(e -> !com.tracepcap.common.attack.AttackCalls.dismisses(calls, e.tag())).toList();
+      if (!kept.isEmpty()) out.put(tactic, new ArrayList<>(kept));
+    });
+    for (var c : calls) {
+      if (!c.added()) continue;
+      out.computeIfAbsent(c.tacticId(), k -> new ArrayList<>()).add(0, new TechniqueEvidence(
+          com.tracepcap.common.attack.AttackCalls.tagOf(c), 1, c.reason() == null ? "added by hand" : c.reason(), Map.of()));
+    }
+    return out;
   }
 
   /** Board-free seam: the grouping over plain inputs, unit-testable without a capture. */

@@ -83,17 +83,19 @@ Your own calls
 A tag TracePcap got wrong, or a technique it missed, is yours to correct, from a
 tactic's drawer:
 
-- **I disagree** on a technique dismisses it from this capture, whatever its source,
-  with your reason. It's listed under *Dismissed by an analyst*, with who and why, and
-  **Undo** puts it back.
+- **I disagree** on a technique dismisses TracePcap's tags of it from this capture,
+  whatever their source, with your reason. It's listed under *Dismissed by an analyst*,
+  with who and why, and **Undo** puts it back.
 - **Add a technique** adds one by hand: its id (or none, for the tactic alone), its
-  name and what in the capture shows it. It's tagged *Added by* you and counts as
-  evidence for its tactic like any other.
+  name and what in the capture shows it. It's tagged *Added by* you, counts as evidence
+  for its tactic (a tactic it reopens says you added it), and **Remove** takes it out.
 
-Both are stored as human overrides (question ``attack-technique``, key
-``TA0011:T1071``, or ``TA0011:-`` for a tactic alone), so they're audited with the
-actor, need the same permission as any other answer you change, and carry through
-the tab, the story, the filter options, the report and the Navigator layer.
+A dismissal never removes an analyst's addition: the two are stored apart, as human
+overrides under ``attack-technique-dismissed`` and ``attack-technique-added`` (key
+``TA0011:T1071``, or ``TA0011:-`` for a tactic alone). So they're audited with the
+actor, need the same permission as any other answer you change, and carry through the
+tab, the attack flow, the story, the conversation filter, the report and the Navigator
+layer.
 
 Not yet
 -------
