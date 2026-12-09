@@ -58,6 +58,8 @@ public class ConversationQueryService {
   private final FileRepository fileRepository;
   private final GeoIpService geoIpService;
   private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogonLookup;
+  /** The active ruleset's metadata, for each alert's ATT&CK tags (#1477). */
+  private final com.tracepcap.analysis.spi.IdsRuleMetadata idsRuleMetadata;
   private final com.tracepcap.analysis.spi.NetworkRuleOverlay networkRuleOverlay;
   private final StorageService storageService;
   private final com.tracepcap.analysis.spi.IdsAlertLookup idsAlertLookup;
@@ -659,6 +661,7 @@ public class ConversationQueryService {
                     .httpUrl(a.httpUrl())
                     .httpUserAgent(a.httpUserAgent())
                     .httpStatus(a.httpStatus())
+                    .attack(attackFor(a.sid(), a.category()))
                     .build())
                 .toList())
         .httpUserAgents(conversation.findings().httpUserAgents())
@@ -696,5 +699,10 @@ public class ConversationQueryService {
         .build();
   }
 
-  /** Converts a nullable String array to an immutable list; returns empty list for null. */
+  /** An alert's ATT&CK tags: the rule's own, else its class's tactic (#1477). */
+  private List<com.tracepcap.common.attack.AttackTag> attackFor(long sid, String category) {
+    return idsRuleMetadata.rule(sid)
+        .map(r -> r.attackFor(category))
+        .orElseGet(() -> com.tracepcap.common.attack.AttackMatrix.forAlert(List.of(), null, category));
+  }
 }

@@ -522,6 +522,23 @@ export interface IdsAlert {
   httpHost?: string;
   httpUrl?: string;
   httpStatus?: number;
+  /** Its ATT&CK tags (#1477): the rule's own, else its class's tactic. Empty when the rule says nothing. */
+  attack?: AttackTag[];
+}
+
+/**
+ * One MITRE ATT&CK tag (#1477) and who put it on: RULE (the IDS rule's own metadata), CHECK (one of
+ * TracePcap's checks) or RULE_CLASS (the rule's class, which gives a tactic and never a technique).
+ */
+export interface AttackTag {
+  tacticId: string;
+  tacticName: string;
+  /** Null for a tactic-only tag. */
+  techniqueId: string | null;
+  techniqueName: string | null;
+  source: 'RULE' | 'CHECK' | 'RULE_CLASS';
+  /** What it was tagged from: the check, the rule's class, or "rule metadata". */
+  basis: string | null;
 }
 
 export interface HostClassification {
@@ -823,6 +840,22 @@ export interface CategoryStatus {
   unchecked: boolean;
   reason: string | null;
   leads: CategoryLead[];
+  /** The ATT&CK techniques the capture shows for this tactic (#1477); empty off the activity axis. */
+  techniques?: TechniqueEvidence[];
+}
+
+/** One technique (or tactic-only tag) on a capture, and how much evidence stands behind it. */
+export interface TechniqueEvidence {
+  tacticId: string;
+  techniqueId: string | null;
+  techniqueName: string | null;
+  source: AttackTag['source'];
+  basis: string | null;
+  /** The answers or alerts behind it. */
+  count: number;
+  evidence: string;
+  /** For alert tags, the rules that fired, most first. */
+  signatures: string[];
 }
 
 /** A candidate a check tested and ruled out (#1294): what it was, the rule, and why it fell short. */

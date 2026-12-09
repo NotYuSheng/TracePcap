@@ -354,6 +354,34 @@
         },
         "type": "object"
       },
+      "AttackTag": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "RULE",
+              "CHECK",
+              "RULE_CLASS"
+            ],
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "tacticName": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AuditLogDto": {
         "properties": {
           "action": {
@@ -640,6 +668,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "techniques": {
+            "items": {
+              "$ref": "#/components/schemas/TechniqueResponse"
+            },
+            "type": "array"
           },
           "unchecked": {
             "type": "boolean"
@@ -3416,6 +3450,12 @@
       },
       "IdsAlert": {
         "properties": {
+          "attack": {
+            "items": {
+              "$ref": "#/components/schemas/AttackTag"
+            },
+            "type": "array"
+          },
           "attackTarget": {
             "type": "string"
           },
@@ -6508,6 +6548,39 @@
             "type": "string"
           },
           "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TechniqueResponse": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "signatures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
             "type": "string"
           }
         },

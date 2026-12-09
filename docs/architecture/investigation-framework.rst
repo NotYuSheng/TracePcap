@@ -10,6 +10,11 @@ Investigation Framework
    honeypots; the Overview and Story show them. The uncovered tactics are next. See `Delivery
    plan`_.
 
+   **ATT&CK is mostly invisible so far.** Today the word and the tactic ids appear only in Story's
+   *Show all* drawer, and a tactic shows elsewhere only by its plain label. Technique tags (below,
+   #1477) are the first step of making it explicit; its own tab and the story's tags follow
+   (epic #1476).
+
 TracePcap should judge every capture against **one fixed set of categories**, and say for each one
 whether it was *answered*, *ruled out*, still *open*, or *not observable* in this capture. The
 categories come from established frameworks (MITRE ATT&CK for activities, the Diamond Model for
@@ -275,6 +280,51 @@ fully or in part: Reconnaissance, Defense Evasion and Discovery, and partly Coll
      - Yes
      - Duration, first and last packet
 
+ATT&CK techniques
+-----------------
+
+Each tactic now carries the techniques the capture shows (#1477). Each tag names its source, since
+the three deserve different trust:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 22 54
+
+   * - Source
+     - Gives
+     - Where it comes from
+   * - **Rule author**
+     - tactic and technique
+     - The IDS rule's own ``mitre_tactic_id`` / ``mitre_technique_id`` metadata, read from the
+       rules file by the alert's sid. 28,247 of the 53,096 bundled ET rules (53%) carry it, more of
+       the newer ones (web-app exploits 90%, exploit kits 75%, malware 43%).
+   * - **TracePcap check**
+     - tactic, and a technique only when the answer holds it
+     - ``CheckTechniques``: a lateral move names its operation (a service started over SMB is
+       ``T1021.002`` and ``T1569.002``), a C2 on a port no service uses is ``T1571``, a
+       remote-access tool ``T1219``, a download ``T1105``, Kerberos guessing ``T1110``. A data
+       transfer gives Exfiltration alone: where the data went isn't known to be the C2 channel.
+   * - **Rule class**
+     - tactic only
+     - For a rule with no tag of its own, its class: ``trojan-activity`` → Command and Control,
+       ``network-scan`` → Reconnaissance. Policy, info and decode classes give nothing. Never a
+       technique: guessing one from a class would be wrong too often.
+
+The fallbacks matter. On two malware-traffic-analysis exercises, the alerts that mattered carried no
+tag: ``ET MALWARE STRRAT CnC Checkin`` (102 alerts) and ``ET REMOTE_ACCESS NetSupport Checkin``
+(125). Only two incidental IP-lookup rules did (Discovery, ``T1614``).
+
+A tag files under the tactic ATT&CK puts its technique in, not under the check that found it: a
+service started on another host is Execution, found by the lateral-movement check.
+
+What tags change: an answered tactic gains its techniques. Any other tactic with tags is **open**,
+whatever the checks said (ruled out, not observable, or no check at all), with a lead to the tagged
+alerts' conversations. That is how Discovery, Defense Evasion and Impact get evidence to look at
+before any check covers them.
+
+The tactic ids have one owner, ``common/attack/AttackMatrix``, which the categories use; the shared
+vocabulary check fails a tactic id written anywhere else.
+
 Capture context
 ---------------
 
@@ -533,7 +583,8 @@ Diamond-first layout):
    between internal hosts; a capture inside the LAN would answer it").
 4. **Show all** opens the full grid of every category and its status.
 5. **The narrative** sits beside it as a timeline, each step tagged with its ATT&CK tactic, and the
-   Q&A below suggests questions about the gaps ("What would show lateral movement?").
+   Q&A below suggests questions about the gaps ("What would show lateral movement?"). *Not built:*
+   the tags are #1479, and the timeline became the ATT&CK tab's attack flow (#1478).
 
 Answered categories lead the summary when there are any, each opening its *How we got here*.
 
@@ -553,7 +604,8 @@ Four phases, each its own PR into ``dev``:
 2. **Coverage on the Overview and Story** *(done)*. ``CategoryCoverage`` computes each category's
    status on a capture and ``CategoryLeads`` where to look for it. Both come with the investigation
    report (``categories``). *Worth a look* reads them, and Story takes the summary-first layout
-   above (items 1 to 4; the tactic-tagged timeline waits on the narrative). Gate: on the four
+   above (items 1 to 4). Item 5, the tactic-tagged timeline, did not ship: it is now the story's
+   tags (#1479) and the ATT&CK tab's attack flow (#1478). Gate: on the four
    malware-traffic-analysis.net walkthrough captures, every status is right by hand check.
 3. **Capture context** *(done)*. ``CaptureContextService`` infers the vantage point from the address
    mix and answers completeness and time span, and Story's summary opens with them (see `Capture
@@ -577,8 +629,9 @@ Impact) is one PR.
 Open questions
 ~~~~~~~~~~~~~~
 
-- Tag with ATT&CK tactic ids only, or technique ids too (``T1021.002`` for SMB admin shares)?
-  Techniques are more precise but need upkeep each ATT&CK release.
+- *Settled (#1477):* techniques too, each tag saying its source. The upkeep is small: the rules'
+  own tags come with ruleset updates, the checks' mapping is about fifteen ids, and a class gives a
+  tactic only. The ids are checked against ATT&CK Enterprise v17.
 - High-interaction honeypots (PANDAcap, a real system) can't be told from a real server by what
   they send. Their tell is behaviour over time, such as every login accepted, which needs
   cleartext Telnet or FTP logins to count.

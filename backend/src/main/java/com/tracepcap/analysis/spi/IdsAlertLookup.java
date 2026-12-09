@@ -77,4 +77,30 @@ public interface IdsAlertLookup {
 
   /** A capture's alerts, oldest first. */
   List<IdsAlertFacts> forFile(UUID fileId);
+
+  /** How many alerts one rule fired in a capture, with the class they logged. */
+  record SignatureCount(long sid, String signature, String category, long count) {}
+
+  /** One alerted flow's endpoints. */
+  record AlertEndpoints(String srcIp, Integer srcPort, String dstIp, Integer dstPort) {}
+
+  /** A capture's alerts counted per rule (#1477), without loading every record. */
+  default List<SignatureCount> countsBySignature(UUID fileId) {
+    java.util.Map<List<Object>, long[]> acc = new java.util.LinkedHashMap<>();
+    for (IdsAlertFacts a : forFile(fileId)) {
+      acc.computeIfAbsent(java.util.Arrays.asList(a.sid(), a.signature(), a.category()), k -> new long[1])[0]++;
+    }
+    List<SignatureCount> out = new java.util.ArrayList<>();
+    acc.forEach((k, n) -> out.add(new SignatureCount((Long) k.get(0), (String) k.get(1), (String) k.get(2), n[0])));
+    return out;
+  }
+
+  /** The distinct endpoints of a capture's alerts that involve any of {@code ips}. */
+  default List<AlertEndpoints> endpointsInvolving(UUID fileId, java.util.Collection<String> ips) {
+    if (ips.isEmpty()) return List.of();
+    return forFile(fileId).stream()
+        .filter(a -> ips.contains(a.srcIp()) || ips.contains(a.dstIp()))
+        .map(a -> new AlertEndpoints(a.srcIp(), a.srcPort(), a.dstIp(), a.dstPort()))
+        .distinct().toList();
+  }
 }
