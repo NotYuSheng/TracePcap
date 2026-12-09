@@ -5420,11 +5420,11 @@ export interface components {
             label?: string;
         };
         SnapshotTechniquesDto: {
-            read?: boolean;
             /** Format: uuid */
             snapshotId?: string;
             /** Format: int32 */
             snapshotOrder?: number;
+            state?: string;
             techniques?: components["schemas"]["TechniqueDto"][];
         };
         StartReapplyRequest: {

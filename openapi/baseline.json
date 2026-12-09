@@ -6183,9 +6183,6 @@
       },
       "SnapshotTechniquesDto": {
         "properties": {
-          "read": {
-            "type": "boolean"
-          },
           "snapshotId": {
             "format": "uuid",
             "type": "string"
@@ -6193,6 +6190,9 @@
           "snapshotOrder": {
             "format": "int32",
             "type": "integer"
+          },
+          "state": {
+            "type": "string"
           },
           "techniques": {
             "items": {

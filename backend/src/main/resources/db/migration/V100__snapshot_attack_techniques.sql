@@ -8,5 +8,8 @@ CREATE TABLE network_snapshot_techniques (
     PRIMARY KEY (snapshot_id, technique_id)
 );
 
--- When the snapshot's techniques were recorded; null until then (a snapshot can show none).
+-- When the snapshot's techniques were read; null until then (a snapshot can show none). Written
+-- only by the recorder, after commit, never through the snapshot entity.
 ALTER TABLE network_snapshots ADD COLUMN attack_recorded_at TIMESTAMP;
+-- The read failed: the grid shows it as unknown, and no event is raised after it.
+ALTER TABLE network_snapshots ADD COLUMN attack_read_failed BOOLEAN NOT NULL DEFAULT FALSE;

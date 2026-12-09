@@ -68,7 +68,6 @@ public class ChangeDetectionService {
   private final NetworkSnapshotRepository snapshotRepository;
   private final List<SnapshotRevalidationHook> revalidationHooks;
   private final SubnetOverrideCarryForwardService subnetOverrideCarryForwardService;
-  private final SnapshotTechniqueService snapshotTechniques;
 
   /**
    * Compare two consecutive snapshots and persist NetworkChangeEventEntity records. fromSnapshot
@@ -113,16 +112,9 @@ public class ChangeDetectionService {
       }
     }
 
-    List<NetworkChangeEventEntity> saved = changeEventRepository.saveAll(events);
-
-    // ATT&CK techniques new to the network (#1482): reconciled from here on, since "new" looks at
-    // every earlier snapshot. Advisory, like the hooks: a failure costs only these events.
-    try {
-      snapshotTechniques.refreshFrom(toSnapshot);
-    } catch (Exception e) {
-      log.error("ATT&CK technique events failed for snapshot {}: {}", toSnapshot.getId(), e.getMessage(), e);
-    }
-    return saved;
+    // ATT&CK techniques new to the network (#1482) are not made here: SnapshotTechniqueJobs
+    // reconciles them after the snapshot change commits.
+    return changeEventRepository.saveAll(events);
   }
 
   // ── Signal 5: Manual label staleness (#369) ─────────────────────────────────

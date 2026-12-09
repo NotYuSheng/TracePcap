@@ -296,11 +296,15 @@ technique that comes and goes is new only the first time. The techniques are the
 capture's ATT&CK tab's, after the analyst's calls on it (see :doc:`mitre-attack`);
 tactic-only tags are left out.
 
-Each snapshot's techniques are recorded when it is first compared. A capture added
-between two others is compared in its place, and a later capture's event is taken
-back if the technique is no longer new there; an event that still holds keeps its
-reviewed flag and notes. A dismissal made after a snapshot was compared doesn't take
-back its event: mark it reviewed.
+Each snapshot's techniques are read once, in the background after the capture is
+added (reading them investigates the capture), so the event appears a moment after
+the capture's other changes. Networks from before this have their captures read the
+first time their ATT&CK tab is opened. When a capture is added between two others, or
+removed, the events are reconciled: a later capture's event is taken back if the
+technique is no longer new there, and one that still holds keeps its reviewed flag
+and notes. A capture whose techniques couldn't be read shows ``?`` in the grid, and
+nothing after it is marked new, since it may have shown the technique first. A
+dismissal made after a capture was read doesn't take back its event: mark it reviewed.
 
 Severity Levels
 ---------------
@@ -447,8 +451,9 @@ ATT&CK Panel
 
 A grid of the ATT&CK tactics (rows) across the network's captures (columns), each
 cell the number of techniques that capture showed under that tactic; an amber dot
-marks one new to the network. Click a cell to list its techniques, with a link to
-that capture's ATT&CK tab. ``?`` marks a capture whose techniques couldn't be read.
+marks one new to the network. Click a cell to list its techniques in the side
+drawer, with a link to that capture's ATT&CK tab. ``…`` marks a capture still being
+read, and ``?`` one whose techniques couldn't be read.
 
 IP Addresses Panel
 ~~~~~~~~~~~~~~~~~~

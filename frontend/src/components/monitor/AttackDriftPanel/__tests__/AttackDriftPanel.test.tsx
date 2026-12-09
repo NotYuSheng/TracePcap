@@ -17,9 +17,9 @@ describe('AttackDriftPanel (#1482)', () => {
     server.use(
       http.get('*/monitor/networks/n1/attack-techniques', () =>
         HttpResponse.json([
-          { snapshotId: 's1', snapshotOrder: 0, read: true, techniques: [] },
+          { snapshotId: 's1', snapshotOrder: 0, state: 'READ', techniques: [] },
           {
-            snapshotId: 's2', snapshotOrder: 1, read: true,
+            snapshotId: 's2', snapshotOrder: 1, state: 'READ',
             techniques: [{ techniqueId: 'T1219', techniqueName: 'Remote Access Software', tacticIds: ['TA0011'], firstSeen: true }],
           },
         ])
@@ -36,6 +36,30 @@ describe('AttackDriftPanel (#1482)', () => {
     expect(within(detail).getByText('Remote Access Software')).toBeInTheDocument();
     expect(within(detail).getByText('New to the network')).toBeInTheDocument();
     expect(within(detail).getByRole('link', { name: 'Open its ATT&CK tab' })).toHaveAttribute('href', '/analysis/f-s2/attack');
+  });
+
+  it('shows that the captures are being read, then the grid once they are', async () => {
+    let calls = 0;
+    server.use(
+      http.get('*/monitor/networks/n1/attack-techniques', () => {
+        calls += 1;
+        return HttpResponse.json(
+          calls === 1
+            ? [{ snapshotId: 's1', snapshotOrder: 0, state: 'PENDING', techniques: [] }]
+            : [{
+                snapshotId: 's1', snapshotOrder: 0, state: 'READ',
+                techniques: [{ techniqueId: 'T1105', techniqueName: 'Ingress Tool Transfer', tacticIds: ['TA0011'], firstSeen: true }],
+              }]
+        );
+      })
+    );
+    render(
+      <MemoryRouter>
+        <AttackDriftPanel networkId="n1" snapshots={[snap('s1', 0, 'week1.pcap')]} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText(/Reading the captures/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Command and Control, #1: 1 technique$/ }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('says so when no capture shows a technique', async () => {

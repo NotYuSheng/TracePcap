@@ -47,7 +47,7 @@ class BaselineDeviationDetectionTest {
 
   private final ChangeDetectionService service =
       new ChangeDetectionService(
-          hosts, null, null, null, baselines, null, null, null, null, null, null, null, null);
+          hosts, null, null, null, baselines, null, null, null, null, null, null, null);
 
   private static HostFacts host(String ip, String mac) {
     return new HostFacts(ip, mac, null, null, null, null, null, null, 0, null, null, 0, List.of());
@@ -110,8 +110,7 @@ class BaselineDeviationDetectionTest {
         mock(LabelStalenessCheck.class),
         mock(NetworkSnapshotRepository.class),
         List.of(),
-        mock(SubnetOverrideCarryForwardService.class),
-        mock(SnapshotTechniqueService.class));
+        mock(SubnetOverrideCarryForwardService.class));
   }
 
   private void observed(HostFacts... facts) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Spinner } from '@components/common/Spinner/Spinner';
+import { SideDrawer } from '@components/common/SideDrawer';
 import { apiClient } from '@/services/api/client';
 import { MONITOR_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
@@ -12,8 +13,10 @@ import './AttackDriftPanel.css';
 interface SnapshotTechniques {
   snapshotId: string;
   snapshotOrder: number;
-  read: boolean;
-  techniques: { techniqueId: string; techniqueName: string | null; tacticIds: string[]; firstSeen: boolean }[];
+  /** PENDING while its capture is being read in the background; FAILED when it couldn't be. */
+  state: 'READ' | 'PENDING' | 'FAILED';
+  /** firstSeen is null when unknown: an earlier capture's techniques aren't read. */
+  techniques: { techniqueId: string; techniqueName: string | null; tacticIds: string[]; firstSeen: boolean | null }[];
 }
 
 interface Props {
@@ -21,9 +24,13 @@ interface Props {
   snapshots: NetworkSnapshot[];
 }
 
+/** How often to look again while a capture's techniques are being read. */
+const POLL_MS = 3000;
+
 /**
  * ATT&CK across a network's snapshots (#1482): a tactic × snapshot grid, each cell the techniques
- * that capture showed under that tactic; a dot marks one new to the network. Click a cell for them.
+ * that capture showed under that tactic; a dot marks one new to the network. A cell opens its
+ * techniques in the side drawer.
  */
 export function AttackDriftPanel({ networkId, snapshots }: Props) {
   const [data, setData] = useState<SnapshotTechniques[] | null>(null);
@@ -31,14 +38,31 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
   const [picked, setPicked] = useState<{ tacticId: string; snapshotId: string } | null>(null);
   const snapshotKey = snapshots.map(s => s.id).join(',');
 
+  // Reset when the network or its captures change, then load; poll while any capture is being read.
+  const [loadKey, setLoadKey] = useState(`${networkId}|${snapshotKey}`);
+  if (loadKey !== `${networkId}|${snapshotKey}`) {
+    setLoadKey(`${networkId}|${snapshotKey}`);
+    setData(null);
+    setFailed(false);
+    setPicked(null);
+  }
   useEffect(() => {
     let live = true;
-    apiClient
-      .get<SnapshotTechniques[]>(MONITOR_ENDPOINTS.ATTACK_TECHNIQUES(networkId))
-      .then(r => live && setData(r.data))
-      .catch(() => live && setFailed(true));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      apiClient
+        .get<SnapshotTechniques[]>(MONITOR_ENDPOINTS.ATTACK_TECHNIQUES(networkId))
+        .then(r => {
+          if (!live) return;
+          setData(r.data);
+          setFailed(false);
+          if (r.data.some(s => s.state === 'PENDING')) timer = setTimeout(load, POLL_MS);
+        })
+        .catch(() => live && setFailed(true));
+    void load();
     return () => {
       live = false;
+      if (timer) clearTimeout(timer);
     };
   }, [networkId, snapshotKey]);
 
@@ -57,7 +81,16 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
       </div>
     );
   }
+  const reading = data.some(s => s.state === 'PENDING');
   if (tactics.length === 0) {
+    if (reading) {
+      return (
+        <div className="text-muted small text-center py-3">
+          <Spinner animation="border" size="sm" className="me-2" />
+          Reading the captures&apos; ATT&amp;CK techniques…
+        </div>
+      );
+    }
     return (
       <p className="text-muted small mb-0" data-testid="attack-drift-empty">
         No capture of this network shows an ATT&amp;CK technique yet.
@@ -99,15 +132,15 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
                   {t.name} <span className="text-muted fw-normal">{t.id}</span>
                 </th>
                 {data.map(s => {
-                  if (!s.read) {
+                  if (s.state !== 'READ') {
                     return (
                       <td key={s.snapshotId} className="text-muted">
-                        ?
+                        {s.state === 'PENDING' ? '…' : '?'}
                       </td>
                     );
                   }
                   const rows = cell(t.id, s);
-                  const isNew = rows.some(r => r.firstSeen) && s.snapshotOrder > 0;
+                  const isNew = rows.some(r => r.firstSeen === true) && s.snapshotOrder > 0;
                   const active = picked?.tacticId === t.id && picked.snapshotId === s.snapshotId;
                   return (
                     <td key={s.snapshotId}>
@@ -131,20 +164,29 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
           </tbody>
         </table>
       </div>
-      {data.some(s => !s.read) && (
-        <p className="small text-muted mt-2 mb-0">? : that capture&apos;s techniques couldn&apos;t be read.</p>
+      {reading && <p className="small text-muted mt-2 mb-0">… : still reading that capture&apos;s techniques.</p>}
+      {data.some(s => s.state === 'FAILED') && (
+        <p className="small text-muted mt-2 mb-0">
+          ? : that capture&apos;s techniques couldn&apos;t be read, so nothing after it is marked new.
+        </p>
       )}
-      {picked && pickedSnap && (
-        <section className="mt-3" data-testid="attack-drift-detail">
-          <h3 className="h6 mb-2">
-            {ATTACK_TACTICS.find(t => t.id === picked.tacticId)?.name} in {pickedFile?.fileName ?? label(pickedSnap)}
-          </h3>
+      <SideDrawer
+        show={picked != null && pickedSnap != null}
+        onHide={() => setPicked(null)}
+        titleId="attack-drift-title"
+        title={
+          picked && pickedSnap
+            ? `${ATTACK_TACTICS.find(t => t.id === picked.tacticId)?.name ?? picked.tacticId} in ${pickedFile?.fileName ?? label(pickedSnap)}`
+            : ''
+        }
+      >
+        <section data-testid="attack-drift-detail">
           <ul className="list-unstyled d-flex flex-column gap-1 small mb-2">
             {pickedRows.map(r => (
               <li key={r.techniqueId} className="d-flex flex-wrap gap-2 align-items-baseline">
                 <code>{r.techniqueId}</code>
                 {r.techniqueName && <span>{r.techniqueName}</span>}
-                {r.firstSeen && pickedSnap.snapshotOrder > 0 && (
+                {r.firstSeen === true && pickedSnap && pickedSnap.snapshotOrder > 0 && (
                   <span className="badge text-bg-warning">New to the network</span>
                 )}
               </li>
@@ -152,7 +194,7 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
           </ul>
           {pickedFile && <Link to={`/analysis/${pickedFile.fileId}/attack`} className="small">Open its ATT&amp;CK tab</Link>}
         </section>
-      )}
+      </SideDrawer>
     </div>
   );
 }
