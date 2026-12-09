@@ -71,7 +71,10 @@ export interface AttackOption {
   name: string | null;
   kind: 'TACTIC' | 'TECHNIQUE';
   tacticId: string;
+  /** IDS alerts that carry it. */
   alerts: number;
+  /** Conversations your detection rules tagged with it matched (#1481). */
+  ruleMatches?: number;
 }
 
 export interface LinkAnnouncement {

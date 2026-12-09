@@ -91,16 +91,17 @@ function AttackFilterInfo() {
       id="info-attack"
       kind="How it works"
       title="MITRE ATT&CK"
-      source="the IDS rules' tags"
+      source="the IDS rules' tags and your detection rules"
       docs="features/mitre-attack"
     >
       <p className="mb-2">
         Shows the conversations whose IDS alerts are tagged with the tactic or technique: by the
-        rule&apos;s own ATT&amp;CK metadata, or by its class for a tactic. A technique takes its
-        sub-techniques.
+        rule&apos;s own ATT&amp;CK metadata, or by its class for a tactic. Your detection rules that
+        name a tactic add the conversations they matched. A technique takes its sub-techniques.
       </p>
       <p className="mb-0">
-        Only what this capture&apos;s alerts carry is listed, with how many alerts carry it.
+        Only what this capture carries is listed, with how many alerts carry it, and how many
+        conversations your rules matched.
       </p>
     </SharedInfoPopover>
   );
@@ -901,7 +902,7 @@ export function ConversationFilterPanel({
                       ...attackOptions,
                       ...(filters.attack ?? [])
                         .filter(id => !attackOptions.some(o => o.id === id))
-                        .map(id => ({ id, name: null, kind: 'TECHNIQUE' as const, tacticId: '', alerts: -1 })),
+                        .map(id => ({ id, name: null, kind: 'TECHNIQUE' as const, tacticId: '', alerts: -1, ruleMatches: 0 })),
                     ].map(o => {
                       const selected = filters.attack ?? [];
                       const isActive = selected.includes(o.id);
@@ -922,7 +923,12 @@ export function ConversationFilterPanel({
                             <code className="me-1">{o.id}</code>
                             {unlisted ? <span className="text-muted">in the filter; not one this capture&apos;s alerts list</span> : o.name}
                           </span>
-                          {!unlisted && <FilterPillCount n={o.alerts} />}
+                          {!unlisted && o.alerts > 0 && <FilterPillCount n={o.alerts} />}
+                          {!unlisted && (o.ruleMatches ?? 0) > 0 && (
+                            <span className="small text-muted text-nowrap">
+                              {o.ruleMatches!.toLocaleString()} by your rules
+                            </span>
+                          )}
                         </label>
                       );
                     })}

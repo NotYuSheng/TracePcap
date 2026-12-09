@@ -129,4 +129,24 @@ class RuleCodecTest {
       assertThat(RuleCodec.validate(p.rule())).as(p.rule().getName()).isEmpty();
     }
   }
+
+  /** A rule can name the ATT&CK tactic and technique its matches show (#1481). */
+  @Test
+  void attackTagsAreValidated_andRoundTripThroughTheFile() {
+    var base = rule().match(Match.builder().dstPort(4444).build());
+    assertThat(RuleCodec.validate(base.attackTacticId("ta0011").attackTechniqueId("t1071").build())).isEmpty();
+    assertThat(RuleCodec.validate(base.attackTacticId("TA0099").attackTechniqueId(null).build()))
+        .containsKey("attackTacticId");
+    assertThat(RuleCodec.validate(base.attackTacticId(null).attackTechniqueId("T1071").build()))
+        .containsKey("attackTechniqueId");
+    assertThat(RuleCodec.validate(base.attackTacticId("TA0011").attackTechniqueId("1071").build()))
+        .containsKey("attackTechniqueId");
+
+    var yaml = RuleCodec.formatYaml(List.of(RuleCodec.toYamlMap(
+        base.attackTacticId("TA0011").attackTechniqueId("T1071").build(), null)), "");
+    assertThat(yaml).contains("attack_tactic: TA0011").contains("attack_technique: T1071");
+    var parsed = RuleCodec.parseYaml(yaml).get(0).rule();
+    assertThat(parsed.getAttackTacticId()).isEqualTo("TA0011");
+    assertThat(parsed.getAttackTechniqueId()).isEqualTo("T1071");
+  }
 }

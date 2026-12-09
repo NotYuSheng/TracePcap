@@ -7,6 +7,7 @@ import com.tracepcap.common.text.Humanize;
 import com.tracepcap.knowledge.spi.Answer;
 import com.tracepcap.knowledge.spi.InvestigationReport;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -53,6 +54,8 @@ public class AttackTagging {
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
   private final com.tracepcap.common.attack.AttackCalls calls;
+  private final com.tracepcap.analysis.spi.DetectionRuleCatalog detectionRules;
+  private final com.tracepcap.analysis.spi.ConversationLookup conversations;
 
   /** The capture's tags, tactic id → its techniques, strongest source first. */
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, InvestigationReport report) {
@@ -63,10 +66,21 @@ public class AttackTagging {
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, List<Answer> answers) {
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
+    Map<String, List<TechniqueEvidence>> grouped =
+        group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules);
+    // Your own detection rules' matches (#1481), for the rules that name a tactic.
+    var tagged = detectionRules.rulesInEffect(fileId, null).values().stream()
+        .filter(r -> r.attackTacticId() != null).toList();
+    if (!tagged.isEmpty()) {
+      Map<String, Long> matched = conversations.facetCounts(fileId).customSignatures();
+      fromDetectionRules(tagged, matched).forEach(e -> {
+        List<TechniqueEvidence> list = grouped.computeIfAbsent(e.tag().tacticId(), k -> new ArrayList<>());
+        list.add(e);
+        list.sort(ORDER);
+      });
+    }
     // An analyst's calls win (#1481): their dismissals come out, their additions go in.
-    return applyCalls(
-        group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules),
-        calls.forFile(fileId));
+    return applyCalls(grouped, calls.forFile(fileId));
   }
 
   /** The tags an analyst dismissed on this capture (#1481), for showing and undoing. */
@@ -91,6 +105,27 @@ public class AttackTagging {
       if (!c.added()) continue;
       out.computeIfAbsent(c.tacticId(), k -> new ArrayList<>()).add(0, new TechniqueEvidence(
           com.tracepcap.common.attack.AttackCalls.tagOf(c), 1, c.reason() == null ? "added by hand" : c.reason(), Map.of()));
+    }
+    return out;
+  }
+
+  /**
+   * The tags your detection rules give (#1481): one per rule that names a tactic and matched a
+   * conversation here, with how many it matched. A rule's tag names the rule, not a rule class.
+   */
+  static List<TechniqueEvidence> fromDetectionRules(
+      Collection<com.tracepcap.analysis.spi.DetectionRuleCatalog.RuleSummary> rules, Map<String, Long> matched) {
+    List<TechniqueEvidence> out = new ArrayList<>();
+    for (var r : rules) {
+      Long n = matched == null ? null : matched.get(r.name());
+      if (n == null || n == 0 || !com.tracepcap.common.attack.AttackMatrix.isEnterpriseTactic(r.attackTacticId())) {
+        continue;
+      }
+      String technique = AttackTag.isTechniqueId(r.attackTechniqueId()) ? r.attackTechniqueId() : null;
+      AttackTag tag = new AttackTag(r.attackTacticId(), null, technique, null, AttackTag.Source.DETECTION_RULE, r.name());
+      int count = (int) Math.min(Integer.MAX_VALUE, n);
+      out.add(new TechniqueEvidence(tag, count,
+          Humanize.plural(count, "conversation") + " matched the detection rule " + r.name(), Map.of()));
     }
     return out;
   }
@@ -126,8 +161,9 @@ public class AttackTagging {
     return switch (s) {
       case ANALYST -> 0;
       case CHECK -> 1;
-      case RULE -> 2;
-      case RULE_CLASS -> 3;
+      case DETECTION_RULE -> 2;
+      case RULE -> 3;
+      case RULE_CLASS -> 4;
     };
   }
 

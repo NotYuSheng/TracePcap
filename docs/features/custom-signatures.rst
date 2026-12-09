@@ -282,6 +282,27 @@ in the conversation is sufficient.
 ``payload_contains`` and ``payload_regex`` can coexist in the same rule; both
 must match (AND).
 
+MITRE ATT&CK
+------------
+
+A rule can name the MITRE ATT&CK tactic, and optionally the technique, its matches
+show. Its matches then tag that tactic on the ATT&CK tab as *Detection rule*, and the
+Conversations ATT&CK filter finds them (see :doc:`mitre-attack`):
+
+.. code-block:: yaml
+
+   - name: netsupport_c2_port
+     severity: high
+     attack_tactic: TA0011      # Command and Control
+     attack_technique: T1571    # Non-Standard Port (optional)
+     match:
+       dstPort: 12132
+
+The tactic must be one of the 14 Enterprise tactics; a technique needs a tactic and
+looks like ``T1571`` or ``T1071.001``. Ids are read in any case. In the rule editor
+these are the *Tactic* and *Technique* fields. Global and capture rules tag; the tag
+counts the conversations a rule matched in that capture.
+
 Classification Hint
 -------------------
 

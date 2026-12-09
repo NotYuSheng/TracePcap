@@ -120,6 +120,8 @@ public class CategoryCoverage {
       List<Lead> leads = new ArrayList<>(s.leads());
       Lead alerts = alertLead(tags);
       if (alerts != null) leads.add(alerts);
+      Lead ruleLead = detectionRuleLead(tags);
+      if (ruleLead != null) leads.add(ruleLead);
       boolean strong = tags.stream().anyMatch(e -> e.tag().source() != AttackTag.Source.RULE_CLASS);
       boolean never = s.category().visibility() == Category.Visibility.NEVER;
       Status status = s.status();
@@ -147,12 +149,19 @@ public class CategoryCoverage {
     if (!analysts.isEmpty()) {
       return String.join(" and ", analysts) + " added it by hand";
     }
+    // Your detection rules: named, with the conversations they matched.
+    List<String> rules = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.DETECTION_RULE)
+        .map(e -> "the detection rule " + e.tag().basis() + " matched " + Humanize.plural(e.count(), "conversation"))
+        .toList();
     int alerts = alertCount(tags);
+    List<String> parts = new ArrayList<>();
     String byChecks = checksTagging(tags);
-    if (alerts == 0) return byChecks == null ? "it is tagged here" : byChecks;
-    String byAlerts = Humanize.plural(alerts, "IDS alert") + " here " + (alerts == 1 ? "is" : "are")
-        + " tagged with it";
-    return byChecks == null ? byAlerts : byChecks + ", and " + byAlerts;
+    if (byChecks != null) parts.add(byChecks);
+    if (alerts > 0) {
+      parts.add(Humanize.plural(alerts, "IDS alert") + " here " + (alerts == 1 ? "is" : "are") + " tagged with it");
+    }
+    parts.addAll(rules);
+    return parts.isEmpty() ? "it is tagged here" : String.join(", and ", parts);
   }
 
   /** The alerts behind a tactic's tags, each counted once even when its rule gives two techniques. */
@@ -171,6 +180,17 @@ public class CategoryCoverage {
     String joined = checks.size() == 1 ? checks.get(0)
         : String.join(", ", checks.subList(0, checks.size() - 1)) + " and " + checks.get(checks.size() - 1);
     return "the " + joined + (checks.size() == 1 ? " check tags it" : " checks tag it");
+  }
+
+  /** The conversations your detection rules tagged with a tactic matched, as a link to them (#1481). */
+  private static Lead detectionRuleLead(List<AttackTagging.TechniqueEvidence> tags) {
+    // The Conversations filter splits its list on commas, so a rule name holding one can't be named.
+    List<String> names = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.DETECTION_RULE)
+        .map(e -> e.tag().basis()).filter(n -> n != null && !n.contains(",")).distinct().toList();
+    if (names.isEmpty()) return null;
+    return new Lead("Your detection rules' matches",
+        Humanize.plural(names.size(), "rule") + ": " + String.join(", ", names),
+        "customSignatures=" + URLEncoder.encode(String.join(",", names), StandardCharsets.UTF_8).replace("+", "%20"));
   }
 
   /** The alerts tagged with a tactic, as a link to their conversations. */

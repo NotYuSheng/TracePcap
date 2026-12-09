@@ -790,8 +790,13 @@ public interface ConversationRepository
       // ATT&CK filter (#1480): the alert labels and rules it resolved to. A conversation matches on
       // a label, or on a recorded alert from one of the rules (a long label loses its sid when cut).
       // Nothing resolved matches nothing.
-      if (params.getAttackSignatures() != null || params.getAttackSids() != null) {
+      if (params.getAttackSignatures() != null || params.getAttackSids() != null
+          || params.getAttackDetectionRules() != null) {
         List<Predicate> any = new ArrayList<>();
+        if (params.getAttackDetectionRules() != null) {
+          params.getAttackDetectionRules().forEach(rule -> any.add(cb.greaterThan(
+              cb.function("array_position", Integer.class, root.get("customSignatures"), cb.literal(rule)), 0)));
+        }
         if (params.getAttackSignatures() != null) {
           params.getAttackSignatures().forEach(sig -> any.add(cb.greaterThan(
               cb.function("array_position", Integer.class, root.get("suricataAlerts"), cb.literal(sig)), 0)));

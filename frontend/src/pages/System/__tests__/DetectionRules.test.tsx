@@ -203,4 +203,34 @@ describe('DetectionRulesPanel (#925 phase 1)', () => {
       expect(posted).toMatchObject({ deviceType: 'CCTV Camera', deviceTypeWeight: 60 })
     );
   });
+
+  it('sends an ATT&CK tactic and technique, and checks the technique (#1481)', async () => {
+    let posted: Record<string, unknown> | null = null;
+    server.use(
+      http.get('*/me', () => HttpResponse.json(me(true))),
+      http.get('*/detection-rules', () => HttpResponse.json([])),
+      http.get('*/files', () => HttpResponse.json({ data: [] })),
+      http.post('*/detection-rules', async ({ request }) => {
+        posted = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...rule, id: 'r9' }, { status: 201 });
+      })
+    );
+    render(<DetectionRulesPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: /Add rule/ }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'rat_port');
+    await userEvent.type(within(dialog).getByLabelText('Destination port'), '12132');
+    const technique = within(dialog).getByLabelText('Technique');
+    expect(technique).toBeDisabled(); // no tactic yet
+    await userEvent.selectOptions(within(dialog).getByLabelText('Tactic'), 'TA0011');
+    await userEvent.type(technique, '1571');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(within(dialog).getByText('A technique id looks like T1071 or T1071.001.')).toBeInTheDocument();
+    expect(posted).toBeNull();
+
+    await userEvent.clear(technique);
+    await userEvent.type(technique, 'T1571');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(posted).toMatchObject({ attackTacticId: 'TA0011', attackTechniqueId: 'T1571' }));
+  });
 });

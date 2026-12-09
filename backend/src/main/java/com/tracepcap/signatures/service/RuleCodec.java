@@ -89,6 +89,17 @@ public final class RuleCodec {
     if (r.getDeviceTypeWeight() != null && (r.getDeviceTypeWeight() < 1 || r.getDeviceTypeWeight() > 100)) {
       errors.put("deviceTypeWeight", "A weight is 1 to 100.");
     }
+    // ATT&CK (#1481): an Enterprise tactic, and a technique only under one.
+    String tactic = upperOrNull(r.getAttackTacticId());
+    String technique = upperOrNull(r.getAttackTechniqueId());
+    if (tactic != null && !com.tracepcap.common.attack.AttackMatrix.isEnterpriseTactic(tactic)) {
+      errors.put("attackTacticId", "Not an ATT&CK Enterprise tactic id; they run TA0001 to TA0043.");
+    }
+    if (technique != null && tactic == null) {
+      errors.put("attackTechniqueId", "Choose the tactic the technique falls under.");
+    } else if (technique != null && !com.tracepcap.common.attack.AttackTag.isTechniqueId(technique)) {
+      errors.put("attackTechniqueId", "A technique id looks like T1071 or T1071.001.");
+    }
     if (hasRegex) {
       for (int i = 0; i < r.getPayloadRegex().size(); i++) {
         RegexPattern p = r.getPayloadRegex().get(i);
@@ -233,6 +244,8 @@ public final class RuleCodec {
         req.setDeviceType(deviceType);
         req.setDeviceTypeWeight(integer(rule.get("device_type_weight")));
       }
+      req.setAttackTacticId(text(rule.get("attack_tactic")));
+      req.setAttackTechniqueId(text(rule.get("attack_technique")));
       out.add(new ParsedRule(req, deviceType));
     }
     return out;
@@ -258,6 +271,10 @@ public final class RuleCodec {
       out.put("device_type", type);
       out.put("device_type_weight", r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : 80);
     }
+    if (notBlank(r.getAttackTacticId())) {
+      out.put("attack_tactic", r.getAttackTacticId());
+      if (notBlank(r.getAttackTechniqueId())) out.put("attack_technique", r.getAttackTechniqueId());
+    }
     return out;
   }
 
@@ -273,6 +290,11 @@ public final class RuleCodec {
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────────
+
+  /** A trimmed, upper-cased id, or null for blank. */
+  static String upperOrNull(String s) {
+    return s == null || s.isBlank() ? null : s.trim().toUpperCase(java.util.Locale.ROOT);
+  }
 
   static String normaliseHex(String hex) {
     String s = hex.toLowerCase().trim();

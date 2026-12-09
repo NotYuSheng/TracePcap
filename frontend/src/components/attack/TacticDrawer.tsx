@@ -7,6 +7,7 @@ import type { HostAttackFlow } from '@/features/attack/types';
 import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { AttackSourceBadge } from './AttackSourceBadge';
 import { STATE_LABEL, tacticState } from '@/features/attack/tacticState';
+import { TECHNIQUE_ID } from '@/features/attack/tactics';
 import './attack.css';
 
 /** The override questions an analyst's calls are stored under (#1481); see AttackCalls. */
@@ -14,7 +15,6 @@ const ADDED = 'attack-technique-added';
 const DISMISSED = 'attack-technique-dismissed';
 const keyOf = (tacticId: string, techniqueId: string | null) => `${tacticId}:${techniqueId ?? '-'}`;
 const rowKey = (t: TechniqueEvidence) => `${t.tacticId}:${t.techniqueId ?? '-'}:${t.source}:${t.basis ?? ''}`;
-const TECHNIQUE = /^T\d{4}(\.\d{3})?$/;
 /** The override's label holds an added technique's name; it takes 100 characters. */
 const NAME_MAX = 100;
 const FORM_ID = 'attack-call-form';
@@ -59,10 +59,10 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
   const techniques = tactic?.techniques ?? [];
   const hosts = tactic ? flows.filter(h => h.tactics.includes(tactic.attackId ?? '')) : [];
   const state = tactic ? tacticState(tactic) : 'UNCHECKED';
-  // Alert tags, which the Conversations ATT&CK filter reads; a check's or an analyst's has no alerts.
-  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS');
+  // Alert and detection-rule tags, which the Conversations ATT&CK filter reads; a check's or an analyst's has none.
+  const alertTagged = techniques.some(t => t.source === 'RULE' || t.source === 'RULE_CLASS' || t.source === 'DETECTION_RULE');
   const tacticId = tactic?.attackId ?? '';
-  const idOk = techniqueId.trim() === '' || TECHNIQUE.test(techniqueId.trim().toUpperCase());
+  const idOk = techniqueId.trim() === '' || TECHNIQUE_ID.test(techniqueId.trim().toUpperCase());
 
   const open = (m: Mode) => {
     setMode(m);
@@ -176,7 +176,9 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                   <li key={rowKey(t)} className="border rounded p-2">
                     <div className="d-flex flex-wrap align-items-baseline gap-2">
                       <code className="small">{t.techniqueId ?? t.tacticId}</code>
-                      <span className="fw-semibold small">{t.techniqueName ?? 'Tactic only, no technique claimed'}</span>
+                      <span className="fw-semibold small">
+                        {t.techniqueName ?? (t.techniqueId ? '' : 'Tactic only, no technique claimed')}
+                      </span>
                     </div>
                     <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
                       <AttackSourceBadge source={t.source} basis={t.basis} />
@@ -233,7 +235,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                     <Link to={`/analysis/${fileId}/conversations?attack=${encodeURIComponent(tactic.attackId ?? '')}`}>
                       Show its conversations
                     </Link>
-                    <span className="text-muted"> · every conversation whose IDS alerts carry {tactic.attackId}</span>
+                    <span className="text-muted"> · every conversation whose IDS alerts or detection rules carry {tactic.attackId}</span>
                   </li>
                 )}
                 {tactic.leads.map(l => (

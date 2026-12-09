@@ -102,6 +102,7 @@ public class DetectionRuleService {
       throw new ResourceNotFoundException("Network not found: " + networkId);
     }
     validateOrThrow(request);
+    refuseAttackOnNetworkRule(request);
     requireUniqueName(request.getName(), null, Scope.NETWORK, networkId, null);
     DetectionRuleEntity e = newEntity(request, null);
     e.setScope(Scope.NETWORK);
@@ -315,6 +316,7 @@ public class DetectionRuleService {
     DetectionRuleEntity e = find(id);
     permissionService.require(permissionFor(e.getScope()));
     validateOrThrow(request);
+    if (e.getScope() == Scope.NETWORK) refuseAttackOnNetworkRule(request);
     requireUniqueName(
         request.getName(),
         id,
@@ -481,6 +483,17 @@ public class DetectionRuleService {
     };
   }
 
+  /**
+   * A network rule's matches are read per network, and the ATT&CK tags are read per capture (#1481),
+   * so a tactic on one would be saved and never shown: refused rather than ignored.
+   */
+  private static void refuseAttackOnNetworkRule(DetectionRuleRequest r) {
+    if (RuleCodec.upperOrNull(r.getAttackTacticId()) != null || RuleCodec.upperOrNull(r.getAttackTechniqueId()) != null) {
+      throw new FieldValidationException("The rule isn't valid", Map.of("attackTacticId",
+          "A network rule can't name an ATT&CK tactic yet; put the rule on the capture or make it global."));
+    }
+  }
+
   private static void validateOrThrow(DetectionRuleRequest r) {
     Map<String, String> errors = RuleCodec.validate(r);
     if (!errors.isEmpty()) throw new FieldValidationException("The rule isn't valid", errors);
@@ -577,6 +590,10 @@ public class DetectionRuleService {
     e.setDeviceType(hint ? r.getDeviceType().trim() : null);
     e.setDeviceTypeWeight(
         hint ? (r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : CustomSignatureService.DEFAULT_HINT_WEIGHT) : null);
+    // ATT&CK (#1481): upper-cased, so "t1071" from a form or a file is the same id.
+    String tactic = RuleCodec.upperOrNull(r.getAttackTacticId());
+    e.setAttackTacticId(tactic);
+    e.setAttackTechniqueId(tactic == null ? null : RuleCodec.upperOrNull(r.getAttackTechniqueId()));
   }
 
   /** The request as it would be stored, so "did anything change" compares like with like. */
@@ -598,6 +615,8 @@ public class DetectionRuleService {
         .matchAll(e.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .attackTacticId(e.getAttackTacticId())
+        .attackTechniqueId(e.getAttackTechniqueId())
         .build();
   }
 
@@ -619,6 +638,8 @@ public class DetectionRuleService {
         .matchAll(r.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .attackTacticId(e.getAttackTacticId())
+        .attackTechniqueId(e.getAttackTechniqueId())
         .version(e.getVersion())
         .createdAt(e.getCreatedAt())
         .createdBy(e.getCreatedBy())
@@ -641,6 +662,8 @@ public class DetectionRuleService {
             .matchAll(d.isMatchAll())
             .deviceType(d.getDeviceType())
             .deviceTypeWeight(d.getDeviceTypeWeight())
+            .attackTacticId(d.getAttackTacticId())
+            .attackTechniqueId(d.getAttackTechniqueId())
             .build(),
         null));
     v.put("version", d.getVersion());
