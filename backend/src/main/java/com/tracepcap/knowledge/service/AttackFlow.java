@@ -2,7 +2,6 @@ package com.tracepcap.knowledge.service;
 
 import com.tracepcap.analysis.spi.IdsAlertLookup;
 import com.tracepcap.analysis.spi.IdsRuleMetadata;
-import com.tracepcap.common.attack.AttackMatrix;
 import com.tracepcap.common.attack.AttackTag;
 import com.tracepcap.common.net.LocalityPolicy;
 import com.tracepcap.common.net.LocalityRules;
@@ -90,9 +89,7 @@ public class AttackFlow {
       }
     }
     for (IdsAlertLookup.PairCount p : pairs) {
-      List<AttackTag> tags = rules.rule(p.sid())
-          .map(info -> info.attackFor(p.category()))
-          .orElseGet(() -> AttackMatrix.forAlert(List.of(), null, p.category()));
+      List<AttackTag> tags = rules.attackFor(p.sid(), p.category());
       if (tags.isEmpty()) continue;
       boolean srcLocal = p.srcIp() != null && local.isLocal(p.srcIp());
       boolean dstLocal = p.dstIp() != null && local.isLocal(p.dstIp());

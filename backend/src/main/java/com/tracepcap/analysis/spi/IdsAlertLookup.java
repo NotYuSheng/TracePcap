@@ -78,6 +78,16 @@ public interface IdsAlertLookup {
   /** A capture's alerts, oldest first. */
   List<IdsAlertFacts> forFile(UUID fileId);
 
+  /** A stored alert label's shape: {@code "<signature> (sid:<id> sev:<n>)"} (SuricataService). */
+  java.util.regex.Pattern LABEL_SID = java.util.regex.Pattern.compile("\\(sid:(\\d+)");
+
+  /** The sid in a conversation's stored alert label; null when it has none. */
+  static Long sidOf(String label) {
+    if (label == null) return null;
+    java.util.regex.Matcher m = LABEL_SID.matcher(label);
+    return m.find() ? Long.parseLong(m.group(1)) : null;
+  }
+
   /** How many alerts one rule fired in a capture, with the class they logged. */
   record SignatureCount(long sid, String signature, String category, long count) {}
 

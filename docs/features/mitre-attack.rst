@@ -60,12 +60,31 @@ headline counts the tactics. The writer can only cite ids the capture's tags hol
 other id it writes is dropped. Stories written before this carry no tags; regenerate
 one to get them.
 
+Filtering, exporting and reporting
+----------------------------------
+
+- **Conversations by tactic or technique.** The Conversations filter has a *MITRE
+  ATT&CK* section listing the tactics and techniques this capture's IDS alerts carry,
+  with how many alerts carry each. Choosing one shows the conversations those alerts
+  fired on; a parent technique (``T1021``) includes its sub-techniques. A tactic's
+  drawer links straight to them (*Show its conversations*). Tags from TracePcap's own
+  checks have no alerts behind them, so they don't filter conversations.
+- **ATT&CK Navigator layer.** *Navigator layer* on this tab downloads the capture's
+  techniques as a layer file for MITRE's ATT&CK Navigator (Enterprise, layer format
+  4.5). Each technique's score is the evidence behind it and its comment says where
+  its tag came from; tactic-only tags are listed in the layer's description.
+- **PDF report.** The full report has a *MITRE ATT&CK* section: each tactic with
+  something to say, its status and techniques with their sources, and the rest summed
+  up in a line.
+
 Not yet
 -------
 
-Filtering conversations by tactic, a Navigator layer export, an ATT&CK section in the
-report, and adding or dismissing a technique by hand are planned (epic #1476).
+Adding or dismissing a technique by hand, and a Monitor event when a technique is new
+to a network, are planned (epic #1476).
 
 How the tags are made: :doc:`../architecture/investigation-framework`.
-API: ``GET /api/v1/files/{fileId}/investigation``: each tactic's ``techniques``, and
-``attackFlow``, each host's steps.
+API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``, and
+``attackFlow``, each host's steps); ``GET /api/v1/conversations/{fileId}?attack=TA0011``
+and ``GET /api/v1/conversations/{fileId}/attack-options``;
+``GET /api/v1/files/{fileId}/attack-navigator-layer``.

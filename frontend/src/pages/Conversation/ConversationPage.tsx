@@ -4,7 +4,7 @@ import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import type { AnalysisData, Conversation, HostClassification } from '@/types';
-import type { ConversationFacetCounts, SortField } from '@/features/conversation/types';
+import type { AttackOption, ConversationFacetCounts, SortField } from '@/features/conversation/types';
 import { useConversationFilters } from '@/features/conversation/hooks/useConversationFilters';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import { clusterApi } from '@/features/cluster/services/clusterApi';
@@ -47,6 +47,7 @@ export const ConversationPage = () => {
   const [riskTypeOptions, setRiskTypeOptions] = useState<string[]>([]);
   const [customSignatureOptions, setCustomSignatureOptions] = useState<string[]>([]);
   const [suricataAlertOptions, setSuricataAlertOptions] = useState<string[]>([]);
+  const [attackOptions, setAttackOptions] = useState<AttackOption[]>([]);
   const [countryOptions, setCountryOptions] = useState<string[]>([]);
   const [facetCounts, setFacetCounts] = useState<ConversationFacetCounts | null>(null);
   const [signatureSeverities, setSignatureSeverities] = useState<Record<string, string>>({});
@@ -73,6 +74,11 @@ export const ConversationPage = () => {
         console.error(err);
         setSuricataAlertOptions([]);
       });
+    setAttackOptions([]);
+    conversationService
+      .getAttackOptions(fileId)
+      .then(setAttackOptions)
+      .catch(() => setAttackOptions([]));
     conversationService
       .getSignatureRules(fileId, filters.networkId)
       .then(rules => {
@@ -413,6 +419,7 @@ export const ConversationPage = () => {
             riskTypes={riskTypeOptions}
             customSignatureOptions={customSignatureOptions}
             suricataAlertOptions={suricataAlertOptions}
+            attackOptions={attackOptions}
             signatureSeverities={signatureSeverities}
             signatureScopes={signatureScopes}
             countryOptions={countryOptions}

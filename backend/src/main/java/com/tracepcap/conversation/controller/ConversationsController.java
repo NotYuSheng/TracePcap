@@ -40,6 +40,7 @@ public class ConversationsController {
   private final PermissionService permissionService;
 
   private final ConversationQueryService conversationQueryService;
+  private final com.tracepcap.conversation.service.AttackConversationFilter attackFilter;
   private final SessionReconstructionService sessionReconstructionService;
 
 
@@ -84,6 +85,13 @@ public class ConversationsController {
       @Parameter(description = "Comma-separated list of Suricata IDS alerts to include")
           @RequestParam(required = false)
           String suricataAlerts,
+      @Parameter(
+              description =
+                  "Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose"
+                      + " IDS alerts are tagged with any of them. A parent technique takes its"
+                      + " sub-techniques")
+          @RequestParam(required = false)
+          String attack,
       @Parameter(
               description =
                   "Filter conversations whose payload contains this pattern (ASCII or hex, e.g."
@@ -162,6 +170,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
 
     log.info(
         "GET /api/conversations/{} - page:{}, pageSize:{}, ip:{}, port:{}, protocols:{}, l7Protocols:{}, apps:{}, categories:{}, hasRisks:{}, fileTypes:{}, riskTypes:{}, sortBy:{} {}",
@@ -229,6 +238,13 @@ public class ConversationsController {
     return ResponseEntity.ok(conversationQueryService.getDistinctCustomSignatures(fileId, networkId));
   }
 
+  @GetMapping("/{fileId}/attack-options")
+  @Operation(summary = "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)")
+  public ResponseEntity<List<com.tracepcap.conversation.service.AttackConversationFilter.Option>> getAttackOptions(
+      @PathVariable UUID fileId) {
+    return ResponseEntity.ok(attackFilter.options(fileId));
+  }
+
   /** Returns the distinct Suricata IDS alert strings present for this file. */
   @GetMapping("/{fileId}/suricata-alerts")
   @Operation(summary = "List distinct Suricata IDS alerts for a file")
@@ -287,6 +303,7 @@ public class ConversationsController {
       @RequestParam(required = false) String riskTypes,
       @RequestParam(required = false) String customSignatures,
       @RequestParam(required = false) String suricataAlerts,
+      @RequestParam(required = false) String attack,
       @RequestParam(required = false) String payloadContains,
       @RequestParam(required = false) String sortBy,
       @RequestParam(required = false) String sortDir,
@@ -328,6 +345,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
     List<ConversationResponse> rows = conversationQueryService.getConversationsForExport(fileId, params);
 
     response.setContentType("text/csv");
@@ -381,6 +399,7 @@ public class ConversationsController {
       @RequestParam(required = false) String riskTypes,
       @RequestParam(required = false) String customSignatures,
       @RequestParam(required = false) String suricataAlerts,
+      @RequestParam(required = false) String attack,
       @RequestParam(required = false) String payloadContains,
       @RequestParam(required = false) String sortBy,
       @RequestParam(required = false) String sortDir,
@@ -418,6 +437,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
 
     String filename = conversationQueryService.getBulkPcapFilename(fileId);
     response.setContentType("application/vnd.tcpdump.pcap");
@@ -462,6 +482,14 @@ public class ConversationsController {
     try (OutputStream out = response.getOutputStream()) {
       conversationQueryService.exportConversationAsPcap(conversationId, out);
     }
+  }
+
+  /** The ATT&CK filter (#1480), resolved to this capture's tagged rules and their alert labels. */
+  private ConversationFilterParams withAttack(ConversationFilterParams params, UUID fileId, String attack) {
+    List<String> ids = splitComma(attack);
+    if (ids.isEmpty()) return params;
+    var sids = attackFilter.sids(fileId, ids);
+    return params.toBuilder().attackSids(sids).attackSignatures(attackFilter.alertLabels(fileId, sids)).build();
   }
 
   /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */

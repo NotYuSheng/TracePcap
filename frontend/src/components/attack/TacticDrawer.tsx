@@ -20,6 +20,8 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
   const techniques = tactic?.techniques ?? [];
   const hosts = tactic ? flows.filter(h => h.tactics.includes(tactic.attackId ?? '')) : [];
   const state = tactic ? tacticState(tactic) : 'UNCHECKED';
+  // Alert tags, which the Conversations ATT&CK filter reads; a check's tag has no alerts to filter by.
+  const alertTagged = techniques.some(t => t.source !== 'CHECK');
   return (
     <SideDrawer
       show={tactic != null}
@@ -62,10 +64,18 @@ export function TacticDrawer({ fileId, tactic, flows, onHide, onShowFlow }: Prop
             )}
           </section>
 
-          {tactic.leads.length > 0 && (
+          {(tactic.leads.length > 0 || alertTagged) && (
             <section>
               <h3 className="h6 mb-2">Where to look</h3>
               <ul className="list-unstyled d-flex flex-column gap-1 mb-0 small">
+                {alertTagged && (
+                  <li>
+                    <Link to={`/analysis/${fileId}/conversations?attack=${encodeURIComponent(tactic.attackId ?? '')}`}>
+                      Show its conversations
+                    </Link>
+                    <span className="text-muted"> · every conversation whose IDS alerts carry {tactic.attackId}</span>
+                  </li>
+                )}
                 {tactic.leads.map((l, i) => (
                   <li key={i}>
                     <Link to={`/analysis/${fileId}/conversations?${l.query}`}>{l.label}</Link>

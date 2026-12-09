@@ -40,8 +40,6 @@ public class IdsAlertContributor implements KnowledgeContributor {
     this(IdsRuleMetadata.NONE);
   }
 
-  /** The sid in a stored alert label, "… (sid:2066606 sev:1)". */
-  private static final Pattern SID = Pattern.compile("\\(sid:(\\d+)");
 
   static final String IDS_ALERT = "ids-alert";
   static final String COMMUNICATES_WITH = "communicates-with";
@@ -205,9 +203,9 @@ public class IdsAlertContributor implements KnowledgeContributor {
    */
   String malwareFamily(String alert) {
     if (alert == null) return null;
-    Matcher sid = SID.matcher(alert);
-    if (sid.find()) {
-      var info = ruleMetadata.rule(Long.parseLong(sid.group(1)));
+    Long sid = com.tracepcap.analysis.spi.IdsAlertLookup.sidOf(alert);
+    if (sid != null) {
+      var info = ruleMetadata.rule(sid);
       if (info.isPresent() && info.get().hasMetadata()) {
         return spelledAsInMessage(info.get().malwareFamily(), alert);
       }

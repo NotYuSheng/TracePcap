@@ -6,6 +6,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { storyService } from '@/features/story/services/storyService';
+import { downloadNavigatorLayer } from '@/features/attack/attackExport';
 import type { HostAttackFlow } from '@/features/attack/types';
 import type { CategoryStatus } from '@/types';
 import { TacticStrip } from '@components/attack/TacticStrip';
@@ -59,6 +60,21 @@ function AttackView({ fileId }: { fileId?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [host, setHost] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const exportLayer = async () => {
+    if (!fileId) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      await downloadNavigatorLayer(fileId);
+    } catch {
+      setExportError("Couldn't make the Navigator layer.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (!fileId) return;
@@ -92,10 +108,24 @@ function AttackView({ fileId }: { fileId?: string }) {
   return (
     <div className="d-flex flex-column gap-4" data-testid="attack-page">
       <div>
-        <h2 className="h4 mb-1 d-flex align-items-center">
-          MITRE ATT&amp;CK
-          <AboutSources />
-        </h2>
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 className="h4 mb-0 d-flex align-items-center">
+            MITRE ATT&amp;CK
+            <AboutSources />
+          </h2>
+          <Button
+            type="button"
+            variant="outline-primary"
+            size="sm"
+            className="ms-auto"
+            disabled={exporting}
+            onClick={exportLayer}
+          >
+            <i className="bi bi-download me-1" aria-hidden="true" />
+            Navigator layer
+          </Button>
+        </div>
+        {exportError && <p className="small text-danger mb-1">{exportError}</p>}
         <p className="text-muted small mb-0">
           What this capture shows of an attack, tactic by tactic: {summary}. Every technique says where its tag came from.
         </p>

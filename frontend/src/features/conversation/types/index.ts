@@ -53,6 +53,8 @@ export interface ConversationFilters {
   outcomes?: string[];
   /** Only conversations whose packets arrived in IP fragments (#345). */
   fragmented?: boolean;
+  /** ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts carry any of them. */
+  attack?: string[];
   sortBy: SortField;
   sortDir: SortDir;
   page: number;
@@ -63,6 +65,15 @@ export interface ConversationFilters {
  * What a network device on a host announced about itself over LLDP or CDP (#1459). Mirrors
  * LinkAnnouncementResponse. Reported by the device; nothing checks it.
  */
+/** An ATT&CK tactic or technique this capture's IDS alerts are tagged with (#1480). */
+export interface AttackOption {
+  id: string;
+  name: string | null;
+  kind: 'TACTIC' | 'TECHNIQUE';
+  tacticId: string;
+  alerts: number;
+}
+
 export interface LinkAnnouncement {
   protocol: 'LLDP' | 'CDP' | string;
   /** management-address: the device gave this address. mac: this address's traffic came from the MAC that sent it. */
