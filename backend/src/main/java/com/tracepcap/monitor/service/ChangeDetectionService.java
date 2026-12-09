@@ -112,6 +112,8 @@ public class ChangeDetectionService {
       }
     }
 
+    // ATT&CK techniques new to the network (#1482) are not made here: SnapshotTechniqueJobs
+    // reconciles them after the snapshot change commits.
     return changeEventRepository.saveAll(events);
   }
 

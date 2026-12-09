@@ -55,6 +55,11 @@ export const MonitorInfoCard = () => {
               Protocol names are normalised to uppercase so "Telnet" and "TELNET" are treated as the same.
             </li>
             <li>
+              <strong>New ATT&amp;CK techniques</strong> — a MITRE ATT&amp;CK technique no earlier capture
+              of the network showed is raised as WARNING <code>ATTACK_TECHNIQUE_NEW</code>. The
+              network&apos;s <strong>ATT&amp;CK</strong> tab shows each tactic across the captures.
+            </li>
+            <li>
               <strong>VPN drift</strong> — conversations tagged with VPN-related risk flags are tracked.
               A VPN appearing for the first time is INFO; one disappearing unexpectedly is also flagged.
             </li>

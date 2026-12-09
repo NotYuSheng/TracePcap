@@ -83,4 +83,22 @@ public class AsyncConfig {
   static int connectionsNeeded(int analysisConcurrency) {
     return analysisConcurrency * CONNECTIONS_PER_ANALYSIS + REQUEST_RESERVE;
   }
+
+  /**
+   * Reads Monitor snapshots' ATT&CK techniques (#1482): one thread, so captures are investigated one
+   * at a time beside the analyses. When it is full the work is dropped, never run on the caller: a
+   * request must not wait on an investigation, and the next look at the network starts it again.
+   */
+  @Bean(name = "attackTechniqueExecutor")
+  public Executor attackTechniqueExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(200);
+    executor.setThreadNamePrefix("attack-techniques-");
+    executor.setRejectedExecutionHandler((r, pool) ->
+        log.warn("ATT&CK technique queue full; dropped a refresh, the next look at the network retries it"));
+    executor.initialize();
+    return executor;
+  }
 }

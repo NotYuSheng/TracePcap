@@ -202,6 +202,7 @@ export const MONITOR_ENDPOINTS = {
   SNAPSHOT: (networkId: string, snapshotId: string) =>
     `/monitor/networks/${networkId}/snapshots/${snapshotId}`,
   CHANGES: (networkId: string) => `/monitor/networks/${networkId}/changes`,
+  ATTACK_TECHNIQUES: (networkId: string) => `/monitor/networks/${networkId}/attack-techniques`,
   CHANGE: (networkId: string, eventId: string) => `/monitor/networks/${networkId}/changes/${eventId}`,
   BASELINE_DEFINITIONS: (networkId: string) =>
     `/monitor/networks/${networkId}/baseline/definitions`,
