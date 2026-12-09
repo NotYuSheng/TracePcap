@@ -111,3 +111,18 @@ describe('ATT&CK pieces', () => {
     expect(tacticState(RECON)).toBe('UNCHECKED')
   })
 })
+
+describe('ATT&CK filter and export (#1480)', () => {
+  it("a tactic tagged by alerts links to its conversations, filtered by ATT&CK", async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Discovery, Open' }))
+    const drawer = await screen.findByTestId('attack-tactic-drawer')
+    expect(within(drawer).getByRole('link', { name: 'Show its conversations' }))
+      .toHaveAttribute('href', '/analysis/f1/conversations?attack=TA0007')
+  })
+
+  it('the tab offers the Navigator layer', async () => {
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Navigator layer/ })).toBeEnabled()
+  })
+})

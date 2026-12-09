@@ -786,6 +786,18 @@ public interface ConversationRepository
         predicates.add(cb.or(alertPreds.toArray(new Predicate[0])));
       }
 
+      // ATT&CK filter (#1480): the signatures it resolved to; none resolved matches nothing.
+      if (params.getAttackSignatures() != null) {
+        if (params.getAttackSignatures().isEmpty()) {
+          predicates.add(cb.disjunction());
+        } else {
+          predicates.add(cb.or(params.getAttackSignatures().stream()
+              .map(sig -> cb.greaterThan(
+                  cb.function("array_position", Integer.class, root.get("suricataAlerts"), cb.literal(sig)), 0))
+              .toArray(Predicate[]::new)));
+        }
+      }
+
       // File type multi-value — EXISTS subquery against packets table
       if (params.getFileTypes() != null && !params.getFileTypes().isEmpty()) {
         Subquery<UUID> sub = query.subquery(UUID.class);

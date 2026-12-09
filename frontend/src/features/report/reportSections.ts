@@ -4,6 +4,7 @@ export type ReportSection =
   | 'HOSTS'
   | 'MAP'
   | 'STORY'
+  | 'ATTACK'
   | 'TRAFFIC'
   | 'CONVERSATIONS'
   | 'EXTRACTED_FILES'
@@ -12,7 +13,7 @@ export type ReportSection =
 export type ReportKind = 'briefing' | 'full';
 
 export const BRIEFING: ReportSection[] = ['NEEDS_A_LOOK', 'HOSTS', 'MAP', 'STORY'];
-export const FULL: ReportSection[] = [...BRIEFING, 'TRAFFIC', 'CONVERSATIONS', 'EXTRACTED_FILES', 'APPENDIX'];
+export const FULL: ReportSection[] = [...BRIEFING, 'ATTACK', 'TRAFFIC', 'CONVERSATIONS', 'EXTRACTED_FILES', 'APPENDIX'];
 
 export interface SectionRow {
   key: ReportSection;
@@ -25,6 +26,7 @@ export const ROWS: SectionRow[] = [
   { key: 'HOSTS', label: 'Hosts by network', hint: 'Names, addresses and MACs' },
   { key: 'MAP', label: 'Network map', hint: 'Grouped as on the Network tab' },
   { key: 'STORY', label: 'Story', hint: 'The Story tab’s narrative' },
+  { key: 'ATTACK', label: 'MITRE ATT&CK', hint: 'Each tactic, its techniques and where each tag came from' },
   { key: 'TRAFFIC', label: 'Traffic', hint: 'Where it goes, flows, protocols, apps' },
   { key: 'CONVERSATIONS', label: 'Conversations', hint: 'The busiest, and the internet hosts' },
   { key: 'EXTRACTED_FILES', label: 'Extracted files', hint: 'Files carved from the capture' },

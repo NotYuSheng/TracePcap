@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { Badge, Button, Form, Popover } from '@govtechsg/sgds-react';
 import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/common/SideDrawer';
-import type { ConversationFacetCounts, ConversationFilters } from '@/features/conversation/types';
+import type { AttackOption, ConversationFacetCounts, ConversationFilters } from '@/features/conversation/types';
 import { CONNECTION_OUTCOMES, CONNECTION_OUTCOME_LABELS } from '@/features/conversation/connectionOutcome';
 import {
   getAppColor,
@@ -45,6 +45,8 @@ interface ConversationFilterPanelProps {
   riskTypes: string[];
   customSignatureOptions: string[];
   suricataAlertOptions: string[];
+  /** The ATT&CK tactics and techniques this capture's alerts carry (#1480); absent hides the section. */
+  attackOptions?: AttackOption[];
   signatureSeverities?: Record<string, string>;
   /** Rule name → scope, shown in each pill (#925 phase 3). */
   signatureScopes?: Record<string, string>;
@@ -101,6 +103,7 @@ export function ConversationFilterPanel({
   riskTypes,
   customSignatureOptions,
   suricataAlertOptions,
+  attackOptions = [],
   signatureSeverities = {},
   signatureScopes = {},
   countryOptions,
@@ -848,6 +851,49 @@ export function ConversationFilterPanel({
                           </label>
                         );
                       })}
+                  </div>
+                </div>
+              )}
+
+              {/* ATT&CK (#1480): conversations whose IDS alerts carry a tactic or technique */}
+              {attackOptions.length > 0 && (
+                <div className="col-12" data-testid="filter-attack">
+                  <PillSectionHeader
+                    label="MITRE ATT&CK"
+                    info={
+                      <InfoPopover
+                        id="info-attack"
+                        title="MITRE ATT&CK"
+                        body="Conversations whose IDS alerts are tagged with the tactic or technique: by the rule's own ATT&CK metadata, or by its class for a tactic. Only tactics and techniques this capture's alerts carry are shown; the number is how many alerts carry it."
+                      />
+                    }
+                    onSelectAll={() => onFiltersChange({ attack: attackOptions.filter(o => o.kind === 'TACTIC').map(o => o.id) })}
+                    onDeselectAll={() => onFiltersChange({ attack: [] })}
+                  />
+                  <div className="d-flex flex-column gap-1">
+                    {attackOptions.map(o => {
+                      const selected = filters.attack ?? [];
+                      const isActive = selected.includes(o.id);
+                      return (
+                        <label
+                          key={o.id}
+                          className="d-flex align-items-start gap-2"
+                          style={{ cursor: 'pointer', fontSize: '0.8rem', paddingLeft: o.kind === 'TECHNIQUE' ? '1.2rem' : 0 }}
+                        >
+                          <input
+                            type="checkbox"
+                            className="form-check-input mt-1 flex-shrink-0"
+                            checked={isActive}
+                            onChange={() => toggle('attack', o.id, selected)}
+                          />
+                          <span>
+                            <code className="me-1">{o.id}</code>
+                            {o.name}
+                          </span>
+                          <FilterPillCount n={o.alerts} />
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               )}

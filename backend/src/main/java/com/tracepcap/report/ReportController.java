@@ -48,6 +48,22 @@ public class ReportController {
         .body(body);
   }
 
+  @GetMapping("/{fileId}/attack-navigator-layer")
+  @Operation(
+      summary = "Download the capture's ATT&CK techniques as an ATT&CK Navigator layer",
+      description = "A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on"
+          + " this capture (#1480). Each technique's score is the evidence behind it and its comment"
+          + " says where each tag came from; tactic-only tags are listed in the description.")
+  public ResponseEntity<com.tracepcap.knowledge.service.NavigatorLayer.Layer> downloadNavigatorLayer(
+      @PathVariable UUID fileId) {
+    permissionService.require(PermissionAction.DOWNLOAD_REPORT);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.builder("attachment")
+            .filename("tracepcap-attack-layer-" + fileId + ".json").build().toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(reportService.navigatorLayer(fileId));
+  }
+
   @PostMapping("/compare/report")
   @Operation(summary = "Generate and download a PDF compare-topology report for multiple PCAP files")
   public ResponseEntity<StreamingResponseBody> downloadCompareReport(

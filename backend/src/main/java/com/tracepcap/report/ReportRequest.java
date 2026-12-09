@@ -21,6 +21,8 @@ public class ReportRequest {
     MAP,
     /** The Story tab's narrative and findings, when written. */
     STORY,
+    /** Each MITRE ATT&CK tactic's status and its techniques, with where each tag came from (#1480). */
+    ATTACK,
     /** Where the traffic goes, flows between organisations, protocols and apps. */
     TRAFFIC,
     /** The busiest conversations and the internet hosts. */

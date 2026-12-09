@@ -90,6 +90,7 @@ public class ReportService {
   private final com.tracepcap.analysis.spi.NetworkRuleOverlay networkRuleOverlay;
   private final CaptureNetworkLookup captureNetworkLookup;
   private final NetworkClusterService clusterService;
+  private final com.tracepcap.knowledge.service.AttackOverview attackOverview;
 
   /** Everything one report is drawn from, gathered once. */
   private record Facts(
@@ -145,6 +146,13 @@ public class ReportService {
       if (sections.contains(Section.STORY) && hasStory(facts)) {
         doc.newPage();
         story(doc, facts.story());
+      }
+      if (sections.contains(Section.ATTACK)) {
+        var tactics = attackTactics(fileId);
+        if (!tactics.isEmpty()) {
+          doc.newPage();
+          attack(doc, tactics);
+        }
       }
       if (sections.contains(Section.TRAFFIC)) {
         doc.newPage();
@@ -466,6 +474,7 @@ public class ReportService {
   private void restOfReport(Document doc, Facts f, Set<Section> sections, ReportRequest req) throws Exception {
     List<String> inside = new ArrayList<>();
     if (sections.contains(Section.STORY) && hasStory(f)) inside.add("Story: the narrative and findings from the Story tab");
+    if (sections.contains(Section.ATTACK)) inside.add("MITRE ATT&CK: each tactic's status, its techniques and where each tag came from");
     if (sections.contains(Section.TRAFFIC)) inside.add("Traffic: where it goes, flows between organisations, protocols and apps");
     if (sections.contains(Section.CONVERSATIONS)) inside.add("Conversations: the busiest " + BUSIEST + ", and the internet hosts");
     if (sections.contains(Section.EXTRACTED_FILES) && !f.extracted().isEmpty()) inside.add("Extracted files: " + f.extracted().size());
@@ -500,6 +509,7 @@ public class ReportService {
       case HOSTS -> "Hosts";
       case MAP -> "Network map";
       case STORY -> "Story";
+      case ATTACK -> "MITRE ATT&CK";
       case TRAFFIC -> "Traffic";
       case CONVERSATIONS -> "Conversations";
       case EXTRACTED_FILES -> "Extracted files";
@@ -532,6 +542,71 @@ public class ReportService {
       }
       doc.add(t);
     }
+  }
+
+  // ── MITRE ATT&CK ─────────────────────────────────────────────────────────────
+
+  /** The tactics for the report; none when the investigation can't be read (it's one section). */
+  private List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> attackTactics(UUID fileId) {
+    try {
+      return attackOverview.tactics(fileId);
+    } catch (Exception e) {
+      log.warn("ATT&CK section left out of the report for {}: {}", fileId, e.getMessage());
+      return List.of();
+    }
+  }
+
+  private static final java.util.Map<String, String> TACTIC_STATUS = java.util.Map.of(
+      "ANSWERED", "Answered", "OPEN", "Open", "RULED_OUT", "Ruled out", "NOT_OBSERVABLE", "Not observable");
+
+  /**
+   * Each tactic with something to say (answered, or tagged techniques), its techniques and where
+   * each tag came from (#1480); the rest summed up in a line, so the page reads as findings.
+   */
+  private void attack(Document doc, List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> tactics)
+      throws Exception {
+    heading(doc, "MITRE ATT&CK", "each tactic's status on this capture and the techniques tagged, with where each tag came from");
+    PdfPTable t = table(new float[] {2.6f, 1.3f, 6.1f}, "Tactic", "Status", "Techniques and evidence");
+    java.util.Map<String, List<String>> quiet = new java.util.LinkedHashMap<>();
+    for (var s : tactics) {
+      boolean speaks = s.status() == com.tracepcap.knowledge.service.CategoryCoverage.Status.ANSWERED
+          || !s.techniques().isEmpty();
+      String status = s.unchecked() && s.status() == com.tracepcap.knowledge.service.CategoryCoverage.Status.OPEN
+          && s.techniques().isEmpty() ? "No check yet" : TACTIC_STATUS.getOrDefault(s.status().name(), s.status().name());
+      if (!speaks) {
+        quiet.computeIfAbsent(status, k -> new ArrayList<>()).add(s.category().label());
+        continue;
+      }
+      t.addCell(cell(s.category().attackId() + "  " + s.category().label(), font(8, Font.BOLD, ReportPdf.TEXT)));
+      t.addCell(cell(status, ReportPdf.small()));
+      List<String> lines = new ArrayList<>();
+      for (var e : s.techniques()) {
+        var tag = e.tag();
+        String what = tag.techniqueId() == null ? "Tactic only" : tag.techniqueId() + " " + tag.techniqueName();
+        String from = switch (tag.source()) {
+          case RULE -> "IDS rule's own tag";
+          case CHECK -> "TracePcap check " + tag.basis();
+          case RULE_CLASS -> "IDS rule class " + tag.basis() + ", tactic only";
+        };
+        lines.add(what + " (" + from + "): " + e.evidence());
+      }
+      t.addCell(cell(lines.isEmpty() ? (s.reason() == null ? "—" : s.reason()) : String.join("\n", lines),
+          ReportPdf.small()));
+    }
+    doc.add(t);
+    if (!quiet.isEmpty()) {
+      List<String> parts = new ArrayList<>();
+      quiet.forEach((status, names) -> parts.add(status + ": " + String.join(", ", names)));
+      para(doc, String.join(" · ", parts), ReportPdf.muted());
+    }
+  }
+
+  /** The capture's ATT&CK techniques as a Navigator layer (#1480). */
+  @Transactional(readOnly = true)
+  public com.tracepcap.knowledge.service.NavigatorLayer.Layer navigatorLayer(UUID fileId) {
+    FileEntity file = fileRepository.findById(fileId)
+        .orElseThrow(() -> new com.tracepcap.common.exception.ResourceNotFoundException("File not found: " + fileId));
+    return com.tracepcap.knowledge.service.NavigatorLayer.of(file.getFileName(), attackOverview.tactics(fileId));
   }
 
   // ── Traffic ──────────────────────────────────────────────────────────────────

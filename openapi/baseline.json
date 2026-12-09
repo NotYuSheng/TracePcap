@@ -3790,6 +3790,41 @@
         },
         "type": "object"
       },
+      "Layer": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "gradient": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "hideDisabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "techniques": {
+            "items": {
+              "$ref": "#/components/schemas/Technique"
+            },
+            "type": "array"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "Link": {
         "properties": {
           "actor": {
@@ -4761,6 +4796,27 @@
         ],
         "type": "object"
       },
+      "Option": {
+        "properties": {
+          "alerts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Overlap": {
         "properties": {
           "cidr": {
@@ -5503,6 +5559,7 @@
                 "HOSTS",
                 "MAP",
                 "STORY",
+                "ATTACK",
                 "TRAFFIC",
                 "CONVERSATIONS",
                 "EXTRACTED_FILES",
@@ -6629,6 +6686,27 @@
             "type": "string"
           },
           "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Technique": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tactic": {
+            "type": "string"
+          },
+          "techniqueID": {
             "type": "string"
           }
         },
@@ -8324,6 +8402,15 @@
             }
           },
           {
+            "description": "Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts are tagged with any of them. A parent technique takes its sub-techniques",
+            "in": "query",
+            "name": "attack",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Filter conversations whose payload contains this pattern (ASCII or hex, e.g. 'GET /admin', '0x474554', '47 45 54')",
             "in": "query",
             "name": "payloadContains",
@@ -8437,6 +8524,41 @@
           }
         },
         "summary": "Get conversations with filtering, sorting, and pagination",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{fileId}/attack-options": {
+      "get": {
+        "operationId": "getAttackOptions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Option"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)",
         "tags": [
           "Conversations"
         ]
@@ -8780,6 +8902,14 @@
           },
           {
             "in": "query",
+            "name": "attack",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "payloadContains",
             "required": false,
             "schema": {
@@ -8976,6 +9106,14 @@
           {
             "in": "query",
             "name": "suricataAlerts",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attack",
             "required": false,
             "schema": {
               "type": "string"
@@ -10571,6 +10709,39 @@
         "summary": "Deterministic answers to the standard investigation questions for a file",
         "tags": [
           "Knowledge"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/attack-navigator-layer": {
+      "get": {
+        "description": "A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on this capture (#1480). Each technique's score is the evidence behind it and its comment says where each tag came from; tactic-only tags are listed in the description.",
+        "operationId": "downloadNavigatorLayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Layer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's ATT&CK techniques as an ATT&CK Navigator layer",
+        "tags": [
+          "Reports"
         ]
       }
     },

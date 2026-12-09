@@ -363,6 +363,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{fileId}/attack-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480) */
+        get: operations["getAttackOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{fileId}/countries": {
         parameters: {
             query?: never;
@@ -947,6 +964,26 @@ export interface paths {
         };
         /** Deterministic answers to the standard investigation questions for a file */
         get: operations["getAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/attack-navigator-layer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's ATT&CK techniques as an ATT&CK Navigator layer
+         * @description A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on this capture (#1480). Each technique's score is the evidence behind it and its comment says where each tag came from; tactic-only tags are listed in the description.
+         */
+        get: operations["downloadNavigatorLayer"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4542,6 +4579,19 @@ export interface components {
             overridesDefault?: boolean;
             scope?: string;
         };
+        Layer: {
+            description?: string;
+            domain?: string;
+            gradient?: {
+                [key: string]: Record<string, never>;
+            };
+            hideDisabled?: boolean;
+            name?: string;
+            techniques?: components["schemas"]["Technique"][];
+            versions?: {
+                [key: string]: string;
+            };
+        };
         Link: {
             actor?: string;
             /** Format: date-time */
@@ -4880,6 +4930,14 @@ export interface components {
             at: string;
             reason: string;
         };
+        Option: {
+            /** Format: int64 */
+            alerts?: number;
+            id?: string;
+            kind?: string;
+            name?: string;
+            tacticId?: string;
+        };
         Overlap: {
             cidr?: string;
             segmentKeys?: string[];
@@ -5143,7 +5201,7 @@ export interface components {
             mapImage?: string;
             /** Format: uuid */
             networkId?: string;
-            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
+            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
             timeZone?: string;
         };
         ReusedAddress: {
@@ -5519,6 +5577,14 @@ export interface components {
             takesEffect?: string;
             type?: string;
             value?: string;
+        };
+        Technique: {
+            comment?: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            score?: number;
+            tactic?: string;
+            techniqueID?: string;
         };
         TechniqueResponse: {
             basis?: string;
@@ -6243,6 +6309,8 @@ export interface operations {
                 customSignatures?: string;
                 /** @description Comma-separated list of Suricata IDS alerts to include */
                 suricataAlerts?: string;
+                /** @description Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts are tagged with any of them. A parent technique takes its sub-techniques */
+                attack?: string;
                 /** @description Filter conversations whose payload contains this pattern (ASCII or hex, e.g. 'GET /admin', '0x474554', '47 45 54') */
                 payloadContains?: string;
                 /** @description Field to sort by: srcIp, dstIp, packets, bytes, duration, startTime */
@@ -6281,6 +6349,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedResponseConversationResponse"];
+                };
+            };
+        };
+    };
+    getAttackOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Option"][];
                 };
             };
         };
@@ -6438,6 +6528,7 @@ export interface operations {
                 riskTypes?: string;
                 customSignatures?: string;
                 suricataAlerts?: string;
+                attack?: string;
                 payloadContains?: string;
                 sortBy?: string;
                 sortDir?: string;
@@ -6482,6 +6573,7 @@ export interface operations {
                 riskTypes?: string;
                 customSignatures?: string;
                 suricataAlerts?: string;
+                attack?: string;
                 payloadContains?: string;
                 sortBy?: string;
                 sortDir?: string;
@@ -7376,6 +7468,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnswerResponse"][];
+                };
+            };
+        };
+    };
+    downloadNavigatorLayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Layer"];
                 };
             };
         };

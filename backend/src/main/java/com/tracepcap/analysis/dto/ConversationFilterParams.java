@@ -61,6 +61,12 @@ public class ConversationFilterParams {
   private final List<String> suricataAlerts;
 
   /**
+   * The conversations' alert labels an ATT&CK filter picked (#1480): conversations with any of them.
+   * Null = no ATT&CK filter; empty = one was asked for and no alert carries it, so nothing matches.
+   */
+  private final List<String> attackSignatures;
+
+  /**
    * Restrict to conversations that contain at least one packet whose payload includes this byte
    * pattern. Accepts ASCII strings (e.g. {@code GET /admin}) or hex sequences (e.g. {@code
    * 0x474554} or {@code 47 45 54}). Null or blank = no filter.

@@ -22,6 +22,7 @@ import type {
   ConversationFacetCounts,
   ConversationFilters,
   LinkAnnouncement,
+  AttackOption,
   WindowsLogon,
 } from '../types';
 
@@ -313,6 +314,7 @@ export const conversationService = {
     if (filters.customSignatures.length > 0)
       params.customSignatures = filters.customSignatures.join(',');
     if (filters.suricataAlerts.length > 0) params.suricataAlerts = filters.suricataAlerts.join(',');
+    if (filters.attack?.length) params.attack = filters.attack.join(',');
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.deviceTypes = filters.deviceTypes.join(',');
     if (filters.countries && filters.countries.length > 0)
@@ -360,6 +362,7 @@ export const conversationService = {
       params.set('customSignatures', filters.customSignatures.join(','));
     if (filters.suricataAlerts.length > 0)
       params.set('suricataAlerts', filters.suricataAlerts.join(','));
+    if (filters.attack?.length) params.set('attack', filters.attack.join(','));
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.set('deviceTypes', filters.deviceTypes.join(','));
     if (filters.countries && filters.countries.length > 0)
@@ -401,6 +404,7 @@ export const conversationService = {
       params.set('customSignatures', filters.customSignatures.join(','));
     if (filters.suricataAlerts.length > 0)
       params.set('suricataAlerts', filters.suricataAlerts.join(','));
+    if (filters.attack?.length) params.set('attack', filters.attack.join(','));
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.set('deviceTypes', filters.deviceTypes.join(','));
     if (filters.countries && filters.countries.length > 0)
@@ -426,6 +430,12 @@ export const conversationService = {
   /**
    * Returns distinct Suricata IDS alert strings present in this file's conversations.
    */
+  /** The ATT&CK tactics and techniques this capture's IDS alerts carry (#1480). */
+  getAttackOptions: async (fileId: string): Promise<AttackOption[]> => {
+    const response = await apiClient.get<AttackOption[]>(`/conversations/${fileId}/attack-options`);
+    return response.data;
+  },
+
   getSuricataAlerts: async (fileId: string): Promise<string[]> => {
     const response = await apiClient.get<string[]>(`/conversations/${fileId}/suricata-alerts`);
     return response.data;
