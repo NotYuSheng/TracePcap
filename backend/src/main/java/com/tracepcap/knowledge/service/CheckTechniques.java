@@ -45,10 +45,9 @@ public final class CheckTechniques {
     List<AttackTag> out = new ArrayList<>();
     switch (check) {
       case "c2", "honeypot-c2" -> {
-        Object address = a.get("address");
         Set<Integer> odd = new TreeSet<>();
-        if (address != null) {
-          for (Integer p : portsOf.apply(String.valueOf(address))) {
+        for (String address : c2Addresses(answer)) {
+          for (Integer p : portsOf.apply(address)) {
             if (p != null && p > 0 && !ServicePorts.isInfrastructure(p)) odd.add(p);
           }
         }
@@ -88,6 +87,21 @@ public final class CheckTechniques {
       }
     }
     return out.stream().distinct().toList();
+  }
+
+  /**
+   * The C2 servers an answer names: a c2 answer's {@code address}, a honeypot-c2 answer's {@code c2}
+   * list. Empty for every other check.
+   */
+  public static List<String> c2Addresses(Answer answer) {
+    var a = answer.attributes();
+    List<String> out = new ArrayList<>();
+    if ("c2".equals(answer.question()) && a.get("address") != null) {
+      out.add(String.valueOf(a.get("address")));
+    } else if ("honeypot-c2".equals(answer.question()) && a.get("c2") instanceof Collection<?> list) {
+      list.forEach(x -> { if (x != null) out.add(String.valueOf(x)); });
+    }
+    return out;
   }
 
   /** One lateral-movement operation in ATT&amp;CK terms; all but WMI ride on SMB. */

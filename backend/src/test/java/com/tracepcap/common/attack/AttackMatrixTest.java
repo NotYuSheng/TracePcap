@@ -49,8 +49,11 @@ class AttackMatrixTest {
   void ruleMetadataOfTheWrongShapeIsDropped_andUnpairedTechniquesGoUnderTheFirstTactic() {
     assertThat(AttackMatrix.fromRuleMetadata(List.of("TA0011"), List.of("T1071", "X99"), List.of("Application_Layer_Protocol"), "r"))
         .extracting(AttackTag::techniqueId).containsExactly("T1071");
+    // Unpaired: the technique goes under the first tactic, and the second keeps a tactic-only tag.
     assertThat(AttackMatrix.fromRuleMetadata(List.of("TA0001", "TA0011"), List.of("T1189"), List.of(), "r"))
-        .singleElement().satisfies(t -> assertThat(t.tacticId()).isEqualTo("TA0001"));
+        .extracting(AttackTag::tacticId, AttackTag::techniqueId)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple("TA0001", "T1189"),
+            org.assertj.core.groups.Tuple.tuple("TA0011", null));
     assertThat(AttackMatrix.fromRuleMetadata(List.of("nope"), List.of("T1071"), List.of(), "r")).isEmpty();
   }
 
@@ -62,5 +65,27 @@ class AttackMatrixTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(Objects.requireNonNull(AttackTag.technique("TA0008", "T1021.002", "SMB/Windows Admin Shares",
         AttackTag.Source.CHECK, "x")).tacticName()).isEqualTo("Lateral Movement");
+  }
+
+  @Test
+  void everyEnterpriseTacticARuleNamesIsKept_andOtherMatricesAreDropped() {
+    // Two tactics, one technique: Exfiltration keeps a tactic-only tag.
+    assertThat(AttackMatrix.fromRuleMetadata(List.of("TA0011", "TA0010"), List.of("T1041"), List.of(), "r"))
+        .extracting(AttackTag::tacticId, AttackTag::techniqueId)
+        .containsExactly(org.assertj.core.groups.Tuple.tuple("TA0011", "T1041"),
+            org.assertj.core.groups.Tuple.tuple("TA0010", null));
+    // No valid technique: the tactic stays.
+    assertThat(AttackMatrix.fromRuleMetadata(List.of("TA0011"), List.of("T1071x"), List.of(), "r"))
+        .singleElement().satisfies(t -> assertThat(t.techniqueId()).isNull());
+    // A Mobile tactic isn't one any category shows.
+    assertThat(AttackMatrix.fromRuleMetadata(List.of("TA0035"), List.of("T1430"), List.of(), "r")).isEmpty();
+    assertThatThrownBy(() -> AttackTag.tactic("TA0035", AttackTag.Source.RULE, "r"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void oneClassFoundEitherWayIsOneTag() {
+    assertThat(AttackMatrix.forAlert(List.of(), null, "A Network Trojan was detected"))
+        .isEqualTo(AttackMatrix.forAlert(List.of(), "trojan-activity", null));
   }
 }

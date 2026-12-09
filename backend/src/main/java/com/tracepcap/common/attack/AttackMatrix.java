@@ -74,9 +74,14 @@ public final class AttackMatrix {
    */
   private static final Map<String, String> CLASS_TACTIC = new LinkedHashMap<>();
 
+  /** A logged class description → its short name, so a tag always names the class the same way. */
+  private static final Map<String, String> CLASS_NAME = new LinkedHashMap<>();
+
   private static void klass(String shortName, String description, String tacticId) {
     CLASS_TACTIC.put(shortName, tacticId);
     CLASS_TACTIC.put(description.toLowerCase(Locale.ROOT), tacticId);
+    CLASS_NAME.put(shortName, shortName);
+    CLASS_NAME.put(description.toLowerCase(Locale.ROOT), shortName);
   }
 
   static {
@@ -117,14 +122,17 @@ public final class AttackMatrix {
    */
   public static List<AttackTag> forAlert(List<AttackTag> ruleTags, String classtype, String category) {
     if (ruleTags != null && !ruleTags.isEmpty()) return ruleTags;
-    String tactic = tacticForClass(classtype);
-    String basis = classtype;
-    if (tactic == null) {
-      tactic = tacticForClass(category);
-      basis = category;
-    }
+    String klass = tacticForClass(classtype) != null ? classtype : category;
+    String tactic = tacticForClass(klass);
     if (tactic == null) return List.of();
+    // Named by its short name whichever way it was found, so one class groups as one tag.
+    String basis = CLASS_NAME.get(klass.trim().toLowerCase(Locale.ROOT));
     return List.of(AttackTag.tactic(tactic, AttackTag.Source.RULE_CLASS, basis));
+  }
+
+  /** Whether {@code id} is one of the 14 Enterprise tactics (not Mobile's or ICS's). */
+  public static boolean isEnterpriseTactic(String id) {
+    return id != null && TACTICS.containsKey(id);
   }
 
   /**
@@ -141,26 +149,29 @@ public final class AttackMatrix {
 
   /**
    * Pairs a rule's {@code mitre_*} values into tags: the i-th tactic with the i-th technique when the
-   * counts agree, every technique under the first tactic when they don't. Ids of the wrong shape are
-   * dropped, as a rule's typo shouldn't become a tag.
+   * counts agree, every technique under the first tactic when they don't. Every Enterprise tactic the
+   * rule names is kept: one no technique landed under gets a tactic-only tag. Ids of the wrong shape,
+   * and tactics outside Enterprise (Mobile, ICS), are dropped: a typo shouldn't become a tag, and no
+   * category could show another matrix's tactic.
    */
   public static List<AttackTag> fromRuleMetadata(
       List<String> tacticIds, List<String> techniqueIds, List<String> techniqueNames, String basis) {
-    List<String> tactics = tacticIds.stream().filter(AttackTag::isTacticId).toList();
+    List<String> tactics = tacticIds.stream().filter(AttackMatrix::isEnterpriseTactic).distinct().toList();
     if (tactics.isEmpty()) return List.of();
     List<AttackTag> out = new ArrayList<>();
-    if (techniqueIds.isEmpty()) {
-      tactics.stream().distinct().forEach(t -> out.add(AttackTag.tactic(t, AttackTag.Source.RULE, basis)));
-      return out;
-    }
     boolean paired = tacticIds.size() == techniqueIds.size();
     for (int i = 0; i < techniqueIds.size(); i++) {
       String tech = techniqueIds.get(i);
       if (!AttackTag.isTechniqueId(tech)) continue;
-      String tactic = paired && AttackTag.isTacticId(tacticIds.get(i)) ? tacticIds.get(i) : tactics.get(0);
+      String tactic = paired && isEnterpriseTactic(tacticIds.get(i)) ? tacticIds.get(i) : tactics.get(0);
       String name = i < techniqueNames.size() ? techniqueNames.get(i).replace('_', ' ').trim() : null;
       AttackTag tag = AttackTag.technique(tactic, tech, name, AttackTag.Source.RULE, basis);
       if (!out.contains(tag)) out.add(tag);
+    }
+    for (String t : tactics) {
+      if (out.stream().noneMatch(tag -> tag.tacticId().equals(t))) {
+        out.add(AttackTag.tactic(t, AttackTag.Source.RULE, basis));
+      }
     }
     return out;
   }

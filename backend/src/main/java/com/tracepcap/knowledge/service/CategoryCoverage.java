@@ -1,6 +1,7 @@
 package com.tracepcap.knowledge.service;
 
 import com.tracepcap.analysis.spi.ConversationLookup;
+import com.tracepcap.common.attack.AttackTag;
 import com.tracepcap.common.text.Humanize;
 import com.tracepcap.knowledge.spi.Category;
 import com.tracepcap.knowledge.spi.EvidenceSource;
@@ -79,10 +80,12 @@ public class CategoryCoverage {
   }
 
   /**
-   * Each tactic's ATT&CK techniques (#1477), and what they change. An answered tactic just gains its
-   * techniques. Any other one with tags has evidence in the capture whatever the checks said: it is
-   * open, and alerts tagged with it become a lead to their conversations. So a tactic no check covers
-   * (Discovery, Defense Evasion, Impact) gets something to look at from the IDS alone.
+   * Each tactic's ATT&CK techniques (#1477), and what they change. Every tactic with tags shows them,
+   * and tagged alerts become a lead to their conversations. Its status changes only on strong
+   * evidence: a rule's own tag or a TracePcap check opens a tactic the checks ruled out or that rarely
+   * shows on the wire, so Discovery and Impact get something to look at from the IDS alone. A guess
+   * from a rule's class never overturns a verdict, and a tactic that never shows in traffic (Resource
+   * Development) keeps its status whatever a rule says.
    */
   static List<CategoryStatus> withTechniques(
       List<CategoryStatus> statuses, Map<String, List<AttackTagging.TechniqueEvidence>> byTactic) {
@@ -99,37 +102,33 @@ public class CategoryCoverage {
       List<Lead> leads = new ArrayList<>(s.leads());
       Lead alerts = alertLead(tags);
       if (alerts != null) leads.add(alerts);
-      if (s.status() == Status.ANSWERED) {
-        out.add(new CategoryStatus(s.category(), s.status(), s.unchecked(), s.reason(), leads, tags));
-        continue;
+      boolean strong = tags.stream().anyMatch(e -> e.tag().source() != AttackTag.Source.RULE_CLASS);
+      boolean never = s.category().visibility() == Category.Visibility.NEVER;
+      Status status = s.status();
+      String why = s.reason();
+      if (status == Status.OPEN) {
+        why = s.unchecked() ? "no check covers this yet, but " + tagged(tags)
+            : why == null ? tagged(tags) : why + "; " + tagged(tags);
+      } else if (strong && !never && (status == Status.RULED_OUT || status == Status.NOT_OBSERVABLE)) {
+        // Keep what the verdict said, and say what overturned it.
+        String was = s.status() == Status.RULED_OUT ? "the checks ruled it out"
+            : why == null ? "it rarely shows on the wire" : why;
+        why = was + ", but " + tagged(tags);
+        status = Status.OPEN;
       }
-      String why = switch (s.status()) {
-        case RULED_OUT -> "the checks ruled it out, but " + tagged(tags);
-        case NOT_OBSERVABLE -> "it rarely shows on the wire, but " + tagged(tags);
-        default -> s.unchecked() ? "no check covers this yet, but " + tagged(tags)
-            : s.reason() == null ? tagged(tags) : s.reason() + "; " + tagged(tags);
-      };
-      out.add(new CategoryStatus(s.category(), Status.OPEN, s.unchecked(), why, leads, tags));
+      out.add(new CategoryStatus(s.category(), status, s.unchecked(), why, leads, tags));
     }
     return out;
   }
 
-  /** "2 IDS alerts here are tagged with it" / "a TracePcap check tags it". */
+  /** "2 IDS alerts here are tagged with it" / "the downloads check tags it". */
   private static String tagged(List<AttackTagging.TechniqueEvidence> tags) {
     int alerts = alertCount(tags);
-    return alerts > 0
-        ? Humanize.plural(alerts, "IDS alert") + " here " + (alerts == 1 ? "is" : "are") + " tagged with it"
-        : checksTagging(tags);
-  }
-
-  /** "the downloads check tags it" / "the c2 and lateral-movement checks tag it". */
-  private static String checksTagging(List<AttackTagging.TechniqueEvidence> tags) {
-    List<String> checks = tags.stream().map(e -> e.tag().basis()).filter(java.util.Objects::nonNull)
-        .map(b -> b.split(":", 2)[0].trim()).distinct().toList();
-    if (checks.isEmpty()) return "a TracePcap check tags it";
-    String joined = checks.size() == 1 ? checks.get(0)
-        : String.join(", ", checks.subList(0, checks.size() - 1)) + " and " + checks.get(checks.size() - 1);
-    return "the " + joined + (checks.size() == 1 ? " check tags it" : " checks tag it");
+    String byChecks = checksTagging(tags);
+    if (alerts == 0) return byChecks == null ? "it is tagged here" : byChecks;
+    String byAlerts = Humanize.plural(alerts, "IDS alert") + " here " + (alerts == 1 ? "is" : "are")
+        + " tagged with it";
+    return byChecks == null ? byAlerts : byChecks + ", and " + byAlerts;
   }
 
   /** The alerts behind a tactic's tags, each counted once even when its rule gives two techniques. */
@@ -139,11 +138,22 @@ public class CategoryCoverage {
     return bySig.values().stream().mapToInt(Integer::intValue).sum();
   }
 
+  /** "the downloads check tags it" / "the c2 and lateral-movement checks tag it"; null with none. */
+  private static String checksTagging(List<AttackTagging.TechniqueEvidence> tags) {
+    List<String> checks = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.CHECK)
+        .map(e -> e.tag().basis()).filter(java.util.Objects::nonNull)
+        .map(b -> b.split(":", 2)[0].trim()).distinct().toList();
+    if (checks.isEmpty()) return null;
+    String joined = checks.size() == 1 ? checks.get(0)
+        : String.join(", ", checks.subList(0, checks.size() - 1)) + " and " + checks.get(checks.size() - 1);
+    return "the " + joined + (checks.size() == 1 ? " check tags it" : " checks tag it");
+  }
+
   /** The alerts tagged with a tactic, as a link to their conversations. */
   private static Lead alertLead(List<AttackTagging.TechniqueEvidence> tags) {
     // The Conversations filter splits its list on commas, so a signature holding one can't be named.
     List<String> sigs = tags.stream().flatMap(e -> e.signatures().stream())
-        .filter(sig -> !sig.contains(",")).distinct().toList();
+        .filter(sig -> !sig.contains(",")).distinct().limit(AttackTagging.MAX_SIGNATURES * 2L).toList();
     if (sigs.isEmpty()) return null;
     return new Lead("IDS alerts tagged with it",
         Humanize.plural(alertCount(tags), "alert") + " from " + Humanize.plural(sigs.size(), "rule"),

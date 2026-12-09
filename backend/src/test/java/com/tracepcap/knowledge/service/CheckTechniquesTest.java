@@ -68,4 +68,11 @@ class CheckTechniquesTest {
     assertThat(CheckTechniques.of(answer("victim", Map.of()), ip -> Set.of())).isEmpty();
     assertThat(CheckTechniques.of(answer("malware", Map.of()), ip -> Set.of())).isEmpty();
   }
+
+  @Test
+  void aDecoysC2sAreTaggedByTheirPortsToo() {
+    var tags = CheckTechniques.of(answer("honeypot-c2", Map.of("c2", List.of("198.51.100.7"))),
+        ip -> "198.51.100.7".equals(ip) ? Set.of(4444) : Set.of());
+    assertThat(tags).singleElement().satisfies(t -> assertThat(t.techniqueId()).isEqualTo("T1571"));
+  }
 }

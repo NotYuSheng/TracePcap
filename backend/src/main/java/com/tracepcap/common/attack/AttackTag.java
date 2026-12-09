@@ -45,6 +45,10 @@ public record AttackTag(
       throw new IllegalArgumentException("Not an ATT&CK technique id: " + techniqueId);
     }
     if (source == null) throw new IllegalArgumentException("An ATT&CK tag needs its source");
+    if (!AttackMatrix.isEnterpriseTactic(tacticId)) {
+      // Mobile and ICS tactics share the id shape; no category shows them, so none is made.
+      throw new IllegalArgumentException("Not an ATT&CK Enterprise tactic: " + tacticId);
+    }
     if (tacticName == null) tacticName = AttackMatrix.tacticName(tacticId);
     if (techniqueId == null) techniqueName = null;
   }

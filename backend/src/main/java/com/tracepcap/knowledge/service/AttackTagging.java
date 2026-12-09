@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
  * Every ATT&amp;CK tag on one capture, by tactic (#1477): from TracePcap's answered checks
  * ({@link CheckTechniques}) and from the IDS alerts, each alert tagged by its rule's own metadata or,
  * when the rule carries none, by its class's tactic. Grouped so each technique shows once per source,
- * with how much evidence stands behind it.
+ * with how much evidence stands behind it. Reads alerts counted per rule, never every record.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,8 +34,7 @@ public class AttackTagging {
    *
    * @param count the answers or alerts behind it
    * @param evidence what they were, in a line
-   * @param alertsBySignature for alert tags, the rules that fired and how often, most first (at most
-   *     ten), for linking to their conversations and for totals that don't count an alert twice
+   * @param alertsBySignature for alert tags, every rule that fired and how often, most first
    */
   public record TechniqueEvidence(
       AttackTag tag, int count, String evidence, Map<String, Integer> alertsBySignature) {
@@ -44,37 +43,41 @@ public class AttackTagging {
           : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(alertsBySignature));
     }
 
+    /** The rules that fired, most first, at most {@value AttackTagging#MAX_SIGNATURES}, for showing. */
     public List<String> signatures() {
-      return List.copyOf(alertsBySignature.keySet());
+      return alertsBySignature.keySet().stream().limit(MAX_SIGNATURES).toList();
     }
   }
 
-  private static final int MAX_SIGNATURES = 10;
+  static final int MAX_SIGNATURES = 10;
 
   private final IdsAlertLookup alerts;
   private final IdsRuleMetadata rules;
 
   /** The capture's tags, tactic id → its techniques, strongest source first. */
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, InvestigationReport report) {
-    List<IdsAlertLookup.IdsAlertFacts> records = alerts.forFile(fileId);
-    return group(answers(report), records, rules);
+    List<Answer> answers = answers(report);
+    Set<String> c2s = new LinkedHashSet<>();
+    answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
+    return group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules);
   }
 
   /** Board-free seam: the grouping over plain inputs, unit-testable without a capture. */
   static Map<String, List<TechniqueEvidence>> group(
-      List<Answer> answers, List<IdsAlertLookup.IdsAlertFacts> records, IdsRuleMetadata rules) {
-    Map<String, Set<Integer>> ports = portsByAddress(records);
+      List<Answer> answers, List<IdsAlertLookup.SignatureCount> counts,
+      List<IdsAlertLookup.AlertEndpoints> endpoints, IdsRuleMetadata rules) {
+    Map<String, Set<Integer>> ports = serverPorts(endpoints);
     Map<AttackTag, Acc> acc = new LinkedHashMap<>();
     for (Answer a : answers) {
       for (AttackTag t : CheckTechniques.of(a, ip -> ports.getOrDefault(ip, Set.of()))) {
-        acc.computeIfAbsent(t, k -> new Acc()).add(a.headline(), null);
+        acc.computeIfAbsent(t, k -> new Acc()).addAnswer(a.headline());
       }
     }
-    for (IdsAlertLookup.IdsAlertFacts r : records) {
-      List<AttackTag> tags = rules.rule(r.sid())
-          .map(info -> info.attackFor(r.category()))
-          .orElseGet(() -> AttackMatrix.forAlert(List.of(), null, r.category()));
-      for (AttackTag t : tags) acc.computeIfAbsent(t, k -> new Acc()).add(null, r.signature());
+    for (IdsAlertLookup.SignatureCount c : counts) {
+      List<AttackTag> tags = rules.rule(c.sid())
+          .map(info -> info.attackFor(c.category()))
+          .orElseGet(() -> AttackMatrix.forAlert(List.of(), null, c.category()));
+      for (AttackTag t : tags) acc.computeIfAbsent(t, k -> new Acc()).addAlerts(c.signature(), c.count());
     }
     Map<String, List<TechniqueEvidence>> out = new LinkedHashMap<>();
     acc.forEach((tag, a) -> out.computeIfAbsent(tag.tacticId(), k -> new ArrayList<>()).add(a.evidence(tag)));
@@ -106,12 +109,18 @@ public class AttackTagging {
     return out;
   }
 
-  /** The ports each address used in the alerts: its own side of each alerted flow. */
-  static Map<String, Set<Integer>> portsByAddress(List<IdsAlertLookup.IdsAlertFacts> records) {
+  /**
+   * The port each address served on in the alerted flows. The server's side of a flow is the one with
+   * the lower port, since a client's is ephemeral; a flow with equal ports says nothing. So a C2 that
+   * also scanned someone isn't credited with its scan's source port.
+   */
+  static Map<String, Set<Integer>> serverPorts(List<IdsAlertLookup.AlertEndpoints> endpoints) {
     Map<String, Set<Integer>> out = new HashMap<>();
-    for (IdsAlertLookup.IdsAlertFacts r : records) {
-      if (r.srcIp() != null && r.srcPort() != null) out.computeIfAbsent(r.srcIp(), k -> new LinkedHashSet<>()).add(r.srcPort());
-      if (r.dstIp() != null && r.dstPort() != null) out.computeIfAbsent(r.dstIp(), k -> new LinkedHashSet<>()).add(r.dstPort());
+    for (IdsAlertLookup.AlertEndpoints e : endpoints) {
+      if (e.srcPort() == null || e.dstPort() == null || e.srcPort().equals(e.dstPort())) continue;
+      boolean srcServes = e.srcPort() < e.dstPort();
+      String ip = srcServes ? e.srcIp() : e.dstIp();
+      if (ip != null) out.computeIfAbsent(ip, k -> new LinkedHashSet<>()).add(srcServes ? e.srcPort() : e.dstPort());
     }
     return out;
   }
@@ -121,10 +130,15 @@ public class AttackTagging {
     final List<String> headlines = new ArrayList<>();
     final Map<String, Integer> bySignature = new LinkedHashMap<>();
 
-    void add(String headline, String signature) {
+    void addAnswer(String headline) {
       count++;
       if (headline != null && !headline.isBlank() && !headlines.contains(headline)) headlines.add(headline);
-      if (signature != null) bySignature.merge(signature, 1, Integer::sum);
+    }
+
+    void addAlerts(String signature, long n) {
+      int k = (int) Math.min(Integer.MAX_VALUE, n);
+      count += k;
+      if (signature != null) bySignature.merge(signature, k, Integer::sum);
     }
 
     TechniqueEvidence evidence(AttackTag tag) {
@@ -133,15 +147,14 @@ public class AttackTagging {
             + (headlines.size() > 1 ? " (and " + (headlines.size() - 1) + " more)" : "");
         return new TechniqueEvidence(tag, count, line, Map.of());
       }
-      List<String> sigs = bySignature.entrySet().stream()
+      Map<String, Integer> sorted = new LinkedHashMap<>();
+      bySignature.entrySet().stream()
           .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-          .map(Map.Entry::getKey).toList();
-      String top = sigs.isEmpty() ? "" : sigs.get(0);
+          .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+      String top = sorted.isEmpty() ? "" : sorted.keySet().iterator().next();
       String line = Humanize.plural(count, "alert") + ": " + top
-          + (sigs.size() > 1 ? " and " + Humanize.plural(sigs.size() - 1, "more rule") : "");
-      Map<String, Integer> kept = new LinkedHashMap<>();
-      sigs.stream().limit(MAX_SIGNATURES).forEach(s -> kept.put(s, bySignature.get(s)));
-      return new TechniqueEvidence(tag, count, line, kept);
+          + (sorted.size() > 1 ? " and " + Humanize.plural(sorted.size() - 1, "more rule") : "");
+      return new TechniqueEvidence(tag, count, line, sorted);
     }
   }
 }

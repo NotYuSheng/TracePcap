@@ -28,6 +28,43 @@ class AttackTaggingTest {
     return Optional.empty();
   };
 
+  /** Runs the grouping through the read port's default aggregates, as the adapter's SQL would. */
+  private static Map<String, List<AttackTagging.TechniqueEvidence>> group(
+      List<Answer> answers, List<IdsAlertFacts> records, java.util.Set<String> c2s) {
+    com.tracepcap.analysis.spi.IdsAlertLookup fake = new com.tracepcap.analysis.spi.IdsAlertLookup() {
+      public List<AnomalyFacts> anomaliesFor(java.util.UUID id) { return List.of(); }
+      public List<IdsAlertFacts> forConversation(java.util.UUID id) { return List.of(); }
+      public List<IdsAlertFacts> forFile(java.util.UUID id) { return records; }
+    };
+    return AttackTagging.group(answers, fake.countsBySignature(null), fake.endpointsInvolving(null, c2s), RULES);
+  }
+
+  /** A C2 that also scanned someone isn't credited with the scan's source port. */
+  @Test
+  void aC2sClientPortIsNotItsServicePort() {
+    var records = List.of(alert(2030358L, "ET SCAN from the C2", "Detection of a Network Scan",
+        "203.0.113.5", 51544, "10.0.0.9", 443));
+    Answer c2 = new Answer("c2", "203.0.113.5 — C2", Grade.MEASURED, List.of(), List.of(), Map.of("address", "203.0.113.5"));
+    var c2Tags = group(List.of(c2), records, java.util.Set.of("203.0.113.5")).get("TA0011");
+    assertThat(c2Tags).filteredOn(e -> e.tag().source() == AttackTag.Source.CHECK)
+        .singleElement().satisfies(e -> assertThat(e.tag().techniqueId()).isNull());
+  }
+
+  /** Totals cover every rule; only the list shown is cut to ten. */
+  @Test
+  void totalsCountEveryRuleEvenPastTheTenShown() {
+    List<IdsAlertFacts> records = new ArrayList<>();
+    for (int r = 0; r < 15; r++) {
+      for (int i = 0; i < r + 1; i++) {
+        records.add(alert(2030358L, "rule " + r, "Malware Command and Control Activity Detected", "a", 1000, "b", 2000));
+      }
+    }
+    var e = group(List.of(), records, java.util.Set.of()).get("TA0011").get(0);
+    assertThat(e.count()).isEqualTo(120);
+    assertThat(e.signatures()).hasSize(10);
+    assertThat(CategoryCoverage.alertCount(List.of(e))).isEqualTo(120);
+  }
+
   @Test
   void checksRulesAndRuleClassesEachTagTheirTactic() {
     List<IdsAlertFacts> records = new ArrayList<>();
@@ -44,7 +81,7 @@ class AttackTaggingTest {
     Answer c2 = new Answer("c2", "141.98.10.79 — C2 for STRRAT", Grade.MEASURED, List.of(), List.of(),
         Map.of("address", "141.98.10.79"));
 
-    var byTactic = AttackTagging.group(List.of(c2), records, RULES);
+    var byTactic = group(List.of(c2), records, java.util.Set.of("141.98.10.79"));
 
     assertThat(byTactic).containsOnlyKeys("TA0011", "TA0007");
     var c2Tags = byTactic.get("TA0011");

@@ -59,6 +59,22 @@ class IdsAlertLookupAdapter implements IdsAlertLookup {
         .toList();
   }
 
+  @Override
+  public List<SignatureCount> countsBySignature(UUID fileId) {
+    return repository.countBySignature(fileId).stream()
+        .map(r -> new SignatureCount(((Number) r[0]).longValue(), (String) r[1], (String) r[2],
+            ((Number) r[3]).longValue()))
+        .toList();
+  }
+
+  @Override
+  public List<AlertEndpoints> endpointsInvolving(UUID fileId, java.util.Collection<String> ips) {
+    if (ips.isEmpty()) return List.of();
+    return com.tracepcap.common.db.InBatches.of(ips, b -> repository.endpointsInvolving(fileId, b)).stream()
+        .map(r -> new AlertEndpoints((String) r[0], (Integer) r[1], (String) r[2], (Integer) r[3]))
+        .distinct().toList();
+  }
+
   static IdsAlertFacts facts(IdsAlertEntity e) {
     return new IdsAlertFacts(
         e.getConversationId(), e.getAlertTime(), e.getSrcIp(), e.getSrcPort(), e.getDstIp(),

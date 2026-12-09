@@ -699,8 +699,6 @@ public class ConversationQueryService {
         .build();
   }
 
-  /** Converts a nullable String array to an immutable list; returns empty list for null. */
-
   /** An alert's ATT&CK tags: the rule's own, else its class's tactic (#1477). */
   private List<com.tracepcap.common.attack.AttackTag> attackFor(long sid, String category) {
     return idsRuleMetadata.rule(sid)

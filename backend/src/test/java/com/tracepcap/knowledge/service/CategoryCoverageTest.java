@@ -274,7 +274,7 @@ class CategoryCoverageTest {
     var statuses = CategoryCoverage.compute(ENTRIES, Set.of("c2"), Set.of("data-transfer"), Set.of("DNS"), Set.of());
     var byTactic = Map.of(
         "TA0007", List.of(alerts("TA0007", "T1614", "ET INFO External IP Lookup ip-api.com", 2)),
-        "TA0003", List.of(alerts("TA0003", null, "ET MALWARE persistence beacon", 1)),
+        "TA0003", List.of(alerts("TA0003", "T1547", "ET MALWARE persistence beacon", 1)),
         "TA0010", List.of(alerts("TA0010", "T1041", "ET POLICY big upload", 4)),
         "TA0011", List.of(alerts("TA0011", null, "ET MALWARE STRRAT CnC Checkin", 3)));
     var m = CategoryCoverage.withTechniques(statuses, byTactic).stream()
@@ -316,5 +316,32 @@ class CategoryCoverageTest {
         .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
     assertThat(m.get(Category.EXECUTION).status()).isEqualTo(Status.OPEN);
     assertThat(m.get(Category.EXECUTION).reason()).endsWith("the lateral-movement check tags it");
+  }
+
+  /** A guess from a rule's class never overturns a verdict; a never-visible tactic keeps its status. */
+  @Test
+  void weakOrUnseeableTagsShowButDontOverturn() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of("data-transfer"), Set.of("DNS"), Set.of());
+    var m = CategoryCoverage.withTechniques(statuses, Map.of(
+            "TA0010", List.of(alerts("TA0010", null, "ET POLICY upload", 3)),
+            "TA0042", List.of(alerts("TA0042", "T1583", "ET INFO newly registered domain", 2))))
+        .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
+    assertThat(m.get(Category.EXFILTRATION).status()).isEqualTo(Status.RULED_OUT);
+    assertThat(m.get(Category.EXFILTRATION).techniques()).hasSize(1);
+    assertThat(m.get(Category.EXFILTRATION).leads()).anySatisfy(l -> assertThat(l.label()).isEqualTo("IDS alerts tagged with it"));
+    assertThat(m.get(Category.RESOURCE_DEVELOPMENT).status()).isEqualTo(Status.NOT_OBSERVABLE);
+    assertThat(m.get(Category.RESOURCE_DEVELOPMENT).techniques()).hasSize(1);
+  }
+
+  /** An overturned not-observable keeps its own reason, not a stock one. */
+  @Test
+  void anOverturnedVerdictKeepsItsReason() {
+    var statuses = CategoryCoverage.compute(ENTRIES, Set.of(), Set.of(), Set.of("DNS"), Set.of());
+    var m = CategoryCoverage.withTechniques(statuses, Map.of(
+            "TA0008", List.of(alerts("TA0008", "T1021.002", "ET EXPLOIT SMB lateral", 1))))
+        .stream().collect(Collectors.toMap(CategoryStatus::category, s -> s));
+    assertThat(m.get(Category.LATERAL_MOVEMENT).status()).isEqualTo(Status.OPEN);
+    assertThat(m.get(Category.LATERAL_MOVEMENT).reason())
+        .isEqualTo("no SMB or DCE-RPC in this capture, but 1 IDS alert here is tagged with it");
   }
 }
