@@ -129,6 +129,7 @@ const RAIL_ITEMS: RailItem[] = [
     icon: 'bi-arrow-left-right',
   },
   { key: 'story', label: 'Story', short: 'Story', icon: 'bi-journal-text' },
+  { key: 'attack', label: 'MITRE ATT&CK', short: 'ATT&CK', icon: 'bi-grid-3x3-gap' },
   {
     key: 'network-diagram',
     label: 'Network Visualization',
@@ -390,6 +391,7 @@ export const AnalysisPage = () => {
     const path = location.pathname;
     if (path.includes('/conversations')) setActiveTab('conversations');
     else if (path.includes('/story')) setActiveTab('story');
+    else if (path.endsWith('/attack')) setActiveTab('attack');
     else if (path.includes('/network-diagram')) setActiveTab('network-diagram');
     else if (path.includes('/extracted-files')) setActiveTab('extracted-files');
     else if (path.endsWith('/file')) setActiveTab('file');

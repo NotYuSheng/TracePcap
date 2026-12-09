@@ -34,6 +34,7 @@ public class CaseKnowledgeController {
   private final CategoryCoverage categoryCoverage;
   private final CaptureContextService captureContext;
   private final com.tracepcap.knowledge.service.HoneypotRoleService honeypotRoles;
+  private final com.tracepcap.knowledge.service.AttackFlow attackFlow;
 
   @GetMapping("/{fileId}/knowledge")
   @Operation(summary = "Assembled knowledge board (entities, relationships, findings) for a file")
@@ -63,6 +64,21 @@ public class CaseKnowledgeController {
     var honeypots = honeypotRoles.forFile(fileId);
     return ResponseEntity.ok(InvestigationReportResponse.from(
         report, categoryCoverage.coverage(fileId, report, context, honeypots), context, honeypots));
+  }
+
+  @GetMapping("/{fileId}/attack-flow")
+  @Operation(
+      summary = "Each host's part in an attack, in time order",
+      description =
+          "The MITRE ATT&CK tactics each host took part in, earliest first, from the IDS alerts it"
+              + " sent or received and the checks that name it (#1478). Each step's tag says where it"
+              + " came from: the rule's own metadata, a TracePcap check, or the rule's class."
+              + " Busiest hosts first.")
+  public ResponseEntity<com.tracepcap.knowledge.dto.AttackFlowResponse> getAttackFlow(
+      @PathVariable UUID fileId) {
+    var report = investigationOrchestrator.investigate(fileId);
+    return ResponseEntity.ok(
+        com.tracepcap.knowledge.dto.AttackFlowResponse.from(attackFlow.forFile(fileId, report)));
   }
 
   @GetMapping("/{fileId}/honeypots/{ip}")

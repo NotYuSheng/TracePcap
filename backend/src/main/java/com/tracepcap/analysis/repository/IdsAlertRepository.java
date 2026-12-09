@@ -19,6 +19,15 @@ public interface IdsAlertRepository extends JpaRepository<IdsAlertEntity, UUID> 
       + " WHERE a.fileId = :fileId GROUP BY a.sid, a.signature, a.category")
   List<Object[]> countBySignature(@Param("fileId") UUID fileId);
 
+  /**
+   * A capture's alerts counted per rule and host pair, with when each pair first and last fired, the
+   * busiest first (#1478): sid, signature, class, src, dst, first, last, count.
+   */
+  @Query("SELECT a.sid, a.signature, a.category, a.srcIp, a.dstIp, MIN(a.alertTime), MAX(a.alertTime),"
+      + " COUNT(a) FROM IdsAlertEntity a WHERE a.fileId = :fileId"
+      + " GROUP BY a.sid, a.signature, a.category, a.srcIp, a.dstIp ORDER BY COUNT(a) DESC")
+  List<Object[]> countByPair(@Param("fileId") UUID fileId, org.springframework.data.domain.Pageable page);
+
   /** The distinct endpoints of the alerts that involve any of these addresses. */
   @Query("SELECT DISTINCT a.srcIp, a.srcPort, a.dstIp, a.dstPort FROM IdsAlertEntity a"
       + " WHERE a.fileId = :fileId AND (a.srcIp IN :ips OR a.dstIp IN :ips)")

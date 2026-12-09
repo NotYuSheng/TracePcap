@@ -955,6 +955,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/attack-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each host's part in an attack, in time order
+         * @description The MITRE ATT&CK tactics each host took part in, earliest first, from the IDS alerts it sent or received and the checks that name it (#1478). Each step's tag says where it came from: the rule's own metadata, a TracePcap check, or the rule's class. Busiest hosts first.
+         */
+        get: operations["getAttackFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/capture-quality": {
         parameters: {
             query?: never;
@@ -3319,6 +3339,9 @@ export interface components {
             /** Format: double */
             pct?: number;
         };
+        AttackFlowResponse: {
+            hosts?: components["schemas"]["HostFlowResponse"][];
+        };
         AttackTag: {
             basis?: string;
             /** @enum {string} */
@@ -4304,6 +4327,11 @@ export interface components {
             /** Format: int32 */
             ttl?: number;
             ttls?: number[];
+        };
+        HostFlowResponse: {
+            ip?: string;
+            steps?: components["schemas"]["StepResponse"][];
+            tactics?: string[];
         };
         HostIdentityDto: {
             basis?: string;
@@ -7350,6 +7378,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnswerResponse"][];
+                };
+            };
+        };
+    };
+    getAttackFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttackFlowResponse"];
                 };
             };
         };

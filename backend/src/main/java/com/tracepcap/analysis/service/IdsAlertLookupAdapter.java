@@ -68,6 +68,15 @@ class IdsAlertLookupAdapter implements IdsAlertLookup {
   }
 
   @Override
+  public List<PairCount> countsByPair(UUID fileId, int limit) {
+    return repository.countByPair(fileId, org.springframework.data.domain.PageRequest.of(0, limit)).stream()
+        .map(r -> new PairCount(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3],
+            (String) r[4], (java.time.LocalDateTime) r[5], (java.time.LocalDateTime) r[6],
+            ((Number) r[7]).longValue()))
+        .toList();
+  }
+
+  @Override
   public List<AlertEndpoints> endpointsInvolving(UUID fileId, java.util.Collection<String> ips) {
     if (ips.isEmpty()) return List.of();
     return com.tracepcap.common.db.InBatches.of(ips, b -> repository.endpointsInvolving(fileId, b)).stream()

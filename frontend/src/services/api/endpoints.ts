@@ -58,6 +58,8 @@ export const API_ENDPOINTS = {
   CAPTURE_QUALITY: (fileId: string) => `/files/${fileId}/capture-quality`,
   /** Goal-driven autonomous investigation report — producers plus pivots (#819). */
   INVESTIGATION: (fileId: string) => `/files/${fileId}/investigation`,
+  /** Each host's part in an attack, in time order (#1478). */
+  ATTACK_FLOW: (fileId: string) => `/files/${fileId}/attack-flow`,
   /** One host's honeypot role, with no signal too, so an analyst can mark any host. */
   HONEYPOT_ROLE: (fileId: string, ip: string) => `/files/${fileId}/honeypots/${encodeURIComponent(ip)}`,
   HOST_IDENTITIES: (fileId: string) => `/files/${fileId}/host-identities`,

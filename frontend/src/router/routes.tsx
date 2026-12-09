@@ -7,6 +7,7 @@ import { AnalysisPage } from '@pages/Analysis';
 import { AnalysisOverview } from '@pages/Analysis/AnalysisOverview';
 import { ConversationPage } from '@pages/Conversation';
 import { StoryPage } from '@pages/Story';
+import { AttackPage } from '@pages/Attack/AttackPage';
 import { NetworkDiagramPage } from '@pages/NetworkDiagram';
 import { ExtractedFilesPage } from '@pages/ExtractedFiles';
 import { ComparePage } from '@pages/Compare/ComparePage';
@@ -52,6 +53,12 @@ export const router = createBrowserRouter([
           {
             path: 'story',
             element: <StoryPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            // The ATT&CK tab (#1478): every tactic, its techniques, each host's flow.
+            path: 'attack',
+            element: <AttackPage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
