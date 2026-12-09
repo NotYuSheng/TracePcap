@@ -6,7 +6,7 @@ import { apiClient } from '@/services/api/client';
 import { MONITOR_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { ATTACK_TACTICS } from '@/features/attack/tactics';
-import { formatDate } from '@/utils/formatters';
+import { formatDate, formatDateTime } from '@/utils/formatters';
 import './AttackDriftPanel.css';
 
 /** Mirrors SnapshotTechniquesDto. */
@@ -102,9 +102,13 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
   const pickedSnap = picked ? data.find(s => s.snapshotId === picked.snapshotId) : undefined;
   const pickedRows = picked && pickedSnap ? cell(picked.tacticId, pickedSnap) : [];
   const pickedFile = pickedSnap ? byId.get(pickedSnap.snapshotId) : undefined;
+  // A date, or the time too when two captures share a day, so no two columns read the same.
+  const days = data.map(s => byId.get(s.snapshotId)?.startTime).filter(Boolean).map(t => formatDate(t!));
+  const sameDay = new Set(days).size < days.length;
   const label = (s: SnapshotTechniques) => {
     const snap = byId.get(s.snapshotId);
-    return snap?.startTime ? formatDate(snap.startTime) : `#${s.snapshotOrder + 1}`;
+    if (!snap?.startTime) return `#${s.snapshotOrder + 1}`;
+    return sameDay ? formatDateTime(snap.startTime) : formatDate(snap.startTime);
   };
 
   return (

@@ -52,10 +52,6 @@ public class NetworkSnapshotEntity {
   @Column(name = "notes")
   private String notes;
 
-  /** When its capture's ATT&CK techniques were recorded (#1482); null until then. */
-  @Column(name = "attack_recorded_at")
-  private LocalDateTime attackRecordedAt;
-
   @CreationTimestamp
   @Column(name = "added_at", nullable = false, updatable = false)
   private LocalDateTime addedAt;

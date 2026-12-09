@@ -303,8 +303,11 @@ first time their ATT&CK tab is opened. When a capture is added between two other
 removed, the events are reconciled: a later capture's event is taken back if the
 technique is no longer new there, and one that still holds keeps its reviewed flag
 and notes. A capture whose techniques couldn't be read shows ``?`` in the grid, and
-nothing after it is marked new, since it may have shown the technique first. A
-dismissal made after a capture was read doesn't take back its event: mark it reviewed.
+nothing after it is marked new, since it may have shown the technique first; it is
+tried again ten minutes on, when the network next changes or its ATT&CK tab is
+opened. A capture is read once: a dismissal, a re-analysis or a changed detection
+rule after that doesn't change its techniques or take back its event (mark it
+reviewed).
 
 Severity Levels
 ---------------

@@ -10,7 +10,6 @@ import com.tracepcap.monitor.repository.NetworkChangeEventRepository;
 import com.tracepcap.monitor.repository.NetworkSnapshotRepository;
 import com.tracepcap.monitor.spi.CaptureTechniques;
 import com.tracepcap.monitor.spi.CaptureTechniques.SeenTechnique;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,39 +55,61 @@ public class SnapshotTechniqueStore {
   private final NetworkSnapshotRepository snapshots;
   private final NetworkChangeEventRepository events;
 
-  /** The network's snapshots whose techniques haven't been read yet. */
+  /** A failed read is tried again after this long, not on every look. */
+  static final int RETRY_FAILED_AFTER_MINUTES = 10;
+
+  /** Not read yet, or failed long enough ago to try again. */
+  private static final String TO_READ =
+      "(attack_recorded_at IS NULL OR (attack_read_failed AND attack_recorded_at < now() - make_interval(mins => "
+          + RETRY_FAILED_AFTER_MINUTES + ")))";
+
+  /** The network's snapshots to read: not read yet, or a failed read due another try. */
   @Transactional(readOnly = true)
   public List<UUID> pending(UUID networkId) {
     return jdbc.queryForList(
-        "SELECT id FROM network_snapshots WHERE network_id = ? AND attack_recorded_at IS NULL ORDER BY snapshot_order",
+        "SELECT id FROM network_snapshots WHERE network_id = ? AND " + TO_READ + " ORDER BY snapshot_order",
         UUID.class, networkId);
   }
 
-  /** Reads and stores one snapshot's techniques, unless already done; locks the snapshot row. */
+  /** The capture to read for this snapshot, or null when it needn't be read. No lock is held. */
+  @Transactional(readOnly = true)
+  public UUID fileToRead(UUID snapshotId) {
+    List<UUID> ids = jdbc.queryForList(
+        "SELECT file_id FROM network_snapshots WHERE id = ? AND " + TO_READ, UUID.class, snapshotId);
+    return ids.isEmpty() ? null : ids.get(0);
+  }
+
+  /**
+   * Stores what reading the capture found, in a short transaction under the snapshot row's lock;
+   * the investigation itself ran before, with no lock held. A snapshot someone else recorded
+   * meanwhile is left as they wrote it.
+   */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void record(UUID snapshotId) {
-    List<Map<String, Object>> row = jdbc.queryForList(
-        "SELECT file_id, attack_recorded_at FROM network_snapshots WHERE id = ? FOR UPDATE", snapshotId);
-    if (row.isEmpty() || row.get(0).get("attack_recorded_at") != null) return;
-    UUID fileId = (UUID) row.get(0).get("file_id");
-    List<SeenTechnique> found = List.of();
-    boolean failed = false;
-    try {
-      found = captureTechniques.forFile(fileId);
-    } catch (Exception e) {
-      // Its own transaction (AttackOverview's), so this one is still usable.
-      log.warn("Couldn't read the ATT&CK techniques of snapshot {}: {}", snapshotId, e.getMessage());
-      failed = true;
+  public void write(UUID snapshotId, List<SeenTechnique> found, boolean failed) {
+    if (jdbc.queryForList(
+            "SELECT id FROM network_snapshots WHERE id = ? AND " + TO_READ + " FOR UPDATE", snapshotId)
+        .isEmpty()) {
+      return;
     }
+    jdbc.update("DELETE FROM network_snapshot_techniques WHERE snapshot_id = ?", snapshotId);
     for (SeenTechnique t : found) {
       jdbc.update(
           "INSERT INTO network_snapshot_techniques (snapshot_id, technique_id, tactic_ids, technique_name)"
               + " VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-          snapshotId, t.techniqueId(), String.join(",", t.tacticIds()), truncate(t.name(), 255));
+          snapshotId, truncate(t.techniqueId(), 12), truncate(String.join(",", t.tacticIds()), 100),
+          truncate(t.name(), 255));
     }
     jdbc.update(
-        "UPDATE network_snapshots SET attack_recorded_at = ?, attack_read_failed = ? WHERE id = ?",
-        Timestamp.valueOf(LocalDateTime.now()), failed, snapshotId);
+        "UPDATE network_snapshots SET attack_recorded_at = now(), attack_read_failed = ? WHERE id = ?",
+        failed, snapshotId);
+  }
+
+  /** Marks a snapshot's read failed, so it is tried again later rather than on every look. */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void markFailed(UUID snapshotId) {
+    jdbc.update(
+        "UPDATE network_snapshots SET attack_recorded_at = now(), attack_read_failed = TRUE WHERE id = ?",
+        snapshotId);
   }
 
   /** Each snapshot's recorded techniques, by snapshot id. */
@@ -156,6 +177,9 @@ public class SnapshotTechniqueStore {
   /** Board-free seam: the reconcile over plain inputs. */
   void reconcileEvents(List<NetworkSnapshotEntity> ordered, List<Recorded> recorded) {
     List<Map<String, SeenTechnique>> fresh = newToNetwork(recorded);
+    // The first snapshot has nothing before it, so no event: clears any left when the one before it
+    // was removed.
+    if (!ordered.isEmpty()) reconcile(ordered.get(0), null, Map.of());
     for (int i = 1; i < ordered.size(); i++) {
       if (fresh.get(i) != null) reconcile(ordered.get(i), ordered.get(i - 1), fresh.get(i));
     }
@@ -169,7 +193,7 @@ public class SnapshotTechniqueStore {
     for (NetworkChangeEventEntity e : have) {
       if (wanted.containsKey(e.getEntityKey()) && kept.add(e.getEntityKey())) {
         UUID from = e.getFromSnapshot() == null ? null : e.getFromSnapshot().getId();
-        if (!Objects.equals(from, previous.getId())) {
+        if (previous != null && !Objects.equals(from, previous.getId())) {
           e.setFromSnapshot(previous);
           events.save(e);
         }

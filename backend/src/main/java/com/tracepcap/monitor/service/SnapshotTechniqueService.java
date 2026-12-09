@@ -38,7 +38,8 @@ public class SnapshotTechniqueService {
     List<Recorded> inOrder = ordered.stream()
         .map(s -> recorded.getOrDefault(s.getId(), new Recorded(State.PENDING, Map.of()))).toList();
     List<Map<String, SeenTechnique>> fresh = SnapshotTechniqueStore.newToNetwork(inOrder);
-    if (inOrder.stream().anyMatch(r -> r.state() == State.PENDING) && !jobs.isRunning(networkId)) {
+    // Not read yet, or a failed read due another try: start it in the background.
+    if (!jobs.isRunning(networkId) && !store.pending(networkId).isEmpty()) {
       jobs.refreshLater(networkId);
     }
     List<SnapshotTechniquesDto> out = new ArrayList<>();

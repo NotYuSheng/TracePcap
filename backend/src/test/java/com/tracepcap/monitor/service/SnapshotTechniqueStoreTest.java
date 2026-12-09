@@ -85,9 +85,19 @@ class SnapshotTechniqueStoreTest {
   @Test
   void aSnapshotWhoseAnswerIsUnknownKeepsItsEvents() {
     snapshot();
-    snapshot();
+    var second = snapshot();
     store.reconcileEvents(ordered, List.of(new Recorded(State.PENDING, Map.of()), read("T1219")));
-    verify(events, never()).findByToSnapshotId(org.mockito.ArgumentMatchers.any());
+    verify(events, never()).findByToSnapshotId(second.getId());
     verify(events, never()).saveAll(anyList());
+  }
+
+  /** When the first snapshot is removed, the one that becomes first has nothing before it (#1482). */
+  @Test
+  void theFirstSnapshotKeepsNoNewTechniqueEvent() {
+    var first = snapshot();
+    var leftOver = SnapshotTechniqueStore.event(first, null, new SeenTechnique("T1219", List.of("TA0011"), null));
+    when(events.findByToSnapshotId(first.getId())).thenReturn(List.of(leftOver));
+    store.reconcileEvents(ordered, List.of(read("T1219")));
+    verify(events).deleteAll(List.of(leftOver));
   }
 }
