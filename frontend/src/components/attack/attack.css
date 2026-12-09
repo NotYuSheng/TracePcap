@@ -1,0 +1,222 @@
+/* The ATT&CK tab and its pieces (#1478). The state colours match STATE_SWATCH in
+   features/attack/tacticState.ts; change both together. Status hues follow Story's tags (StorySummary.css); an
+   answered tactic is solid so it differs from an open one in lightness, not hue alone. */
+.attack-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+}
+
+.attack-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 112px;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid #9ca3af;
+  background: #fff;
+  color: #374151;
+}
+
+.attack-tile:focus-visible {
+  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline-offset: 2px;
+}
+
+.attack-tile-id {
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.attack-tile-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.attack-tile-status {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.attack-tile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.attack-chip {
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  color: #374151;
+}
+
+.attack-tile.is-ANSWERED {
+  background: #166534;
+  border-color: #166534;
+  color: #fff;
+}
+
+.attack-tile.is-ANSWERED .attack-chip {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: transparent;
+  color: #fff;
+}
+
+.attack-tile.is-OPEN {
+  background: #fef3c7;
+  border-color: #b45309;
+  color: #92400e;
+}
+
+.attack-tile.is-UNCHECKED {
+  background: #fff;
+  border-color: #9ca3af;
+  color: #374151;
+}
+
+.attack-tile.is-RULED_OUT {
+  background: #e5e7eb;
+  border-color: #e5e7eb;
+  color: #525a68;
+}
+
+.attack-tile.is-NOT_OBSERVABLE {
+  background: #fff;
+  border: 1px dashed #9ca3af;
+  color: #525a68;
+}
+
+.attack-tile.is-selected {
+  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline-offset: 2px;
+}
+
+.attack-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.75rem;
+  color: #525a68;
+}
+
+.attack-legend-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.attack-source {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.attack-source.src-RULE { background: #dbeafe; color: #1e3a8a; }
+.attack-source.src-CHECK { background: #ede9fe; color: #4c1d95; }
+.attack-source.src-RULE_CLASS { background: #f1f5f9; color: #334155; }
+
+.attack-mini {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.attack-mini span {
+  display: block;
+  height: 18px;
+  border-radius: 3px;
+}
+
+.attack-flow {
+  display: flex;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.attack-flow-step {
+  flex: 1 0 170px;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attack-flow-rail {
+  display: flex;
+  align-items: center;
+}
+
+.attack-flow-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  border: 3px solid #b45309;
+  background: #fff;
+}
+
+.attack-flow-dot.is-ANSWERED {
+  border-color: #166534;
+  background: #166534;
+}
+
+.attack-flow-line {
+  flex: 1 1 auto;
+  height: 2px;
+  background: #d1d5db;
+}
+
+.attack-flow-body {
+  padding-right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.8rem;
+}
+
+.attack-status {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+}
+
+.attack-status.is-ANSWERED { background: #166534; color: #fff; }
+.attack-status.is-OPEN { background: #fef3c7; color: #92400e; border-color: #b45309; }
+.attack-status.is-UNCHECKED { background: #fff; color: #374151; border-color: #9ca3af; }
+.attack-status.is-RULED_OUT { background: #e5e7eb; color: #525a68; }
+.attack-status.is-NOT_OBSERVABLE { background: #fff; color: #525a68; border: 1px dashed #9ca3af; }
+
+/* A check's headline can carry a URL and a hash: four lines, the rest in the tactic's drawer. */
+.attack-flow-what {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

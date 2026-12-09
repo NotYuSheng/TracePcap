@@ -1,0 +1,61 @@
+MITRE ATT&CK
+============
+
+The **ATT&CK** tab lists what a capture shows of an attack, tactic by tactic, using the
+14 tactics of `MITRE ATT&CK Enterprise <https://attack.mitre.org/>`_. The Overview has
+a compact version: one square per tactic, coloured by status, with a link to the tab.
+
+Tactics
+-------
+
+Each tactic shows its status on this capture, the same statuses Story uses:
+
+- **Answered**: one of TracePcap's checks concluded something for it.
+- **Open**: there is evidence to look at, from a check or from IDS alerts tagged with
+  it. **No check yet** means open with nothing to look at: no check covers the
+  tactic and nothing here is tagged with it.
+- **Ruled out**: the checks tested the candidates and rejected them.
+- **Not observable**: a capture can't show it, or this one lacks the traffic that would.
+
+Under each tactic are its techniques. Click a tactic to open its drawer: each
+technique with the evidence behind it, links to the conversations to look at, and the
+hosts that took part.
+
+Where each tag comes from
+-------------------------
+
+Every technique says where its tag came from, since they deserve different trust:
+
+- **Rule author**: the IDS rule's own ATT&CK metadata. About half of the bundled
+  Emerging Threats rules carry it.
+- **TracePcap check**: one of TracePcap's checks. A check claims a technique only when
+  its answer shows it: a C2 on a port no service uses is *T1571 Non-Standard Port*, a
+  service started on another host over SMB is *T1021.002* and *T1569.002*.
+- **Rule class, tactic only**: a rule with no tag of its own, placed by its class
+  (``command-and-control`` → Command and Control). It never names a technique, and it
+  never overturns a check's verdict.
+
+A rule's own tag or a check can reopen a tactic the checks ruled out, or one that
+rarely shows on the wire, because the capture holds evidence for it. A tactic that
+never shows in traffic, such as Resource Development, keeps its status.
+
+Attack flow
+-----------
+
+Pick a host to see the tactics it took part in, earliest first, from the IDS alerts it
+sent or received and the checks that name it. An alert belongs to its internal side
+(the victim), or to both sides when neither is internal; a C2 check's step belongs to the
+internal hosts that talked to the server. Repeats merge into one step
+with how often and over what span.
+
+The same tags appear on each IDS alert in a conversation's details.
+
+Not yet
+-------
+
+Filtering conversations by tactic, a Navigator layer export, an ATT&CK section in the
+report, and adding or dismissing a technique by hand are planned (epic #1476).
+
+How the tags are made: :doc:`../architecture/investigation-framework`.
+API: ``GET /api/v1/files/{fileId}/investigation``: each tactic's ``techniques``, and
+``attackFlow``, each host's steps.

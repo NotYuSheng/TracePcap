@@ -727,6 +727,8 @@ export interface InvestigationReport {
   context?: CaptureContext | null;
   /** Hosts read against the honeypot signatures; absent from older backends. */
   honeypots?: Honeypots | null;
+  /** Each host's part in an attack, by ATT&CK tactic, in time order (#1478); absent from older backends. */
+  attackFlow?: import('@/features/attack/types').AttackFlow | null;
 }
 
 /** One thing that points at a honeypot: a signature matched, a behaviour, or analyst evidence. */

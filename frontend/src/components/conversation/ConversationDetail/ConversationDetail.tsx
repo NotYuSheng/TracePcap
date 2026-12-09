@@ -25,6 +25,7 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { HexViewer } from '../HexViewer/HexViewer';
 import { SessionTab } from '../SessionTab/SessionTab';
 import { HostDetailModal } from '@components/common/EntityDetailModal';
+import { AttackTags } from '@components/attack/AttackSourceBadge';
 import { isPrivateIp } from '@/utils/ipClassification';
 import type { DeviceType } from '@/types';
 import './ConversationDetail.css';
@@ -358,6 +359,11 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
               )}
               {g.from == null && g.count > 1 && <span> · {g.count}×</span>}
             </div>
+            {(a.attack?.length ?? 0) > 0 && (
+              <div className="mt-1" style={{ fontSize: '0.75rem' }}>
+                <AttackTags tags={a.attack} />
+              </div>
+            )}
             {a.httpUrl && (
               <div style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }} data-testid="ids-alert-request">
                 <code>

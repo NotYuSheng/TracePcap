@@ -84,6 +84,34 @@ public interface IdsAlertLookup {
   /** One alerted flow's endpoints. */
   record AlertEndpoints(String srcIp, Integer srcPort, String dstIp, Integer dstPort) {}
 
+  /** One rule's alerts between one pair of hosts, and when they fired (#1478). */
+  record PairCount(
+      long sid, String signature, String category, String srcIp, String dstIp,
+      LocalDateTime first, LocalDateTime last, long count) {}
+
+  /**
+   * A capture's alerts counted per rule and host pair: each rule's busiest {@code perRule} pairs,
+   * so a noisy rule can't crowd out a quiet one, then the busiest {@code total} of those.
+   */
+  default List<PairCount> countsByPair(UUID fileId, int perRule, int total) {
+    Map<List<Object>, PairCount> acc = new java.util.LinkedHashMap<>();
+    for (IdsAlertFacts a : forFile(fileId)) {
+      List<Object> k = java.util.Arrays.asList(a.sid(), a.signature(), a.category(), a.srcIp(), a.dstIp());
+      PairCount p = acc.get(k);
+      LocalDateTime t = a.time();
+      acc.put(k, p == null
+          ? new PairCount(a.sid(), a.signature(), a.category(), a.srcIp(), a.dstIp(), t, t, 1)
+          : new PairCount(p.sid(), p.signature(), p.category(), p.srcIp(), p.dstIp(),
+              t != null && (p.first() == null || t.isBefore(p.first())) ? t : p.first(),
+              t != null && (p.last() == null || t.isAfter(p.last())) ? t : p.last(), p.count() + 1));
+    }
+    Map<Long, List<PairCount>> byRule = new java.util.LinkedHashMap<>();
+    acc.values().forEach(p -> byRule.computeIfAbsent(p.sid(), k -> new java.util.ArrayList<>()).add(p));
+    return byRule.values().stream()
+        .flatMap(l -> l.stream().sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(perRule))
+        .sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(total).toList();
+  }
+
   /** A capture's alerts counted per rule (#1477), without loading every record. */
   default List<SignatureCount> countsBySignature(UUID fileId) {
     java.util.Map<List<Object>, long[]> acc = new java.util.LinkedHashMap<>();

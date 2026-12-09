@@ -354,6 +354,78 @@
         },
         "type": "object"
       },
+      "AttackFlowResponse": {
+        "properties": {
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/AttackHostFlowResponse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AttackHostFlowResponse": {
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AttackStepResponse"
+            },
+            "type": "array"
+          },
+          "tactics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AttackStepResponse": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "first": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "last": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "peer": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "tacticName": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AttackTag": {
         "properties": {
           "basis": {
@@ -3616,6 +3688,9 @@
               "$ref": "#/components/schemas/AnswerResponse"
             },
             "type": "array"
+          },
+          "attackFlow": {
+            "$ref": "#/components/schemas/AttackFlowResponse"
           },
           "categories": {
             "items": {
@@ -11394,7 +11469,7 @@
     },
     "/api/v1/files/{fileId}/investigation": {
       "get": {
-        "description": "Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; and which hosts read as honeypots.",
+        "description": "Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic, in time order (#1478).",
         "operationId": "getInvestigation",
         "parameters": [
           {

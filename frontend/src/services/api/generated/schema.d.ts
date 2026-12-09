@@ -1365,7 +1365,7 @@ export interface paths {
         };
         /**
          * Autonomous investigation report for a file
-         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; and which hosts read as honeypots.
+         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic, in time order (#1478).
          */
         get: operations["getInvestigation"];
         put?: never;
@@ -3319,6 +3319,30 @@ export interface components {
             /** Format: double */
             pct?: number;
         };
+        AttackFlowResponse: {
+            hosts?: components["schemas"]["AttackHostFlowResponse"][];
+        };
+        AttackHostFlowResponse: {
+            ip?: string;
+            steps?: components["schemas"]["AttackStepResponse"][];
+            tactics?: string[];
+        };
+        AttackStepResponse: {
+            basis?: string;
+            /** Format: int64 */
+            count?: number;
+            /** Format: date-time */
+            first?: string;
+            /** Format: date-time */
+            last?: string;
+            peer?: string;
+            source?: string;
+            tacticId?: string;
+            tacticName?: string;
+            techniqueId?: string;
+            techniqueName?: string;
+            what?: string;
+        };
         AttackTag: {
             basis?: string;
             /** @enum {string} */
@@ -4489,6 +4513,7 @@ export interface components {
         };
         InvestigationReportResponse: {
             additional?: components["schemas"]["AnswerResponse"][];
+            attackFlow?: components["schemas"]["AttackFlowResponse"];
             categories?: components["schemas"]["CategoryStatusResponse"][];
             considered?: components["schemas"]["ConsideredResponse"][];
             context?: components["schemas"]["CaptureContextResponse"];

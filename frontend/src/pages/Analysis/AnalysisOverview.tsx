@@ -12,6 +12,7 @@ import type { AnalysisData, TimelineDataPoint } from '@/types';
 import { useHostGroups, groupSize } from '@/features/network/hooks/useHostGroups';
 import { SourceTag } from '@components/analysis/Overview/SourceTag';
 import { WorthALookCard } from '@components/analysis/Overview/WorthALookCard';
+import { AttackOverviewCard } from '@components/attack/AttackOverviewCard';
 import { MixBar, type MixRow } from '@components/analysis/Overview/MixBar';
 import '@components/analysis/Overview/Overview.css';
 import { getProtocolColor } from '@/features/network/constants';
@@ -521,6 +522,9 @@ export const AnalysisOverview = () => {
           {fileId && (
             <WorthALookCard fileId={fileId} categories={categories} />
           )}
+
+          {/* The 14 ATT&CK tactics at a glance, linking to the ATT&CK tab (#1478). */}
+          {fileId && <AttackOverviewCard fileId={fileId} categories={categories} />}
 
           {(
             <section className="ov-card" aria-labelledby="ov-apps">
