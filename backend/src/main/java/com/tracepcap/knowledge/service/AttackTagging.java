@@ -2,7 +2,6 @@ package com.tracepcap.knowledge.service;
 
 import com.tracepcap.analysis.spi.IdsAlertLookup;
 import com.tracepcap.analysis.spi.IdsRuleMetadata;
-import com.tracepcap.common.attack.AttackMatrix;
 import com.tracepcap.common.attack.AttackTag;
 import com.tracepcap.common.text.Humanize;
 import com.tracepcap.knowledge.spi.Answer;
@@ -78,9 +77,7 @@ public class AttackTagging {
       }
     }
     for (IdsAlertLookup.SignatureCount c : counts) {
-      List<AttackTag> tags = rules.rule(c.sid())
-          .map(info -> info.attackFor(c.category()))
-          .orElseGet(() -> AttackMatrix.forAlert(List.of(), null, c.category()));
+      List<AttackTag> tags = rules.attackFor(c.sid(), c.category());
       for (AttackTag t : tags) acc.computeIfAbsent(t, k -> new Acc()).addAlerts(c.signature(), c.count());
     }
     Map<String, List<TechniqueEvidence>> out = new LinkedHashMap<>();

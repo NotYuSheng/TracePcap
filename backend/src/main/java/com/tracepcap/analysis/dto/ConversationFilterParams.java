@@ -67,6 +67,13 @@ public class ConversationFilterParams {
   private final List<String> attackSignatures;
 
   /**
+   * The rules (sids) the ATT&CK filter picked: a conversation whose recorded alerts include one
+   * matches too, which catches a label cut short before its sid. Null with {@link #attackSignatures}
+   * null = no ATT&CK filter.
+   */
+  private final java.util.Set<Long> attackSids;
+
+  /**
    * Restrict to conversations that contain at least one packet whose payload includes this byte
    * pattern. Accepts ASCII strings (e.g. {@code GET /admin}) or hex sequences (e.g. {@code
    * 0x474554} or {@code 47 45 54}). Null or blank = no filter.

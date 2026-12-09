@@ -41,6 +41,17 @@ public interface IdsRuleMetadata {
   /** The rule, or empty when it isn't in the active ruleset (a custom or since-removed rule). */
   Optional<RuleInfo> rule(long sid);
 
+  /**
+   * An alert's ATT&CK tags (#1477): its rule's own, else the tactic its class implies; a rule
+   * outside the ruleset goes by the class the alert logged. The one place an alert gets its tags,
+   * so the ATT&CK tab, the filter, the flow and an alert's chips agree.
+   */
+  default java.util.List<com.tracepcap.common.attack.AttackTag> attackFor(long sid, String loggedCategory) {
+    return rule(sid)
+        .map(r -> r.attackFor(loggedCategory))
+        .orElseGet(() -> com.tracepcap.common.attack.AttackMatrix.forAlert(java.util.List.of(), null, loggedCategory));
+  }
+
   /** No ruleset known: every lookup is empty, so callers fall back to their own reading. */
   IdsRuleMetadata NONE = sid -> Optional.empty();
 }

@@ -37,22 +37,18 @@ public class AttackConversationFilter {
   private final IdsRuleMetadata rules;
   private final com.tracepcap.analysis.spi.ConversationLookup conversations;
 
-  /** A conversation's alert label: {@code "<signature> (sid:<id> sev:<n>)"} (SuricataService). */
-  private static final java.util.regex.Pattern LABEL_SID = java.util.regex.Pattern.compile("\\(sid:(\\d+)");
-
   /**
-   * The conversations' alert labels in this capture whose rule is tagged with any of {@code ids},
-   * for the conversations filter; empty when no alert carries one.
+   * The conversations' alert labels in this capture that name one of these rules, for the
+   * conversations filter; empty when none does.
    */
-  public List<String> alertLabels(UUID fileId, Collection<String> ids) {
-    Set<Long> sids = sids(fileId, ids);
+  public List<String> alertLabels(UUID fileId, Set<Long> sids) {
     if (sids.isEmpty()) return List.of();
     return labelsFor(sids, conversations.distinctValues(
         fileId, com.tracepcap.analysis.spi.ConversationLookup.Facet.SURICATA_ALERT));
   }
 
   /** The rules in this capture tagged with any of {@code ids}, by sid: two rules can share a message. */
-  Set<Long> sids(UUID fileId, Collection<String> ids) {
+  public Set<Long> sids(UUID fileId, Collection<String> ids) {
     Set<Long> out = new LinkedHashSet<>();
     for (IdsAlertLookup.SignatureCount c : alerts.countsBySignature(fileId)) {
       if (tagsOf(c).stream().anyMatch(t -> matches(t, ids))) out.add(c.sid());
@@ -64,25 +60,30 @@ public class AttackConversationFilter {
   static List<String> labelsFor(Set<Long> sids, Collection<String> labels) {
     List<String> out = new ArrayList<>();
     for (String label : labels) {
-      if (label == null) continue;
-      java.util.regex.Matcher m = LABEL_SID.matcher(label);
-      if (m.find() && sids.contains(Long.parseLong(m.group(1)))) out.add(label);
+      Long sid = IdsAlertLookup.sidOf(label);
+      if (sid != null && sids.contains(sid)) out.add(label);
     }
     return out;
   }
 
-  /** Every tactic and technique this capture's alerts carry, in matrix order, techniques under each. */
+  /**
+   * Every tactic and technique this capture's alerts carry, in matrix order, each tactic's techniques
+   * under it: a technique filed under two tactics is listed under both.
+   */
   public List<Option> options(UUID fileId) {
     Map<String, Long> tactics = new LinkedHashMap<>();
-    Map<String, Long> techniques = new LinkedHashMap<>();
-    Map<String, AttackTag> techniqueTag = new LinkedHashMap<>();
+    // tactic id → technique id → [alerts, name]
+    Map<String, Map<String, Long>> techniques = new LinkedHashMap<>();
+    Map<String, String> names = new LinkedHashMap<>();
     for (IdsAlertLookup.SignatureCount c : alerts.countsBySignature(fileId)) {
-      Set<String> seen = new LinkedHashSet<>();
+      Set<String> seenTactics = new LinkedHashSet<>();
+      Set<List<String>> seenTechniques = new LinkedHashSet<>();
       for (AttackTag t : tagsOf(c)) {
-        if (seen.add(t.tacticId())) tactics.merge(t.tacticId(), c.count(), Long::sum);
-        if (t.techniqueId() != null && seen.add(t.techniqueId())) {
-          techniques.merge(t.techniqueId(), c.count(), Long::sum);
-          techniqueTag.putIfAbsent(t.techniqueId(), t);
+        if (seenTactics.add(t.tacticId())) tactics.merge(t.tacticId(), c.count(), Long::sum);
+        if (t.techniqueId() != null && seenTechniques.add(List.of(t.tacticId(), t.techniqueId()))) {
+          techniques.computeIfAbsent(t.tacticId(), k -> new LinkedHashMap<>())
+              .merge(t.techniqueId(), c.count(), Long::sum);
+          names.putIfAbsent(t.techniqueId(), t.techniqueName());
         }
       }
     }
@@ -90,25 +91,21 @@ public class AttackConversationFilter {
     for (String tactic : AttackMatrix.tacticIds()) {
       if (!tactics.containsKey(tactic)) continue;
       out.add(new Option(tactic, AttackMatrix.tacticName(tactic), "TACTIC", tactic, tactics.get(tactic)));
-      techniqueTag.forEach((id, tag) -> {
-        if (tag.tacticId().equals(tactic)) {
-          out.add(new Option(id, tag.techniqueName(), "TECHNIQUE", tactic, techniques.get(id)));
-        }
-      });
+      techniques.getOrDefault(tactic, Map.of()).forEach((id, n) ->
+          out.add(new Option(id, names.get(id), "TECHNIQUE", tactic, n)));
     }
     return out;
   }
 
   private List<AttackTag> tagsOf(IdsAlertLookup.SignatureCount c) {
-    return rules.rule(c.sid())
-        .map(info -> info.attackFor(c.category()))
-        .orElseGet(() -> AttackMatrix.forAlert(List.of(), null, c.category()));
+    return rules.attackFor(c.sid(), c.category());
   }
 
   /** Whether a tag carries one of the ids: its tactic, its technique, or a parent of its technique. */
   static boolean matches(AttackTag t, Collection<String> ids) {
     for (String raw : ids) {
-      String id = raw.trim();
+      if (raw == null) continue;
+      String id = raw.trim().toUpperCase(java.util.Locale.ROOT);
       if (id.equals(t.tacticId())) return true;
       String tech = t.techniqueId();
       if (tech != null && (tech.equals(id) || tech.startsWith(id + "."))) return true;

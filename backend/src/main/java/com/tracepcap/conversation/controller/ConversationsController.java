@@ -238,6 +238,13 @@ public class ConversationsController {
     return ResponseEntity.ok(conversationQueryService.getDistinctCustomSignatures(fileId, networkId));
   }
 
+  @GetMapping("/{fileId}/attack-options")
+  @Operation(summary = "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)")
+  public ResponseEntity<List<com.tracepcap.conversation.service.AttackConversationFilter.Option>> getAttackOptions(
+      @PathVariable UUID fileId) {
+    return ResponseEntity.ok(attackFilter.options(fileId));
+  }
+
   /** Returns the distinct Suricata IDS alert strings present for this file. */
   @GetMapping("/{fileId}/suricata-alerts")
   @Operation(summary = "List distinct Suricata IDS alerts for a file")
@@ -477,21 +484,15 @@ public class ConversationsController {
     }
   }
 
-  /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */
-  /** The ATT&CK filter (#1480), resolved to this capture's tagged alert signatures. */
+  /** The ATT&CK filter (#1480), resolved to this capture's tagged rules and their alert labels. */
   private ConversationFilterParams withAttack(ConversationFilterParams params, UUID fileId, String attack) {
     List<String> ids = splitComma(attack);
     if (ids.isEmpty()) return params;
-    return params.toBuilder().attackSignatures(attackFilter.alertLabels(fileId, ids)).build();
+    var sids = attackFilter.sids(fileId, ids);
+    return params.toBuilder().attackSids(sids).attackSignatures(attackFilter.alertLabels(fileId, sids)).build();
   }
 
-  @GetMapping("/{fileId}/attack-options")
-  @Operation(summary = "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)")
-  public ResponseEntity<List<com.tracepcap.conversation.service.AttackConversationFilter.Option>> getAttackOptions(
-      @PathVariable UUID fileId) {
-    return ResponseEntity.ok(attackFilter.options(fileId));
-  }
-
+  /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */
   private static ConversationFilterParams buildFilterParams(
       String ip,
       Integer port,

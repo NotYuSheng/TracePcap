@@ -58,4 +58,27 @@ describe('ATT&CK filter (#1480)', () => {
     renderPanel([]);
     expect(screen.queryByTestId('filter-attack')).not.toBeInTheDocument();
   });
+
+  it("keeps an active id that isn't listed visible and removable", async () => {
+    const onFiltersChange = renderPanel(OPTIONS, { ...filters, attack: ['T1021'] });
+    const box = await screen.findByRole('checkbox', { name: /T1021/ });
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    expect(onFiltersChange).toHaveBeenCalledWith({ attack: [] });
+  });
+
+  it('shows the section for an active filter even when the options failed to load', async () => {
+    renderPanel([], { ...filters, attack: ['TA0011'] });
+    expect(await screen.findByTestId('filter-attack')).toBeInTheDocument();
+  });
+
+  it('lists a technique filed under two tactics under each', async () => {
+    renderPanel([
+      { id: 'TA0001', name: 'Initial Access', kind: 'TACTIC', tacticId: 'TA0001', alerts: 5 },
+      { id: 'T1078', name: 'Valid Accounts', kind: 'TECHNIQUE', tacticId: 'TA0001', alerts: 5 },
+      { id: 'TA0004', name: 'Privilege Escalation', kind: 'TACTIC', tacticId: 'TA0004', alerts: 5 },
+      { id: 'T1078', name: 'Valid Accounts', kind: 'TECHNIQUE', tacticId: 'TA0004', alerts: 5 },
+    ]);
+    expect(await screen.findAllByRole('checkbox', { name: /T1078/ })).toHaveLength(2);
+  });
 });

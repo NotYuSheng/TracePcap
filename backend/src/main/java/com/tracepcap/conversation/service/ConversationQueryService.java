@@ -701,8 +701,6 @@ public class ConversationQueryService {
 
   /** An alert's ATT&CK tags: the rule's own, else its class's tactic (#1477). */
   private List<com.tracepcap.common.attack.AttackTag> attackFor(long sid, String category) {
-    return idsRuleMetadata.rule(sid)
-        .map(r -> r.attackFor(category))
-        .orElseGet(() -> com.tracepcap.common.attack.AttackMatrix.forAlert(List.of(), null, category));
+    return idsRuleMetadata.attackFor(sid, category);
   }
 }

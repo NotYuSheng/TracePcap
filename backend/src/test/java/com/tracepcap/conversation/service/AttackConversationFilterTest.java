@@ -17,6 +17,10 @@ class AttackConversationFilterTest {
     if (sid == 1) return Optional.of(new IdsRuleMetadata.RuleInfo(true, null, List.of(
         AttackTag.technique("TA0008", "T1021.002", "SMB/Windows Admin Shares", AttackTag.Source.RULE, "rule metadata")), null));
     if (sid == 2) return Optional.of(new IdsRuleMetadata.RuleInfo(true, "STRRAT", List.of(), "command-and-control"));
+    // One technique filed under two tactics.
+    if (sid == 4) return Optional.of(new IdsRuleMetadata.RuleInfo(true, null, List.of(
+        AttackTag.technique("TA0001", "T1078", "Valid Accounts", AttackTag.Source.RULE, "rule metadata"),
+        AttackTag.technique("TA0004", "T1078", "Valid Accounts", AttackTag.Source.RULE, "rule metadata")), null));
     return Optional.empty();
   };
 
@@ -28,7 +32,8 @@ class AttackConversationFilterTest {
       return List.of(
           new SignatureCount(1, "ET EXPLOIT SMB admin share", null, 4),
           new SignatureCount(2, "ET MALWARE STRRAT CnC Checkin", "Malware Command and Control Activity Detected", 102),
-          new SignatureCount(3, "ET INFO policy thing", "Potential Corporate Privacy Violation", 9));
+          new SignatureCount(3, "ET INFO policy thing", "Potential Corporate Privacy Violation", 9),
+          new SignatureCount(4, "ET POLICY valid account", null, 5));
     }
   };
 
@@ -43,7 +48,9 @@ class AttackConversationFilterTest {
     assertThat(filter.sids(null, List.of("TA0008", "TA0011"))).hasSize(2);
     // Nothing carries it: nothing, so the filter matches no conversation.
     assertThat(filter.sids(null, List.of("TA0040"))).isEmpty();
-    assertThat(filter.alertLabels(null, List.of("TA0040"))).isEmpty();
+    assertThat(filter.alertLabels(null, java.util.Set.of())).isEmpty();
+    // Ids typed in any case.
+    assertThat(filter.sids(null, List.of(" ta0011 "))).containsExactly(2L);
   }
 
   /** Conversations store "<signature> (sid:<id> sev:<n>)": the label is matched by its sid. */
@@ -61,6 +68,11 @@ class AttackConversationFilterTest {
         .extracting(AttackConversationFilter.Option::id, AttackConversationFilter.Option::kind,
             AttackConversationFilter.Option::alerts)
         .containsExactly(
+            org.assertj.core.groups.Tuple.tuple("TA0001", "TACTIC", 5L),
+            org.assertj.core.groups.Tuple.tuple("T1078", "TECHNIQUE", 5L),
+            org.assertj.core.groups.Tuple.tuple("TA0004", "TACTIC", 5L),
+            // Listed under each tactic it's filed under.
+            org.assertj.core.groups.Tuple.tuple("T1078", "TECHNIQUE", 5L),
             org.assertj.core.groups.Tuple.tuple("TA0008", "TACTIC", 4L),
             org.assertj.core.groups.Tuple.tuple("T1021.002", "TECHNIQUE", 4L),
             org.assertj.core.groups.Tuple.tuple("TA0011", "TACTIC", 102L));

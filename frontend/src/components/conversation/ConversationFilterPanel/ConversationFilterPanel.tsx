@@ -1,5 +1,6 @@
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { InfoPopover as SharedInfoPopover } from '@components/common/InfoPopover';
 import React, { useState, useEffect, useRef } from 'react';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { Badge, Button, Form, Popover } from '@govtechsg/sgds-react';
@@ -78,6 +79,35 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
         aria-label={`About ${title}`}
       >
         <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
+      </Button>
+    </EscapableOverlayTrigger>
+  );
+}
+
+/** The ATT&CK section's explainer, in the shared InfoPopover's form (kind, source, docs link). */
+function AttackFilterInfo() {
+  const popover = (
+    <SharedInfoPopover
+      id="info-attack"
+      kind="How it works"
+      title="MITRE ATT&CK"
+      source="the IDS rules' tags"
+      docs="features/mitre-attack"
+    >
+      <p className="mb-2">
+        Shows the conversations whose IDS alerts are tagged with the tactic or technique: by the
+        rule&apos;s own ATT&amp;CK metadata, or by its class for a tactic. A technique takes its
+        sub-techniques.
+      </p>
+      <p className="mb-0">
+        Only what this capture&apos;s alerts carry is listed, with how many alerts carry it.
+      </p>
+    </SharedInfoPopover>
+  );
+  return (
+    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
+      <Button type="button" variant="link" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label="About MITRE ATT&CK">
+        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.8rem' }} />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -855,30 +885,32 @@ export function ConversationFilterPanel({
                 </div>
               )}
 
-              {/* ATT&CK (#1480): conversations whose IDS alerts carry a tactic or technique */}
-              {attackOptions.length > 0 && (
+              {/* ATT&CK (#1480): conversations whose IDS alerts carry a tactic or technique. Ids in
+                  the filter that aren't listed (a parent technique, a hand-written link) still
+                  show, checked, so an active filter can always be seen and taken off. */}
+              {(attackOptions.length > 0 || (filters.attack?.length ?? 0) > 0) && (
                 <div className="col-12" data-testid="filter-attack">
                   <PillSectionHeader
                     label="MITRE ATT&CK"
-                    info={
-                      <InfoPopover
-                        id="info-attack"
-                        title="MITRE ATT&CK"
-                        body="Conversations whose IDS alerts are tagged with the tactic or technique: by the rule's own ATT&CK metadata, or by its class for a tactic. Only tactics and techniques this capture's alerts carry are shown; the number is how many alerts carry it."
-                      />
-                    }
+                    info={<AttackFilterInfo />}
                     onSelectAll={() => onFiltersChange({ attack: attackOptions.filter(o => o.kind === 'TACTIC').map(o => o.id) })}
                     onDeselectAll={() => onFiltersChange({ attack: [] })}
                   />
                   <div className="d-flex flex-column gap-1">
-                    {attackOptions.map(o => {
+                    {[
+                      ...attackOptions,
+                      ...(filters.attack ?? [])
+                        .filter(id => !attackOptions.some(o => o.id === id))
+                        .map(id => ({ id, name: null, kind: 'TECHNIQUE' as const, tacticId: '', alerts: -1 })),
+                    ].map(o => {
                       const selected = filters.attack ?? [];
                       const isActive = selected.includes(o.id);
+                      const unlisted = o.alerts < 0;
                       return (
                         <label
-                          key={o.id}
+                          key={`${o.tacticId}|${o.id}`}
                           className="d-flex align-items-start gap-2"
-                          style={{ cursor: 'pointer', fontSize: '0.8rem', paddingLeft: o.kind === 'TECHNIQUE' ? '1.2rem' : 0 }}
+                          style={{ cursor: 'pointer', fontSize: '0.8rem', paddingLeft: o.kind === 'TECHNIQUE' && !unlisted ? '1.2rem' : 0 }}
                         >
                           <input
                             type="checkbox"
@@ -888,9 +920,9 @@ export function ConversationFilterPanel({
                           />
                           <span>
                             <code className="me-1">{o.id}</code>
-                            {o.name}
+                            {unlisted ? <span className="text-muted">in the filter; not one this capture&apos;s alerts list</span> : o.name}
                           </span>
-                          <FilterPillCount n={o.alerts} />
+                          {!unlisted && <FilterPillCount n={o.alerts} />}
                         </label>
                       );
                     })}

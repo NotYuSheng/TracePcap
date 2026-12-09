@@ -114,6 +114,9 @@ public class ReportService {
     ReportRequest req = request != null ? request : new ReportRequest();
     Facts facts = gather(fileId, req.getNetworkId(), ReportClock.of(req.getTimeZone()));
     Set<Section> sections = req.effectiveSections();
+    // Read before the summary page, so its contents list names the section only when it's there.
+    List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> attack =
+        sections.contains(Section.ATTACK) ? attackTactics(fileId) : List.of();
 
     Document doc = new Document(PageSize.A4, 40, 40, 54, 44);
     try {
@@ -141,18 +144,15 @@ public class ReportService {
         doc.newPage();
         map(doc, req);
       }
-      restOfReport(doc, facts, sections, req);
+      restOfReport(doc, facts, sections, req, !attack.isEmpty());
       doc.setPageSize(PageSize.A4);
       if (sections.contains(Section.STORY) && hasStory(facts)) {
         doc.newPage();
         story(doc, facts.story());
       }
-      if (sections.contains(Section.ATTACK)) {
-        var tactics = attackTactics(fileId);
-        if (!tactics.isEmpty()) {
-          doc.newPage();
-          attack(doc, tactics);
-        }
+      if (!attack.isEmpty()) {
+        doc.newPage();
+        attack(doc, attack);
       }
       if (sections.contains(Section.TRAFFIC)) {
         doc.newPage();
@@ -471,10 +471,11 @@ public class ReportService {
   }
 
   /** After the briefing: what the rest of the report holds, and what it leaves out and why. */
-  private void restOfReport(Document doc, Facts f, Set<Section> sections, ReportRequest req) throws Exception {
+  private void restOfReport(Document doc, Facts f, Set<Section> sections, ReportRequest req, boolean hasAttack)
+      throws Exception {
     List<String> inside = new ArrayList<>();
     if (sections.contains(Section.STORY) && hasStory(f)) inside.add("Story: the narrative and findings from the Story tab");
-    if (sections.contains(Section.ATTACK)) inside.add("MITRE ATT&CK: each tactic's status, its techniques and where each tag came from");
+    if (hasAttack) inside.add("MITRE ATT&CK: each tactic's status, its techniques and where each tag came from");
     if (sections.contains(Section.TRAFFIC)) inside.add("Traffic: where it goes, flows between organisations, protocols and apps");
     if (sections.contains(Section.CONVERSATIONS)) inside.add("Conversations: the busiest " + BUSIEST + ", and the internet hosts");
     if (sections.contains(Section.EXTRACTED_FILES) && !f.extracted().isEmpty()) inside.add("Extracted files: " + f.extracted().size());
@@ -486,6 +487,7 @@ public class ReportService {
     if (!f.file().isEnableFileExtraction()) out.add("Extracted files: extraction was off");
     else if (f.extracted().isEmpty()) out.add("Extracted files: none were found");
     if (sections.contains(Section.MAP) && (req.getMapImage() == null || req.getMapImage().isBlank())) out.add("Network map: it couldn't be drawn");
+    if (sections.contains(Section.ATTACK) && !hasAttack) out.add("MITRE ATT&CK: it couldn't be read");
     for (Section s : List.of(Section.TRAFFIC, Section.CONVERSATIONS, Section.APPENDIX)) {
       if (!sections.contains(s)) out.add(sectionName(s) + ": left out");
     }
