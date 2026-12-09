@@ -561,7 +561,7 @@ public class StoryService {
               "headline": "...",
               "narrative": [
                 { "title": "...", "lede": "...", "content": "...", "type": "summary|detail|anomaly|conclusion",
-                  "severity": "normal|suspicious|critical", "keyFacts": ["...", "..."], "attack": ["TA0011", "T1571"],
+                  "severity": "normal|suspicious|critical", "keyFacts": ["...", "..."], "attack": ["<ids from the ATT&CK block>"],
                   "relatedData": { "packets": [], "conversations": [], "hosts": [] } }
               ],
               "highlights": [
