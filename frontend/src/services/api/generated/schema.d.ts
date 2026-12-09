@@ -4635,6 +4635,7 @@ export interface components {
             id?: string;
         };
         NarrativeSection: {
+            attack?: string[];
             content?: string;
             keyFacts?: string[];
             lede?: string;

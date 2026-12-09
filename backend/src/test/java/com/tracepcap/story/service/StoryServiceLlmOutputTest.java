@@ -20,11 +20,32 @@ class StoryServiceLlmOutputTest {
   private final StoryService service =
       new StoryService(
           null, null, null, null, null, null, null, new ObjectMapper(), null, null, null, null, null,
-          null, null, null, null, List.of(), null);
+          null, null, null, null, List.of(), null, null);
 
   private StoryResponse parse(String content) {
+    return parse(content, "");
+  }
+
+  private StoryResponse parse(String content, String prompt) {
     return ReflectionTestUtils.invokeMethod(
-        service, "parseStoryContent", content, UUID.randomUUID(), UUID.randomUUID());
+        service, "parseStoryContent", content, UUID.randomUUID(), UUID.randomUUID(), prompt);
+  }
+
+  /** A section keeps only the ATT&CK ids the prompt gave the writer (#1479). */
+  @Test
+  void aSectionKeepsOnlyTheAttackIdsItWasGiven() {
+    String prompt = "intro\n" + StoryService.ATTACK_HEADER + "\n- TA0011 Command and Control:\n"
+        + "  - T1571 Non-Standard Port (TracePcap check c2: port 12132): 141.98.10.79 — C2\n\n## File Information\nT1059 mentioned here";
+    StoryResponse r = parse("""
+        {"headline": "h", "narrative": [
+          {"title": "C2", "content": "c", "type": "detail", "attack": ["TA0011", "T1571", "T1059", "T9999", " TA0011 "]},
+          {"title": "Other", "content": "c", "type": "detail", "attack": ["T1059"]},
+          {"title": "None", "content": "c", "type": "detail"}
+        ]}""", prompt);
+    assertThat(r.getNarrative().get(0).getAttack()).containsExactly("TA0011", "T1571");
+    // An id outside the ATT&CK block, though the prompt mentions it elsewhere, is dropped.
+    assertThat(r.getNarrative().get(1).getAttack()).isNull();
+    assertThat(r.getNarrative().get(2).getAttack()).isNull();
   }
 
   @Test

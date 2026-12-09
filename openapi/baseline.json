@@ -4074,6 +4074,12 @@
       },
       "NarrativeSection": {
         "properties": {
+          "attack": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "content": {
             "type": "string"
           },

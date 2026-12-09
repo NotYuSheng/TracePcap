@@ -56,7 +56,11 @@ public class AttackTagging {
 
   /** The capture's tags, tactic id → its techniques, strongest source first. */
   public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, InvestigationReport report) {
-    List<Answer> answers = answers(report);
+    return byTactic(fileId, answers(report));
+  }
+
+  /** The same, from answers already in hand (the story's ground truth, #1479). */
+  public Map<String, List<TechniqueEvidence>> byTactic(UUID fileId, List<Answer> answers) {
     Set<String> c2s = new LinkedHashSet<>();
     answers.forEach(a -> c2s.addAll(CheckTechniques.c2Addresses(a)));
     return group(answers, alerts.countsBySignature(fileId), alerts.endpointsInvolving(fileId, c2s), rules);

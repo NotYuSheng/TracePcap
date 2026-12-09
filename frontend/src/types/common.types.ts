@@ -433,6 +433,8 @@ export interface NarrativeSection {
   keyFacts?: string[] | null;
   /** How serious what it describes is, when the model said. */
   severity?: 'normal' | 'suspicious' | 'critical' | null;
+  /** The ATT&CK ids it describes, only ones the capture's tags gave the writer (#1479); absent on older stories. */
+  attack?: string[] | null;
   relatedData: {
     packets?: string[];
     conversations?: string[];
