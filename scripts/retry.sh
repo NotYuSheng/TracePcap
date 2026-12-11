@@ -7,9 +7,14 @@
 # Waits 10s, 20s, 40s, ... between attempts. Exits with the command's last status.
 set -uo pipefail
 
-attempts="${1:?usage: retry.sh <attempts> <command...>}"
+attempts="${1:-}"
+if ! [[ "$attempts" =~ ^[1-9][0-9]*$ ]] || (($# < 2)); then
+  echo "usage: retry.sh <attempts, 1 or more> <command...>" >&2
+  exit 2
+fi
 shift
 delay=10
+status=1
 for ((i = 1; i <= attempts; i++)); do
   "$@" && exit 0
   status=$?

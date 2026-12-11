@@ -9,6 +9,7 @@ on:
       - 'openapi/baseline.json'
       - '.github/workflows/api-schema-drift.yml'
       - '.github/actions/build-stack/**'
+      - 'scripts/retry.sh'
 
 permissions:
   contents: read
