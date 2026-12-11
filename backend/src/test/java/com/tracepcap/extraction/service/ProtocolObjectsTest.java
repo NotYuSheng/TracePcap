@@ -88,4 +88,54 @@ class ProtocolObjectsTest {
     assertThat(ProtocolObjects.baseName("\\share\\drop\\payload.exe")).isEqualTo("payload.exe");
     assertThat(ProtocolObjects.baseName("a/b/c.txt")).isEqualTo("c.txt");
   }
+
+  @Test
+  void pastBlock65535TheNumberWraps_andANewRequestStartsANewTransfer() {
+    List<String[]> rows = new ArrayList<>();
+    rows.add(new String[] {"1", "", "big.img", "", "10.0.0.9", "4000", "10.0.0.1", "69", ""});
+    rows.add(new String[] {"3", "65535", "", "", "10.0.0.1", "5000", "10.0.0.9", "4000", "61"});
+    rows.add(new String[] {"3", "0", "", "", "10.0.0.1", "5000", "10.0.0.9", "4000", "62"});
+    // The same client and ports ask again: a second transfer, not more of the first.
+    rows.add(new String[] {"1", "", "other.img", "", "10.0.0.9", "4000", "10.0.0.1", "69", ""});
+    rows.add(new String[] {"3", "1", "", "", "10.0.0.1", "5000", "10.0.0.9", "4000", "63"});
+    var t = ProtocolObjects.tftpTransfers(rows, 100);
+    assertThat(t).extracting(ProtocolObjects.Transfer::name).containsExactly("big.img", "other.img");
+    assertThat(new String(t.get(0).data())).isEqualTo("ab");
+    assertThat(new String(t.get(1).data())).isEqualTo("c");
+  }
+
+  @Test
+  void anSmbFileIsMatchedByItsPath_notJustItsName() {
+    List<String[]> named = List.of(
+        new String[] {"drop\\payload.exe", "", "\\\\srvA\\share1", "10.0.0.5", "50000", "10.0.0.1", "445"},
+        new String[] {"x\\payload.exe", "", "\\\\srvB\\share2", "10.0.0.6", "50001", "10.0.0.2", "445"});
+    assertThat(ProtocolObjects.bestRequest("\\x\\payload.exe", named)[5]).isEqualTo("10.0.0.2");
+    assertThat(ProtocolObjects.bestRequest("\\drop\\payload.exe", named)[5]).isEqualTo("10.0.0.1");
+    // Only the name to go on, and two requests have it: none, rather than the wrong share.
+    assertThat(ProtocolObjects.bestRequest("payload.exe", named)).isNull();
+  }
+
+  @Test
+  void anUnreadablePartSkipsOnlyItself(@TempDir Path dir) throws Exception {
+    File eml = dir.resolve("m.eml").toFile();
+    Files.writeString(eml.toPath(), String.join("\r\n",
+        "From: a@x.example", "To: b@y.example", "Subject: Mixed", "MIME-Version: 1.0",
+        "Content-Type: multipart/mixed; boundary=\"B\"", "",
+        "--B", "Content-Type: text/plain; charset=\"x-unknown-charset\"", "", "hello",
+        "--B", "Content-Type: application/octet-stream; name=\"a.bin\"",
+        "Content-Disposition: attachment; filename=\"a.bin\"", "Content-Transfer-Encoding: base64", "",
+        "QUJD", "--B--", ""));
+    var mail = ProtocolObjects.parse(eml, 1000);
+    assertThat(mail.subject()).isEqualTo("Mixed");
+    assertThat(mail.attachments()).singleElement().satisfies(a -> {
+      assertThat(a.name()).isEqualTo("a.bin");
+      assertThat(new String(a.data())).isEqualTo("ABC");
+    });
+  }
+
+  @Test
+  void aRepeatedSubjectsCopyNumberPicksItsConversation() {
+    assertThat(ProtocolObjects.copyNumber("Re invoice.eml")).isZero();
+    assertThat(ProtocolObjects.copyNumber("Re invoice(2).eml")).isEqualTo(2);
+  }
 }
