@@ -108,7 +108,8 @@ public class DownloadContributor implements KnowledgeContributor {
             .collect(Collectors.toMap(ConversationFacts::id, Function.identity(), (a, b) -> a));
 
     for (ExtractedFileFacts f : all) {
-      if (f.skipped() || !f.realTransfer() || f.sha256() == null) continue;
+      // HTTP only: an SMB, email or TFTP file may be an upload or a sent message (#1483).
+      if (f.skipped() || !f.httpDownload() || f.sha256() == null) continue;
       boolean riskyType = f.mimeType() != null && RISKY_TYPE.matcher(f.mimeType()).find();
       if (!riskyType && !riskyName(f)) continue;
       ConversationFacts conv = f.conversationId() == null ? null : convs.get(f.conversationId());

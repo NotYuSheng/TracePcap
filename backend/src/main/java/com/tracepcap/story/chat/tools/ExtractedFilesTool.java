@@ -31,9 +31,12 @@ class ExtractedFilesTool implements ChatTool {
   public LlmToolSpec spec() {
     return new LlmToolSpec(name(),
         "Files carried in this capture's traffic, from file extraction: the name, MIME type,"
-            + " size, SHA-256, the URL it came from when known, and how it was found (foundBy"
-            + " 'tshark_http' is a real HTTP transfer, reassembled; 'magic_bytes' is bytes in a raw"
-            + " stream that looked like a file, which may be wrong). stored=false: seen but not kept"
+            + " size, SHA-256, the URL it came from when known, and how it was found (foundBy:"
+            + " 'tshark_http' a real HTTP transfer, server to client; 'tshark_smb' a file copied over"
+            + " a Windows share, either way; 'tshark_imf' an email, as sent or received;"
+            + " 'email_attachment' a file attached to one; 'tftp_reassembly' a TFTP read or write;"
+            + " 'magic_bytes' bytes in a raw stream that looked like a file, which may be wrong)."
+            + " stored=false: seen but not kept"
             + " (over the size limit, say), so there is no hash. Never the file's contents. Empty"
             + " when extraction was off.",
         LlmToolSpec.schema()

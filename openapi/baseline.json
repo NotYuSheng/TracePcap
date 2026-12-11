@@ -2543,10 +2543,17 @@
           "mimeType": {
             "type": "string"
           },
+          "parentId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "sha256": {
             "type": "string"
           },
           "skippedReason": {
+            "type": "string"
+          },
+          "sourceDetail": {
             "type": "string"
           },
           "sourceUrl": {

@@ -35,6 +35,15 @@ public interface ExtractedFileLookup {
     public boolean realTransfer() {
       return method != null && !"magic_bytes".equals(method);
     }
+
+    /**
+     * An HTTP response's body: a transfer whose direction is known, the server's file to the client.
+     * SMB, email and TFTP files (#1483) may go either way (an upload, a sent email, a TFTP write), so
+     * they aren't downloads.
+     */
+    public boolean httpDownload() {
+      return "tshark_http".equals(method);
+    }
   }
 
   List<ExtractedFileFacts> extractedFiles(UUID fileId);

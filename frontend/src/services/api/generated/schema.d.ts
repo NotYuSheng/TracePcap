@@ -4252,8 +4252,11 @@ export interface components {
             /** Format: uuid */
             id?: string;
             mimeType?: string;
+            /** Format: uuid */
+            parentId?: string;
             sha256?: string;
             skippedReason?: string;
+            sourceDetail?: string;
             sourceUrl?: string;
         };
         ExtractionWarningsResponse: {

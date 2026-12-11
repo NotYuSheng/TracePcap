@@ -224,6 +224,8 @@ public class ExtractedFilesController {
         .extractionMethod(e.getExtractionMethod())
         .skippedReason(e.getSkippedReason())
         .sourceUrl(e.getSourceUrl())
+        .sourceDetail(e.getSourceDetail())
+        .parentId(e.getParentId())
         .createdAt(e.getCreatedAt())
         .build();
   }

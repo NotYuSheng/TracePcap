@@ -23,5 +23,9 @@ public class ExtractedFileResponse {
   private String skippedReason;
   /** Where an HTTP download came from (http://host/path?query); null for carved files. */
   private String sourceUrl;
+  /** Where it came from beyond a URL: the SMB path, the email's From / To / Subject (#1483). */
+  private String sourceDetail;
+  /** The extracted file this one was inside (an attachment's .eml). */
+  private UUID parentId;
   private LocalDateTime createdAt;
 }

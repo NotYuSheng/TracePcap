@@ -14,6 +14,10 @@ export interface ExtractedFile {
   skippedReason: string | null;
   /** Where an HTTP download came from (http://host/path?query); null for carved files. */
   sourceUrl?: string | null;
+  /** Where it came from beyond a URL: the SMB path, the email's From / To / Subject, the TFTP file (#1483). */
+  sourceDetail?: string | null;
+  /** The extracted file this one was inside: an attachment's email. */
+  parentId?: string | null;
   createdAt: string;
 }
 

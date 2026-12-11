@@ -19,4 +19,7 @@ public interface ExtractedFileRepository extends JpaRepository<ExtractedFileEnti
   long countByConversationId(UUID conversationId);
 
   boolean existsByFileIdAndSha256(UUID fileId, String sha256);
+
+  /** The file already stored with these contents, to link an attachment to its email (#1483). */
+  java.util.Optional<ExtractedFileEntity> findFirstByFileIdAndSha256(UUID fileId, String sha256);
 }

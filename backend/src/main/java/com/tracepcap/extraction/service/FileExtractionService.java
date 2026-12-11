@@ -31,7 +31,8 @@ import org.springframework.stereotype.Service;
  * <p>Two strategies are used:
  *
  * <ol>
- *   <li>HTTP objects via {@code tshark --export-objects http}
+ *   <li>HTTP objects via {@code tshark --export-objects http}; SMB and email objects likewise, and
+ *       TFTP transfers reassembled from their blocks (#1483), see {@link ProtocolObjects}
  *   <li>Raw TCP/UDP streams: conversations where packets had file-type detections are reconstructed
  *       and scanned for known magic-byte signatures.
  * </ol>
@@ -205,6 +206,12 @@ public class FileExtractionService implements FileExtractionStage {
     }
 
     try {
+      httpCovered.addAll(extractProtocolObjects(file, tempPcapFile, allConvs));
+    } catch (Exception e) {
+      log.warn("SMB / email / TFTP extraction failed for {}: {}", file.getId(), e.getMessage());
+    }
+
+    try {
       extractFromRawStreams(file, tempPcapFile, allConvs, httpCovered);
     } catch (Exception e) {
       log.warn("Raw stream extraction failed for {}: {}", file.getId(), e.getMessage());
@@ -227,6 +234,51 @@ public class FileExtractionService implements FileExtractionStage {
     if (tp != null && ENCRYPTED.matcher(tp.toUpperCase()).find()) return true;
     if (app != null && ENCRYPTED.matcher(app.toUpperCase()).find()) return true;
     return c.tls() != null && (c.tls().ja3Client() != null || c.tls().tlsVersion() != null);
+  }
+
+  /**
+   * SMB and email objects, and TFTP transfers (#1483), each with where it came from; an email's
+   * attachments are stored as their own files linked to it. Returns the conversations they came
+   * from, so raw carving doesn't take the same files again.
+   */
+  private Set<UUID> extractProtocolObjects(FileEntity file, File pcap, List<ConversationFacts> convs) throws Exception {
+    Set<UUID> covered = new java.util.HashSet<>();
+    ProtocolObjects.Conversations lookup = (s, sp, d, dp) -> {
+      ConversationFacts c = convs.isEmpty() ? null : findConvByEndpoints(convs, s, sp, d, dp);
+      return c == null ? null : c.id();
+    };
+    long max = limits.maxFileSizeBytes();
+    File tmp = Files.createTempDirectory("tshark-objects-").toFile();
+    try {
+      List<ProtocolObjects.Found> found = new ArrayList<>();
+      for (String kind : List.of("smb", "imf", "tftp")) {
+        File dir = new File(tmp, kind);
+        if (!dir.mkdirs()) continue;
+        found.addAll(switch (kind) {
+          case "smb" -> ProtocolObjects.smb(pcap, dir, lookup);
+          case "imf" -> ProtocolObjects.email(pcap, dir, lookup, max);
+          default -> ProtocolObjects.tftp(pcap, dir, lookup, max);
+        });
+      }
+      if (!found.isEmpty()) log.info("Exported {} SMB / email / TFTP object(s) from PCAP {}", found.size(), file.getId());
+      for (ProtocolObjects.Found f : found) {
+        try {
+          if (f.conversationId() != null) covered.add(f.conversationId());
+          UUID stored = processLocalFile(file, f.conversationId(), f.file(), f.method(), f.name(), null, f.detail(), null);
+          for (ProtocolObjects.Attachment a : f.attachments()) {
+            File att = new File(tmp, UUID.randomUUID() + ".att");
+            Files.write(att.toPath(), a.data());
+            processLocalFile(file, f.conversationId(), att, "email_attachment", a.name(), null,
+                "Attachment of " + f.detail(), stored);
+          }
+        } catch (Exception e) {
+          log.warn("Failed to store {} object {}: {}", f.method(), f.name(), e.getMessage());
+        }
+      }
+    } finally {
+      deleteDir(tmp);
+    }
+    return covered;
   }
 
   /** Exports HTTP objects; returns the conversations they came from. */
@@ -694,7 +746,7 @@ public class FileExtractionService implements FileExtractionStage {
       if (extractedFileRepository.existsByFileIdAndSha256(file.getId(), sha256)) continue;
 
       String mime = detectMime(fileData);
-      storeExtractedFile(file, conv.id(), fileData, name, mime, sha256, "magic_bytes", null);
+      storeExtractedFile(file, conv.id(), fileData, name, mime, sha256, "magic_bytes", null, null, null);
     }
     return capReached;
   }
@@ -1041,8 +1093,22 @@ public class FileExtractionService implements FileExtractionStage {
   private void processLocalFile(
       FileEntity file, UUID conversationId, File localFile, String method, String shownName, String sourceUrl)
       throws Exception {
+    processLocalFile(file, conversationId, localFile, method, shownName, sourceUrl, null, null);
+  }
+
+  /**
+   * Stores one file; returns its id, or the id of the file already stored with the same contents,
+   * or null when it was skipped (empty, or over the size limit).
+   *
+   * @param detail where it came from beyond a URL (#1483); null for none
+   * @param parentId the file it was inside (an attachment's email); null for none
+   */
+  private UUID processLocalFile(
+      FileEntity file, UUID conversationId, File localFile, String method, String shownName, String sourceUrl,
+      String detail, UUID parentId)
+      throws Exception {
     long rawSize = localFile.length();
-    if (rawSize == 0) return;
+    if (rawSize == 0) return null;
     if (rawSize > limits.maxFileSizeBytes()) {
       log.warn(
           "Skipping extracted file {} ({} bytes) — exceeds {} MB limit",
@@ -1050,17 +1116,18 @@ public class FileExtractionService implements FileExtractionStage {
           rawSize,
           limits.getMaxFileSizeMb());
       recordSkippedFile(file, conversationId, shownName, rawSize, method);
-      return;
+      return null;
     }
     byte[] data = Files.readAllBytes(localFile.toPath());
     String sha256 = sha256Hex(data);
-    if (extractedFileRepository.existsByFileIdAndSha256(file.getId(), sha256)) return;
+    var existing = extractedFileRepository.findFirstByFileIdAndSha256(file.getId(), sha256);
+    if (existing.isPresent()) return existing.get().getId();
 
     String mime = detectMime(data);
-    storeExtractedFile(file, conversationId, data, shownName, mime, sha256, method, sourceUrl);
+    return storeExtractedFile(file, conversationId, data, shownName, mime, sha256, method, sourceUrl, detail, parentId);
   }
 
-  private void storeExtractedFile(
+  private UUID storeExtractedFile(
       FileEntity file,
       UUID conversationId,
       byte[] data,
@@ -1068,7 +1135,9 @@ public class FileExtractionService implements FileExtractionStage {
       String mimeType,
       String sha256,
       String method,
-      String sourceUrl) {
+      String sourceUrl,
+      String detail,
+      UUID parentId) {
 
     String minioPath =
         StorageService.extractedPrefix(file.getId()) + UUID.randomUUID() + "/" + sanitize(filename);
@@ -1086,10 +1155,13 @@ public class FileExtractionService implements FileExtractionStage {
             .minioPath(minioPath)
             .extractionMethod(method)
             .sourceUrl(sourceUrl == null || sourceUrl.length() <= 2000 ? sourceUrl : sourceUrl.substring(0, 2000))
+            .sourceDetail(detail == null || detail.length() <= 1000 ? detail : detail.substring(0, 1000))
+            .parentId(parentId)
             .build();
 
     extractedFileRepository.save(entity);
     log.info("Stored extracted file: {} ({} bytes, sha256={})", filename, data.length, sha256);
+    return entity.getId();
   }
 
   private void recordSkippedFile(
