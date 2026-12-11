@@ -17,7 +17,8 @@ if you need extracted files for a capture processed without it.
 Extraction Methods
 ------------------
 
-TracePcap uses two complementary extraction techniques:
+TracePcap takes files from what carried them (HTTP, SMB, email, TFTP), then
+carves what is left from raw streams:
 
 HTTP Object Extraction
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -33,6 +34,24 @@ file name can't hold percent-encoded (``/managements?id=1`` becomes
 A file is named what the server called it when it said so (the
 ``Content-Disposition`` header: ``Invoice 876597035_003.zip``, not
 ``managements%3f16553a…``); otherwise it keeps tshark's name.
+
+SMB, Email and TFTP
+~~~~~~~~~~~~~~~~~~~
+
+Files moved over other protocols are taken too, each with where it came from
+(shown under its name on the Files page, and searchable):
+
+- **SMB** (``tshark --export-objects smb``): files copied over Windows shares,
+  with the share and path, such as lateral movement or ransomware staging.
+- **Email** (``tshark --export-objects imf``): each message as an ``.eml`` with
+  its From, To and Subject. Each **attachment** is a file of its own ("Email
+  attachment"), linked to its ``.eml``.
+- **TFTP**: transfers put back together from their data blocks, with the file
+  name the client asked for, since the bundled tshark exports none.
+
+Each is matched to its conversation (SMB by the request that named the file,
+email by its subject, TFTP by its endpoints), and those conversations aren't
+carved again. The Files page's **Method** filter picks them out.
 
 Stream Extraction (Aho-Corasick + Apache Tika)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -54,8 +73,8 @@ coincidence of bytes:
 
 - **Encrypted streams** (TLS, QUIC, SSH and VPN protocols, or any stream with a
   TLS handshake): the payload is ciphertext.
-- **Streams already exported as HTTP objects**: carving only finds fragments of
-  the same files again.
+- **Streams already exported** as HTTP, SMB, email or TFTP objects: carving
+  only finds fragments of the same files again.
 
 Carved files are guesses either way. The **Downloaded file** answer in the
 Investigation panel only ever lists files from a real HTTP transfer.

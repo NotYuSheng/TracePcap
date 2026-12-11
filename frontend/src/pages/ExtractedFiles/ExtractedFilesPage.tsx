@@ -57,7 +57,7 @@ const ExtractionInfoCard = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => {
       </Card.Header>
       {!collapsed && (
         <Card.Body className="small text-muted">
-          <p className="mb-2">Files are extracted using two methods:</p>
+          <p className="mb-2">Files are extracted from what carried them, then from raw streams:</p>
           <ul className="mb-3">
             <li>
               <strong>HTTP</strong> — tshark's <code>--export-objects http</code> exports HTTP
@@ -68,7 +68,18 @@ const ExtractionInfoCard = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => {
               determined, a link to the originating conversation is shown.
             </li>
             <li>
-              <strong>Raw stream</strong> — for non-HTTP conversations, the TCP/UDP stream is
+              <strong>SMB</strong> — files copied over Windows shares, with their share and path.
+            </li>
+            <li>
+              <strong>Email</strong> — each message as an <code>.eml</code> with its From, To and
+              Subject, and each <strong>attachment</strong> as a file of its own.
+            </li>
+            <li>
+              <strong>TFTP</strong> — transfers put back together from their blocks, with the file
+              name the client asked for.
+            </li>
+            <li>
+              <strong>Raw stream</strong> — for the other conversations, the TCP/UDP stream is
               reconstructed and scanned in a single pass using an Aho-Corasick automaton built from
               known file magic bytes. Candidate positions are then confirmed with Apache Tika's MIME
               detection. Any byte range matching a known file signature is extracted and stored with
@@ -157,15 +168,24 @@ type StoredKey = 'stored' | 'skipped';
 function storedOf(f: ExtractedFile): StoredKey {
   return f.skippedReason != null ? 'skipped' : 'stored';
 }
-const METHOD_LABEL: Record<string, string> = { tshark_http: 'HTTP', magic_bytes: 'Raw stream' };
 function toggleIn<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter(x => x !== v) : [...list, v];
 }
 
-/** Renders a colored badge for the extraction method (HTTP vs raw stream). */
+/** How each extraction method reads (#1483 added SMB, email, attachments and TFTP). */
+const METHOD_LABEL: Record<string, string> = {
+  tshark_http: 'HTTP',
+  tshark_smb: 'SMB',
+  tshark_imf: 'Email',
+  email_attachment: 'Email attachment',
+  tftp_reassembly: 'TFTP',
+  magic_bytes: 'Raw stream',
+};
+
+/** Renders a coloured badge for the extraction method. */
 function methodBadge(method: string | null) {
-  if (method === 'tshark_http') return <Badge bg="primary">HTTP</Badge>;
   if (method === 'magic_bytes') return <Badge bg="secondary">Raw stream</Badge>;
+  if (method && METHOD_LABEL[method]) return <Badge bg="primary">{METHOD_LABEL[method]}</Badge>;
   return <Badge bg="light" text="dark">{method ?? '—'}</Badge>;
 }
 
@@ -344,7 +364,8 @@ export const ExtractedFilesPage = () => {
     (!q ||
       (f.filename ?? '').toLowerCase().includes(q) ||
       (f.sha256 ?? '').toLowerCase().includes(q) ||
-      (f.sourceUrl ?? '').toLowerCase().includes(q));
+      (f.sourceUrl ?? '').toLowerCase().includes(q) ||
+      (f.sourceDetail ?? '').toLowerCase().includes(q));
   const filtered = files.filter(f => passes(f));
   const sorted = sortFiles(filtered, sortBy, sortDir);
   const activeFilterCount = mimeTypeFilter.length + methodFilter.length + storedFilter.length;
@@ -383,7 +404,7 @@ export const ExtractedFilesPage = () => {
         <div>
           <h5 className="mb-0">Extracted Files</h5>
           <small className="text-muted">
-            Files detected and extracted from HTTP transfers and raw packet streams.
+            Files carried by HTTP, SMB, email and TFTP, and found in raw packet streams.
           </small>
         </div>
         <Badge bg="secondary" className="fs-6">
@@ -569,6 +590,11 @@ export const ExtractedFilesPage = () => {
                             data-testid="extracted-file-url"
                           >
                             from {file.sourceUrl}
+                          </div>
+                        )}
+                        {file.sourceDetail && (
+                          <div className="text-muted text-break" style={{ fontSize: '0.75em' }} data-testid="extracted-file-detail">
+                            {file.sourceDetail}
                           </div>
                         )}
                       </td>

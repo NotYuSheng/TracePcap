@@ -68,6 +68,17 @@ public class ExtractedFileEntity {
   @Column(name = "source_url", length = 2000)
   private String sourceUrl;
 
+  /**
+   * Where it came from beyond a URL (#1483): "SMB \\server\share\path", "Email from … to …:
+   * Subject", "TFTP read of payload.bin". Null for HTTP and carved files.
+   */
+  @Column(name = "source_detail", length = 1000)
+  private String sourceDetail;
+
+  /** The extracted file this one was inside: an email attachment's .eml (#1483). */
+  @Column(name = "parent_id")
+  private UUID parentId;
+
   @Column(name = "skipped_reason", length = 100)
   private String skippedReason;
 
