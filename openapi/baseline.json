@@ -5375,6 +5375,27 @@
         },
         "type": "object"
       },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "EXPIRED",
+              "NOT_YET_VALID",
+              "NAME_MISMATCH",
+              "SELF_SIGNED",
+              "OLD_PROTOCOL",
+              "WEAK_CIPHER",
+              "WEAK_KEY",
+              "WEAK_SIGNATURE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PromoteRuleRequest": {
         "properties": {
           "keepOriginal": {
@@ -5663,6 +5684,21 @@
           },
           "timeZone": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Result": {
+        "properties": {
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerProblems"
+            },
+            "type": "array"
+          },
+          "tlsConversations": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -6084,6 +6120,41 @@
           "vlanId": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ServerProblems": {
+        "properties": {
+          "conversations": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "port": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "server": {
+            "type": "string"
+          },
+          "serverName": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -7576,7 +7647,7 @@
     "/api/v1/ai-jobs": {
       "get": {
         "description": "Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.",
-        "operationId": "list_19",
+        "operationId": "list_20",
         "parameters": [
           {
             "in": "query",
@@ -7790,7 +7861,7 @@
     "/api/v1/audit-log": {
       "get": {
         "description": "search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.",
-        "operationId": "list_18",
+        "operationId": "list_19",
         "parameters": [
           {
             "in": "query",
@@ -9484,7 +9555,7 @@
     },
     "/api/v1/custom-private-ranges": {
       "get": {
-        "operationId": "list_17",
+        "operationId": "list_18",
         "responses": {
           "200": {
             "content": {
@@ -9565,7 +9636,7 @@
     "/api/v1/detection-rules": {
       "get": {
         "description": "With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.",
-        "operationId": "list_16",
+        "operationId": "list_17",
         "parameters": [
           {
             "in": "query",
@@ -10999,7 +11070,7 @@
     },
     "/api/v1/files/{fileId}/detection-rules": {
       "get": {
-        "operationId": "list_15",
+        "operationId": "list_16",
         "parameters": [
           {
             "in": "path",
@@ -11781,7 +11852,7 @@
     "/api/v1/files/{fileId}/indicators": {
       "get": {
         "description": "Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).",
-        "operationId": "list_14",
+        "operationId": "list_15",
         "parameters": [
           {
             "in": "path",
@@ -12169,7 +12240,7 @@
     },
     "/api/v1/files/{fileId}/networks": {
       "get": {
-        "operationId": "list_13",
+        "operationId": "list_14",
         "parameters": [
           {
             "in": "path",
@@ -12242,7 +12313,7 @@
     "/api/v1/files/{fileId}/occupancies": {
       "get": {
         "description": "Each address with its devices in time order, and each device's own classification from the traffic in its stretch. Addresses one device held throughout aren't listed.",
-        "operationId": "list_12",
+        "operationId": "list_13",
         "parameters": [
           {
             "in": "path",
@@ -12530,6 +12601,39 @@
         "summary": "Write the story in the background",
         "tags": [
           "Story Generation"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/tls-findings": {
+      "get": {
+        "description": "Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA keys under 2048 bits and MD5/SHA-1 signatures (#1486). No chain is checked against a root store: only the leaf certificate is kept.",
+        "operationId": "list_12",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The capture's TLS problems, by server",
+        "tags": [
+          "TLS hygiene"
         ]
       }
     },
@@ -16647,6 +16751,10 @@
     {
       "description": "The assembled knowledge board for a file — entities, relationships, and findings",
       "name": "Knowledge"
+    },
+    {
+      "description": "A capture's TLS problems by server",
+      "name": "TLS hygiene"
     },
     {
       "description": "Free-text annotations on a monitored network",

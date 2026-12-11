@@ -1,3 +1,4 @@
+import { TlsHygieneCard } from '@/features/tlsHygiene/TlsHygieneCard';
 import { formatClock } from '@/utils/formatters/time';
 
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
@@ -525,6 +526,7 @@ export const AnalysisOverview = () => {
 
           {/* The 14 ATT&CK tactics at a glance, linking to the ATT&CK tab (#1478). */}
           {fileId && <AttackOverviewCard fileId={fileId} categories={categories} />}
+          {fileId && <TlsHygieneCard fileId={fileId} />}
 
           {(
             <section className="ov-card" aria-labelledby="ov-apps">
