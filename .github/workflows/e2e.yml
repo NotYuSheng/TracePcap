@@ -10,6 +10,7 @@ on:
       - 'nginx/**'
       - '.github/workflows/e2e.yml'
       - '.github/actions/build-stack/**'
+      - 'scripts/retry.sh'
 
 permissions:
   contents: read

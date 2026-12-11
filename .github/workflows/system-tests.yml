@@ -17,6 +17,7 @@ on:
       - 'docker-compose.yml'
       - 'nginx/**'
       - '.github/actions/build-stack/**'
+      - 'scripts/retry.sh'
       - '.github/workflows/system-tests.yml'
       - '.github/workflows/system-tests-run.yml'
 
