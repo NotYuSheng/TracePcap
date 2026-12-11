@@ -25,6 +25,13 @@ public final class IndicatorFormats {
 
   /** TracePcap's namespace for its STIX ids. */
   private static final UUID NAMESPACE = UUID.fromString("6a1c3f3e-8d0b-4f5a-9a52-2f1d4b7e0c11");
+  /**
+   * The {@code created} time of the objects shared across captures (the identity, malware,
+   * attack-patterns, relationships): fixed, since STIX says an object's {@code created} never
+   * changes between its versions; each export only moves {@code modified}.
+   */
+  static final Instant SHARED_CREATED = Instant.parse("2026-01-01T00:00:00Z");
+
   private static final DateTimeFormatter STIX_TIME =
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
@@ -33,18 +40,21 @@ public final class IndicatorFormats {
    * families and ATT&amp;CK techniques as malware and attack-patterns, and "indicates" relationships.
    *
    * @param capture the capture's name, said in each sighting
-   * @param now the objects' created and modified time
+   * @param now the objects' modified time; created is stable (an indicator's first sighting, or
+   *     {@link #SHARED_CREATED}), so a re-export is a new version of the same objects
    */
   public static Map<String, Object> stixBundle(UUID fileId, String capture, List<Indicator> indicators, Instant now) {
-    String created = STIX_TIME.format(now);
+    String modified = STIX_TIME.format(now);
+    String shared = STIX_TIME.format(SHARED_CREATED.isAfter(now) ? now : SHARED_CREATED);
     List<Map<String, Object>> objects = new ArrayList<>();
     String identity = "identity--" + uuid5("identity|TracePcap");
-    objects.add(obj("identity", identity, created, Map.of("name", "TracePcap", "identity_class", "system")));
+    objects.add(obj("identity", identity, shared, modified, Map.of("name", "TracePcap", "identity_class", "system")));
     Map<String, String> malwareIds = new LinkedHashMap<>();
     Map<String, String> patternIds = new LinkedHashMap<>();
     List<Map<String, Object>> relationships = new ArrayList<>();
     for (Indicator i : indicators) {
       String id = "indicator--" + uuid5("indicator|" + i.type() + "|" + i.value());
+      String created = i.firstSeen() != null && !i.firstSeen().isAfter(now) ? STIX_TIME.format(i.firstSeen()) : shared;
       Map<String, Object> ind = new LinkedHashMap<>();
       ind.put("created_by_ref", identity);
       ind.put("name", label(i.type()) + " " + i.value());
@@ -54,7 +64,7 @@ public final class IndicatorFormats {
       ind.put("pattern_type", "stix");
       ind.put("valid_from", STIX_TIME.format(i.firstSeen() != null ? i.firstSeen() : now));
       ind.put("confidence", i.confidence());
-      objects.add(obj("indicator", id, created, ind));
+      objects.add(obj("indicator", id, created, modified, ind));
 
       Map<String, Object> s = new LinkedHashMap<>();
       s.put("created_by_ref", identity);
@@ -65,19 +75,19 @@ public final class IndicatorFormats {
         s.put("last_seen", STIX_TIME.format(i.lastSeen()));
       }
       s.put("description", "Seen in the capture " + capture + " (" + fileId + ")");
-      objects.add(obj("sighting", "sighting--" + uuid5("sighting|" + fileId + "|" + id), created, s));
+      objects.add(obj("sighting", "sighting--" + uuid5("sighting|" + fileId + "|" + id), created, modified, s));
 
       for (String family : i.malware()) {
         String m = malwareIds.computeIfAbsent(family, f -> "malware--" + uuid5("malware|" + f));
-        relationships.add(relationship(id, m, created));
+        relationships.add(relationship(id, m, shared, modified));
       }
       for (String technique : i.techniques()) {
         String p = patternIds.computeIfAbsent(technique, t -> "attack-pattern--" + uuid5("attack-pattern|" + t));
-        relationships.add(relationship(id, p, created));
+        relationships.add(relationship(id, p, shared, modified));
       }
     }
-    malwareIds.forEach((name, id) -> objects.add(obj("malware", id, created, Map.of("name", name, "is_family", true))));
-    patternIds.forEach((technique, id) -> objects.add(obj("attack-pattern", id, created, Map.of(
+    malwareIds.forEach((name, id) -> objects.add(obj("malware", id, shared, modified, Map.of("name", name, "is_family", true))));
+    patternIds.forEach((technique, id) -> objects.add(obj("attack-pattern", id, shared, modified, Map.of(
         "name", technique,
         "external_references", List.of(Map.of(
             "source_name", "mitre-attack",
@@ -86,7 +96,7 @@ public final class IndicatorFormats {
     objects.addAll(relationships);
     Map<String, Object> bundle = new LinkedHashMap<>();
     bundle.put("type", "bundle");
-    bundle.put("id", "bundle--" + uuid5("bundle|" + fileId + "|" + created));
+    bundle.put("id", "bundle--" + uuid5("bundle|" + fileId + "|" + modified));
     bundle.put("objects", objects);
     return bundle;
   }
@@ -134,10 +144,14 @@ public final class IndicatorFormats {
     };
   }
 
-  /** A CSV cell, quoted when it must be; a leading = + - @ is defused so a spreadsheet won't run it. */
+  /**
+   * A CSV cell, quoted when it must be. A value starting with = + - @, a tab or a carriage return
+   * gets a leading ' so a spreadsheet won't run it as a formula (OWASP); a script reading the file
+   * strips it.
+   */
   static String cell(String s) {
     if (s == null) return "";
-    String v = !s.isEmpty() && "=+-@".indexOf(s.charAt(0)) >= 0 ? "'" + s : s;
+    String v = !s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0 ? "'" + s : s;
     return v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")
         ? "\"" + v.replace("\"", "\"\"") + "\"" : v;
   }
@@ -146,19 +160,20 @@ public final class IndicatorFormats {
     return s.replace("\\", "\\\\").replace("'", "\\'");
   }
 
-  private static Map<String, Object> obj(String type, String id, String created, Map<String, Object> fields) {
+  private static Map<String, Object> obj(
+      String type, String id, String created, String modified, Map<String, Object> fields) {
     Map<String, Object> o = new LinkedHashMap<>();
     o.put("type", type);
     o.put("spec_version", "2.1");
     o.put("id", id);
     o.put("created", created);
-    o.put("modified", created);
+    o.put("modified", modified);
     o.putAll(fields);
     return o;
   }
 
-  private static Map<String, Object> relationship(String from, String to, String created) {
-    return obj("relationship", "relationship--" + uuid5("indicates|" + from + "|" + to), created, Map.of(
+  private static Map<String, Object> relationship(String from, String to, String created, String modified) {
+    return obj("relationship", "relationship--" + uuid5("indicates|" + from + "|" + to), created, modified, Map.of(
         "relationship_type", "indicates", "source_ref", from, "target_ref", to));
   }
 

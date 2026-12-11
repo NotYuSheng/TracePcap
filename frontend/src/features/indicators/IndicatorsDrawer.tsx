@@ -30,6 +30,10 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
   useEffect(() => {
     if (!show) return;
     let live = true;
+    // Never the last list while the new one loads: it may be another capture's, or out of date.
+    setItems(null);
+    setError(null);
+    setDownloadError(null);
     indicatorsService
       .list(fileId)
       .then(r => {

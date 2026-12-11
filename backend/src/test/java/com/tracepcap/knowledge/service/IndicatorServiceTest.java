@@ -21,6 +21,8 @@ class IndicatorServiceTest {
     assertThat(IndicatorService.urlOf("not a request at all")).isNull();
     assertThat(IndicatorService.hostOf("http://Evil.Example:8080/a")).isEqualTo("evil.example");
     assertThat(IndicatorService.hostOf("http://[fd00::1]/a")).isEqualTo("fd00::1");
+    assertThat(IndicatorService.hostOf("http://evil.example/My Invoice.exe")).isEqualTo("evil.example");
+    assertThat(IndicatorService.hostOf("http://bad_host.example:8080/x")).isEqualTo("bad_host.example");
   }
 
   @Test

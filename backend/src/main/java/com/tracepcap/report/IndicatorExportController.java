@@ -43,6 +43,16 @@ public class IndicatorExportController {
     return indicators.forFile(requireFile(fileId));
   }
 
+  @GetMapping("/json")
+  @Operation(summary = "Download the capture's indicators as a JSON file")
+  public ResponseEntity<List<IndicatorService.Indicator>> json(@PathVariable UUID fileId) {
+    permissionService.require(PermissionAction.DOWNLOAD_REPORT);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, attachment("tracepcap-indicators-" + fileId + ".json"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(indicators.forFile(requireFile(fileId)));
+  }
+
   @GetMapping(value = "/csv", produces = "text/csv")
   @Operation(summary = "Download the capture's indicators as CSV, for a block list")
   public ResponseEntity<String> csv(@PathVariable UUID fileId) {

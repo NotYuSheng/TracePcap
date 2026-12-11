@@ -36,7 +36,7 @@ export const indicatorsService = {
     const url =
       format === 'stix' ? API_ENDPOINTS.INDICATORS_STIX(fileId)
       : format === 'csv' ? API_ENDPOINTS.INDICATORS_CSV(fileId)
-      : API_ENDPOINTS.INDICATORS(fileId);
+      : API_ENDPOINTS.INDICATORS_JSON(fileId);
     const response = await apiClient.get(url, { responseType: 'blob' });
     const name =
       format === 'stix' ? `tracepcap-stix-${fileId}.json`

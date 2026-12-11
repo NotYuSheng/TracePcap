@@ -27,7 +27,12 @@ public class AttackOverview {
   @org.springframework.transaction.annotation.Transactional(
       propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, readOnly = true)
   public List<CategoryCoverage.CategoryStatus> tactics(UUID fileId) {
-    var report = investigation.investigate(fileId);
+    return tactics(fileId, investigation.investigate(fileId));
+  }
+
+  /** The same, from an investigation the caller already ran, so it isn't run twice. */
+  public List<CategoryCoverage.CategoryStatus> tactics(
+      UUID fileId, com.tracepcap.knowledge.spi.InvestigationReport report) {
     return coverage.coverage(fileId, report, context.forFile(fileId), honeypots.forFile(fileId)).stream()
         .filter(s -> s.category().axis() == Category.Axis.ACTIVITY)
         .toList();

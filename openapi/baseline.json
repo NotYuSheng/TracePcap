@@ -11846,6 +11846,41 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/indicators/json": {
+      "get": {
+        "operationId": "json",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indicator"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as a JSON file",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/indicators/stix-bundle": {
       "get": {
         "description": "An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.",

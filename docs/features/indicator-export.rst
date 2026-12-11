@@ -16,9 +16,12 @@ Only what the investigation concluded, never every address in the capture:
   rule). Then:
 
   - the **URLs** the IDS alerts on it fired on, and their hosts as **domains**;
-  - from the traffic with it, the TLS **server names** (SNI) and the clients' **JA3** and
-    **JA4** fingerprints;
-  - the SSH server's **HASSH**.
+  - the SSH server's **HASSH**;
+  - as context, at low confidence (exported as *anomalous*, not *malicious*): the TLS
+    **server names** (SNI, at most 40, since a CDN address hosts other sites) and the
+    clients' **JA3** and **JA4** (30, since a client's fingerprint is its TLS stack, which
+    every host with the same browser or Windows version shares). Don't block on these
+    alone.
 - **A honeypot's attacker's C2** (confidence 60), with the same traffic detail.
 - **Remote-access servers** (confidence 60), such as a NetSupport or AnyDesk relay, with
   the same traffic detail.
@@ -38,7 +41,7 @@ block list must never take them.
 Formats
 -------
 
-**STIX 2.1 bundle** (``tracepcap-stix-<capture>.json``):
+**STIX 2.1 bundle** (``tracepcap-stix-<fileId>.json``):
 
 - TracePcap as the identity;
 - an **indicator** and a **sighting** per indicator, the sighting with its first and last
@@ -51,18 +54,21 @@ Patterns use STIX's own objects (``ipv4-addr``, ``domain-name``, ``url``,
 ``file:hashes.'SHA-256'``). JA3, JA4 and HASSH have none, so they use custom ones
 (``x-tls-fingerprint:ja3``, ``x-ssh-fingerprint:hassh``). Object ids are derived from their
 content, so exporting the same capture again gives the same ids, and a re-import updates
-instead of duplicating.
+instead of duplicating: each object keeps its ``created`` time (an indicator's first
+sighting) and only ``modified`` moves, as STIX's versioning asks.
 
-**CSV** (``tracepcap-indicators-<capture>.csv``): one row per indicator, with ``type``,
+**CSV** (``tracepcap-indicators-<fileId>.csv``): one row per indicator, with ``type``,
 ``value``, ``confidence``, ``first_seen``, ``last_seen``, ``malware``, ``techniques`` and
-``sources``. A value starting with ``=``, ``+``, ``-`` or ``@`` is prefixed with ``'`` so a
-spreadsheet doesn't run it.
+``sources``. A value starting with ``=``, ``+``, ``-``, ``@``, a tab or a carriage return is
+prefixed with ``'`` so a spreadsheet doesn't run it as a formula; a script feeding a block
+list should strip a leading ``'``.
 
-**JSON**: the same list as the API returns.
+**JSON** (``tracepcap-indicators-<fileId>.json``): the same list as the API returns.
 
 API
 ---
 
 - ``GET /api/v1/files/{fileId}/indicators``: the list.
+- ``GET /api/v1/files/{fileId}/indicators/json``: the JSON file.
 - ``GET /api/v1/files/{fileId}/indicators/csv``: the CSV file.
 - ``GET /api/v1/files/{fileId}/indicators/stix-bundle``: the STIX 2.1 bundle.

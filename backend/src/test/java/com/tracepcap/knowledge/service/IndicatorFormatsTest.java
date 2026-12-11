@@ -69,4 +69,22 @@ class IndicatorFormatsTest {
             .replace("C2, from an IDS rule", "\"C2, from an IDS rule\""),
         "url,\"'=HYPERLINK(\"\"x\"\")\",50,,,,,\"a, b\"");
   }
+
+  /** STIX: an object's created never changes between versions; a re-export moves only modified. */
+  @SuppressWarnings("unchecked")
+  @Test
+  void aReExportKeepsCreated_andMovesModified() {
+    var a = (List<Map<String, Object>>) IndicatorFormats.stixBundle(FILE, "x.pcap", List.of(c2()), T1).get("objects");
+    var b = (List<Map<String, Object>>) IndicatorFormats.stixBundle(FILE, "x.pcap", List.of(c2()), T1.plusSeconds(86400)).get("objects");
+    for (int k = 0; k < a.size(); k++) {
+      assertThat(b.get(k).get("created")).isEqualTo(a.get(k).get("created"));
+      assertThat(b.get(k).get("modified")).isNotEqualTo(a.get(k).get("modified"));
+    }
+    assertThat(a.get(1).get("created")).isEqualTo("2026-11-10T09:00:00.000Z"); // the indicator: its first sighting
+  }
+
+  @Test
+  void aLeadingTabIsDefusedToo() {
+    assertThat(IndicatorFormats.cell("\t=cmd")).isEqualTo("'\t=cmd");
+  }
 }

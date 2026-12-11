@@ -62,6 +62,7 @@ export const API_ENDPOINTS = {
   ATTACK_NAVIGATOR_LAYER: (fileId: string) => `/files/${fileId}/attack-navigator-layer`,
   INDICATORS: (fileId: string) => `/files/${fileId}/indicators`,
   INDICATORS_CSV: (fileId: string) => `/files/${fileId}/indicators/csv`,
+  INDICATORS_JSON: (fileId: string) => `/files/${fileId}/indicators/json`,
   INDICATORS_STIX: (fileId: string) => `/files/${fileId}/indicators/stix-bundle`,
   /** One host's honeypot role, with no signal too, so an analyst can mark any host. */
   HONEYPOT_ROLE: (fileId: string, ip: string) => `/files/${fileId}/honeypots/${encodeURIComponent(ip)}`,

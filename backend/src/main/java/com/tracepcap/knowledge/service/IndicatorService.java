@@ -56,6 +56,12 @@ public class IndicatorService {
       Type type, String value, int confidence, List<String> sources, Instant firstSeen, Instant lastSeen,
       List<String> malware, List<String> techniques) {}
 
+  /** A client fingerprint: context, not a verdict (shared by every host with the same TLS stack). */
+  static final int CONTEXT_CONFIDENCE = 30;
+
+  /** A server name seen on the address: it may be a CDN's, hosting other sites. */
+  static final int SNI_CONFIDENCE = 40;
+
   /** Fingerprints and server names read per address, at most this many conversations each. */
   static final int MAX_FLOWS_PER_ADDRESS = 2000;
 
@@ -68,8 +74,9 @@ public class IndicatorService {
   private final com.tracepcap.common.net.LocalityPolicy locality;
 
   public List<Indicator> forFile(UUID fileId) {
-    List<Answer> answers = AttackTagging.answers(investigation.investigate(fileId));
-    List<AttackTag> tags = attackOverview.tactics(fileId).stream()
+    var report = investigation.investigate(fileId);
+    List<Answer> answers = AttackTagging.answers(report);
+    List<AttackTag> tags = attackOverview.tactics(fileId, report).stream()
         .flatMap(s -> s.techniques().stream()).map(AttackTagging.TechniqueEvidence::tag).toList();
     Builder b = new Builder(locality.currentRules());
     for (Answer a : answers) {
@@ -140,18 +147,18 @@ public class IndicatorService {
 
   private void traffic(
       Builder b, UUID fileId, String address, int confidence, String source, List<String> techniques, List<String> malware) {
-    List<ConversationLookup.ConversationFacts> flows = conversations.conversationFactsForIp(fileId, address);
-    int n = 0;
-    for (var c : flows) {
-      if (++n > MAX_FLOWS_PER_ADDRESS) break;
+    for (var c : conversations.conversationFactsForIp(fileId, address, MAX_FLOWS_PER_ADDRESS)) {
       var tls = c.tls();
       if (tls == null) continue;
       Instant first = c.flow().startTime() == null ? null : ServerTime.toInstant(c.flow().startTime());
       Instant last = c.flow().endTime() == null ? null : ServerTime.toInstant(c.flow().endTime());
-      if (notBlank(tls.ja3Client())) b.add(Type.JA3, tls.ja3Client(), confidence, "JA3 of the client in " + source, first, last, malware, techniques);
-      if (notBlank(tls.ja4Client())) b.add(Type.JA4, tls.ja4Client(), confidence, "JA4 of the client in " + source, first, last, malware, techniques);
+      // The client's fingerprint is the victim's TLS stack, often a stock one every Windows host or
+      // browser shares; and a server name on a CDN address may be any site it hosts. So both are
+      // context, at low confidence ("anomalous", not "malicious"), never a blocking indicator.
+      if (notBlank(tls.ja3Client())) b.add(Type.JA3, tls.ja3Client(), CONTEXT_CONFIDENCE, "JA3 of the client in " + source, first, last, malware, techniques);
+      if (notBlank(tls.ja4Client())) b.add(Type.JA4, tls.ja4Client(), CONTEXT_CONFIDENCE, "JA4 of the client in " + source, first, last, malware, techniques);
       if (notBlank(tls.hostname()) && IpAddress.parse(tls.hostname().trim()).isEmpty()) {
-        b.add(Type.DOMAIN_NAME, tls.hostname().trim().toLowerCase(), confidence, "server name in " + source, first, last, malware, techniques);
+        b.add(Type.DOMAIN_NAME, tls.hostname().trim().toLowerCase(), Math.min(confidence, SNI_CONFIDENCE), "server name in " + source, first, last, malware, techniques);
       }
     }
     for (var banner : banners.banners(fileId, address)) {
@@ -181,10 +188,16 @@ public class IndicatorService {
     return url.matches("(?i)^https?://.+") ? url : null;
   }
 
+  /** The URL's host, lower-cased; a space or an underscore in it doesn't lose it. */
   static String hostOf(String url) {
     try {
-      String host = URI.create(url).getHost();
-      return host == null ? null : host.replaceAll("^\\[|]$", "").toLowerCase();
+      URI u = URI.create(url.trim().replace(" ", "%20"));
+      String host = u.getHost();
+      if (host == null && u.getRawAuthority() != null) {
+        // getHost() is null for a name java.net.URI rejects ("my_host"): take it from the authority.
+        host = u.getRawAuthority().replaceFirst("^.*@", "").replaceFirst(":\\d+$", "");
+      }
+      return host == null || host.isBlank() ? null : host.replaceAll("^\\[|]$", "").toLowerCase();
     } catch (IllegalArgumentException e) {
       return null;
     }
