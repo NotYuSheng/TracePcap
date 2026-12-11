@@ -88,6 +88,14 @@ jobs:
           sudo aa-status 2>/dev/null | grep -i -E 'tshark|wireshark|dumpcap' || echo "no packet-tool profiles loaded"
 
       # Testcontainers needs a Docker daemon; ubuntu runners provide one.
+      # Testcontainers' images pulled first, with retries: Chainguard's storage fails a pull now and
+      # then, and every integration test then failed at startup (#956). Testcontainers uses the
+      # local copy. Keep in step with the images the integration tests name.
+      - name: Pull the Testcontainers images
+        run: |
+          ../scripts/retry.sh 5 docker pull -q cgr.dev/chainguard/minio:latest
+          ../scripts/retry.sh 5 docker pull -q postgres:15-alpine
+
       - name: Run unit + integration tests
         run: mvn -B clean verify
 

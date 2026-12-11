@@ -12,7 +12,9 @@ ENV MAVEN_OPTS="-Xmx${BUILD_JVM_MAX_HEAP} -XX:+UseSerialGC -XX:TieredStopAtLevel
 
 WORKDIR /app
 
-# Copy pom.xml and download dependencies (cached layer)
+# Copy pom.xml and download dependencies (cached layer). .mvn/maven.config makes the resolver retry,
+# with backoff, when Maven Central rate-limits (429) or fails a download (#956).
+COPY .mvn .mvn
 COPY pom.xml .
 RUN mvn dependency:go-offline -B
 
