@@ -61,6 +61,7 @@ export const API_ENDPOINTS = {
   /** The capture's ATT&CK techniques as an ATT&CK Navigator layer file (#1480). */
   ATTACK_NAVIGATOR_LAYER: (fileId: string) => `/files/${fileId}/attack-navigator-layer`,
   INDICATORS: (fileId: string) => `/files/${fileId}/indicators`,
+  TLS_FINDINGS: (fileId: string) => `/files/${fileId}/tls-findings`,
   INDICATORS_CSV: (fileId: string) => `/files/${fileId}/indicators/csv`,
   INDICATORS_JSON: (fileId: string) => `/files/${fileId}/indicators/json`,
   INDICATORS_STIX: (fileId: string) => `/files/${fileId}/indicators/stix-bundle`,

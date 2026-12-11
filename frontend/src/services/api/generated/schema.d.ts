@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -126,7 +126,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -592,7 +592,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -636,7 +636,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -1060,7 +1060,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1404,7 +1404,7 @@ export interface paths {
          * The capture's indicators of compromise
          * @description Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).
          */
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1580,7 +1580,7 @@ export interface paths {
             cookie?: never;
         };
         /** The networks this capture is a snapshot of */
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1620,7 +1620,7 @@ export interface paths {
          * Every address that more than one device held
          * @description Each address with its devices in time order, and each device's own classification from the traffic in its stretch. Addresses one device held throughout aren't listed.
          */
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1734,6 +1734,26 @@ export interface paths {
          * @description Queues the story and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: it ends DONE with the story as its result, or FAILED with why (CONTEXT_LENGTH_EXCEEDED carries the prompt to cut down). The current story stays until the new one is written. Asking again while one waits or runs returns that job.
          */
         post: operations["start_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/tls-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The capture's TLS problems, by server
+         * @description Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA/DSA keys under 2048 bits or EC under 256, and MD5/SHA-1 signatures (#1486). 404 for an unknown capture. No chain is checked against a root store: only the leaf certificate is kept.
+         */
+        get: operations["list_12"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5455,6 +5475,18 @@ export interface components {
             /** Format: int32 */
             vlanId?: number;
         };
+        ServerProblems: {
+            /** Format: int32 */
+            conversations?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            labels?: string[];
+            /** Format: int32 */
+            port?: number;
+            problems?: components["schemas"]["TlsProblem"][];
+            server?: string;
+            serverName?: string;
+        };
         ServiceServerSummaryDto: {
             /** Format: double */
             anomalyRatio?: number;
@@ -5778,6 +5810,11 @@ export interface components {
             weakKey?: boolean;
             weakSignature?: boolean;
         };
+        TlsFindingsResponse: {
+            servers?: components["schemas"]["ServerProblems"][];
+            /** Format: int32 */
+            tlsConversations?: number;
+        };
         TlsInfo: {
             issuer?: string;
             ja3s?: string;
@@ -5787,6 +5824,11 @@ export interface components {
             notBefore?: string;
             sniNames?: string[];
             subject?: string;
+        };
+        TlsProblem: {
+            detail?: string;
+            /** @enum {string} */
+            kind?: "EXPIRED" | "NOT_YET_VALID" | "NAME_MISMATCH" | "SELF_SIGNED" | "OLD_PROTOCOL" | "WEAK_CIPHER" | "WEAK_KEY" | "WEAK_SIGNATURE";
         };
         TopHostsResponse: {
             hosts?: components["schemas"]["HostSummaryDto"][];
@@ -5974,7 +6016,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 kind?: string;
@@ -6108,7 +6150,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 page?: number;
@@ -6822,7 +6864,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -6886,7 +6928,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -7697,7 +7739,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -8158,7 +8200,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -8409,7 +8451,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -8453,7 +8495,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -8619,6 +8661,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiJobDto"];
+                };
+            };
+        };
+    };
+    list_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TlsFindingsResponse"];
                 };
             };
         };

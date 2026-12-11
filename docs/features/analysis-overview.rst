@@ -62,6 +62,30 @@ What Needs a Look (right)
 - **Applications detected** (from nDPI) and **Dissected protocols** (from
   tshark). Click a badge for its details.
 
+TLS Hygiene
+-----------
+
+When the capture has TLS, a **TLS hygiene** card lists the servers whose
+certificates or handshakes have problems, worst first, each with its server name
+and a link to its conversations:
+
+- **Expired**, or **not yet valid**, certificates. These are judged at the time of the
+  traffic, not today's, so a certificate valid when the traffic was recorded isn't
+  called expired now; a conversation with no recorded time isn't judged.
+- A certificate whose names **don't match** the server name the client asked for.
+- **Self-signed** certificates.
+- **Old protocol versions**: SSL, TLS 1.0 and 1.1.
+- **Weak cipher suites** the server chose. The cipher isn't stored, so this one
+  comes from nDPI.
+- **Weak keys**: RSA or DSA under 2048 bits, EC under 256. **Weak signatures**: MD5
+  or SHA-1.
+
+Every TLS conversation counts, including TLS 1.3 and resumed sessions that sent no
+certificate. No chain is checked against a root store, because only the server's own
+certificate is kept. The story uses the same certificate checks (without nDPI's word
+for "expired" or "self-signed"). API:
+``GET /api/v1/files/{fileId}/tls-findings``.
+
 The capture's own detection rules are in the **Capture** tab, with the rules
 picker and the report.
 

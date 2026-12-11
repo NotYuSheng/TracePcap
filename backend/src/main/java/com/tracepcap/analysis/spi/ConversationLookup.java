@@ -472,6 +472,13 @@ public interface ConversationLookup {
   /** Every conversation in the file that carried a TLS certificate. */
   List<ConversationFacts> tlsConversations(UUID fileId);
 
+  /**
+   * Every TLS conversation of the file, read a page at a time (#1486): with a certificate, a
+   * negotiated version, or a client fingerprint. Wider than {@link #tlsConversations(UUID)}, which
+   * keeps only those that sent a certificate.
+   */
+  List<ConversationFacts> tlsSessions(UUID fileId);
+
   /** Total packets across the file's conversations — summed in the database. */
   long sumPackets(UUID fileId);
 
