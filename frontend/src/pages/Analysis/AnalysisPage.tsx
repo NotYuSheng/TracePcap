@@ -29,6 +29,7 @@ import { useNow } from '@/features/aiJobs/useNow';
 import type { AiJob } from '@/features/aiJobs/aiJobs.types';
 import type { Story } from '@/types';
 import { ReportDrawer } from '@/features/report/ReportDrawer';
+import { IndicatorsDrawer } from '@/features/indicators/IndicatorsDrawer';
 import type { DeviceLink, GraphNode, GraphEdge } from '@/features/network/types';
 import type { AnalysisData } from '@/types';
 import { formatSpan } from '@/utils/formatters';
@@ -171,6 +172,7 @@ export const AnalysisPage = () => {
   // Story's chat gets a column of its own beside the capture bar and the story, the window's full
   // height. Rendered only on the Story tab; null elsewhere.
   const [showReport, setShowReport] = useState(false);
+  const [showIndicators, setShowIndicators] = useState(false);
   const report = usePermission('DOWNLOAD_REPORT');
 
   // ── Story generation state (lifted here so it survives tab switches) ──────
@@ -455,8 +457,8 @@ export const AnalysisPage = () => {
                 <Card.Body>
                   <h2 className="h6 mb-1">Detection rules and report</h2>
                   <p className="small text-muted mb-3">
-                    Which custom detection rules apply to this capture, and a PDF of the whole
-                    analysis.
+                    Which custom detection rules apply to this capture, a PDF of the whole
+                    analysis, and its indicators of compromise as STIX 2.1, CSV or JSON.
                   </p>
                   <div className="d-flex flex-wrap align-items-start gap-3">
                     <NetworkContextPicker fileId={fileId!} />
@@ -466,6 +468,10 @@ export const AnalysisPage = () => {
                           <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
                           Download report
                         </Button>
+                        <Button variant="outline-primary" size="sm" className="ms-2" onClick={() => setShowIndicators(true)}>
+                          <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+                          Export indicators
+                        </Button>
                         <PermissionLock action="DOWNLOAD_REPORT" />
                       </div>
                     </div>
@@ -473,6 +479,12 @@ export const AnalysisPage = () => {
                 </Card.Body>
               </Card>
             )}
+            <IndicatorsDrawer
+              show={showIndicators}
+              onHide={() => setShowIndicators(false)}
+              fileId={fileId!}
+              canDownload={report.allowed}
+            />
             <ReportDrawer
               show={showReport}
               onHide={() => setShowReport(false)}

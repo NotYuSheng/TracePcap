@@ -3629,6 +3629,57 @@
         },
         "type": "object"
       },
+      "Indicator": {
+        "properties": {
+          "confidence": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "malware": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "techniques": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "IPV4_ADDR",
+              "IPV6_ADDR",
+              "DOMAIN_NAME",
+              "URL",
+              "FILE_SHA256",
+              "JA3",
+              "JA4",
+              "HASSH"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "InvestigationCategoryResponse": {
         "properties": {
           "attackId": {
@@ -7525,7 +7576,7 @@
     "/api/v1/ai-jobs": {
       "get": {
         "description": "Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.",
-        "operationId": "list_18",
+        "operationId": "list_19",
         "parameters": [
           {
             "in": "query",
@@ -7739,7 +7790,7 @@
     "/api/v1/audit-log": {
       "get": {
         "description": "search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.",
-        "operationId": "list_17",
+        "operationId": "list_18",
         "parameters": [
           {
             "in": "query",
@@ -9433,7 +9484,7 @@
     },
     "/api/v1/custom-private-ranges": {
       "get": {
-        "operationId": "list_16",
+        "operationId": "list_17",
         "responses": {
           "200": {
             "content": {
@@ -9514,7 +9565,7 @@
     "/api/v1/detection-rules": {
       "get": {
         "description": "With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.",
-        "operationId": "list_15",
+        "operationId": "list_16",
         "parameters": [
           {
             "in": "query",
@@ -10948,7 +10999,7 @@
     },
     "/api/v1/files/{fileId}/detection-rules": {
       "get": {
-        "operationId": "list_14",
+        "operationId": "list_15",
         "parameters": [
           {
             "in": "path",
@@ -11724,6 +11775,110 @@
         "summary": "Windows accounts seen on a host, with when (login timeline)",
         "tags": [
           "Host Classifications"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators": {
+      "get": {
+        "description": "Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).",
+        "operationId": "list_14",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indicator"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The capture's indicators of compromise",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/csv": {
+      "get": {
+        "operationId": "csv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as CSV, for a block list",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/stix-bundle": {
+      "get": {
+        "description": "An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.",
+        "operationId": "stix",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "object"
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as a STIX 2.1 bundle",
+        "tags": [
+          "Indicators"
         ]
       }
     },
@@ -16429,6 +16584,10 @@
     {
       "description": "Generate single-file and comparison PDF reports",
       "name": "Reports"
+    },
+    {
+      "description": "A capture's indicators of compromise, as JSON, CSV or a STIX 2.1 bundle",
+      "name": "Indicators"
     },
     {
       "description": "How complete a capture is, and how fully it was inspected",
