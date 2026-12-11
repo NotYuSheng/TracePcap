@@ -113,6 +113,9 @@ the network showed, Monitor raises a WARNING ``ATTACK_TECHNIQUE_NEW`` change eve
 and the network's Inventory has an **ATT&CK** tab: each tactic across the captures
 (see :doc:`network-monitor`).
 
+The techniques also travel with a capture's indicators of compromise, as STIX
+attack-patterns (see :doc:`indicator-export`).
+
 How the tags are made: :doc:`../architecture/investigation-framework`.
 API: ``GET /api/v1/files/{fileId}/investigation`` (each tactic's ``techniques``, and
 ``attackFlow``, each host's steps); ``GET /api/v1/conversations/{fileId}?attack=TA0011``

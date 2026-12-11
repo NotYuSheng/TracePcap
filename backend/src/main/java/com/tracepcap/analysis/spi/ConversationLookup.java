@@ -325,6 +325,9 @@ public interface ConversationLookup {
    */
   List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip);
 
+  /** The busiest {@code limit} of them, same order; reads no more rows than that (#1489). */
+  List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip, int limit);
+
   /**
    * The named conversations, for a caller that already holds their ids — typically because it just
    * caused them to be written. Ids with no matching row are skipped, so the result may be shorter

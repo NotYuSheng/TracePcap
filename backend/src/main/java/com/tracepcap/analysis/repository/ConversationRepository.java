@@ -49,6 +49,14 @@ public interface ConversationRepository
   List<ConversationEntity> findByFileIdAndIp(
       @Param("fileId") UUID fileId, @Param("ip") String ip);
 
+  /** The same, at most a page of them: a C2 on a scan capture can have 200k conversations. */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId"
+          + " AND (c.srcIp = :ip OR c.dstIp = :ip)"
+          + " ORDER BY c.packetCount DESC")
+  List<ConversationEntity> findByFileIdAndIp(
+      @Param("fileId") UUID fileId, @Param("ip") String ip, org.springframework.data.domain.Pageable page);
+
   /** Start and end of every conversation the IP took part in, earliest first (#918 item 3). */
   @Query(
       "SELECT c.startTime, c.endTime FROM ConversationEntity c WHERE c.file.id = :fileId"

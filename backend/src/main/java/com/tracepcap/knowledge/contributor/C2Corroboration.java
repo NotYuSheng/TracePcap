@@ -42,7 +42,7 @@ public final class C2Corroboration {
   /** One escalated server: who talked to it, what it serves (null: unidentified), and why. */
   public record Escalation(String host, String external, String family, String reason, String kind) {}
 
-  static final String SUSPECTED = "suspected-c2";
+  public static final String SUSPECTED = "suspected-c2";
   static final String INSTALL_CHAIN = "install-chain";
 
   /** ET's IP-reputation rule groups. */

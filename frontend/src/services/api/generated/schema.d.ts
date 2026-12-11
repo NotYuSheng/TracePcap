@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -126,7 +126,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -592,7 +592,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -636,7 +636,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -1060,7 +1060,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1385,6 +1385,80 @@ export interface paths {
         };
         /** Windows accounts seen on a host, with when (login timeline) */
         get: operations["getWindowsLogons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The capture's indicators of compromise
+         * @description Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).
+         */
+        get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the capture's indicators as CSV, for a block list */
+        get: operations["csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the capture's indicators as a JSON file */
+        get: operations["json"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/stix-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's indicators as a STIX 2.1 bundle
+         * @description An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.
+         */
+        get: operations["stix"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4545,6 +4619,20 @@ export interface components {
             /** Format: date-time */
             time?: string;
         };
+        Indicator: {
+            /** Format: int32 */
+            confidence?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            malware?: string[];
+            sources?: string[];
+            techniques?: string[];
+            /** @enum {string} */
+            type?: "IPV4_ADDR" | "IPV6_ADDR" | "DOMAIN_NAME" | "URL" | "FILE_SHA256" | "JA3" | "JA4" | "HASSH";
+            value?: string;
+        };
         InvestigationCategoryResponse: {
             attackId?: string;
             axis?: string;
@@ -5886,7 +5974,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 kind?: string;
@@ -6020,7 +6108,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 page?: number;
@@ -6734,7 +6822,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -6798,7 +6886,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -7609,7 +7697,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -8066,6 +8154,96 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WindowsLogonResponse"][];
+                };
+            };
+        };
+    };
+    list_14: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
+    csv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    json: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
+    stix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: Record<string, never>;
+                    };
                 };
             };
         };

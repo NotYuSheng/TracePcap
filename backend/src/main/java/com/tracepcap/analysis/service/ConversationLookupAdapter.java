@@ -106,6 +106,13 @@ public class ConversationLookupAdapter implements ConversationLookup {
   }
 
   @Override
+  public List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip, int limit) {
+    return repository.findByFileIdAndIp(fileId, ip, PageRequest.of(0, limit)).stream()
+        .map(ConversationLookupAdapter::toFacts)
+        .toList();
+  }
+
+  @Override
   public List<ConversationFacts> conversationFactsByIds(Collection<UUID> conversationIds) {
     if (conversationIds == null || conversationIds.isEmpty()) return List.of();
     return com.tracepcap.common.db.InBatches.of(conversationIds, batch -> {

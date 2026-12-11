@@ -60,6 +60,7 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    features/background-ai-work
    features/story-mode
    features/mitre-attack
+   features/indicator-export
    features/custom-signatures
    features/report-export
    features/network-monitor
