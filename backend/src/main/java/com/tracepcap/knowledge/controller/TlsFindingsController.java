@@ -23,9 +23,9 @@ public class TlsFindingsController {
       summary = "The capture's TLS problems, by server",
       description = "Expired or not-yet-valid certificates (at the capture's time), a name that doesn't"
           + " match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from"
-          + " nDPI), RSA keys under 2048 bits and MD5/SHA-1 signatures (#1486). No chain is checked"
+          + " nDPI), RSA/DSA keys under 2048 bits or EC under 256, and MD5/SHA-1 signatures (#1486). 404 for an unknown capture. No chain is checked"
           + " against a root store: only the leaf certificate is kept.")
-  public TlsHygieneService.Result list(@PathVariable UUID fileId) {
+  public TlsHygieneService.TlsFindingsResponse list(@PathVariable UUID fileId) {
     return tlsHygiene.forFile(fileId);
   }
 }

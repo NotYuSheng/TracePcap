@@ -314,6 +314,25 @@ public interface ConversationRepository
           + " WHERE c.file.id = :fileId")
   long sumTotalBytesByFileId(@Param("fileId") UUID fileId);
 
+  /**
+   * A page of a file's TLS conversations (#1486), keyset by id: any with a certificate, a version, or
+   * a client fingerprint, so a TLS 1.3 or resumed session without a certificate counts too.
+   */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId"
+          + " AND (c.tlsIssuer IS NOT NULL OR c.tlsVersion IS NOT NULL OR c.ja3Client IS NOT NULL OR c.ja4Client IS NOT NULL)"
+          + " ORDER BY c.id")
+  List<ConversationEntity> findTlsFirstPage(
+      @Param("fileId") UUID fileId, org.springframework.data.domain.Limit limit);
+
+  /** The page after {@code after}. */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId AND c.id > :after"
+          + " AND (c.tlsIssuer IS NOT NULL OR c.tlsVersion IS NOT NULL OR c.ja3Client IS NOT NULL OR c.ja4Client IS NOT NULL)"
+          + " ORDER BY c.id")
+  List<ConversationEntity> findTlsPageAfter(
+      @Param("fileId") UUID fileId, @Param("after") UUID after, org.springframework.data.domain.Limit limit);
+
   /** All conversations for a file that have TLS certificate data (for anomaly aggregation). */
   @Query(
       "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId"

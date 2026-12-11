@@ -384,6 +384,15 @@ public class ConversationLookupAdapter implements ConversationLookup {
   }
 
   @Override
+  public List<ConversationFacts> tlsSessions(UUID fileId) {
+    return com.tracepcap.common.db.InPages.of(
+        (UUID after, org.springframework.data.domain.Limit limit) -> after == null
+            ? repository.findTlsFirstPage(fileId, limit)
+            : repository.findTlsPageAfter(fileId, after, limit),
+        ConversationEntity::getId, ConversationLookupAdapter::toFacts, entityManager, transactions);
+  }
+
+  @Override
   public long sumPackets(UUID fileId) {
     return repository.sumPacketsByFileId(fileId);
   }

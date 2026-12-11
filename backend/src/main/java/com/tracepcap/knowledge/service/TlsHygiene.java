@@ -33,63 +33,71 @@ public final class TlsHygiene {
   }
 
   /** A problem and what shows it ("expired 2024-03-01, before the traffic"). */
-  public record Problem(Kind kind, String detail) {}
+  public record TlsProblem(Kind kind, String detail) {}
 
   /** SSL, or TLS before 1.2, as Suricata spells the version ("TLS 1.0", "SSLv3"). */
   private static final Pattern OLD_VERSION =
       Pattern.compile("(?i)^(SSL.*|TLS\\s*v?1(\\.[01])?|TLSV1(\\.[01])?)$");
 
   /** The conversation's TLS problems; empty when it has none, or no TLS. */
-  public static List<Problem> problems(ConversationFacts c) {
+  public static List<TlsProblem> problems(ConversationFacts c) {
     TlsFacts tls = c.tls();
-    List<Problem> out = new ArrayList<>();
+    List<TlsProblem> out = new ArrayList<>();
     if (tls == null) return out;
     List<String> risks = c.findings() == null || c.findings().flowRisks() == null ? List.of() : c.findings().flowRisks();
-    LocalDateTime when = c.flow() != null && c.flow().startTime() != null ? c.flow().startTime() : LocalDateTime.now();
-
-    if (tls.tlsNotAfter() != null && tls.tlsNotAfter().isBefore(when)) {
-      out.add(new Problem(Kind.EXPIRED, "expired " + tls.tlsNotAfter().toLocalDate() + ", before the traffic"));
+    if (expired(c)) {
+      out.add(new TlsProblem(Kind.EXPIRED, "expired " + tls.tlsNotAfter().toLocalDate() + ", before the traffic"));
     } else if (tls.tlsNotAfter() == null && risks.contains("tls_certificate_expired")) {
-      out.add(new Problem(Kind.EXPIRED, "nDPI saw an expired certificate"));
+      out.add(new TlsProblem(Kind.EXPIRED, "nDPI saw an expired certificate"));
     }
-    if (tls.tlsNotBefore() != null && tls.tlsNotBefore().isAfter(when)) {
-      out.add(new Problem(Kind.NOT_YET_VALID, "not valid until " + tls.tlsNotBefore().toLocalDate()));
+    LocalDateTime when = timeOf(c);
+    if (when != null && tls.tlsNotBefore() != null && tls.tlsNotBefore().isAfter(when)) {
+      out.add(new TlsProblem(Kind.NOT_YET_VALID, "not valid until " + tls.tlsNotBefore().toLocalDate()));
     }
     if (nameMismatch(c)) {
-      out.add(new Problem(Kind.NAME_MISMATCH, "its names don't cover " + tls.hostname()));
+      out.add(new TlsProblem(Kind.NAME_MISMATCH, "its names don't cover " + tls.hostname()));
     }
-    if (selfSigned(c)) out.add(new Problem(Kind.SELF_SIGNED, "issued by itself"));
+    if (selfSigned(c)) {
+      out.add(new TlsProblem(Kind.SELF_SIGNED, "issued by itself"));
+    } else if (risks.contains("self_signed_certificate")) {
+      out.add(new TlsProblem(Kind.SELF_SIGNED, "nDPI saw a self-signed certificate"));
+    }
     String version = tls.tlsVersion() == null ? null : tls.tlsVersion().trim();
     if (version != null && OLD_VERSION.matcher(version).matches()) {
-      out.add(new Problem(Kind.OLD_PROTOCOL, version));
+      out.add(new TlsProblem(Kind.OLD_PROTOCOL, version));
     } else if (risks.contains("obsolete_tls_version")) {
-      out.add(new Problem(Kind.OLD_PROTOCOL, "nDPI saw TLS 1.1 or older"));
+      out.add(new TlsProblem(Kind.OLD_PROTOCOL, "nDPI saw TLS 1.1 or older"));
     }
-    if (risks.contains("weak_tls_cipher")) out.add(new Problem(Kind.WEAK_CIPHER, "the server chose a weak cipher suite"));
+    if (risks.contains("weak_tls_cipher")) out.add(new TlsProblem(Kind.WEAK_CIPHER, "the server chose a weak cipher suite"));
     if (tls.cert() != null && tls.cert().weakKey()) {
-      out.add(new Problem(Kind.WEAK_KEY, tls.cert().keyType() + " " + tls.cert().keyBits() + "-bit"));
+      out.add(new TlsProblem(Kind.WEAK_KEY, tls.cert().keyType() + " " + tls.cert().keyBits() + "-bit"));
     }
     if (tls.cert() != null && tls.cert().weakSignature()) {
-      out.add(new Problem(Kind.WEAK_SIGNATURE, tls.cert().signatureAlgorithm()));
+      out.add(new TlsProblem(Kind.WEAK_SIGNATURE, tls.cert().signatureAlgorithm()));
     }
     return out;
   }
 
-  /** Self-signed: verified when the certificate was kept, else its subject is its issuer, or nDPI says so. */
+  /**
+   * Self-signed, from the certificate: verified when it was kept (#1235), else its subject is its
+   * issuer. (The panel also takes nDPI's word when there's no certificate; the story doesn't.)
+   */
   public static boolean selfSigned(ConversationFacts c) {
     TlsFacts tls = c.tls();
     if (tls == null) return false;
     if (tls.cert() != null) return tls.cert().selfSigned();
-    if (tls.tlsSubject() != null && tls.tlsIssuer() != null && tls.tlsSubject().equalsIgnoreCase(tls.tlsIssuer())) {
-      return true;
-    }
-    return c.findings() != null && c.findings().flowRisks() != null
-        && c.findings().flowRisks().contains("self_signed_certificate");
+    return tls.tlsSubject() != null && tls.tlsIssuer() != null && tls.tlsSubject().equalsIgnoreCase(tls.tlsIssuer());
   }
 
-  /** Expired before the traffic was recorded. */
+  /** Expired before the traffic was recorded; never judged when the conversation's time isn't known. */
   public static boolean expired(ConversationFacts c) {
-    return problems(c).stream().anyMatch(p -> p.kind() == Kind.EXPIRED);
+    LocalDateTime when = timeOf(c);
+    return when != null && c.tls() != null && c.tls().tlsNotAfter() != null && c.tls().tlsNotAfter().isBefore(when);
+  }
+
+  /** When the traffic was recorded; null when not known (then no date is judged). */
+  private static LocalDateTime timeOf(ConversationFacts c) {
+    return c.flow() == null ? null : c.flow().startTime();
   }
 
   /** The certificate's names don't cover the server name the client asked for. */

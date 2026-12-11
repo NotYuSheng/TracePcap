@@ -34,7 +34,7 @@ describe('TlsHygieneCard (#1486)', () => {
     expect(within(card).getByText('Self-signed certificate: issued by itself')).toBeInTheDocument();
     expect(within(card).getByText('Old protocol version: TLS 1.0')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: '3 conversations' })).toHaveAttribute(
-      'href', '/analysis/f1/conversations?dstIp=203.0.113.9&port=443');
+      'href', '/analysis/f1/conversations?ip=203.0.113.9&port=443');
   });
 
   it('says there are none when the TLS is clean', async () => {

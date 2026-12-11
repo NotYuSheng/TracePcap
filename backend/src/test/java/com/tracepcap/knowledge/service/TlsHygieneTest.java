@@ -29,7 +29,7 @@ class TlsHygieneTest {
   }
 
   private static List<Kind> kinds(ConversationFacts c) {
-    return TlsHygiene.problems(c).stream().map(TlsHygiene.Problem::kind).toList();
+    return TlsHygiene.problems(c).stream().map(TlsHygiene.TlsProblem::kind).toList();
   }
 
   @Test
@@ -62,5 +62,33 @@ class TlsHygieneTest {
   void theServerIsTheSideThatDidntOpenTheConversation() {
     var c = conv(tls(null, null, "TLS 1.0", null, null));
     assertThat(TlsHygieneService.serverOf(c)).isEqualTo("203.0.113.9");
+  }
+
+  /** No time for the traffic: no date is judged, rather than today's. */
+  @Test
+  void withoutTheTrafficsTimeNoDateIsJudged() {
+    var flow = new FlowIdentity("10.0.0.5", 50000, "203.0.113.9", 443, "10.0.0.5", 50000, "TCP", 10, 5000, null, null);
+    var c = new ConversationFacts(UUID.randomUUID(), UUID.randomUUID(), flow,
+        tls(LocalDateTime.of(2030, 1, 1, 0, 0), LocalDateTime.of(2001, 1, 1, 0, 0), "TLS 1.2", null, null),
+        new Findings("TLS", null, "Web", List.of(), List.of(), List.of(), List.of()));
+    assertThat(kinds(c)).isEmpty();
+    assertThat(TlsHygiene.expired(c)).isFalse();
+  }
+
+  /** The panel takes nDPI's word when no certificate was kept; the story's predicate doesn't. */
+  @Test
+  void nDpisSelfSignedCountsOnTheCardOnly() {
+    var c = conv(new TlsFacts(null, "CN=A", "CN=B", null, null, "ja3", null, null, "TLS 1.2", null), "self_signed_certificate");
+    assertThat(kinds(c)).containsExactly(Kind.SELF_SIGNED);
+    assertThat(TlsHygiene.selfSigned(c)).isFalse();
+  }
+
+  /** Loopback: both sides one address, so the server is found by the initiator's port. */
+  @Test
+  void onLoopbackTheServerIsFoundByPort() {
+    var flow = new FlowIdentity("127.0.0.1", 443, "127.0.0.1", 50000, "127.0.0.1", 50000, "TCP", 10, 5000, AT, AT);
+    var c = new ConversationFacts(UUID.randomUUID(), UUID.randomUUID(), flow,
+        tls(null, null, "TLS 1.0", null, null), new Findings("TLS", null, "Web", List.of(), List.of(), List.of(), List.of()));
+    assertThat(TlsHygieneService.serverIsSource(c)).isTrue();
   }
 }

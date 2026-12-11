@@ -26,24 +26,29 @@ public class TlsHygieneService {
    * @param conversations how many of its TLS conversations had a problem
    */
   public record ServerProblems(
-      String server, Integer port, String serverName, List<TlsHygiene.Problem> problems, List<String> labels,
+      String server, Integer port, String serverName, List<TlsHygiene.TlsProblem> problems, List<String> labels,
       int conversations, Instant firstSeen) {}
 
   /**
    * @param tlsConversations every TLS conversation in the capture, problem or not
    */
-  public record Result(int tlsConversations, List<ServerProblems> servers) {}
+  public record TlsFindingsResponse(int tlsConversations, List<ServerProblems> servers) {}
 
   private final ConversationLookup conversations;
+  private final com.tracepcap.analysis.spi.AnalysisSummaryLookup captures;
 
-  public Result forFile(UUID fileId) {
-    List<ConversationFacts> tls = conversations.tlsConversations(fileId);
+  public TlsFindingsResponse forFile(UUID fileId) {
+    if (captures.summaryFor(fileId).isEmpty()) {
+      throw new com.tracepcap.common.exception.ResourceNotFoundException("File not found: " + fileId);
+    }
+    List<ConversationFacts> tls = conversations.tlsSessions(fileId);
     Map<String, Acc> byServer = new LinkedHashMap<>();
     for (ConversationFacts c : tls) {
-      List<TlsHygiene.Problem> problems = TlsHygiene.problems(c);
+      List<TlsHygiene.TlsProblem> problems = TlsHygiene.problems(c);
       if (problems.isEmpty()) continue;
-      String server = serverOf(c);
-      Integer port = server != null && server.equals(c.flow().srcIp()) ? c.flow().srcPort() : c.flow().dstPort();
+      boolean serverIsSource = serverIsSource(c);
+      String server = serverIsSource ? c.flow().srcIp() : c.flow().dstIp();
+      Integer port = serverIsSource ? c.flow().srcPort() : c.flow().dstPort();
       String name = c.tls().hostname() == null || c.tls().hostname().isBlank() ? null : c.tls().hostname().trim();
       Acc acc = byServer.computeIfAbsent(server + "|" + port + "|" + name, k -> new Acc(server, port, name));
       acc.conversations++;
@@ -55,28 +60,41 @@ public class TlsHygieneService {
     }
     List<ServerProblems> servers = new ArrayList<>();
     for (Acc a : byServer.values()) {
-      List<TlsHygiene.Problem> ps = List.copyOf(a.problems.values());
+      List<TlsHygiene.TlsProblem> ps = List.copyOf(a.problems.values());
       servers.add(new ServerProblems(a.server, a.port, a.name, ps,
           ps.stream().map(p -> TlsHygiene.label(p.kind())).toList(), a.conversations, a.first));
     }
     // Most serious first: by the worst problem, then by how much traffic.
     servers.sort(java.util.Comparator.<ServerProblems, Integer>comparing(s -> s.problems().get(0).kind().ordinal())
         .thenComparing(s -> -s.conversations()));
-    return new Result(tls.size(), servers);
+    return new TlsFindingsResponse(tls.size(), servers);
   }
 
-  /** The server's side: the one that didn't open the conversation, else the destination. */
-  static String serverOf(ConversationFacts c) {
+  /**
+   * Whether the server is the source side: the one that didn't open the conversation. Decided by
+   * the initiator's address and port, so a loopback conversation (both sides one address) still
+   * finds the server's port.
+   */
+  static boolean serverIsSource(ConversationFacts c) {
     var f = c.flow();
-    if (f.initiatorIp() != null && f.initiatorIp().equals(f.dstIp())) return f.srcIp();
-    return f.dstIp();
+    if (f.initiatorIp() == null) return false;
+    boolean initiatorIsDst = f.initiatorIp().equals(f.dstIp())
+        && (f.initiatorPort() == null || f.initiatorPort().equals(f.dstPort()));
+    boolean initiatorIsSrc = f.initiatorIp().equals(f.srcIp())
+        && (f.initiatorPort() == null || f.initiatorPort().equals(f.srcPort()));
+    return initiatorIsDst && !initiatorIsSrc;
+  }
+
+  /** The server's address. */
+  static String serverOf(ConversationFacts c) {
+    return serverIsSource(c) ? c.flow().srcIp() : c.flow().dstIp();
   }
 
   private static final class Acc {
     final String server;
     final Integer port;
     final String name;
-    final Map<TlsHygiene.Kind, TlsHygiene.Problem> problems = new EnumMap<>(TlsHygiene.Kind.class);
+    final Map<TlsHygiene.Kind, TlsHygiene.TlsProblem> problems = new EnumMap<>(TlsHygiene.Kind.class);
     int conversations;
     Instant first;
 

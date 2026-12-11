@@ -1749,7 +1749,7 @@ export interface paths {
         };
         /**
          * The capture's TLS problems, by server
-         * @description Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA keys under 2048 bits and MD5/SHA-1 signatures (#1486). No chain is checked against a root store: only the leaf certificate is kept.
+         * @description Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA/DSA keys under 2048 bits or EC under 256, and MD5/SHA-1 signatures (#1486). 404 for an unknown capture. No chain is checked against a root store: only the leaf certificate is kept.
          */
         get: operations["list_12"];
         put?: never;
@@ -5234,11 +5234,6 @@ export interface components {
             shared?: boolean;
             themeMode?: string;
         };
-        Problem: {
-            detail?: string;
-            /** @enum {string} */
-            kind?: "EXPIRED" | "NOT_YET_VALID" | "NAME_MISMATCH" | "SELF_SIGNED" | "OLD_PROTOCOL" | "WEAK_CIPHER" | "WEAK_KEY" | "WEAK_SIGNATURE";
-        };
         PromoteRuleRequest: {
             keepOriginal?: boolean;
         };
@@ -5346,11 +5341,6 @@ export interface components {
             networkId?: string;
             sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
             timeZone?: string;
-        };
-        Result: {
-            servers?: components["schemas"]["ServerProblems"][];
-            /** Format: int32 */
-            tlsConversations?: number;
         };
         ReusedAddress: {
             ip?: string;
@@ -5493,7 +5483,7 @@ export interface components {
             labels?: string[];
             /** Format: int32 */
             port?: number;
-            problems?: components["schemas"]["Problem"][];
+            problems?: components["schemas"]["TlsProblem"][];
             server?: string;
             serverName?: string;
         };
@@ -5820,6 +5810,11 @@ export interface components {
             weakKey?: boolean;
             weakSignature?: boolean;
         };
+        TlsFindingsResponse: {
+            servers?: components["schemas"]["ServerProblems"][];
+            /** Format: int32 */
+            tlsConversations?: number;
+        };
         TlsInfo: {
             issuer?: string;
             ja3s?: string;
@@ -5829,6 +5824,11 @@ export interface components {
             notBefore?: string;
             sniNames?: string[];
             subject?: string;
+        };
+        TlsProblem: {
+            detail?: string;
+            /** @enum {string} */
+            kind?: "EXPIRED" | "NOT_YET_VALID" | "NAME_MISMATCH" | "SELF_SIGNED" | "OLD_PROTOCOL" | "WEAK_CIPHER" | "WEAK_KEY" | "WEAK_SIGNATURE";
         };
         TopHostsResponse: {
             hosts?: components["schemas"]["HostSummaryDto"][];
@@ -8682,7 +8682,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Result"];
+                    "*/*": components["schemas"]["TlsFindingsResponse"];
                 };
             };
         };

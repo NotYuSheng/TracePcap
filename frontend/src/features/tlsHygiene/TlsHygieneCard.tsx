@@ -4,6 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { formatIpPort, formatNumber } from '@/utils/formatters';
 import { Pagination } from '@components/common/Pagination/Pagination';
+import { Badge } from '@govtechsg/sgds-react';
+import { findingBadgeBg, findingBadgeText } from '@/utils/severityColors';
 
 /** Mirrors TlsHygieneService.Result (#1486). */
 export interface TlsFindings {
@@ -19,8 +21,9 @@ export interface TlsFindings {
 }
 
 const PAGE_SIZE = 8;
-/** The kinds that matter most get the danger colour; the rest are hygiene. */
+/** The kinds that matter most are critical; the rest are hygiene, high. Colours from the shared owner. */
 const SERIOUS = new Set(['EXPIRED', 'NOT_YET_VALID', 'NAME_MISMATCH', 'SELF_SIGNED']);
+const severityOf = (kind: string) => (SERIOUS.has(kind) ? 'CRITICAL' : 'HIGH');
 
 /**
  * The Overview's TLS card (#1486): servers whose certificates or handshakes have problems, judged
@@ -29,6 +32,13 @@ const SERIOUS = new Set(['EXPIRED', 'NOT_YET_VALID', 'NAME_MISMATCH', 'SELF_SIGN
 export function TlsHygieneCard({ fileId }: { fileId: string }) {
   const [data, setData] = useState<TlsFindings | null>(null);
   const [page, setPage] = useState(1);
+  // Another capture: never its list, or a page past the new one's end.
+  const [shownFor, setShownFor] = useState(fileId);
+  if (shownFor !== fileId) {
+    setShownFor(fileId);
+    setData(null);
+    setPage(1);
+  }
 
   useEffect(() => {
     let live = true;
@@ -63,16 +73,16 @@ export function TlsHygieneCard({ fileId }: { fileId: string }) {
                 {s.serverName && <span className="text-muted">{s.serverName}</span>}
                 <Link
                   className="ms-auto"
-                  to={`/analysis/${fileId}/conversations?dstIp=${encodeURIComponent(s.server)}${s.port != null ? `&port=${s.port}` : ''}`}
+                  to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(s.server)}${s.port != null ? `&port=${s.port}` : ''}`}
                 >
                   {formatNumber(s.conversations)} conversation{s.conversations === 1 ? '' : 's'}
                 </Link>
               </div>
               <div className="d-flex flex-wrap gap-1 mt-1">
                 {s.problems.map((p, i) => (
-                  <span key={p.kind} className={`badge ${SERIOUS.has(p.kind) ? 'text-bg-danger' : 'text-bg-warning'}`}>
+                  <Badge key={p.kind} bg={findingBadgeBg(severityOf(p.kind))} text={findingBadgeText(severityOf(p.kind))}>
                     {s.labels[i]}: {p.detail}
-                  </span>
+                  </Badge>
                 ))}
               </div>
             </li>
