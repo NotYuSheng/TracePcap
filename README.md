@@ -29,7 +29,7 @@
 
 <div align="center">
 
-[![TracePcap network diagram: an office capture's devices grouped by network and played back over time, two phones that held the same address in turn, one phone's identity card, and the map filtered down to a flagged telnet login to a camera](https://raw.githubusercontent.com/NotYuSheng/TracePcap/main/sample-files/TracePcap-Hero.gif)](https://www.youtube.com/watch?v=9SYQsxG4QjI)
+[![TracePcap tour: an office capture's network diagram played back over time, two phones that held the same address in turn, one phone's identity card, and the map filtered down to a flagged telnet login to a camera; then the Overview, the flagged conversations, the story paged through, the chat answering with its tools, the MITRE ATT&CK tactics and attack flow, and a network monitored over eight weekly captures, stepped back a week at a time](https://raw.githubusercontent.com/NotYuSheng/TracePcap/main/sample-files/TracePcap-Hero.gif)](https://www.youtube.com/watch?v=9SYQsxG4QjI)
 
 **[Watch the demo on YouTube](https://www.youtube.com/watch?v=9SYQsxG4QjI)** (1 min 22 s)
 
