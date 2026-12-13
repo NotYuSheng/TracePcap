@@ -34,7 +34,8 @@ public class CredentialResolverService {
 
   static final String FILTER = "http.authbasic || http.response.code || ftp.request.command || ftp.response.code"
       + " || pop.request.command || pop.response.indicator || imap.request || imap.response"
-      + " || smtp.req.command || smtp.auth.username || smtp.auth.password || smtp.response.code";
+      + " || smtp.req.command || smtp.auth.username || smtp.auth.password || smtp.auth.username_password"
+      + " || smtp.response.code";
 
   static final String[] FIELDS = {
     "frame.number", "frame.time_epoch", "tcp.stream", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport",
@@ -48,7 +49,9 @@ public class CredentialResolverService {
     "imap.request", "imap.response",
     // 17-21 SMTP: AUTH's mechanism and argument, AUTH LOGIN's base64 lines, the reply code
     "smtp.req.command", "smtp.req.parameter", "smtp.auth.username", "smtp.auth.password", "smtp.response.code",
-    "http.host"
+    "http.host",
+    // 23 SMTP AUTH PLAIN's credentials when sent on their own line, after the server's 334
+    "smtp.auth.username_password"
   };
 
   // Request lines and URIs hold commas and spaces, so fields split on control characters.
@@ -81,8 +84,13 @@ public class CredentialResolverService {
       String target, String username, String secret, String outcome, boolean anonymous, long firstFrame,
       Instant firstSeen, int count) {}
 
+  /**
+   * The capture's cleartext credentials; null when the pass failed (tshark couldn't run, or exited
+   * with an error and wrote nothing), so the caller keeps what it had rather than storing none.
+   */
   public List<Credential> resolve(File pcap) {
     State state = new State();
+    int rows = 0;
     File out = null;
     try {
       out = File.createTempFile("tshark-creds-", ".tsv");
@@ -92,11 +100,12 @@ public class CredentialResolverService {
       if (!p.waitFor(5, TimeUnit.MINUTES)) {
         p.destroyForcibly();
         log.warn("Credential pass timed out");
-        return List.of();
+        return null;
       }
       try (BufferedReader br = java.nio.file.Files.newBufferedReader(out.toPath(), StandardCharsets.UTF_8)) {
         String line;
         while ((line = br.readLine()) != null) {
+          rows++;
           try {
             state.accept(TsharkFields.fold(line.split(SEPARATOR, -1), FIELDS));
           } catch (RuntimeException e) {
@@ -104,9 +113,18 @@ public class CredentialResolverService {
           }
         }
       }
+      // A capture cut short mid-packet makes tshark exit non-zero after writing every row it could:
+      // those still count. Non-zero with nothing written is a failed pass.
+      if (p.exitValue() != 0) {
+        if (rows == 0) {
+          log.warn("Credential pass failed: tshark exited {}", p.exitValue());
+          return null;
+        }
+        log.info("Credential pass: tshark exited {} after {} row(s); keeping them", p.exitValue(), rows);
+      }
     } catch (Exception e) {
       log.warn("Credential pass failed: {}", e.getMessage());
-      return List.of();
+      return null;
     } finally {
       if (out != null && !out.delete()) out.deleteOnExit();
     }
@@ -120,7 +138,14 @@ public class CredentialResolverService {
     String user;            // FTP / POP3: the USER awaiting its PASS
     String smtpStage;       // SMTP: "LOGIN_USER", "LOGIN_PASS" or "PLAIN" while AUTH is under way
     String imapTag;         // IMAP: the LOGIN's tag, which its answer repeats
+    List<String> imapArgs;  // IMAP: LOGIN's user and password, gathered across literal lines
+    int imapLiteral;        // IMAP: the characters the next request line's literal holds, or 0
     Pending pending;        // the credential sent, awaiting the server's answer
+
+    /** Nothing under way: the stream can be forgotten. */
+    boolean idle() {
+      return user == null && smtpStage == null && imapArgs == null && pending == null;
+    }
   }
 
   /** A credential sent and not yet answered. */
@@ -138,10 +163,32 @@ public class CredentialResolverService {
       if (stream.isBlank()) return;
       Session s = sessions.get(stream);
       if (s == null) {
-        if (sessions.size() >= MAX_SESSIONS) return;
+        // Only a login starts following a stream: every web response or mail reply would otherwise
+        // take a slot, and a capture of busy web traffic would crowd out the logins.
+        if (!startsLogin(f) || sessions.size() >= MAX_SESSIONS) return;
         s = new Session();
         sessions.put(stream, s);
       }
+      step(s, f);
+      if (s.idle()) sessions.remove(stream);
+    }
+
+    /** A row that begins a login: Basic, FTP / POP3 USER or PASS, IMAP LOGIN, SMTP AUTH. */
+    private static boolean startsLogin(String[] f) {
+      if (!f[7].isBlank()) return true;
+      if (isUserOrPass(f[9]) || isUserOrPass(f[12])) return true;
+      if (!f[15].isBlank()) {
+        List<String> t = imapTokens(f[15]);
+        if (t.size() >= 2 && t.get(1).equalsIgnoreCase("LOGIN")) return true;
+      }
+      return f[17].equalsIgnoreCase("AUTH");
+    }
+
+    private static boolean isUserOrPass(String cmd) {
+      return cmd.equalsIgnoreCase("USER") || cmd.equalsIgnoreCase("PASS");
+    }
+
+    private void step(Session s, String[] f) {
       long frame = parseLong(f[0]);
       Instant at = instant(f[1]);
       String src = f[3], dst = f[5];
@@ -156,7 +203,8 @@ public class CredentialResolverService {
       }
       if (!f[8].isBlank() && s.pending != null && "HTTP".equals(s.pending.protocol())) {
         int code = parseInt(f[8]);
-        if (code >= 200) answer(s, code == 401 || code == 403 || code == 407 ? REFUSED : ACCEPTED);
+        // 1xx: the real answer is still to come. A 5xx or a redirect says nothing of the password.
+        if (code >= 200) answer(s, httpOutcome(code));
       }
 
       // FTP
@@ -185,12 +233,27 @@ public class CredentialResolverService {
         answer(s, f[14].startsWith("+") ? ACCEPTED : REFUSED);
       }
 
-      // IMAP
+      // IMAP: LOGIN's arguments may be literals ({n}), each sent on the next request line.
       if (!f[15].isBlank()) {
-        List<String> tokens = imapTokens(f[15]);
-        if (tokens.size() >= 4 && tokens.get(1).equalsIgnoreCase("LOGIN")) {
-          s.imapTag = tokens.get(0);
-          send(s, new Pending("IMAP", "LOGIN", src, sport, dst, dport, null, tokens.get(2), tokens.get(3), frame, at));
+        if (s.imapLiteral > 0 && s.imapArgs != null) {
+          String line = f[15];
+          int n = Math.min(s.imapLiteral, line.length());
+          s.imapArgs.add(line.substring(0, n));
+          s.imapLiteral = 0;
+          imapArgs(s, imapTokens(line.substring(n)));
+        } else {
+          List<String> tokens = imapTokens(f[15]);
+          if (tokens.size() >= 2 && tokens.get(1).equalsIgnoreCase("LOGIN")) {
+            s.imapTag = tokens.get(0);
+            s.imapArgs = new ArrayList<>();
+            s.imapLiteral = 0;
+            imapArgs(s, tokens.subList(2, tokens.size()));
+          }
+        }
+        if (s.imapArgs != null && s.imapArgs.size() >= 2 && s.imapLiteral == 0) {
+          List<String> a = s.imapArgs;
+          s.imapArgs = null;
+          send(s, new Pending("IMAP", "LOGIN", src, sport, dst, dport, null, a.get(0), a.get(1), frame, at));
         }
       }
       if (!f[16].isBlank() && s.pending != null && "IMAP".equals(s.pending.protocol()) && s.imapTag != null) {
@@ -218,13 +281,12 @@ public class CredentialResolverService {
           s.smtpStage = null; // CRAM-MD5, NTLM, XOAUTH2: not a cleartext password
         }
       }
-      if (!f[19].isBlank() && s.smtpStage != null) {
-        if (s.smtpStage.equals("LOGIN_USER")) {
-          s.user = decode(f[19]);
-          s.smtpStage = "LOGIN_PASS";
-        } else if (s.smtpStage.equals("PLAIN")) {
-          sendPlain(s, f[19], src, sport, dst, dport, frame, at);
-        }
+      if (!f[19].isBlank() && "LOGIN_USER".equals(s.smtpStage)) {
+        s.user = decode(f[19]);
+        s.smtpStage = "LOGIN_PASS";
+      }
+      if (!f[23].isBlank() && "PLAIN".equals(s.smtpStage)) {
+        sendPlain(s, f[23], src, sport, dst, dport, frame, at);
       }
       if (!f[20].isBlank() && "LOGIN_PASS".equals(s.smtpStage)) {
         s.smtpStage = null;
@@ -235,6 +297,19 @@ public class CredentialResolverService {
         int code = parseInt(f[21]);
         if (code >= 200 && code < 300) answer(s, ACCEPTED);
         else if (code >= 400) answer(s, REFUSED);
+      }
+    }
+
+    /** LOGIN's arguments from one line: a trailing {n} says a literal of n characters comes next. */
+    private static void imapArgs(Session s, List<String> tokens) {
+      for (int i = 0; i < tokens.size(); i++) {
+        String t = tokens.get(i);
+        if (i == tokens.size() - 1 && t.matches("\\{\\d+\\+?}")) {
+          s.imapLiteral = Integer.parseInt(t.replaceAll("[^0-9]", ""));
+          if (s.imapLiteral == 0) s.imapArgs.add(""); // {0}: an empty argument, no line follows
+        } else {
+          s.imapArgs.add(t);
+        }
       }
     }
 
@@ -284,6 +359,17 @@ public class CredentialResolverService {
       }
       return new ArrayList<>(found.values());
     }
+  }
+
+  /**
+   * What an HTTP status says of the Basic credentials: 2xx (and 304, a cached page the server still
+   * authorised) accepted them; 401, 403 and 407 refused them; anything else, a redirect or a server
+   * error, doesn't say.
+   */
+  static String httpOutcome(int code) {
+    if ((code >= 200 && code < 300) || code == 304) return ACCEPTED;
+    if (code == 401 || code == 403 || code == 407) return REFUSED;
+    return UNKNOWN;
   }
 
   /** Accepted once means it works; refused beats never answered. */

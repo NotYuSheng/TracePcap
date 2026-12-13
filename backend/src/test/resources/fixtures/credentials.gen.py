@@ -93,4 +93,11 @@ session('10.1.0.15', 40050, '10.1.0.25', 25, [
     (C, 'AUTH PLAIN ' + b64('\0frank\0plainPass3') + '\r\n'), (S, '535 5.7.8 Authentication failed\r\n'),
 ])
 
+# SMTP AUTH PLAIN with the credentials on their own line, after the server's 334, accepted.
+session('10.1.0.17', 40060, '10.1.0.25', 25, [
+    (S, '220 mail.example ESMTP\r\n'), (C, 'EHLO client\r\n'), (S, '250 AUTH PLAIN\r\n'),
+    (C, 'AUTH PLAIN\r\n'), (S, '334 \r\n'), (C, b64('\0gina\0pw9') + '\r\n'),
+    (S, '235 2.7.0 Authentication successful\r\n'),
+])
+
 wrpcap(sys.argv[1] if len(sys.argv) > 1 else 'credentials.pcap', pkts)

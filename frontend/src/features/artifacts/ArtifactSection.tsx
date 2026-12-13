@@ -28,6 +28,11 @@ interface Props<K extends ArtifactSectionKey> {
   emptyText: string;
   /** "website" / "websites", for the count line. */
   noun: [string, string];
+  /**
+   * A row's identity, for rows that hold state (a revealed password): without it a row is its
+   * position, and a new page would show one row's state beside another's data.
+   */
+  rowKey?: (row: ArtifactRow<K>) => string | number;
 }
 
 const PAGE_SIZES = [25, 50, 100, 200];
@@ -44,6 +49,7 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
   searchLabel,
   emptyText,
   noun,
+  rowKey,
 }: Props<K>) {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -149,7 +155,7 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i}>
+                <tr key={rowKey ? rowKey(row) : i}>
                   {columns.map(c => (
                     <td key={c.header} className={c.numeric ? 'text-end' : undefined}>
                       {c.cell(row)}

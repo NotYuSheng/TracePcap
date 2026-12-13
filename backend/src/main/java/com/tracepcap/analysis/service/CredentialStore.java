@@ -37,8 +37,9 @@ public class CredentialStore implements CredentialLookup {
     repository.saveAll(credentials.stream()
         .map(c -> CapturedCredentialEntity.builder()
             .fileId(fileId).protocol(c.protocol()).mechanism(c.mechanism())
-            .clientIp(c.clientIp()).clientPort(c.clientPort()).serverIp(c.serverIp()).serverPort(c.serverPort())
-            .target(cut(c.target(), 255)).username(cut(c.username(), 255)).secret(c.secret())
+            .clientIp(cut(c.clientIp(), 45)).clientPort(c.clientPort())
+            .serverIp(cut(c.serverIp(), 45)).serverPort(c.serverPort())
+            .target(cut(clean(c.target()), 255)).username(cut(clean(c.username()), 255)).secret(clean(c.secret()))
             .outcome(c.outcome()).anonymous(c.anonymous()).firstFrame(c.firstFrame())
             .firstSeen(c.firstSeen() == null ? null : ServerTime.of(c.firstSeen())).seen(c.count())
             .build())
@@ -78,6 +79,14 @@ public class CredentialStore implements CredentialLookup {
   @Transactional(readOnly = true)
   public long count(UUID fileId) {
     return repository.countByFileId(fileId);
+  }
+
+  /**
+   * Text Postgres will store: a NUL byte, which a base64-decoded secret can hold, makes it refuse
+   * the whole batch. Shown as the escape a reader would recognise.
+   */
+  static String clean(String s) {
+    return s == null ? null : s.replace("\0", "\\0");
   }
 
   private static String cut(String s, int max) {

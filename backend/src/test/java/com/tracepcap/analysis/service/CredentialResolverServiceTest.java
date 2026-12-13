@@ -32,7 +32,11 @@ class CredentialResolverServiceTest {
     List<Credential> all = new CredentialResolverService().resolve(new File("src/test/resources/fixtures/credentials.pcap"));
     Map<String, Credential> byUser = all.stream().collect(Collectors.toMap(Credential::username, Function.identity()));
 
-    assertThat(byUser).containsOnlyKeys("alice", "bob", "ftpuser", "admin", "anonymous", "carol", "dave", "erin", "frank");
+    assertThat(byUser).containsOnlyKeys("alice", "bob", "ftpuser", "admin", "anonymous", "carol", "dave", "erin", "frank",
+        "gina");
+    assertThat(byUser.get("gina").mechanism()).as("AUTH PLAIN, credentials on their own line").isEqualTo("AUTH PLAIN");
+    assertThat(byUser.get("gina").secret()).isEqualTo("pw9");
+    assertThat(byUser.get("gina").outcome()).isEqualTo(ACCEPTED);
 
     Credential alice = byUser.get("alice");
     assertThat(alice.protocol()).isEqualTo("HTTP");
@@ -145,7 +149,7 @@ class CredentialResolverServiceTest {
     state.accept(row(1, "10.0.0.2", 25, "10.0.0.1", 5000, 21, "235"));
     // AUTH PLAIN, then the blob on the next line.
     state.accept(row(2, "10.0.0.1", 5001, "10.0.0.2", 25, 17, "AUTH", 18, "PLAIN"));
-    state.accept(row(2, "10.0.0.1", 5001, "10.0.0.2", 25, 19, "AGZyYW5rAHBsYWluUGFzczM="));
+    state.accept(row(2, "10.0.0.1", 5001, "10.0.0.2", 25, 23, "AGZyYW5rAHBsYWluUGFzczM="));
     // CRAM-MD5 is not a cleartext password.
     state.accept(row(3, "10.0.0.1", 5002, "10.0.0.2", 25, 17, "AUTH", 18, "CRAM-MD5"));
     state.accept(row(3, "10.0.0.1", 5002, "10.0.0.2", 25, 19, "ZGF2ZSBhYmMxMjM="));
@@ -154,5 +158,59 @@ class CredentialResolverServiceTest {
         .containsExactlyInAnyOrder(
             org.assertj.core.groups.Tuple.tuple("erin", "smtpPass5", ACCEPTED),
             org.assertj.core.groups.Tuple.tuple("frank", "plainPass3", UNKNOWN));
+  }
+
+  @Test
+  void httpBasicIsAcceptedOnlyBy2xxOr304AndAServerErrorOrRedirectSaysNothing() {
+    assertThat(CredentialResolverService.httpOutcome(200)).isEqualTo(ACCEPTED);
+    assertThat(CredentialResolverService.httpOutcome(304)).isEqualTo(ACCEPTED);
+    assertThat(CredentialResolverService.httpOutcome(401)).isEqualTo(REFUSED);
+    assertThat(CredentialResolverService.httpOutcome(407)).isEqualTo(REFUSED);
+    assertThat(CredentialResolverService.httpOutcome(302)).isEqualTo(UNKNOWN);
+    assertThat(CredentialResolverService.httpOutcome(503)).isEqualTo(UNKNOWN);
+    var state = new CredentialResolverService.State();
+    state.accept(row(1, "10.0.0.1", 5000, "10.0.0.2", 80, 7, "guess:one"));
+    state.accept(row(1, "10.0.0.2", 80, "10.0.0.1", 5000, 8, "503"));
+    assertThat(state.finish()).singleElement().extracting(Credential::outcome).isEqualTo(UNKNOWN);
+  }
+
+  @Test
+  void imapLoginWithLiteralsIsFollowedAcrossItsLines() {
+    var state = new CredentialResolverService.State();
+    state.accept(row(1, "10.0.0.1", 5000, "10.0.0.2", 143, 15, "a1 LOGIN {4}"));
+    state.accept(row(1, "10.0.0.2", 143, "10.0.0.1", 5000, 16, "+ Ready for literal data"));
+    state.accept(row(1, "10.0.0.1", 5000, "10.0.0.2", 143, 15, "dave {7}"));
+    state.accept(row(1, "10.0.0.1", 5000, "10.0.0.2", 143, 15, "p@ss \"7"));
+    state.accept(row(1, "10.0.0.2", 143, "10.0.0.1", 5000, 16, "a1 OK LOGIN completed"));
+    // A quoted user and a LITERAL+ password ({n+}: sent without waiting).
+    state.accept(row(2, "10.0.0.1", 5001, "10.0.0.2", 143, 15, "b2 LOGIN \"erin\" {3+}"));
+    state.accept(row(2, "10.0.0.1", 5001, "10.0.0.2", 143, 15, "abc"));
+    assertThat(state.finish()).extracting(Credential::username, Credential::secret, Credential::outcome)
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple("dave", "p@ss \"7", ACCEPTED),
+            org.assertj.core.groups.Tuple.tuple("erin", "abc", UNKNOWN));
+  }
+
+  @Test
+  void webTrafficWithoutLoginsFollowsNoStreamsAndAnsweredLoginsAreForgotten() {
+    var state = new CredentialResolverService.State();
+    for (int i = 0; i < 1000; i++) {
+      state.accept(row(i, "10.0.0.2", 80, "10.0.0.1", 5000 + i, 8, "200"));
+      state.accept(row(i, "10.0.0.2", 25, "10.0.0.1", 6000 + i, 21, "220"));
+    }
+    assertThat(state.sessions).as("replies alone start nothing").isEmpty();
+    state.accept(row(5000, "10.0.0.1", 7000, "10.0.0.2", 21, 9, "USER", 10, "u"));
+    assertThat(state.sessions).hasSize(1);
+    state.accept(row(5000, "10.0.0.1", 7000, "10.0.0.2", 21, 9, "PASS", 10, "p"));
+    state.accept(row(5000, "10.0.0.2", 21, "10.0.0.1", 7000, 11, "230"));
+    assertThat(state.sessions).as("an answered login is forgotten").isEmpty();
+    assertThat(state.finish()).singleElement().extracting(Credential::outcome).isEqualTo(ACCEPTED);
+  }
+
+  @Test
+  void aFailedPassIsNullNotEmpty() {
+    assumeTrue(tshark(), "tshark not installed");
+    assertThat(new CredentialResolverService().resolve(new File("src/test/resources/fixtures/no-such-file.pcap")))
+        .as("so re-analysis keeps what it had").isNull();
   }
 }

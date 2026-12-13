@@ -120,6 +120,17 @@ class CredentialArtifactsIntegrationTest {
   }
 
   @Test
+  void aSecretWithANulByteIsStoredNotTheWholeBatchLost() {
+    UUID f = file();
+    store.replaceForFile(f, List.of(
+        cred("SMTP", "erin", "a\0b", CredentialResolverService.ACCEPTED, false, 1),
+        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    assertThat(store.count(f)).isEqualTo(2);
+    long id = store.credentials(f, "erin", 1, 50).getData().get(0).id();
+    assertThat(reveal.reveal(f, id)).isEqualTo("a\\0b");
+  }
+
+  @Test
   void revealNeedsThePermission() {
     UUID f = file();
     store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));

@@ -11,7 +11,15 @@ import {
   type ArtifactSectionKey,
   type ArtifactSummary,
 } from '@/features/artifacts/artifactsService';
-import { formatBytes, formatClock, formatDate, formatDateTime, formatNumber, toMs } from '@/utils/formatters';
+import {
+  formatBytes,
+  formatClock,
+  formatDate,
+  formatDateTime,
+  formatIpPort,
+  formatNumber,
+  toMs,
+} from '@/utils/formatters';
 import './ArtifactsPage.css';
 
 type SectionKey = 'files' | ArtifactSectionKey;
@@ -352,7 +360,13 @@ function columns(fileId: string, captureEnd: number | null) {
     {
       header: 'Password',
       cell: r => (
-        <SecretCell fileId={fileId} credentialId={r.id ?? 0} masked={r.maskedSecret ?? ''} username={r.username ?? ''} />
+        <SecretCell
+          key={r.id}
+          fileId={fileId}
+          credentialId={r.id ?? 0}
+          masked={r.maskedSecret ?? ''}
+          username={r.username ?? ''}
+        />
       ),
     },
     { header: 'Worked', cell: r => <OutcomeBadge outcome={r.outcome} /> },
@@ -361,10 +375,15 @@ function columns(fileId: string, captureEnd: number | null) {
       header: 'Server',
       cell: r => (
         <span>
-          <span className="text-nowrap">
-            <Addresses ips={r.serverIp ? [r.serverIp] : []} fileId={fileId} />
-            <span className="text-muted small">:{r.serverPort}</span>
-          </span>
+          {r.serverIp && (
+            <Link
+              to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(r.serverIp)}`}
+              className="font-monospace artifact-ip text-nowrap"
+              title={`Conversations of ${r.serverIp}`}
+            >
+              {formatIpPort(r.serverIp, r.serverPort)}
+            </Link>
+          )}
           {r.target && <div className="small text-muted text-break">{r.target}</div>}
         </span>
       ),
@@ -411,7 +430,7 @@ function SectionBody({
       );
     case 'credentials':
       return (
-        <ArtifactSection fileId={fileId} section="credentials" columns={c.creds}
+        <ArtifactSection fileId={fileId} section="credentials" columns={c.creds} rowKey={r => r.id ?? 0}
           searchLabel="Search users or addresses" noun={['login', 'logins']}
           emptyText="No logins were sent in the clear in this capture." />
       );
