@@ -23,10 +23,10 @@ what can't appear (encrypted DNS, HTTPS requests, TLS 1.3 certificates).
      - Files carried over HTTP, SMB, email and TFTP, and files carved from the raw
        traffic. See :doc:`file-extraction`.
    * - Credentials
-     - Every login sent in the clear: HTTP Basic, FTP and POP3 ``USER`` / ``PASS``, IMAP
-       ``LOGIN`` and SMTP ``AUTH LOGIN`` / ``PLAIN``, with the client, the server and
-       whether the server accepted it (*Accepted*, *Refused*, or *No answer* when the
-       capture ends first). Working logins come first; anonymous FTP logins are marked.
+     - Logins the capture carried, both cleartext and hashed. **Cleartext:** HTTP Basic,
+       FTP and POP3 ``USER`` / ``PASS``, IMAP ``LOGIN`` and SMTP ``AUTH LOGIN`` / ``PLAIN``,
+       with whether the server accepted it (*Accepted*, *Refused*, or *No answer*). **Hashes:**
+       NetNTLMv1 / v2 from NTLM authentication, shown as a hashcat line to crack offline.
        See `Credentials`_ below.
    * - Websites
      - Every server name the capture's clients reached, from TLS SNI, the HTTP
@@ -61,16 +61,22 @@ matches user names, protocols and addresses, never passwords.
 written to the audit log as ``REVEAL_CREDENTIAL``, naming the capture, protocol, user
 and server, never the password itself. **Hide** forgets it.
 
+**Hashes.** NTLM authentication (SMB, HTTP, LDAP, DCE/RPC, mail) doesn't send the
+password; it sends a response to the server's challenge. The two are paired into a
+**NetNTLMv1 / v2** hash and shown as the line hashcat cracks (mode 5500 / 5600). These
+are **salted** by the challenge, so a lookup table can't reverse them, only a wordlist
+run offline. Reveal shows the hashcat line, under the same permission and audit as a
+password.
+
 What isn't here:
 
 - Logins over TLS (HTTPS, FTPS, IMAPS, POP3S, SMTPS): they are encrypted.
-- Challenge-response logins (NTLM, Kerberos, SMTP ``CRAM-MD5``): they send a hash or
-  a proof, not the password. Identifying those hashes, whether they are salted, and
-  their hashcat formats is the next slice.
+- Kerberos hashes (AS-REP / TGS-REP roasting), and NTLM inside protocols tshark doesn't
+  dissect: the next slice.
 - Telnet logins, typed a character at a time.
 
-Coming next: password hashes, emails, the devices that announced themselves, and CSV
-export of every section.
+Coming next: Kerberos hashes, a raw ``NTLMSSP`` sweep for unknown protocols, emails, the
+devices that announced themselves, and CSV export of every section.
 
 API
 ---

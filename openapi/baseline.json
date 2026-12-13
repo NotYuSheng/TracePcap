@@ -2034,6 +2034,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "hashType": {
+            "type": "string"
+          },
+          "hashcatMode": {
+            "format": "int32",
+            "type": "integer"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -2048,6 +2055,12 @@
             "type": "string"
           },
           "protocol": {
+            "type": "string"
+          },
+          "salted": {
+            "type": "boolean"
+          },
+          "secretKind": {
             "type": "string"
           },
           "serverIp": {

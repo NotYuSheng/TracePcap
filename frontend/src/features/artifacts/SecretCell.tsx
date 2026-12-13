@@ -13,13 +13,17 @@ export function SecretCell({
   credentialId,
   masked,
   username,
+  kind,
 }: {
   fileId: string;
   credentialId: number;
   masked: string;
   username: string;
+  /** "password" or "hash": only the button wording changes. */
+  kind?: string;
 }) {
   const reveal = usePermission('REVEAL_CREDENTIALS');
+  const noun = kind === 'hash' ? 'hash' : 'password';
   const [secret, setSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +43,7 @@ export function SecretCell({
   if (secret != null) {
     return (
       <span className="d-inline-flex align-items-center gap-2">
-        <code className="artifact-secret" data-testid="revealed-secret">
+        <code className="artifact-secret artifact-secret-wrap" data-testid="revealed-secret">
           {secret === '' ? <em className="text-muted">(empty)</em> : secret}
         </code>
         <Button size="sm" variant="link" className="p-0" onClick={() => setSecret(null)}>
@@ -60,7 +64,7 @@ export function SecretCell({
           className="py-0 text-nowrap"
           disabled={busy}
           onClick={show}
-          aria-label={`Reveal the password for ${username || 'this login'}`}
+          aria-label={`Reveal the ${noun} for ${username || 'this login'}`}
         >
           <i className="bi bi-eye me-1" aria-hidden="true" />
           Reveal

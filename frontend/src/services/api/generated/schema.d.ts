@@ -4229,12 +4229,17 @@ export interface components {
             firstFrame?: number;
             /** Format: date-time */
             firstSeen?: string;
+            hashType?: string;
+            /** Format: int32 */
+            hashcatMode?: number;
             /** Format: int64 */
             id?: number;
             maskedSecret?: string;
             mechanism?: string;
             outcome?: string;
             protocol?: string;
+            salted?: boolean;
+            secretKind?: string;
             serverIp?: string;
             /** Format: int32 */
             serverPort?: number;

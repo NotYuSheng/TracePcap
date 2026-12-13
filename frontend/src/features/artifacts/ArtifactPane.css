@@ -88,6 +88,12 @@
   border-bottom: 0;
 }
 
+.artifact-secret-wrap {
+  max-width: 28rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .artifact-secret {
   padding: 1px 6px;
   border-radius: 4px;

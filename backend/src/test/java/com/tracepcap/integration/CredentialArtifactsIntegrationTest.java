@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tracepcap.analysis.service.CredentialResolverService;
 import com.tracepcap.analysis.service.CredentialStore;
+import com.tracepcap.analysis.service.HashResolverService;
 import com.tracepcap.analysis.spi.CredentialLookup;
 import com.tracepcap.artifacts.service.CredentialRevealService;
 import com.tracepcap.common.dto.PagedResponse;
@@ -82,7 +83,7 @@ class CredentialArtifactsIntegrationTest {
     store.replaceForFile(f, List.of(
         cred("FTP", "admin", "admin", CredentialResolverService.REFUSED, false, 3),
         cred("FTP", "anonymous", "guest@example.org", CredentialResolverService.ACCEPTED, true, 1),
-        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)), List.of());
 
     PagedResponse<CredentialLookup.Credential> page = store.credentials(f, null, 1, 50);
     assertThat(page.getTotal()).isEqualTo(3);
@@ -95,14 +96,14 @@ class CredentialArtifactsIntegrationTest {
     assertThat(store.credentials(f, "s3cret", 1, 50).getTotal()).as("the secret is not searchable").isZero();
     assertThat(store.count(f)).isEqualTo(3);
 
-    store.replaceForFile(f, List.of(cred("POP3", "carol", "p", CredentialResolverService.UNKNOWN, false, 1)));
+    store.replaceForFile(f, List.of(cred("POP3", "carol", "p", CredentialResolverService.UNKNOWN, false, 1)), List.of());
     assertThat(store.count(f)).as("re-analysis replaces the file's credentials").isEqualTo(1);
   }
 
   @Test
   void revealReturnsTheSecretAndAuditsWhoAndWhichButNotTheSecret() {
     UUID f = file();
-    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)), List.of());
     long id = store.credentials(f, null, 1, 50).getData().get(0).id();
 
     assertThat(reveal.reveal(f, id)).isEqualTo("s3cret!");
@@ -120,11 +121,54 @@ class CredentialArtifactsIntegrationTest {
   }
 
   @Test
+  void eachKindReplacesOnlyItsOwnSoAFailedPassKeepsTheOther() {
+    UUID f = file();
+    var hash = new HashResolverService.Hash("NTLM", HashResolverService.NETNTLMV2, 5600, true, "10.0.0.5", 40000,
+        "10.0.0.80", 445, "alice", "CORP", "alice::CORP:1122:aabb:0101blob", 7,
+        java.time.Instant.parse("2026-01-01T00:00:00Z"), 1);
+    store.replaceCleartext(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    store.replaceHashes(f, List.of(hash));
+    assertThat(store.count(f)).isEqualTo(2);
+
+    // A later analysis whose cleartext pass found nothing but whose hash pass still works: the
+    // cleartext login must survive (its pass is kept, not wiped), and the hashes are rewritten.
+    store.replaceHashes(f, List.of(hash));
+    assertThat(store.count(f)).as("replacing hashes leaves the cleartext login").isEqualTo(2);
+    // And rewriting cleartext leaves the hash.
+    store.replaceCleartext(f, List.of());
+    assertThat(store.count(f)).as("clearing cleartext leaves the hash").isEqualTo(1);
+    assertThat(store.credentials(f, null, 1, 50).getData()).singleElement()
+        .extracting(CredentialLookup.Credential::secretKind).isEqualTo("hash");
+  }
+
+  @Test
+  void hashesAreStoredBesideCleartextWithTheirTypeAndRevealGivesTheHashcatLine() {
+    UUID f = file();
+    var hash = new HashResolverService.Hash("NTLM", HashResolverService.NETNTLMV2, 5600, true, "10.0.0.5", 40000,
+        "10.0.0.80", 445, "alice", "CORP", "alice::CORP:1122:aabb:0101blob", 7,
+        java.time.Instant.parse("2026-01-01T00:00:00Z"), 1);
+    store.replaceForFile(f,
+        List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)), List.of(hash));
+    assertThat(store.count(f)).isEqualTo(2);
+
+    var creds = store.credentials(f, null, 1, 50).getData();
+    var hashRow = creds.stream().filter(c -> "hash".equals(c.secretKind())).findFirst().orElseThrow();
+    assertThat(hashRow.hashType()).isEqualTo("NetNTLMv2");
+    assertThat(hashRow.hashcatMode()).isEqualTo(5600);
+    assertThat(hashRow.salted()).isTrue();
+    assertThat(hashRow.mechanism()).as("the type shows in the mechanism column").isEqualTo("NetNTLMv2");
+    assertThat(hashRow.maskedSecret()).isEqualTo(CredentialLookup.MASK);
+    assertThat(creds.get(0).secretKind()).as("the working cleartext login sorts first").isEqualTo("password");
+
+    assertThat(reveal.reveal(f, hashRow.id())).isEqualTo("alice::CORP:1122:aabb:0101blob");
+  }
+
+  @Test
   void aSecretWithANulByteIsStoredNotTheWholeBatchLost() {
     UUID f = file();
     store.replaceForFile(f, List.of(
         cred("SMTP", "erin", "a\0b", CredentialResolverService.ACCEPTED, false, 1),
-        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)), List.of());
     assertThat(store.count(f)).isEqualTo(2);
     long id = store.credentials(f, "erin", 1, 50).getData().get(0).id();
     assertThat(reveal.reveal(f, id)).isEqualTo("a\\0b");
@@ -133,7 +177,7 @@ class CredentialArtifactsIntegrationTest {
   @Test
   void revealNeedsThePermission() {
     UUID f = file();
-    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)), List.of());
     long id = store.credentials(f, null, 1, 50).getData().get(0).id();
     List<Map<String, Object>> granted = jdbc.queryForList(
         "SELECT role_key FROM role_permissions WHERE action = 'REVEAL_CREDENTIALS'");

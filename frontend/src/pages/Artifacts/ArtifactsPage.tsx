@@ -8,6 +8,7 @@ import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { SecretCell } from '@/features/artifacts/SecretCell';
 import {
   artifactsService,
+  type ArtifactRow,
   type ArtifactSectionKey,
   type ArtifactSummary,
 } from '@/features/artifacts/artifactsService';
@@ -52,19 +53,24 @@ const SECTIONS: SectionMeta[] = [
     key: 'credentials',
     label: 'Credentials',
     icon: 'bi-key',
-    blurb: 'Every login the capture sent in the clear, and whether the server accepted it. Passwords stay hidden until someone allowed to see them reveals one; each reveal is audited.',
+    blurb: 'Logins the capture carried: cleartext passwords (with whether the server accepted them) and NTLM password hashes (with how to crack them). Secrets stay hidden until someone allowed to see them reveals one; each reveal is audited.',
     source: 'tshark',
     measured: (
       <>
         <p className="mb-2">
-          Each TCP stream is followed through its login: HTTP Basic, FTP and POP3 <code>USER</code> /{' '}
-          <code>PASS</code>, IMAP <code>LOGIN</code>, and SMTP <code>AUTH LOGIN</code> / <code>PLAIN</code>{' '}
-          (decoded from base64). The server&apos;s next answer says whether it worked: <em>No answer</em> when the
-          capture ends first.
+          <strong>Cleartext:</strong> each TCP stream is followed through its login — HTTP Basic, FTP and POP3{' '}
+          <code>USER</code> / <code>PASS</code>, IMAP <code>LOGIN</code>, and SMTP <code>AUTH LOGIN</code> /{' '}
+          <code>PLAIN</code> (decoded from base64). The server&apos;s next answer says whether it worked:{' '}
+          <em>No answer</em> when the capture ends first.
         </p>
         <p className="mb-2">
-          Logins over TLS (HTTPS, FTPS, IMAPS, SMTPS) are encrypted and don&apos;t appear. Challenge-response logins
-          (NTLM, Kerberos, CRAM-MD5) send a hash, not the password; those come next.
+          <strong>Hashes:</strong> NTLM authentication (SMB, HTTP, LDAP, RPC, mail) pairs the server&apos;s challenge
+          with the client&apos;s response into a <em>NetNTLMv1 / v2</em> hash, shown as the hashcat line to crack it
+          with. These are salted by the challenge, so only a wordlist recovers them, not a lookup table.
+        </p>
+        <p className="mb-2">
+          Logins over TLS (HTTPS, FTPS, IMAPS, SMTPS) are encrypted and don&apos;t appear. Kerberos hashes, and NTLM
+          in protocols tshark doesn&apos;t dissect, come next.
         </p>
         <p className="mb-0">
           <em>Reveal</em> needs the Reveal captured passwords permission, and writes who revealed which login to the
@@ -72,7 +78,7 @@ const SECTIONS: SectionMeta[] = [
         </p>
       </>
     ),
-    measuredTitle: 'How the credentials are found',
+    measuredTitle: 'How the credentials and hashes are found',
     count: s => s.credentials,
   },
   {
@@ -202,6 +208,24 @@ function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; file
         </Link>
       ))}
       {more > 0 && <span className="text-muted">+{formatNumber(more)}</span>}
+    </span>
+  );
+}
+
+/** For a hash: how to crack it (its hashcat mode) and that it's salted. */
+function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
+  return (
+    <span className="d-inline-flex flex-wrap gap-1">
+      {row.hashcatMode != null && (
+        <Badge bg="info" text="dark">
+          hashcat {row.hashcatMode}
+        </Badge>
+      )}
+      {row.salted && (
+        <Badge bg="light" text="dark">
+          Salted
+        </Badge>
+      )}
     </span>
   );
 }
@@ -339,7 +363,7 @@ function columns(fileId: string, captureEnd: number | null) {
       header: 'Protocol',
       cell: r => (
         <span className="text-nowrap">
-          <Badge bg="secondary">{r.protocol}</Badge>{' '}
+          <Badge bg={r.secretKind === 'hash' ? 'dark' : 'secondary'}>{r.protocol}</Badge>{' '}
           <span className="small text-muted">{r.mechanism}</span>
         </span>
       ),
@@ -358,7 +382,7 @@ function columns(fileId: string, captureEnd: number | null) {
       ),
     },
     {
-      header: 'Password',
+      header: 'Secret',
       cell: r => (
         <SecretCell
           key={r.id}
@@ -366,10 +390,11 @@ function columns(fileId: string, captureEnd: number | null) {
           credentialId={r.id ?? 0}
           masked={r.maskedSecret ?? ''}
           username={r.username ?? ''}
+          kind={r.secretKind}
         />
       ),
     },
-    { header: 'Worked', cell: r => <OutcomeBadge outcome={r.outcome} /> },
+    { header: 'Worked / crack', cell: r => (r.secretKind === 'hash' ? <HashBadges row={r} /> : <OutcomeBadge outcome={r.outcome} />) },
     { header: 'Client', cell: r => <Addresses ips={r.clientIp ? [r.clientIp] : []} fileId={fileId} /> },
     {
       header: 'Server',
@@ -431,8 +456,8 @@ function SectionBody({
     case 'credentials':
       return (
         <ArtifactSection fileId={fileId} section="credentials" columns={c.creds} rowKey={r => r.id ?? 0}
-          searchLabel="Search users or addresses" noun={['login', 'logins']}
-          emptyText="No logins were sent in the clear in this capture." />
+          searchLabel="Search users or addresses" noun={['credential', 'credentials']}
+          emptyText="No cleartext logins or password hashes were found in this capture." />
       );
     case 'user-agents':
       return (
