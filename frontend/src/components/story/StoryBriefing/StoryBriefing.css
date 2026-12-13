@@ -141,21 +141,27 @@
 }
 
 /* Reading column. */
-/* The document on a white panel, like the Overview's cards, so it reads as the page's content and
-   the outline beside it as navigation. */
+/* The document on a plain white area, edge to edge: from halfway across the gap after the outline
+   to the page's right edge and bottom, and up to the capture header, so the outline reads as a
+   sidebar on the grey page. The negative margins undo .analysis-body's padding (20px 24px 32px);
+   the text keeps its measure. */
 .briefing-doc {
   min-width: 0;
-  max-width: 980px;
   background: var(--tp-surface, #fff);
-  border: 1px solid var(--tp-card-border);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
-  padding: 28px 36px;
+  margin: -20px -24px -32px -20px;
+  padding: 24px 24px 32px 20px;
+  min-height: calc(100vh - var(--tp-header-h, 81px));
 }
 
-@media (max-width: 768px) {
+.briefing-doc > * {
+  max-width: 980px;
+}
+
+@media (max-width: 1199.98px) {
+  /* The outline is hidden here: the white area takes the whole width, from the top. */
   .briefing-doc {
-    padding: 18px 16px;
+    margin: -20px -24px -32px;
+    padding: 24px 24px 32px;
   }
 }
 
