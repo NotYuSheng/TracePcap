@@ -7,6 +7,7 @@ import com.tracepcap.analysis.service.ServiceAnnouncementResolverService.Announc
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** What devices announce over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
@@ -77,7 +78,15 @@ class ServiceAnnouncementResolverServiceTest {
 
   private static String[] mdns(String ip, String ptr, String names, String txt, String a) {
     String R = ServiceAnnouncementResolverService.AGGREGATOR;
-    return new String[] {ip, "5353", "5353", "True", ptr, names.replace(";", R), txt.replace(";", R), "", a, ""};
+    return row(ip, "5353", "5353", "True", ptr, names.replace(";", R), txt.replace(";", R), "", a, "");
+  }
+
+  /** A row as the pass reads it: the given leading fields, the rest empty. */
+  private static String[] row(String... leading) {
+    String[] r = new String[ServiceAnnouncementResolverService.FIELDS.length];
+    java.util.Arrays.fill(r, "");
+    System.arraycopy(leading, 0, r, 0, leading.length);
+    return r;
   }
 
   @Test
@@ -124,7 +133,64 @@ class ServiceAnnouncementResolverServiceTest {
     String reply = "HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\nUSN: uuid:1\r\n\r\n";
     StringBuilder hex = new StringBuilder();
     for (byte b : reply.getBytes()) hex.append(String.format("%02x", b));
-    ServiceAnnouncementResolverService.accept(new String[] {"10.0.0.60", "42133", "51000", "", "", "", "", hex.toString(), "", ""}, byHost);
+    ServiceAnnouncementResolverService.accept(row("10.0.0.60", "42133", "51000", "", "", "", "", hex.toString()), byHost);
     assertThat(byHost.values().iterator().next().build().kind()).isEqualTo("Media device");
+  }
+
+  /** host-announcements.pcap (see its .gen.py): NetBIOS browser announcements and SNMP (#1461, #1462). */
+  @Test
+  void windowsHostsSayTheirVersionAndRoles_andAnSnmpAgentItsDescription() {
+    assumeTrue(tshark(), "tshark not installed");
+    var all = new ServiceAnnouncementResolverService().resolve(new File("src/test/resources/fixtures/host-announcements.pcap"));
+
+    var desktop = of(all, "10.0.0.21");
+    assertThat(desktop.protocol()).isEqualTo("NetBIOS");
+    assertThat(desktop.kind()).isEqualTo("Computer");
+    assertThat(desktop.name()).isEqualTo("DESKTOP-ALICE");
+    assertThat(desktop.model()).isEqualTo("Windows 10 or 11 / Server 2016 or later");
+
+    var dc = of(all, "10.0.0.2");
+    assertThat(dc.kind()).isEqualTo("Domain controller");
+    assertThat(dc.services()).contains("Domain controller", "Master browser");
+
+    var nas = of(all, "10.0.0.30");
+    assertThat(nas.kind()).isEqualTo("File sharing");
+    assertThat(nas.model()).startsWith("Samba");
+
+    var sw = of(all, "10.0.0.254");
+    assertThat(sw.protocol()).isEqualTo("SNMP");
+    assertThat(sw.kind()).isEqualTo("Network device");
+    assertThat(sw.name()).isEqualTo("core-sw-1");
+    assertThat(sw.model()).startsWith("Cisco IOS Software, C2960");
+    assertThat(sw.details()).containsEntry("syslocation", "Server room, rack 2")
+        .containsEntry("set-requests", "1")
+        .containsEntry("community", "a default community (public), in clear text");
+    // The manager asked; it isn't credited with anything, nor is a host that never answered.
+    assertThat(of(all, "10.0.0.5")).isNull();
+    assertThat(of(all, "10.0.0.77")).isNull();
+  }
+
+  @Test
+  void aDomainControllerVotesServer_andANetworkDeviceRouter() {
+    var votes = ServiceAnnouncementResolverService.deviceVotes(List.of(
+        new Announcement("10.0.0.2", "NetBIOS", "Domain controller", null, "DC01", List.of(), Map.of(), 1),
+        new Announcement("10.0.0.254", "SNMP", "Network device", null, null, List.of(), Map.of(), 1)));
+    assertThat(votes.get("10.0.0.2").get(0).deviceType()).isEqualTo("SERVER");
+    assertThat(votes.get("10.0.0.254").get(0).deviceType()).isEqualTo("ROUTER");
+  }
+
+  @Test
+  void aDefaultCommunityOutranksACustomOne_whateverTheOrder() {
+    var b = new ServiceAnnouncementResolverService.Builder("10.0.0.254", "SNMP");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a community string, in clear text (v1/v2c)");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a default community (public), in clear text");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a community string, in clear text (v1/v2c)");
+    assertThat(b.details).containsEntry("community", "a default community (public), in clear text");
+  }
+
+  @Test
+  void aUpsIsAWord_notPartOfOne() {
+    assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "Backups appliance 3.2"))).isNull();
+    assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "APC Web/SNMP Management Card, UPS"))).isEqualTo("UPS");
   }
 }

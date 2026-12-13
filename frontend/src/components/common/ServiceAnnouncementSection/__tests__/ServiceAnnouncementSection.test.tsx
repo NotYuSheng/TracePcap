@@ -30,4 +30,21 @@ describe('ServiceAnnouncementSection (#1458, #343, #1460)', () => {
     expect(asked).toBe(true);
     expect(screen.queryByTestId('host-service-announcements')).toBeNull();
   });
+
+  it("warns of an SNMP agent's clear-text community and of writes to it (#1462)", async () => {
+    server.use(
+      http.get('*/files/f1/hosts/10.0.0.254/service-announcements', () =>
+        HttpResponse.json([
+          { protocol: 'SNMP', kind: 'Network device', model: 'Cisco IOS Software, C2960', name: 'core-sw-1', services: [],
+            details: { sysdescr: 'Cisco IOS Software, C2960', syslocation: 'Server room', community: 'a default community (public), in clear text',
+              'set-requests': '1' }, seen: 3 },
+        ])
+      )
+    );
+    render(<ServiceAnnouncementSection fileId="f1" ip="10.0.0.254" />);
+    expect(await screen.findByTestId('snmp-warning')).toHaveTextContent(
+      'Something wrote to it over SNMP, and its community string travels in clear text (v1/v2c).');
+    expect(screen.getByText('Server room')).toBeInTheDocument();
+    expect(screen.getAllByText('Cisco IOS Software, C2960')).toHaveLength(1);
+  });
 });
