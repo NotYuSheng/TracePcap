@@ -1,3 +1,4 @@
+import { ServiceAnnouncementSection } from '@components/common/ServiceAnnouncementSection';
 import { formatClock } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Modal } from '@govtechsg/sgds-react';
@@ -270,6 +271,7 @@ export function EntityDetailModal({
                     />
                     {/* Beside, not inside: the identity's reload spinner mustn't unmount its form. */}
                     <LinkAnnouncementSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
+                    <ServiceAnnouncementSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
                     <HoneypotRoleSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
                   </>
                 )}
@@ -395,6 +397,7 @@ export function EntityDetailModal({
                       onSelectDevice={(idx, key) => setDevice({ idx, key })}
                     />
                     <LinkAnnouncementSection fileId={fileId} ip={entityKey} />
+                    <ServiceAnnouncementSection fileId={fileId} ip={entityKey} />
                     <HoneypotRoleSection fileId={fileId} ip={entityKey} />
                   </>
                 )}

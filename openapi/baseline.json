@@ -6179,6 +6179,39 @@
         },
         "type": "object"
       },
+      "ServiceAnnouncement": {
+        "properties": {
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "seen": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ServiceServerSummaryDto": {
         "properties": {
           "anomalyRatio": {
@@ -11859,6 +11892,50 @@
         "summary": "Undo a split or merge",
         "tags": [
           "Host Occupancy"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/hosts/{ip}/service-announcements": {
+      "get": {
+        "description": "One entry per protocol (#1458, #343, #1460): the kind of device its services say it is (Printer, Camera, Media device, ...), the model and name it gives, the services it announced, and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.",
+        "operationId": "getServiceAnnouncements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ip",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAnnouncement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a device announced it is over mDNS / DNS-SD, SSDP and WS-Discovery",
+        "tags": [
+          "Host Classifications"
         ]
       }
     },

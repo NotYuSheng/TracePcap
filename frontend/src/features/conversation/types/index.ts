@@ -77,6 +77,19 @@ export interface AttackOption {
   ruleMatches?: number;
 }
 
+/** What a device advertised over one discovery protocol (#1458, #343, #1460). */
+export interface ServiceAnnouncement {
+  protocol: 'mDNS' | 'SSDP' | 'WS-Discovery' | string;
+  /** Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing, Router; or null. */
+  kind: string | null;
+  model: string | null;
+  name: string | null;
+  services: string[];
+  /** Its TXT keys, SSDP headers (server, location, usn) or ONVIF scopes. */
+  details: Record<string, string>;
+  seen: number;
+}
+
 export interface LinkAnnouncement {
   protocol: 'LLDP' | 'CDP' | string;
   /** management-address: the device gave this address. mac: this address's traffic came from the MAC that sent it. */

@@ -22,6 +22,7 @@ import type {
   ConversationFacetCounts,
   ConversationFilters,
   LinkAnnouncement,
+  ServiceAnnouncement,
   AttackOption,
   WindowsLogon,
 } from '../types';
@@ -503,6 +504,12 @@ export const conversationService = {
   /** Every Windows account seen on one host, oldest first: its login timeline (#812). */
   getWindowsLogons: async (fileId: string, ip: string): Promise<WindowsLogon[]> => {
     const response = await apiClient.get<WindowsLogon[]>(API_ENDPOINTS.WINDOWS_LOGONS(fileId, ip));
+    return response.data;
+  },
+
+  /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+  getServiceAnnouncements: async (fileId: string, ip: string): Promise<ServiceAnnouncement[]> => {
+    const response = await apiClient.get<ServiceAnnouncement[]>(API_ENDPOINTS.SERVICE_ANNOUNCEMENTS(fileId, ip));
     return response.data;
   },
 

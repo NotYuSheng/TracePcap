@@ -28,6 +28,7 @@ public class HostClassificationsController {
   private final IpMacObservationLookup ipMacObservationLookup;
   private final WindowsLogonLookup windowsLogonLookup;
   private final LinkAnnouncementLookup linkAnnouncementLookup;
+  private final com.tracepcap.analysis.spi.ServiceAnnouncementLookup serviceAnnouncementLookup;
 
   /**
    * Every Windows account seen on one host, oldest first (#812). A host can have several over one
@@ -55,6 +56,18 @@ public class HostClassificationsController {
                         .candidateOnly(l.candidateOnly())
                         .build())
             .toList());
+  }
+
+  /** What a device advertised it is over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+  @GetMapping("/{fileId}/hosts/{ip}/service-announcements")
+  @Operation(
+      summary = "What a device announced it is over mDNS / DNS-SD, SSDP and WS-Discovery",
+      description = "One entry per protocol (#1458, #343, #1460): the kind of device its services say it is"
+          + " (Printer, Camera, Media device, ...), the model and name it gives, the services it announced,"
+          + " and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.")
+  public ResponseEntity<List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.ServiceAnnouncement>> getServiceAnnouncements(
+      @PathVariable UUID fileId, @PathVariable String ip) {
+    return ResponseEntity.ok(serviceAnnouncementLookup.announcementsFor(fileId, ip));
   }
 
   /**

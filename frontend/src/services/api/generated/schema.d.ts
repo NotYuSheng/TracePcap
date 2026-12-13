@@ -1376,6 +1376,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hosts/{ip}/service-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a device announced it is over mDNS / DNS-SD, SSDP and WS-Discovery
+         * @description One entry per protocol (#1458, #343, #1460): the kind of device its services say it is (Printer, Camera, Media device, ...), the model and name it gives, the services it announced, and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.
+         */
+        get: operations["getServiceAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/hosts/{ip}/windows-logons": {
         parameters: {
             query?: never;
@@ -5507,6 +5527,18 @@ export interface components {
             server?: string;
             serverName?: string;
         };
+        ServiceAnnouncement: {
+            details?: {
+                [key: string]: string;
+            };
+            kind?: string;
+            model?: string;
+            name?: string;
+            protocol?: string;
+            /** Format: int32 */
+            seen?: number;
+            services?: string[];
+        };
         ServiceServerSummaryDto: {
             /** Format: double */
             anomalyRatio?: number;
@@ -8194,6 +8226,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getServiceAnnouncements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceAnnouncement"][];
+                };
             };
         };
     };

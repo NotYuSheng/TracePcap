@@ -1,0 +1,119 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Badge, Button } from '@govtechsg/sgds-react';
+import { InfoPopover } from '@components/common/InfoPopover';
+import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { conversationService } from '@/features/conversation/services/conversationService';
+import type { ServiceAnnouncement } from '@/features/conversation/types';
+import { plural } from '@/utils/formatters';
+
+interface Props {
+  fileId: string;
+  ip: string;
+}
+
+/** Raw details shown at most; the rest are in the API. */
+const MAX_DETAILS = 12;
+
+const DETAIL_LABEL: Record<string, string> = {
+  server: 'Server', location: 'Description at', usn: 'UUID', xaddrs: 'Service at',
+  'onvif-hardware': 'Hardware', 'onvif-name': 'Name', 'onvif-location': 'Location', 'onvif-type': 'Type',
+};
+
+function AboutButton() {
+  const popover = (
+    <InfoPopover
+      id="info-service-announcements"
+      kind="How it works"
+      title="mDNS, SSDP and WS-Discovery"
+      source="the device, unchecked"
+      docs="features/service-announcements"
+    >
+      <p className="mb-2">
+        Printers, TVs, speakers, cameras and computers advertise themselves on the local network so others
+        can find them: the services they offer, and often their model and the name they were given.
+      </p>
+      <p className="mb-0">
+        The device says this about itself and nothing checks it. What its services say it is votes for its
+        type; change that from this host&apos;s identity above.
+      </p>
+    </InfoPopover>
+  );
+  return (
+    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
+      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About mDNS, SSDP and WS-Discovery">
+        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
+      </Button>
+    </EscapableOverlayTrigger>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="col-4 fw-normal text-muted">{label}</dt>
+      <dd className="col-8 mb-1 text-break">{children}</dd>
+    </>
+  );
+}
+
+function Announcement({ a }: { a: ServiceAnnouncement }) {
+  // The labelled keys first (server, location, ONVIF's), then the rest by name: a stable order.
+  const details = Object.entries(a.details ?? {})
+    .sort(([x], [y]) => Number(!(x in DETAIL_LABEL)) - Number(!(y in DETAIL_LABEL)) || x.localeCompare(y))
+    .slice(0, MAX_DETAILS);
+  return (
+    <div className="mb-3" data-testid="service-announcement">
+      <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+        <Badge bg="secondary">{a.protocol}</Badge>
+        {a.kind && <Badge bg="light" text="dark" className="border fw-normal">{a.kind}</Badge>}
+        {a.name && <strong className="text-break">{a.name}</strong>}
+      </div>
+      <dl className="row small mb-0">
+        {a.model && <Row label="Model">{a.model}</Row>}
+        {a.services.length > 0 && (
+          <Row label="Advertises">
+            {a.services.map(s => (
+              <code key={s} className="me-2">{s}</code>
+            ))}
+          </Row>
+        )}
+        {details.map(([k, v]) => (
+          <Row key={k} label={DETAIL_LABEL[k] ?? k}>{v}</Row>
+        ))}
+        <Row label="Seen">{plural(a.seen, 'announcement')}</Row>
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * What this host advertised it is over mDNS / DNS-SD, SSDP and WS-Discovery (#1458, #343, #1460):
+ * its kind, model, name and services. Shows nothing for a host that advertised nothing.
+ */
+export function ServiceAnnouncementSection({ fileId, ip }: Props) {
+  // Keyed by the capture and host it was read for, so a stale read never shows.
+  const [read, setRead] = useState<{ fileId: string; ip: string; items: ServiceAnnouncement[] } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    conversationService
+      .getServiceAnnouncements(fileId, ip)
+      .then(items => { if (alive) setRead({ fileId, ip, items }); })
+      .catch(() => { if (alive) setRead({ fileId, ip, items: [] }); });
+    return () => { alive = false; };
+  }, [fileId, ip]);
+
+  const items = read?.ip === ip && read.fileId === fileId ? read.items : [];
+  if (items.length === 0) return null;
+  return (
+    <div className="mb-4" data-testid="host-service-announcements">
+      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
+        What it advertises
+        <AboutButton />
+      </h6>
+      {items.map(a => (
+        <Announcement key={a.protocol} a={a} />
+      ))}
+    </div>
+  );
+}
