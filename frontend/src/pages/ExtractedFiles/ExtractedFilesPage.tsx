@@ -581,6 +581,12 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                         <span className="font-monospace" style={{ fontSize: '0.85em' }}>
                           {file.filename ?? '(unnamed)'}
                         </span>
+                        {file.scanVerdict === 'malicious' && (
+                          <Badge bg="danger" className="ms-2" data-testid="file-malicious">
+                            <i className="bi bi-shield-exclamation me-1" aria-hidden="true" />
+                            Malicious
+                          </Badge>
+                        )}
                         {file.sourceUrl && (
                           <div
                             className="text-muted text-break font-monospace"
@@ -593,6 +599,11 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                         {file.sourceDetail && (
                           <div className="text-muted text-break" style={{ fontSize: '0.75em' }} data-testid="extracted-file-detail">
                             {file.sourceDetail}
+                          </div>
+                        )}
+                        {file.scanDetail && (
+                          <div className="text-danger text-break" style={{ fontSize: '0.75em' }} data-testid="file-scan-detail">
+                            {file.scanDetail}
                           </div>
                         )}
                       </td>

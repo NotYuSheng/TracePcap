@@ -4485,6 +4485,8 @@ export interface components {
             mimeType?: string;
             /** Format: uuid */
             parentId?: string;
+            scanDetail?: string;
+            scanVerdict?: string;
             sha256?: string;
             skippedReason?: string;
             sourceDetail?: string;

@@ -28,4 +28,10 @@ public class ExtractedFileResponse {
   /** The extracted file this one was inside (an attachment's .eml). */
   private UUID parentId;
   private LocalDateTime createdAt;
+
+  /** A malware-scan verdict: "malicious", or null when not checked / no match (#1488). */
+  private String scanVerdict;
+
+  /** The verdict's detail: the malware family, or which check flagged it. */
+  private String scanDetail;
 }

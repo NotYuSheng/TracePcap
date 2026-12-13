@@ -147,6 +147,8 @@ final class SystemSettingsCatalog {
           "Max number of non-HTTP streams scanned for embedded files per PCAP."),
       new Entry("EXTRACTION_MAX_FILE_SIZE_MB", "tracepcap.extraction.max-file-size-mb", "50", Group.MEMORY, false, "Extraction max file size MB",
           "Max size (MB) of a single extracted file that will be stored. Larger files are detected but skipped (shown with a \"Too large\" badge)."),
+      new Entry("MALWARE_HASHLIST_PATH", "tracepcap.scan.malware-hashlist-path", null, Group.INFRASTRUCTURE, false, "Malware hash list path",
+          "A local file of known-malware SHA-256 hashes (one per line, optionally \"<sha256>,<family>\"; e.g. a MalwareBazaar export) checked against every extracted file. Offline: loaded once at startup, never fetched. Empty (the default) leaves the check off."),
       new Entry("GEO_ENRICHMENT_ENABLED", "tracepcap.geo.enabled", "true", Group.POLICY, false, "Geo enrichment enabled",
           "Turns geolocation enrichment off entirely — no lookups, no bundled-database resolution, so captures analyzed while it is off get no geo fields. Distinct from GEO_FORCE_OFFLINE, which keeps enrichment but stops it reaching the network. Not retroactive. See Geolocation."),
       new Entry("GEO_MMDB_PATH", "tracepcap.geo.mmdb-path", null, Group.INFRASTRUCTURE, false, "Geo MMDB path",

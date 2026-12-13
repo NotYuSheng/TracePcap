@@ -2744,6 +2744,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "scanDetail": {
+            "type": "string"
+          },
+          "scanVerdict": {
+            "type": "string"
+          },
           "sha256": {
             "type": "string"
           },

@@ -164,6 +164,7 @@ public class FileExtractionService implements FileExtractionStage {
   private final PacketLookup packetLookup;
   private final StorageService storageService;
   private final ExtractionLimits limits;
+  private final MalwareHashList malwareHashList;
 
   // -------------------------------------------------------------------------
   // Public entry point
@@ -1210,6 +1211,16 @@ public class FileExtractionService implements FileExtractionStage {
 
     storageService.uploadBytes(data, minioPath, mimeType);
 
+    // A known-malware hash match: the file carries a malicious payload (#1488).
+    String scanVerdict = null;
+    String scanDetail = null;
+    var malwareFamily = malwareHashList.lookup(sha256);
+    if (malwareFamily.isPresent()) {
+      scanVerdict = "malicious";
+      scanDetail = malwareFamily.get().isBlank() ? "Known-malware hash" : "Known malware: " + malwareFamily.get();
+      log.warn("Extracted file {} (sha256={}) matches the malware hash list: {}", filename, sha256, scanDetail);
+    }
+
     ExtractedFileEntity entity =
         ExtractedFileEntity.builder()
             .file(file)
@@ -1223,6 +1234,8 @@ public class FileExtractionService implements FileExtractionStage {
             .sourceUrl(sourceUrl == null || sourceUrl.length() <= 2000 ? sourceUrl : sourceUrl.substring(0, 2000))
             .sourceDetail(detail == null || detail.length() <= 1000 ? detail : detail.substring(0, 1000))
             .parentId(parentId)
+            .scanVerdict(scanVerdict)
+            .scanDetail(scanDetail)
             .build();
 
     extractedFileRepository.save(entity);
