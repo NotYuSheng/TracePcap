@@ -57,7 +57,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Announcement({ a }: { a: ServiceAnnouncement }) {
-  const details = Object.entries(a.details ?? {}).slice(0, MAX_DETAILS);
+  // The labelled keys first (server, location, ONVIF's), then the rest by name: a stable order.
+  const details = Object.entries(a.details ?? {})
+    .sort(([x], [y]) => Number(!(x in DETAIL_LABEL)) - Number(!(y in DETAIL_LABEL)) || x.localeCompare(y))
+    .slice(0, MAX_DETAILS);
   return (
     <div className="mb-3" data-testid="service-announcement">
       <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
@@ -88,19 +91,19 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
  * its kind, model, name and services. Shows nothing for a host that advertised nothing.
  */
 export function ServiceAnnouncementSection({ fileId, ip }: Props) {
-  // Keyed by the host it was read for, so a stale read (another ip) never shows.
-  const [read, setRead] = useState<{ ip: string; items: ServiceAnnouncement[] } | null>(null);
+  // Keyed by the capture and host it was read for, so a stale read never shows.
+  const [read, setRead] = useState<{ fileId: string; ip: string; items: ServiceAnnouncement[] } | null>(null);
 
   useEffect(() => {
     let alive = true;
     conversationService
       .getServiceAnnouncements(fileId, ip)
-      .then(items => { if (alive) setRead({ ip, items }); })
-      .catch(() => { if (alive) setRead({ ip, items: [] }); });
+      .then(items => { if (alive) setRead({ fileId, ip, items }); })
+      .catch(() => { if (alive) setRead({ fileId, ip, items: [] }); });
     return () => { alive = false; };
   }, [fileId, ip]);
 
-  const items = read?.ip === ip ? read.items : [];
+  const items = read?.ip === ip && read.fileId === fileId ? read.items : [];
   if (items.length === 0) return null;
   return (
     <div className="mb-4" data-testid="host-service-announcements">

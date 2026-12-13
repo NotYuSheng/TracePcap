@@ -22,9 +22,10 @@ export const API_ENDPOINTS = {
   HOST_CLASSIFICATIONS: (fileId: string) => `/files/${fileId}/host-classifications`,
   WINDOWS_LOGONS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/windows-logons`,
-  /** What a network device on a host announced about itself over LLDP/CDP (#1459). */
+  /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
   SERVICE_ANNOUNCEMENTS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/service-announcements`,
+  /** What a network device on a host announced about itself over LLDP/CDP (#1459). */
   LINK_ANNOUNCEMENTS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/link-announcements`,
   /** A network's own address entries layered on the default (#915 phase 4). */

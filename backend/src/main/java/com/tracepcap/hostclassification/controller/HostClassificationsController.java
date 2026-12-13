@@ -58,10 +58,7 @@ public class HostClassificationsController {
             .toList());
   }
 
-  /**
-   * What the network device on a host said about itself over LLDP or CDP (#1459): its configured
-   * name, model and software, port, native VLAN and what it is. Empty when it announced nothing.
-   */
+  /** What a device advertised it is over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
   @GetMapping("/{fileId}/hosts/{ip}/service-announcements")
   @Operation(
       summary = "What a device announced it is over mDNS / DNS-SD, SSDP and WS-Discovery",
@@ -73,6 +70,10 @@ public class HostClassificationsController {
     return ResponseEntity.ok(serviceAnnouncementLookup.announcementsFor(fileId, ip));
   }
 
+  /**
+   * What the network device on a host said about itself over LLDP or CDP (#1459): its configured
+   * name, model and software, port, native VLAN and what it is. Empty when it announced nothing.
+   */
   @GetMapping("/{fileId}/hosts/{ip}/link-announcements")
   @Operation(summary = "What a network device announced about itself over LLDP/CDP")
   public ResponseEntity<List<LinkAnnouncementResponse>> getLinkAnnouncements(

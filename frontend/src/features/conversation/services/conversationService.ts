@@ -507,13 +507,13 @@ export const conversationService = {
     return response.data;
   },
 
-  /** What a network device on one host announced about itself over LLDP/CDP (#1459). */
   /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
   getServiceAnnouncements: async (fileId: string, ip: string): Promise<ServiceAnnouncement[]> => {
     const response = await apiClient.get<ServiceAnnouncement[]>(API_ENDPOINTS.SERVICE_ANNOUNCEMENTS(fileId, ip));
     return response.data;
   },
 
+  /** What a network device on one host announced about itself over LLDP/CDP (#1459). */
   getLinkAnnouncements: async (fileId: string, ip: string): Promise<LinkAnnouncement[]> => {
     const response = await apiClient.get<LinkAnnouncement[]>(API_ENDPOINTS.LINK_ANNOUNCEMENTS(fileId, ip));
     return response.data;

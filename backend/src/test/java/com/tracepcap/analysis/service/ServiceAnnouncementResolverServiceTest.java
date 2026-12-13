@@ -74,4 +74,57 @@ class ServiceAnnouncementResolverServiceTest {
     assertThat(votes.get("10.0.0.50").get(0).deviceType()).isEqualTo("IOT");
     assertThat(votes.get("10.0.0.80").get(0).weight()).isEqualTo(20);
   }
+
+  private static String[] mdns(String ip, String ptr, String names, String txt, String a) {
+    String R = ServiceAnnouncementResolverService.AGGREGATOR;
+    return new String[] {ip, "5353", "5353", "True", ptr, names.replace(";", R), txt.replace(";", R), "", a, ""};
+  }
+
+  @Test
+  void aSleepProxyAnsweringForAnotherDeviceIsNotCreditedWithIt() {
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    // The Apple TV (10.0.0.5) answers for a sleeping iPhone at 10.0.0.77.
+    ServiceAnnouncementResolverService.accept(mdns("10.0.0.5", "Phone._apple-mobdev2._tcp.local", "", "", "10.0.0.77"), byHost);
+    assertThat(byHost).isEmpty();
+    // Its own record, with its own address, counts.
+    ServiceAnnouncementResolverService.accept(mdns("10.0.0.5", "Den._airplay._tcp.local", "", "model=AppleTV6,2", "10.0.0.5"), byHost);
+    assertThat(byHost).hasSize(1);
+  }
+
+  @Test
+  void theServiceEnumerationIsNotAService_andControlCharactersAreDropped() {
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    ServiceAnnouncementResolverService.accept(mdns("10.0.0.40", "_googlecast._tcp.local",
+        "_services._dns-sd._udp.local;TV._googlecast._tcp.local", "md=Chromecast\u0000", ""), byHost);
+    var a = byHost.values().iterator().next().build();
+    assertThat(a.services()).containsExactly("_googlecast._tcp");
+    assertThat(a.model()).isEqualTo("Chromecast");
+  }
+
+  @Test
+  void aDevicesKindDoesntDependOnWhichServiceCameFirst() {
+    var first = new java.util.LinkedHashSet<>(List.of("_smb._tcp", "_airplay._tcp"));
+    var second = new java.util.LinkedHashSet<>(List.of("_airplay._tcp", "_smb._tcp"));
+    assertThat(ServiceAnnouncementResolverService.kind("mDNS", first)).isEqualTo("Media device");
+    assertThat(ServiceAnnouncementResolverService.kind("mDNS", second)).isEqualTo("Media device");
+  }
+
+  @Test
+  void oneVotePerHostAndType_soThreeProtocolsDontOutweighLldp() {
+    var votes = ServiceAnnouncementResolverService.deviceVotes(List.of(
+        new Announcement("10.0.0.60", "mDNS", "Media device", "TV", null, List.of(), Map.of(), 1),
+        new Announcement("10.0.0.60", "SSDP", "Media device", null, null, List.of(), Map.of(), 1),
+        new Announcement("10.0.0.60", "WS-Discovery", "Media device", null, null, List.of(), Map.of(), 1)));
+    assertThat(votes.get("10.0.0.60")).singleElement().satisfies(v -> assertThat(v.weight()).isEqualTo(40));
+  }
+
+  @Test
+  void anSsdpReplyFromAnotherPortStillCounts() {
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    String reply = "HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\nUSN: uuid:1\r\n\r\n";
+    StringBuilder hex = new StringBuilder();
+    for (byte b : reply.getBytes()) hex.append(String.format("%02x", b));
+    ServiceAnnouncementResolverService.accept(new String[] {"10.0.0.60", "42133", "51000", "", "", "", "", hex.toString(), "", ""}, byHost);
+    assertThat(byHost.values().iterator().next().build().kind()).isEqualTo("Media device");
+  }
 }

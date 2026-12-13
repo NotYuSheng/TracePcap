@@ -15,9 +15,12 @@ three discovery protocols and keeps, per host, what each device said it is:
   ``NetworkVideoTransmitter`` for a camera) and scopes, where an ONVIF camera names its
   make, model, name and location.
 
-Only announcements count: an mDNS response, an SSDP ``NOTIFY`` or reply to a search, a
-WS-Discovery ``Hello`` or ``ProbeMatches``. A client's query or search says what it is
-looking for, not what it is, and is left out.
+Only announcements count: an mDNS response, an SSDP ``NOTIFY`` or reply to a search (from
+whatever port the device answers on), a WS-Discovery ``Hello`` or ``ProbeMatches``. A
+client's query or search says what it is looking for, not what it is, and is left out. So
+is an mDNS response that gives addresses none of which is its sender's: a Bonjour sleep
+proxy (an Apple TV, say) or gateway answering for other devices, whose services aren't its
+own.
 
 What it is
 ----------
@@ -37,7 +40,8 @@ Where it shows
 - **Device type**: a printer, camera, media device or smart-home device votes **IoT**, a
   router **Router**, a phone or tablet **Mobile**, and a computer **Laptop/Desktop** (at
   half weight, since a PC and a server both announce it). File sharing casts no vote (a NAS,
-  or a PC sharing a folder). The votes weigh 40, below LLDP/CDP's 60 (see
+  or a PC sharing a folder). A host casts one vote per type, however many protocols it
+  announced over. The votes weigh 40, below LLDP/CDP's 60 (see
   :doc:`link-announcements`), since anyone on the network can send them, and an app as well
   as a device advertises (a phone running a casting app, say).
 

@@ -40,18 +40,19 @@ import org.springframework.stereotype.Service;
 @Service
 public class ServiceAnnouncementResolverService {
 
-  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702";
+  /** The ports, and SSDP by its dissector: a device answers an M-SEARCH from any port. */
+  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702 || ssdp";
 
   static final String[] FIELDS = {
     "ip.src", "udp.srcport", "udp.dstport", "dns.flags.response", "dns.ptr.domain_name", "dns.resp.name",
-    "dns.txt", "udp.payload"
+    "dns.txt", "udp.payload", "dns.a", "dns.aaaa"
   };
 
   // TXT values hold commas and semicolons, so fields and repeats split on control characters.
   static final String SEPARATOR = "\u001f";
   static final String AGGREGATOR = "\u001e";
 
-  /** At most this many hosts' announcements per capture. */
+  /** At most this many hosts announce per capture (each may use all three protocols). */
   static final int MAX_HOSTS = 5_000;
 
   /** A device's announcement votes below LLDP's (60): it's multicast anyone can send, and an app's. */
@@ -105,20 +106,16 @@ public class ServiceAnnouncementResolverService {
     Set<String> ports = new java.util.HashSet<>(List.of(f[1].trim(), f[2].trim()));
     if (ports.contains("5353")) {
       if (!TsharkFields.isTrue(first(f[3]))) return; // a query
+      // A sleep proxy or a Bonjour gateway answers for other devices: when the response gives
+      // addresses and none is the sender's, its records are someone else's.
+      List<String> addresses = new ArrayList<>(split(f[8]));
+      addresses.addAll(split(f[9]));
+      if (!addresses.isEmpty() && addresses.stream().noneMatch(a -> a.equalsIgnoreCase(ip))) return;
       Builder b = builder(byHost, ip, "mDNS");
       if (b == null) return;
       for (String name : split(f[4])) b.mdnsName(name);
       for (String name : split(f[5])) b.mdnsName(name);
       for (String txt : split(f[6])) b.txt(txt);
-      b.count++;
-    } else if (ports.contains("1900")) {
-      String text = text(f[7]);
-      if (text == null) return;
-      Map<String, String> h = ssdpHeaders(text);
-      if (h == null) return; // an M-SEARCH, or not SSDP
-      Builder b = builder(byHost, ip, "SSDP");
-      if (b == null) return;
-      b.ssdp(h);
       b.count++;
     } else if (ports.contains("3702")) {
       String text = text(f[7]);
@@ -129,12 +126,27 @@ public class ServiceAnnouncementResolverService {
       if (b == null) return;
       b.wsd(w);
       b.count++;
+    } else {
+      // SSDP: on port 1900, or a reply to an M-SEARCH from another port (the ssdp dissector).
+      String text = text(f[7]);
+      if (text == null) return;
+      Map<String, String> h = ssdpHeaders(text);
+      if (h == null) return; // an M-SEARCH, or not SSDP
+      if (!ports.contains("1900") && h.get("USN") == null && h.get("ST") == null) return;
+      Builder b = builder(byHost, ip, "SSDP");
+      if (b == null) return;
+      b.ssdp(h);
+      b.count++;
     }
   }
 
   private static Builder builder(Map<String, Builder> byHost, String ip, String protocol) {
     String key = ip + "|" + protocol;
-    if (!byHost.containsKey(key) && byHost.size() >= MAX_HOSTS) return null;
+    if (!byHost.containsKey(key)) {
+      long hosts = byHost.values().stream().map(b -> b.ip).distinct().count();
+      boolean known = byHost.values().stream().anyMatch(b -> b.ip.equals(ip));
+      if (!known && hosts >= MAX_HOSTS) return null;
+    }
     return byHost.computeIfAbsent(key, k -> new Builder(ip, protocol));
   }
 
@@ -157,6 +169,8 @@ public class ServiceAnnouncementResolverService {
   private static final Pattern TYPES = Pattern.compile("<(?:\\w+:)?Types[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
   private static final Pattern SCOPES = Pattern.compile("<(?:\\w+:)?Scopes[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
   private static final Pattern XADDRS = Pattern.compile("<(?:\\w+:)?XAddrs[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
+  private static final Pattern MDNS_NAME = Pattern.compile("^(?:(.+?)\\.)?(_[A-Za-z0-9-]+\\._(?:tcp|udp))\\.local\\.?$");
+  private static final Pattern ONVIF_SCOPE = Pattern.compile("onvif://www\\.onvif\\.org/(hardware|name|location|type)/(.+)");
 
   /** A WS-Discovery Hello or ProbeMatches' types, scopes and addresses; null for a Probe or Bye. */
   static Map<String, String> wsDiscovery(String xml) {
@@ -194,40 +208,42 @@ public class ServiceAnnouncementResolverService {
 
     /** "Living-Room-TV._googlecast._tcp.local" → service _googlecast._tcp, instance Living-Room-TV. */
     void mdnsName(String name) {
-      Matcher m = Pattern.compile("^(?:(.+?)\\.)?(_[A-Za-z0-9-]+\\._(?:tcp|udp))\\.local\\.?$").matcher(name.trim());
+      String n = name.trim();
+      // The DNS-SD service enumeration ("_services._dns-sd._udp.local") lists services, it isn't one.
+      if (n.toLowerCase(Locale.ROOT).startsWith("_services._dns-sd._udp")) return;
+      Matcher m = MDNS_NAME.matcher(n);
       if (!m.matches()) return;
       String svc = m.group(2).toLowerCase(Locale.ROOT);
-      if (svc.equals("_services._dns-sd._udp")) return;
       if (services.size() < 30) services.add(svc);
-      if (m.group(1) != null && instance == null && !m.group(1).startsWith("_")) instance = m.group(1);
+      if (m.group(1) != null && instance == null && !m.group(1).startsWith("_")) instance = clean(m.group(1));
     }
 
     void txt(String kv) {
       int eq = kv.indexOf('=');
       if (eq <= 0 || details.size() >= 40) return;
-      String k = kv.substring(0, eq).trim().toLowerCase(Locale.ROOT);
-      String v = kv.substring(eq + 1).trim();
+      String k = clean(kv.substring(0, eq)).toLowerCase(Locale.ROOT);
+      String v = clean(kv.substring(eq + 1));
       if (!v.isEmpty() && v.length() <= 200) details.putIfAbsent(k, v);
     }
 
     void ssdp(Map<String, String> h) {
-      String type = h.getOrDefault("NT", h.get("ST"));
-      if (type != null && services.size() < 30) services.add(type);
+      String type = clean(h.getOrDefault("NT", h.get("ST")));
+      if (type != null && !type.isEmpty() && services.size() < 30) services.add(type);
       for (String k : List.of("SERVER", "LOCATION", "USN")) {
-        String v = h.get(k);
+        String v = clean(h.get(k));
         if (v != null && v.length() <= 300) details.putIfAbsent(k.toLowerCase(Locale.ROOT), v);
       }
     }
 
     void wsd(Map<String, String> w) {
       if (w.get("types") != null) {
-        for (String t : w.get("types").split(" ")) if (services.size() < 30) services.add(t);
+        for (String t : clean(w.get("types")).split(" ")) if (!t.isEmpty() && services.size() < 30) services.add(t);
       }
-      if (w.get("xaddrs") != null) details.putIfAbsent("xaddrs", cut(w.get("xaddrs"), 300));
+      if (w.get("xaddrs") != null) details.putIfAbsent("xaddrs", cut(clean(w.get("xaddrs")), 300));
       if (w.get("scopes") != null) {
         for (String s : w.get("scopes").split(" ")) {
-          Matcher m = Pattern.compile("onvif://www\\.onvif\\.org/(hardware|name|location|type)/(.+)").matcher(s);
-          if (m.matches()) details.putIfAbsent("onvif-" + m.group(1), decode(m.group(2)));
+          Matcher m = ONVIF_SCOPE.matcher(s);
+          if (m.matches()) details.putIfAbsent("onvif-" + m.group(1), clean(decode(m.group(2))));
         }
       }
     }
@@ -248,17 +264,17 @@ public class ServiceAnnouncementResolverService {
       if (v.contains("networkvideotransmitter") || v.matches("_(rtsp|axis-video)\\._tcp")) return "Camera";
       if (v.contains(":device:internetgatewaydevice") || v.contains(":device:wandevice")) return "Router";
     }
-    for (String s : services) {
-      String v = s.toLowerCase(Locale.ROOT);
-      if (v.matches("_(googlecast|airplay|raop|spotify-connect|sonos|androidtvremote2?|amzn-wplay)\\._tcp")
-          || v.contains(":device:mediarenderer") || v.contains(":device:mediaserver") || v.contains("dial-multiscreen")) {
-        return "Media device";
-      }
-      if (v.matches("_(hap|homekit|matter|matterc)\\._(tcp|udp)")) return "Smart home";
-      if (v.equals("_apple-mobdev2._tcp")) return "Phone or tablet";
-      if (v.contains("pub:computer") || v.equals("_workstation._tcp")) return "Computer";
-      if (v.matches("_(smb|afpovertcp|adisk|nfs)\\._tcp")) return "File sharing";
+    // Then each kind in a fixed order across every service, so the answer doesn't depend on which
+    // service was announced first.
+    List<String> v = services.stream().map(s -> s.toLowerCase(Locale.ROOT)).toList();
+    if (v.stream().anyMatch(s -> s.matches("_(googlecast|airplay|raop|spotify-connect|sonos|androidtvremote2?|amzn-wplay)\\._tcp")
+        || s.contains(":device:mediarenderer") || s.contains(":device:mediaserver") || s.contains("dial-multiscreen"))) {
+      return "Media device";
     }
+    if (v.stream().anyMatch(s -> s.matches("_(hap|homekit|matter|matterc)\\._(tcp|udp)"))) return "Smart home";
+    if (v.contains("_apple-mobdev2._tcp")) return "Phone or tablet";
+    if (v.stream().anyMatch(s -> s.contains("pub:computer") || s.equals("_workstation._tcp"))) return "Computer";
+    if (v.stream().anyMatch(s -> s.matches("_(smb|afpovertcp|adisk|nfs)\\._tcp"))) return "File sharing";
     return null;
   }
 
@@ -304,8 +320,12 @@ public class ServiceAnnouncementResolverService {
       if (type == null) continue;
       String source = a.protocol() + " announces " + a.kind().toLowerCase(Locale.ROOT)
           + (a.model() != null ? " (" + a.model() + ")" : "");
+      // One vote per host and type, the strongest: announcing over three protocols is one claim,
+      // and must not add up past what LLDP/CDP weighs.
       List<ClassificationHint> votes = out.computeIfAbsent(a.ip(), k -> new ArrayList<>());
-      if (votes.stream().noneMatch(v -> v.source().equals(source))) votes.add(new ClassificationHint(source, type, weight));
+      ClassificationHint was = votes.stream().filter(v -> v.deviceType().equals(type)).findFirst().orElse(null);
+      if (was == null) votes.add(new ClassificationHint(source, type, weight));
+      else if (weight > was.weight()) votes.set(votes.indexOf(was), new ClassificationHint(source, type, weight));
     }
     return out;
   }
@@ -338,6 +358,11 @@ public class ServiceAnnouncementResolverService {
     } catch (IllegalArgumentException e) {
       return s;
     }
+  }
+
+  /** Without control characters: a NUL would make Postgres refuse the whole save. */
+  static String clean(String s) {
+    return s == null ? null : s.replaceAll("[\\p{Cntrl}]", " ").trim();
   }
 
   private static String cut(String s, int max) {
