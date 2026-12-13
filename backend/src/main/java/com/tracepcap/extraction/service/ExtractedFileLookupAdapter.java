@@ -28,7 +28,9 @@ public class ExtractedFileLookupAdapter implements ExtractedFileLookup {
                     e.getSha256(),
                     e.getExtractionMethod(),
                     e.getSkippedReason() != null,
-                    e.getSourceUrl()))
+                    e.getSourceUrl(),
+                    e.getScanVerdict(),
+                    e.getScanDetail()))
         .toList();
   }
 }
