@@ -19,6 +19,10 @@ export interface ExtractedFile {
   /** The extracted file this one was inside: an attachment's email. */
   parentId?: string | null;
   createdAt: string;
+  /** A malware-scan verdict: 'malicious', or null when not checked / no match (#1488). */
+  scanVerdict?: string | null;
+  /** The verdict's detail: the malware family, or which check flagged it. */
+  scanDetail?: string | null;
 }
 
 /** A file that was detected but not stored because it exceeded the per-file size limit. */

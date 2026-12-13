@@ -227,6 +227,8 @@ public class ExtractedFilesController {
         .sourceDetail(e.getSourceDetail())
         .parentId(e.getParentId())
         .createdAt(e.getCreatedAt())
+        .scanVerdict(e.getScanVerdict())
+        .scanDetail(e.getScanDetail())
         .build();
   }
 }

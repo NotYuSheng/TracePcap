@@ -82,6 +82,14 @@ public class ExtractedFileEntity {
   @Column(name = "skipped_reason", length = 100)
   private String skippedReason;
 
+  /** A malware-scan verdict (#1488): "malicious", or null when not checked / no match. */
+  @Column(name = "scan_verdict", length = 16)
+  private String scanVerdict;
+
+  /** The verdict's detail: the malware family, or which check flagged it. */
+  @Column(name = "scan_detail", length = 255)
+  private String scanDetail;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
