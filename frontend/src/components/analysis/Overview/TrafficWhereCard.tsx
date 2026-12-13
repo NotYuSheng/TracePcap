@@ -11,7 +11,7 @@ import {
 } from '@/features/cluster/services/clusterApi';
 import { formatBytes } from '@/utils/formatters';
 import { CountryMapView } from './CountryMapView';
-import { SourceTag } from './SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import { groupName, groupNames, hosts as hostsText, squarify } from './layouts';
 
 type View = 'asn' | 'country' | 'map';

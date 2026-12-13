@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import type { AnalysisData, TimelineDataPoint } from '@/types';
 import { useHostGroups, groupSize } from '@/features/network/hooks/useHostGroups';
-import { SourceTag } from '@components/analysis/Overview/SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import { WorthALookCard } from '@components/analysis/Overview/WorthALookCard';
 import { AttackOverviewCard } from '@components/attack/AttackOverviewCard';
 import { MixBar, type MixRow } from '@components/analysis/Overview/MixBar';

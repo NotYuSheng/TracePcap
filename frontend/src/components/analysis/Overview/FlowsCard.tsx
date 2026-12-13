@@ -4,7 +4,7 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import type { ClusterGraphResponse } from '@/features/cluster/services/clusterApi';
 import { getProtocolColor } from '@/features/network/constants';
 import { formatBytes } from '@/utils/formatters';
-import { SourceTag } from './SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import { flowLayout, groupNames } from './layouts';
 
 /** Bands drawn; the rest are one click away in the full list. */

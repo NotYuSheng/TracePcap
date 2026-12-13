@@ -12,9 +12,10 @@ import {
 import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import { Pagination } from '@components/common/Pagination/Pagination';
+import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
-import { Badge, Button, Card, Form, Modal } from '@govtechsg/sgds-react';
+import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/common/SideDrawer';
@@ -35,28 +36,9 @@ const EXTRACTION_POLL_LIMIT_MS = 10 * 60 * 1000;
 type SortField = 'filename' | 'mimeType' | 'fileSize' | 'extractionMethod';
 type SortDir = 'asc' | 'desc';
 
-/** Collapsible explainer card describing how files are extracted and the per-file size limit. */
-const ExtractionInfoCard = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => {
-  const [collapsed, setCollapsed] = useState(true);
-  return (
-    <Card className="mb-3" style={{ overflow: 'hidden' }}>
-      <Card.Header
-        className="d-flex align-items-center justify-content-between"
-        style={{
-          cursor: 'pointer',
-          userSelect: 'none',
-          borderBottom: collapsed ? 'none' : undefined,
-        }}
-        onClick={() => setCollapsed(c => !c)}
-      >
-        <h6 className="mb-0">
-          <i className="bi bi-info-circle me-2"></i>
-          What's listed here &amp; how files are extracted
-        </h6>
-        <i className={`bi bi-chevron-${collapsed ? 'down' : 'up'} text-muted`}></i>
-      </Card.Header>
-      {!collapsed && (
-        <Card.Body className="small text-muted">
+/** How files are found, for the Files section's "How it's measured" popover, with the size limit. */
+const FilesExplainer = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => (
+  <>
           <p className="mb-2">Files are extracted from what carried them, then from raw streams:</p>
           <ul className="mb-3">
             <li>
@@ -94,11 +76,8 @@ const ExtractionInfoCard = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => {
             <Badge bg="warning" text="dark" style={{ fontSize: '0.85em' }}>Too large</Badge>{' '}
             badge so you can see they were detected but skipped.
           </p>
-        </Card.Body>
-      )}
-    </Card>
-  );
-};
+  </>
+);
 
 /** Maps a MIME type to a Bootstrap icon class for the filename column. */
 function mimeIcon(mimeType: string | null): string {
@@ -398,23 +377,58 @@ export const ExtractedFilesPage = () => {
   // exceed the smallest page-size option, so bumping the size to one page can't strand the user.
   const showPagination = sorted.length > 10;
 
+  const hasNotes =
+    extracting ||
+    warnings?.status === 'FAILED' ||
+    (warnings != null &&
+      (warnings.matchLimitConversationIds.length > 0 ||
+        warnings.conversationLimitSkippedCount > 0 ||
+        warnings.sizeLimitFiles.length > 0));
+
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <div>
-          <h5 className="mb-0">Extracted Files</h5>
-          <small className="text-muted">
-            Files carried by HTTP, SMB, email and TFTP, and found in raw packet streams.
-          </small>
+      <ArtifactPane
+        id="artifact-files"
+        icon="bi-file-earmark-arrow-down"
+        title="Files"
+        count={files.length}
+        blurb="Files carried over HTTP, SMB, email and TFTP, and files carved from the raw traffic."
+        source="tshark and Tika"
+        measured={<FilesExplainer maxFileSizeMb={warnings?.maxFileSizeMb} />}
+        measuredTitle="How files are found"
+      >
+      <div className="artifacts-toolbar">
+        <div className="input-group input-group-sm tp-compact-search artifacts-search">
+          <span className="input-group-text">
+            <i className="bi bi-search" aria-hidden="true"></i>
+          </span>
+          <Form.Control
+            type="search"
+            placeholder="Search name or SHA-256"
+            aria-label="Search files by name or SHA-256"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
         </div>
-        <Badge bg="secondary" className="fs-6">
-          {activeFilterCount > 0 || q
-            ? `${sorted.length} / ${files.length}`
-            : files.length}{' '}
-          file{files.length !== 1 ? 's' : ''}
-        </Badge>
+        {files.length > 0 && (
+          <Button
+            size="sm"
+            variant="outline-secondary"
+            onClick={() => setFilterOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <i className="bi bi-funnel me-1" aria-hidden="true"></i>
+            Filters
+            {activeFilterCount > 0 && <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>}
+          </Button>
+        )}
+        <span className="small text-muted ms-auto" aria-live="polite">
+          {activeFilterCount > 0 || q ? `${sorted.length} / ${files.length}` : files.length} file
+          {files.length !== 1 ? 's' : ''}
+        </span>
       </div>
-
+      {hasNotes && (
+      <div className="artifacts-notes">
       {extracting && (
         <Alert variant="info" className="mb-3 small" data-testid="extraction-running">
           <i className="bi bi-hourglass-split me-2" aria-hidden="true"></i>
@@ -521,47 +535,18 @@ export const ExtractedFilesPage = () => {
           </Alert>
         )}
 
-      <ExtractionInfoCard maxFileSizeMb={warnings?.maxFileSizeMb} />
-
-      <Card>
-        <Card.Header className="d-flex flex-wrap gap-2 align-items-center">
-          <h6 className="mb-0 me-auto">Files</h6>
-          <div className="input-group input-group-sm tp-compact-search" style={{ width: 260 }}>
-            <span className="input-group-text">
-              <i className="bi bi-search" aria-hidden="true"></i>
-            </span>
-            <Form.Control
-              type="search"
-              placeholder="Search name or SHA-256"
-              aria-label="Search files by name or SHA-256"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-            />
-          </div>
-          {files.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              onClick={() => setFilterOpen(true)}
-              aria-haspopup="dialog"
-            >
-              <i className="bi bi-funnel me-1" aria-hidden="true"></i>
-              Filters
-              {activeFilterCount > 0 && <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>}
-            </Button>
-          )}
-        </Card.Header>
-        <Card.Body className="p-0" style={{ position: 'relative' }}>
+      </div>
+      )}
           {sorted.length === 0 ? (
-            <div className="text-center py-5 text-muted">
-              <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+            <div className="artifacts-empty">
+              <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
               {activeFilterCount > 0 || q
                 ? 'No files match.'
                 : 'No files were extracted from this capture.'}
             </div>
           ) : (
             <ScrollableTable>
-              <table className="table table-hover mb-0">
+              <table className="table table-hover mb-0 artifacts-table">
                 <thead>
                   <tr>
                     <SortableHeader field="filename" label="Filename" />
@@ -689,7 +674,7 @@ export const ExtractedFilesPage = () => {
             </ScrollableTable>
           )}
           {showPagination && (
-            <div className="p-2 border-top">
+            <div className="artifacts-foot">
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
@@ -700,8 +685,7 @@ export const ExtractedFilesPage = () => {
               />
             </div>
           )}
-        </Card.Body>
-      </Card>
+      </ArtifactPane>
 
       {/* Inline media preview modal */}
       <SideDrawer

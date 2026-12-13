@@ -9,6 +9,10 @@ Pick a section on the left; each shows its count. Every section is searchable an
 paginated, sorted most-seen first, and every address in it opens that host's
 conversations.
 
+Beside each section's heading, a **from …** tag (``from tshark``, ``from tshark and
+Tika``) names where its rows come from; click it for how they are worked out and
+what can't appear (encrypted DNS, HTTPS requests, TLS 1.3 certificates).
+
 .. list-table::
    :header-rows: 1
    :widths: 18 82
