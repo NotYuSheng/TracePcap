@@ -81,7 +81,9 @@ public class HostnameResolverService {
 
   /** The row layout {@link #parseRow} reads; an IPv6 packet's source is folded into ip.src (#1357). */
   static final String[] FIELDS = {
-    "_ws.col.Protocol", "ip.src", "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dns.resp.name", "dns.a", "dns.aaaa", "dns.ptr.domain_name", "dns.qry.name", "nbns.name", "nbns.addr", "ntlmssp.auth.hostname"
+    "_ws.col.Protocol", "ip.src", "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dns.resp.name", "dns.a", "dns.aaaa", "dns.ptr.domain_name", "dns.qry.name", "nbns.name", "nbns.addr", "ntlmssp.auth.hostname",
+    // DHCPv6's client FQDN (option 39, #1463) and the address it asks for: 12, 13
+    "dhcpv6.client_domain", "dhcpv6.iaaddr.ip"
   };
 
   /**
@@ -108,7 +110,8 @@ public class HostnameResolverService {
             "-Y",
             "dhcp.option.hostname || (mdns && dns.flags.response==1) || nbns.name"
                 + " || (llmnr && dns.flags.response==1)"
-                + " || (dns.flags.response==1 && dns.qry.type==12) || ntlmssp.auth.hostname",
+                + " || (dns.flags.response==1 && dns.qry.type==12) || ntlmssp.auth.hostname"
+                + " || dhcpv6.client_domain",
             "-T",
             "fields",
             "-E",
@@ -198,6 +201,15 @@ public class HostnameResolverService {
     if (f.length > 11 && !f[11].isBlank()) {
       String name = firstValue(f[11]);
       if (name != null && !"NULL".equals(name)) record(result, firstValue(f[1]), name, SOURCE_NTLM);
+      return;
+    }
+
+    // DHCPv6 (#1463): the client names itself (option 39), the v6 counterpart of DHCP's option 12.
+    // It sends from its link-local address, so the name goes on the address it asks for.
+    if (f.length > 13 && !f[12].isBlank()) {
+      String ip = firstValue(f[13]);
+      if (!IpLocality.isAssigned(ip)) ip = firstValue(f[1]);
+      record(result, ip, stripTrailingDot(firstValue(f[12])), SOURCE_DHCP);
       return;
     }
 

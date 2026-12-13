@@ -43,7 +43,8 @@ import org.springframework.stereotype.Service;
 public class ServiceAnnouncementResolverService {
 
   /** The ports, and SSDP by its dissector: a device answers an M-SEARCH from any port. */
-  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702 || ssdp || browser || snmp";
+  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702 || ssdp || browser || snmp"
+      + " || ospf.msg==1 || eigrp.opcode==5";
 
   static final String[] FIELDS = {
     "ip.src", "udp.srcport", "udp.dstport", "dns.flags.response", "dns.ptr.domain_name", "dns.resp.name",
@@ -52,7 +53,9 @@ public class ServiceAnnouncementResolverService {
     "browser.command", "browser.server", "browser.os_major", "browser.os_minor", "browser.server_type",
     "browser.comment",
     // SNMP (#1462), 16-20: the PDU type, the varbinds' OIDs and string values, the community
-    "snmp.data", "snmp.name", "snmp.value.octets", "snmp.community", "ip.dst"
+    "snmp.data", "snmp.name", "snmp.value.octets", "snmp.community", "ip.dst",
+    // Routing hellos (#1463), 21-25: OSPF's message type, router ID and area; EIGRP's opcode and AS
+    "ospf.msg", "ospf.srcrouter", "ospf.area_id", "eigrp.opcode", "eigrp.as"
   };
 
   // TXT values hold commas and semicolons, so fields and repeats split on control characters.
@@ -148,6 +151,10 @@ public class ServiceAnnouncementResolverService {
       snmp(f, ip, byHost);
       return;
     }
+    if ("1".equals(first(f[21])) || "5".equals(first(f[24]))) {
+      routingHello(f, ip, byHost);
+      return;
+    }
     if (ports.contains("5353")) {
       if (!TsharkFields.isTrue(first(f[3]))) return; // a query
       // A sleep proxy or a Bonjour gateway answers for other devices: when the response gives
@@ -208,6 +215,27 @@ public class ServiceAnnouncementResolverService {
     }
     String comment = clean(first(f[15]));
     if (comment != null && !comment.isEmpty()) b.details.putIfAbsent("comment", cut(comment, 200));
+    b.count++;
+  }
+
+  /**
+   * An OSPF or EIGRP Hello (#1463): a router announcing itself to its neighbours, with its router
+   * ID and OSPF area or EIGRP autonomous system. Routing protocols run between routers, so a host
+   * sending hellos is one (or a host running a routing daemon: still routing).
+   */
+  static void routingHello(String[] f, String ip, Map<String, Builder> byHost) {
+    boolean ospf = "1".equals(first(f[21]));
+    Builder b = builder(byHost, ip, ospf ? "OSPF" : "EIGRP");
+    if (b == null) return;
+    if (ospf) {
+      String rid = clean(first(f[22]));
+      String area = clean(first(f[23]));
+      if (rid != null) b.details.putIfAbsent("router-id", rid);
+      if (area != null && b.services.size() < 30) b.services.add("OSPF area " + area);
+    } else {
+      String as = clean(first(f[25]));
+      if (as != null && b.services.size() < 30) b.services.add("EIGRP AS " + as);
+    }
     b.count++;
   }
 
@@ -453,6 +481,7 @@ public class ServiceAnnouncementResolverService {
       if (services.contains("Windows workstation") || services.contains("Workstation")) return "Computer";
       return null;
     }
+    if ("OSPF".equals(protocol) || "EIGRP".equals(protocol)) return "Router";
     if ("SNMP".equals(protocol)) {
       String d = details.getOrDefault("sysdescr", "").toLowerCase(Locale.ROOT);
       if (d.matches(".*(cisco ios|junos|juniper|routeros|mikrotik|procurve|arubaos|fortigate|switch|router|edgeos|vyos).*")) {
