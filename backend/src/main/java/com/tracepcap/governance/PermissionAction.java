@@ -21,6 +21,8 @@ public enum PermissionAction {
       "The story, the chat, insights, role and subnet suggestions, packet explanations."),
   EXPORT_PACKETS(Group.INVESTIGATE, BuiltInRole.ANALYST, "Export packets",
       "The capture itself, filtered PCAPs, CSVs and extracted files leave the app."),
+  REVEAL_CREDENTIALS(Group.INVESTIGATE, BuiltInRole.ANALYST, "Reveal captured passwords",
+      "See a password the capture sent in the clear. Every reveal is written to the audit log."),
 
   // Curate findings
   LABEL_HOSTS(Group.CURATE, BuiltInRole.ANALYST, "Label hosts and add notes",

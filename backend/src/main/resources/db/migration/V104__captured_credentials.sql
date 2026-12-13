@@ -21,3 +21,10 @@ CREATE TABLE captured_credentials (
     seen         INT           NOT NULL
 );
 CREATE INDEX idx_captured_credentials_file ON captured_credentials (file_id, id);
+
+-- Revealing one of those secrets is its own permission (#1528), analyst and up as Export packets is
+-- (the capture itself carries the passwords). Admin has every permission; custom roles get it when
+-- someone grants it.
+INSERT INTO role_permissions (role_key, action)
+SELECT role_key, 'REVEAL_CREDENTIALS' FROM roles WHERE role_key IN ('analyst', 'lead')
+ON CONFLICT DO NOTHING;

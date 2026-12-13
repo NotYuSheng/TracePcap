@@ -1006,6 +1006,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/artifacts/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every credential the capture sent in the clear, those that worked first; secrets masked */
+        get: operations["credentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/credentials/{credentialId}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal one captured password; needs Reveal captured passwords, and is audited */
+        post: operations["revealCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/artifacts/dns-names": {
         parameters: {
             query?: never;
@@ -3582,6 +3616,8 @@ export interface components {
             /** Format: int64 */
             certificates?: number;
             /** Format: int64 */
+            credentials?: number;
+            /** Format: int64 */
             dnsNames?: number;
             /** Format: int64 */
             files?: number;
@@ -4181,6 +4217,29 @@ export interface components {
             description?: string;
             key: string;
             label: string;
+        };
+        Credential: {
+            anonymous?: boolean;
+            clientIp?: string;
+            /** Format: int32 */
+            clientPort?: number;
+            /** Format: int32 */
+            count?: number;
+            /** Format: int64 */
+            firstFrame?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: int64 */
+            id?: number;
+            maskedSecret?: string;
+            mechanism?: string;
+            outcome?: string;
+            protocol?: string;
+            serverIp?: string;
+            /** Format: int32 */
+            serverPort?: number;
+            target?: string;
+            username?: string;
         };
         CustomPrivateRangeDto: {
             cidr?: string;
@@ -5357,6 +5416,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseCredential: {
+            data?: components["schemas"]["Credential"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseDnsName: {
             data?: components["schemas"]["DnsName"][];
             /** Format: int32 */
@@ -5456,7 +5526,7 @@ export interface components {
         };
         PermissionDto: {
             /** @enum {string} */
-            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
+            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
             allowed?: boolean;
             description?: string;
             fixed?: boolean;
@@ -5588,6 +5658,9 @@ export interface components {
             ip?: string;
             occupancies?: components["schemas"]["Occupancy"][];
         };
+        RevealedSecret: {
+            secret?: string;
+        };
         RoleDto: {
             builtIn?: boolean;
             defaultRole?: boolean;
@@ -5597,7 +5670,7 @@ export interface components {
             label?: string;
             /** Format: date-time */
             lastSignInAt?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         RoleSuggestionDto: {
             roleDescription?: string;
@@ -6160,7 +6233,7 @@ export interface components {
             defaultRole?: boolean;
             description?: string;
             label?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         UpsertNodeRoleRequest: {
             confirmedByHuman?: boolean;
@@ -7988,6 +8061,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedResponseCertificate"];
+                };
+            };
+        };
+    };
+    credentials: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseCredential"];
+                };
+            };
+        };
+    };
+    revealCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                credentialId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedSecret"];
                 };
             };
         };

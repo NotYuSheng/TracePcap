@@ -81,6 +81,8 @@ Controller: `ArtifactsController`. Everything a capture revealed, section by sec
 | `GET` | `/api/v1/files/{fileId}/artifacts/web-requests` | Every web path served |
 | `GET` | `/api/v1/files/{fileId}/artifacts/certificates` | Every server certificate, and its servers |
 | `GET` | `/api/v1/files/{fileId}/artifacts/user-agents` | Every HTTP user agent, and its clients |
+| `GET` | `/api/v1/files/{fileId}/artifacts/credentials` | Every login sent in the clear, passwords masked |
+| `POST` | `/api/v1/files/{fileId}/artifacts/credentials/{credentialId}/reveal` | Reveal one password: needs *Reveal captured passwords*; audited |
 
 ---
 

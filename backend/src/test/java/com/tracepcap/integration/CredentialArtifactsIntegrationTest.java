@@ -1,0 +1,141 @@
+package com.tracepcap.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.tracepcap.analysis.service.CredentialResolverService;
+import com.tracepcap.analysis.service.CredentialStore;
+import com.tracepcap.analysis.spi.CredentialLookup;
+import com.tracepcap.artifacts.service.CredentialRevealService;
+import com.tracepcap.common.dto.PagedResponse;
+import com.tracepcap.common.exception.ForbiddenException;
+import com.tracepcap.common.exception.ResourceNotFoundException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+/** Captured credentials: listed masked, searched never by secret, revealed only with the permission and audited (#1528). */
+@SpringBootTest
+@Testcontainers
+class CredentialArtifactsIntegrationTest {
+
+  @Container
+  static final PostgreSQLContainer<?> POSTGRES =
+      new PostgreSQLContainer<>(DockerImageName.parse("postgres:15-alpine"));
+
+  // Chainguard MinIO: see HoneypotLookupIntegrationTest for why not Docker Hub or quay.io.
+  @Container
+  static final GenericContainer<?> MINIO =
+      new GenericContainer<>(DockerImageName.parse("cgr.dev/chainguard/minio:latest"))
+          .withEnv("MINIO_ROOT_USER", "minioadmin")
+          .withEnv("MINIO_ROOT_PASSWORD", "minioadmin")
+          .withCommand("server", "/data")
+          .withExposedPorts(9000)
+          .waitingFor(Wait.forHttp("/minio/health/ready").forPort(9000));
+
+  @DynamicPropertySource
+  static void properties(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+    registry.add("spring.datasource.username", POSTGRES::getUsername);
+    registry.add("spring.datasource.password", POSTGRES::getPassword);
+    registry.add(
+        "minio.endpoint", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+    registry.add("minio.access-key", () -> "minioadmin");
+    registry.add("minio.secret-key", () -> "minioadmin");
+  }
+
+  @Autowired private JdbcTemplate jdbc;
+  @Autowired private CredentialStore store;
+  @Autowired private CredentialRevealService reveal;
+
+  private UUID file() {
+    UUID file = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status) VALUES (?, ?, 1, ?, ?, 'COMPLETED')",
+        file, "f.pcap", "f.pcap", LocalDateTime.now());
+    return file;
+  }
+
+  private static CredentialResolverService.Credential cred(String protocol, String user, String secret, String outcome,
+      boolean anonymous, int count) {
+    return new CredentialResolverService.Credential(protocol, "USER/PASS", "10.0.0.5", 40000, "10.0.0.21", 21, null,
+        user, secret, outcome, anonymous, 7, Instant.parse("2026-01-01T00:00:00Z"), count);
+  }
+
+  @Test
+  void listsMaskedWorkingFirstAndNeverSearchesTheSecret() {
+    UUID f = file();
+    store.replaceForFile(f, List.of(
+        cred("FTP", "admin", "admin", CredentialResolverService.REFUSED, false, 3),
+        cred("FTP", "anonymous", "guest@example.org", CredentialResolverService.ACCEPTED, true, 1),
+        cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+
+    PagedResponse<CredentialLookup.Credential> page = store.credentials(f, null, 1, 50);
+    assertThat(page.getTotal()).isEqualTo(3);
+    assertThat(page.getData()).extracting(CredentialLookup.Credential::username)
+        .as("worked first, a real account before an anonymous one").containsExactly("ftpuser", "anonymous", "admin");
+    assertThat(page.getData()).allSatisfy(c -> assertThat(c.maskedSecret()).isEqualTo(CredentialLookup.MASK));
+    assertThat(page.getData().get(0).firstSeen()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
+
+    assertThat(store.credentials(f, "FTPUSER", 1, 50).getTotal()).isEqualTo(1);
+    assertThat(store.credentials(f, "s3cret", 1, 50).getTotal()).as("the secret is not searchable").isZero();
+    assertThat(store.count(f)).isEqualTo(3);
+
+    store.replaceForFile(f, List.of(cred("POP3", "carol", "p", CredentialResolverService.UNKNOWN, false, 1)));
+    assertThat(store.count(f)).as("re-analysis replaces the file's credentials").isEqualTo(1);
+  }
+
+  @Test
+  void revealReturnsTheSecretAndAuditsWhoAndWhichButNotTheSecret() {
+    UUID f = file();
+    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    long id = store.credentials(f, null, 1, 50).getData().get(0).id();
+
+    assertThat(reveal.reveal(f, id)).isEqualTo("s3cret!");
+
+    List<Map<String, Object>> audit = jdbc.queryForList(
+        "SELECT action, target_type, target_id, CAST(after_value AS text) AS after FROM audit_log WHERE target_id = ?",
+        f + "/" + id);
+    assertThat(audit).hasSize(1);
+    assertThat(audit.get(0).get("action")).isEqualTo("REVEAL_CREDENTIAL");
+    assertThat((String) audit.get(0).get("after")).contains("ftpuser").contains("10.0.0.21:21").doesNotContain("s3cret!");
+
+    UUID other = file();
+    assertThatThrownBy(() -> reveal.reveal(other, id)).as("another capture's credential")
+        .isInstanceOf(ResourceNotFoundException.class);
+  }
+
+  @Test
+  void revealNeedsThePermission() {
+    UUID f = file();
+    store.replaceForFile(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    long id = store.credentials(f, null, 1, 50).getData().get(0).id();
+    List<Map<String, Object>> granted = jdbc.queryForList(
+        "SELECT role_key FROM role_permissions WHERE action = 'REVEAL_CREDENTIALS'");
+    assertThat(granted).as("V104 grants it to analyst and lead").extracting(r -> r.get("role_key"))
+        .containsExactlyInAnyOrder("analyst", "lead");
+    jdbc.update("DELETE FROM role_permissions WHERE action = 'REVEAL_CREDENTIALS'");
+    try {
+      assertThatThrownBy(() -> reveal.reveal(f, id)).isInstanceOf(ForbiddenException.class);
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE target_id = ?", Long.class, f + "/" + id))
+          .as("a refused reveal reveals nothing").isZero();
+    } finally {
+      jdbc.update("INSERT INTO role_permissions (role_key, action) VALUES ('analyst', 'REVEAL_CREDENTIALS'),"
+          + " ('lead', 'REVEAL_CREDENTIALS')");
+    }
+  }
+}

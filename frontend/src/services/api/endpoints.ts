@@ -25,6 +25,10 @@ export const API_ENDPOINTS = {
   ARTIFACT_WEB_REQUESTS: (fileId: string) => `/files/${fileId}/artifacts/web-requests`,
   ARTIFACT_CERTIFICATES: (fileId: string) => `/files/${fileId}/artifacts/certificates`,
   ARTIFACT_USER_AGENTS: (fileId: string) => `/files/${fileId}/artifacts/user-agents`,
+  ARTIFACT_CREDENTIALS: (fileId: string) => `/files/${fileId}/artifacts/credentials`,
+  /** Reveals one captured password: needs Reveal captured passwords, and is audited. */
+  ARTIFACT_CREDENTIAL_REVEAL: (fileId: string, credentialId: number) =>
+    `/files/${fileId}/artifacts/credentials/${credentialId}/reveal`,
 
   // Host Classifications
   HOST_CLASSIFICATIONS: (fileId: string) => `/files/${fileId}/host-classifications`,

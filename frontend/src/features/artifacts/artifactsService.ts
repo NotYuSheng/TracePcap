@@ -11,6 +11,7 @@ interface SectionPaths {
   'web-requests': Schema<'PagedResponseWebRequest'>;
   certificates: Schema<'PagedResponseCertificate'>;
   'user-agents': Schema<'PagedResponseUserAgent'>;
+  credentials: Schema<'PagedResponseCredential'>;
 }
 type Page<P extends keyof SectionPaths> = SectionPaths[P];
 
@@ -26,6 +27,7 @@ const SECTION_URL: Record<ArtifactSectionKey, (fileId: string) => string> = {
   'web-requests': API_ENDPOINTS.ARTIFACT_WEB_REQUESTS,
   certificates: API_ENDPOINTS.ARTIFACT_CERTIFICATES,
   'user-agents': API_ENDPOINTS.ARTIFACT_USER_AGENTS,
+  credentials: API_ENDPOINTS.ARTIFACT_CREDENTIALS,
 };
 
 export const artifactsService = {
@@ -42,5 +44,13 @@ export const artifactsService = {
       params: { q: params.q || undefined, page: params.page, pageSize: params.pageSize },
     });
     return res.data;
+  },
+
+  /** One captured password. The server checks the permission and writes the audit entry. */
+  async revealCredential(fileId: string, credentialId: number): Promise<string> {
+    const res = await apiClient.post<Schema<'RevealedSecret'>>(
+      API_ENDPOINTS.ARTIFACT_CREDENTIAL_REVEAL(fileId, credentialId)
+    );
+    return res.data.secret ?? '';
   },
 };
