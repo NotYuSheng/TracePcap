@@ -60,6 +60,14 @@ Where it shows
   in turn is classified per device without this vote, since a guess isn't tied to one
   of them.
 
+- **Honeypots**: a server whose banners claim one OS family while its SYN-ACKs are
+  another's (a "Windows" SMB server on a Linux stack, as Dionaea is) is an *OS
+  mismatch* signal for the honeypot check (see
+  :doc:`../architecture/investigation-framework`).
+- **Network Monitor**: a device (same MAC) whose handshakes fingerprint as another OS
+  family than in the previous snapshot raises a WARNING ``OS_CHANGED`` event (see
+  :doc:`network-monitor`).
+
 Limits
 ------
 
