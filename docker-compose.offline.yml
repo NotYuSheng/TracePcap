@@ -255,6 +255,8 @@ services:
       EXTRACTION_MAX_MATCHES_PER_STREAM: ${EXTRACTION_MAX_MATCHES_PER_STREAM:-20}
       EXTRACTION_MAX_STREAM_CONVERSATIONS: ${EXTRACTION_MAX_STREAM_CONVERSATIONS:-50}
       EXTRACTION_MAX_FILE_SIZE_MB: ${EXTRACTION_MAX_FILE_SIZE_MB:-50}
+      # Known-malware SHA-256 list checked against extracted files (#1488). Offline; empty = off.
+      MALWARE_HASHLIST_PATH: ${MALWARE_HASHLIST_PATH:-}
       # Analysis tuning and detection thresholds. These are read by the backend
       # (application.yml) but were previously never passed in, so setting them had no
       # effect (#641). Defaults match application.yml exactly.
