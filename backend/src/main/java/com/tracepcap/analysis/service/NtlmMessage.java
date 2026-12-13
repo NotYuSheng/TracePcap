@@ -35,8 +35,24 @@ public record NtlmMessage(int type, String serverChallenge, String ntResponse, S
         if (m != null) out.add(m);
       }
     }
-    for (NtlmMessage m : fromBase64(payload)) out.add(m);
+    // Only convert to text and scan for the base64 form if its ASCII marker is actually present:
+    // a binary carrier never holds it, and this keeps the scan off the hot path for large payloads.
+    if (indexOf(payload, BASE64_MARKER_BYTES) >= 0) {
+      for (NtlmMessage m : fromBase64(payload)) out.add(m);
+    }
     return out;
+  }
+
+  private static final byte[] BASE64_MARKER_BYTES = BASE64_MARKER.getBytes(StandardCharsets.US_ASCII);
+
+  /** The first index of {@code needle} in {@code hay}, or -1. */
+  private static int indexOf(byte[] hay, byte[] needle) {
+    outer:
+    for (int i = 0; i + needle.length <= hay.length; i++) {
+      for (int k = 0; k < needle.length; k++) if (hay[i + k] != needle[k]) continue outer;
+      return i;
+    }
+    return -1;
   }
 
   private static boolean matchesSignature(byte[] b, int at) {
@@ -95,17 +111,18 @@ public record NtlmMessage(int type, String serverChallenge, String ntResponse, S
   /** A security buffer's bytes as hex: Len at {@code field}, 4-byte offset at {@code field+4}. */
   private static String bufferHex(byte[] b, int base, int field) {
     int len = le16(b, field);
-    int off = base + le32(b, field + 4);
-    if (len <= 0 || off < 0 || off + len > b.length) return null;
-    return hex(b, off, len);
+    int rel = le32(b, field + 4);
+    // Overflow-safe: a crafted offset near Integer.MAX_VALUE must not wrap past the length check.
+    if (len <= 0 || rel < 0 || rel > b.length - base || base + rel > b.length - len) return null;
+    return hex(b, base + rel, len);
   }
 
   /** A security buffer's bytes as text: UTF-16LE (NTLM names are, with the Unicode flag set). */
   private static String bufferText(byte[] b, int base, int field) {
     int len = le16(b, field);
-    int off = base + le32(b, field + 4);
-    if (len <= 0 || off < 0 || off + len > b.length) return null;
-    return new String(b, off, len, StandardCharsets.UTF_16LE);
+    int rel = le32(b, field + 4);
+    if (len <= 0 || rel < 0 || rel > b.length - base || base + rel > b.length - len) return null;
+    return new String(b, base + rel, len, StandardCharsets.UTF_16LE);
   }
 
   private static int le16(byte[] b, int at) {

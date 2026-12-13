@@ -31,7 +31,9 @@ public class HashResolverService {
   static final String FILTER = "ntlmssp.ntlmserverchallenge || ntlmssp.auth.ntresponse";
 
   /** The raw sweep (#1543): NTLM in a protocol tshark doesn't dissect, found by its signature in the
-   * frame bytes ({@code NTLMSSP}, or base64 {@code TlRMTVNTUA} for text carriers). */
+   * frame bytes ({@code NTLMSSP}, or base64 {@code TlRMTVNTUA} for text carriers). It reads each
+   * frame's own payload, so a message split across TCP segments in such a protocol can be missed;
+   * known carriers are reassembled by the dissector pass. */
   static final String SWEEP_FILTER = "tcp.payload && (frame contains \"NTLMSSP\" || frame contains \"TlRMTVNTUA\")";
   static final String[] SWEEP_FIELDS = {
     "frame.number", "frame.time_epoch", "tcp.stream", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport", "tcp.payload"
@@ -161,14 +163,15 @@ public class HashResolverService {
       // prints it as "3" on some builds, "0x00000003" on others): a CHALLENGE has the server
       // challenge, an AUTHENTICATE has the NT response. One packet never has both.
       if (!f[8].isBlank()) {
-        dissectedStreams.add(stream);
         challenges.put(stream, hex(f[8]));
       } else if (!f[11].isBlank()) {
-        dissectedStreams.add(stream);
         String challenge = challenges.remove(stream);
-        if (challenge != null) {
-          recordHash(f[3], parseInt(f[4]), f[5], parseInt(f[6]), f[9], f[10], hex(f[11]), challenge,
-              parseLong(f[0]), instant(f[1]));
+        // Mark the stream owned by the dissector only when it yields a hash, so a stream the
+        // dissector saw but couldn't fully pair still falls through to the sweep (#1543 review).
+        if (challenge != null
+            && recordHash(f[3], parseInt(f[4]), f[5], parseInt(f[6]), f[9], f[10], hex(f[11]), challenge,
+                parseLong(f[0]), instant(f[1]))) {
+          dissectedStreams.add(stream);
         }
       }
     }
@@ -193,14 +196,15 @@ public class HashResolverService {
       }
     }
 
-    private void recordHash(String client, int clientPort, String server, int serverPort, String user, String domain,
-        String ntResponse, String challenge, long frame, java.time.Instant at) {
-      if (ntResponse == null) return;
+    /** Records a hash from a paired challenge and response; returns whether one was added or counted. */
+    private boolean recordHash(String client, int clientPort, String server, int serverPort, String user,
+        String domain, String ntResponse, String challenge, long frame, java.time.Instant at) {
+      if (ntResponse == null) return false;
       user = user == null ? "" : user;
       domain = domain == null ? "" : domain;
       // A real response is an even number of hex digits; a v2 one carries the client-challenge blob,
       // whose first two bytes are 0x0101. Anything else is truncated or not NTLM: skip it.
-      if (ntResponse.isEmpty() || ntResponse.length() % 2 != 0) return;
+      if (ntResponse.isEmpty() || ntResponse.length() % 2 != 0) return false;
       String type;
       int mode;
       String hashcat;
@@ -219,12 +223,12 @@ public class HashResolverService {
         String blob = ntResponse.substring(NTPROOF_HEX);
         hashcat = user + "::" + domain + ":" + challenge + ":" + proof + ":" + blob;
       } else {
-        return; // neither a v1 response nor a v2 one with a client-challenge blob
+        return false; // neither a v1 response nor a v2 one with a client-challenge blob
       }
       String key = type + "|" + client + "|" + server + "|" + hashcat;
       Hash seen = found.get(key);
       if (seen == null) {
-        if (found.size() >= MAX_HASHES) return;
+        if (found.size() >= MAX_HASHES) return false;
         found.put(key, new Hash("NTLM", type, mode, true, client, clientPort, server, serverPort, user, domain,
             hashcat, frame, at, 1));
       } else {
@@ -232,6 +236,7 @@ public class HashResolverService {
             seen.clientPort(), seen.serverIp(), seen.serverPort(), seen.username(), seen.domain(), seen.hashcat(),
             seen.firstFrame(), seen.firstSeen(), seen.count() + 1));
       }
+      return true;
     }
 
     List<Hash> finish() {

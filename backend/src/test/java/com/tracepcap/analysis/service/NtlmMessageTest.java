@@ -83,6 +83,17 @@ class NtlmMessageTest {
   }
 
   @Test
+  void aBufferOffsetNearIntegerMaxDoesNotOverflowTheBoundsCheck() {
+    byte[] b = new byte[64];
+    System.arraycopy(NtlmMessage.SIGNATURE, 0, b, 0, 8);
+    b[8] = 3;
+    // NT response: len 16, offset 0x7FFFFFF0 — off + len would overflow to negative.
+    b[20] = 16;
+    b[24] = (byte) 0xF0; b[25] = (byte) 0xFF; b[26] = (byte) 0xFF; b[27] = (byte) 0x7F;
+    assertThat(NtlmMessage.findAll(b)).isEmpty(); // no ArrayIndexOutOfBounds
+  }
+
+  @Test
   void aTruncatedOrNonNtlmBufferIsIgnored() {
     // The signature, type 3, but offsets pointing past the end: no crash, nothing returned.
     byte[] b = new byte[44];
