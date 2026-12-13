@@ -179,6 +179,8 @@ public class AnalysisService {
   private final OsFingerprintStore osFingerprintStore;
   private final ServiceAnnouncementResolverService serviceAnnouncementResolverService;
   private final ServiceAnnouncementStore serviceAnnouncementStore;
+  private final CredentialResolverService credentialResolverService;
+  private final CredentialStore credentialStore;
   private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
@@ -360,6 +362,7 @@ public class AnalysisService {
     List<OsFingerprintResolverService.Guess> osGuesses = List.of();
     /** What devices announce over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
     List<ServiceAnnouncementResolverService.Announcement> serviceAnnouncements = List.of();
+    List<CredentialResolverService.Credential> credentials = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -551,6 +554,8 @@ public class AnalysisService {
     run.osGuesses = osFingerprintResolverService.resolve(run.pcap);
     // Devices announcing what they are over mDNS, SSDP and WS-Discovery. Never throws.
     run.serviceAnnouncements = serviceAnnouncementResolverService.resolve(run.pcap);
+    // Logins sent in the clear (HTTP Basic, FTP, POP3, IMAP, SMTP), and whether they worked (#1528). Never throws.
+    run.credentials = credentialResolverService.resolve(run.pcap); // null: the pass failed
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
     // The same pass finds the clients that asked and were never answered, and IPv6's networks:
     // DHCPv6 leases and router advertisements (#1357).
@@ -591,6 +596,16 @@ public class AnalysisService {
       serviceAnnouncementStore.replaceForFile(fileId, run.serviceAnnouncements);
     } catch (Exception e) {
       log.warn("Failed to persist {} service announcement(s) for file {}: {}", run.serviceAnnouncements.size(), fileId, e.getMessage());
+    }
+    if (run.credentials == null) {
+      // The pass failed: keep the credentials an earlier analysis stored, rather than wiping them.
+      log.warn("Credential pass failed for file {}; keeping any stored credentials", fileId);
+    } else {
+      try {
+        credentialStore.replaceForFile(fileId, run.credentials);
+      } catch (Exception e) {
+        log.warn("Failed to persist {} credential(s) for file {}: {}", run.credentials.size(), fileId, e.getMessage());
+      }
     }
     try {
       osFingerprintStore.replaceForFile(fileId, run.osGuesses);

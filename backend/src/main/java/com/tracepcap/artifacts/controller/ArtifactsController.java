@@ -4,7 +4,10 @@ import com.tracepcap.analysis.spi.ConversationArtifactLookup;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Certificate;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.UserAgent;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Website;
+import com.tracepcap.analysis.spi.CredentialLookup;
 import com.tracepcap.artifacts.dto.ArtifactSummary;
+import com.tracepcap.artifacts.dto.RevealedSecret;
+import com.tracepcap.artifacts.service.CredentialRevealService;
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.common.exception.ResourceNotFoundException;
 import com.tracepcap.extraction.repository.ExtractedFileRepository;
@@ -21,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +47,8 @@ public class ArtifactsController {
   private final ExtractedFileRepository extractedFileRepository;
   private final ConversationArtifactLookup conversations;
   private final HostLogArtifacts hostLogs;
+  private final CredentialLookup credentials;
+  private final CredentialRevealService credentialReveal;
 
   @GetMapping
   @Operation(summary = "How many of each artifact a capture revealed")
@@ -51,7 +57,7 @@ public class ArtifactsController {
     ConversationArtifactLookup.Counts c = conversations.counts(fileId);
     HostLogArtifacts.Counts h = hostLogs.counts(fileId);
     return new ArtifactSummary(extractedFileRepository.countByFileId(fileId), c.websites(), h.dnsNames(),
-        h.webRequests(), c.certificates(), c.userAgents());
+        h.webRequests(), c.certificates(), c.userAgents(), credentials.count(fileId));
   }
 
   @GetMapping("/websites")
@@ -102,6 +108,23 @@ public class ArtifactsController {
       @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
     requireFile(fileId);
     return conversations.userAgents(fileId, q, page, pageSize);
+  }
+
+  @GetMapping("/credentials")
+  @Operation(summary = "Every credential the capture sent in the clear, those that worked first; secrets masked")
+  public PagedResponse<CredentialLookup.Credential> credentials(
+      @PathVariable UUID fileId, @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
+    requireFile(fileId);
+    return credentials.credentials(fileId, q, page, pageSize);
+  }
+
+  @PostMapping("/credentials/{credentialId}/reveal")
+  @Operation(summary = "Reveal one captured password; needs Reveal captured passwords, and is audited")
+  public RevealedSecret revealCredential(@PathVariable UUID fileId, @PathVariable long credentialId) {
+    requireFile(fileId);
+    return new RevealedSecret(credentialReveal.reveal(fileId, credentialId));
   }
 
   private void requireFile(UUID fileId) {

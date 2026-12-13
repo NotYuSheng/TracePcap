@@ -334,6 +334,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "credentials": {
+            "format": "int64",
+            "type": "integer"
+          },
           "dnsNames": {
             "format": "int64",
             "type": "integer"
@@ -2004,6 +2008,62 @@
           "key",
           "label"
         ],
+        "type": "object"
+      },
+      "Credential": {
+        "properties": {
+          "anonymous": {
+            "type": "boolean"
+          },
+          "clientIp": {
+            "type": "string"
+          },
+          "clientPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstFrame": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedSecret": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CustomPrivateRangeDto": {
@@ -5340,6 +5400,33 @@
         },
         "type": "object"
       },
+      "PagedResponseCredential": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Credential"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseDnsName": {
         "properties": {
           "data": {
@@ -5598,6 +5685,7 @@
               "UPLOAD_CAPTURES",
               "ASK_AI",
               "EXPORT_PACKETS",
+              "REVEAL_CREDENTIALS",
               "LABEL_HOSTS",
               "OVERRIDE_ANSWERS",
               "HOST_OCCUPANCY",
@@ -5996,6 +6084,14 @@
         },
         "type": "object"
       },
+      "RevealedSecret": {
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RoleDto": {
         "properties": {
           "builtIn": {
@@ -6029,6 +6125,7 @@
                 "UPLOAD_CAPTURES",
                 "ASK_AI",
                 "EXPORT_PACKETS",
+                "REVEAL_CREDENTIALS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -7666,6 +7763,7 @@
                 "UPLOAD_CAPTURES",
                 "ASK_AI",
                 "EXPORT_PACKETS",
+                "REVEAL_CREDENTIALS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -11470,6 +11568,110 @@
           }
         },
         "summary": "Every server certificate seen in the capture, and the servers that sent it",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/credentials": {
+      "get": {
+        "operationId": "credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseCredential"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every credential the capture sent in the clear, those that worked first; secrets masked",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/credentials/{credentialId}/reveal": {
+      "post": {
+        "operationId": "revealCredential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "credentialId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedSecret"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reveal one captured password; needs Reveal captured passwords, and is audited",
         "tags": [
           "Artifacts"
         ]

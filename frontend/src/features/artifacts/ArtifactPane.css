@@ -88,6 +88,14 @@
   border-bottom: 0;
 }
 
+.artifact-secret {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tp-bg-subtle, #f7f8fb);
+  color: var(--tp-text, #1f2937);
+  overflow-wrap: anywhere;
+}
+
 .artifacts-empty {
   display: flex;
   flex-direction: column;

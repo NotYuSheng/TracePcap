@@ -74,7 +74,8 @@ The permissions
    * - Investigate
      - Upload and analyse captures (including merge and re-analyse); ask the AI (story,
        chat, insights, suggestions, packet explanations); export packets (the capture,
-       filtered PCAPs, CSVs, extracted files)
+       filtered PCAPs, CSVs, extracted files); reveal captured passwords (one at a time on
+       **Artifacts → Credentials**, each reveal written to the audit log)
      - Analyst and up
    * - Curate findings
      - Label hosts and add notes; override an answer (victim, user, malware, C2) and its

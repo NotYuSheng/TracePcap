@@ -5,12 +5,21 @@ import type { AnalysisOutletContext } from '@/pages/Analysis/AnalysisPage';
 import { ExtractedFilesPage } from '@/pages/ExtractedFiles';
 import { ArtifactSection, type ArtifactColumn } from '@/features/artifacts/ArtifactSection';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
+import { SecretCell } from '@/features/artifacts/SecretCell';
 import {
   artifactsService,
   type ArtifactSectionKey,
   type ArtifactSummary,
 } from '@/features/artifacts/artifactsService';
-import { formatBytes, formatDate, formatDateTime, formatNumber, toMs } from '@/utils/formatters';
+import {
+  formatBytes,
+  formatClock,
+  formatDate,
+  formatDateTime,
+  formatIpPort,
+  formatNumber,
+  toMs,
+} from '@/utils/formatters';
 import './ArtifactsPage.css';
 
 type SectionKey = 'files' | ArtifactSectionKey;
@@ -38,6 +47,33 @@ const SECTIONS: SectionMeta[] = [
     source: 'tshark and Tika',
     measuredTitle: 'How files are found',
     count: s => s.files,
+  },
+  {
+    key: 'credentials',
+    label: 'Credentials',
+    icon: 'bi-key',
+    blurb: 'Every login the capture sent in the clear, and whether the server accepted it. Passwords stay hidden until someone allowed to see them reveals one; each reveal is audited.',
+    source: 'tshark',
+    measured: (
+      <>
+        <p className="mb-2">
+          Each TCP stream is followed through its login: HTTP Basic, FTP and POP3 <code>USER</code> /{' '}
+          <code>PASS</code>, IMAP <code>LOGIN</code>, and SMTP <code>AUTH LOGIN</code> / <code>PLAIN</code>{' '}
+          (decoded from base64). The server&apos;s next answer says whether it worked: <em>No answer</em> when the
+          capture ends first.
+        </p>
+        <p className="mb-2">
+          Logins over TLS (HTTPS, FTPS, IMAPS, SMTPS) are encrypted and don&apos;t appear. Challenge-response logins
+          (NTLM, Kerberos, CRAM-MD5) send a hash, not the password; those come next.
+        </p>
+        <p className="mb-0">
+          <em>Reveal</em> needs the Reveal captured passwords permission, and writes who revealed which login to the
+          audit log (never the password).
+        </p>
+      </>
+    ),
+    measuredTitle: 'How the credentials are found',
+    count: s => s.credentials,
   },
   {
     key: 'websites',
@@ -170,6 +206,33 @@ function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; file
   );
 }
 
+/** Whether the server took the login: a working password in the clear is the finding. */
+function OutcomeBadge({ outcome }: { outcome?: string }) {
+  if (outcome === 'ACCEPTED')
+    return (
+      <Badge bg="danger" title="The server accepted it: a working password, sent in the clear">
+        Accepted
+      </Badge>
+    );
+  if (outcome === 'REFUSED') return <Badge bg="secondary">Refused</Badge>;
+  return (
+    <Badge bg="light" text="dark" title="The capture has no answer from the server">
+      No answer
+    </Badge>
+  );
+}
+
+/** A time as its date over its clock, each on one line, so the column stays narrow. */
+function When({ at }: { at?: string }) {
+  if (!at) return <span className="text-muted">—</span>;
+  return (
+    <span className="text-nowrap" title={formatDateTime(at)}>
+      {formatDate(at)}
+      <span className="d-block small text-muted">{formatClock(at, { zone: true })}</span>
+    </span>
+  );
+}
+
 const list = (xs?: string[]) => (xs && xs.length > 0 ? xs.join(', ') : '—');
 
 /**
@@ -192,7 +255,7 @@ function columns(fileId: string, captureEnd: number | null) {
     { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
     { header: 'Bytes', numeric: true, cell: r => formatBytes(r.bytes ?? 0) },
     { header: 'App', cell: r => list(r.apps) },
-    { header: 'First seen', cell: r => (r.firstSeen ? formatDateTime(r.firstSeen) : '—') },
+    { header: 'First seen', cell: r => <When at={r.firstSeen} /> },
   ];
   const dns: ArtifactColumn<'dns-names'>[] = [
     { header: 'Name', cell: r => <span className="artifact-name">{r.name}</span> },
@@ -271,7 +334,64 @@ function columns(fileId: string, captureEnd: number | null) {
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
     { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
   ];
-  return { websites, dns, web, certs, agents };
+  const creds: ArtifactColumn<'credentials'>[] = [
+    {
+      header: 'Protocol',
+      cell: r => (
+        <span className="text-nowrap">
+          <Badge bg="secondary">{r.protocol}</Badge>{' '}
+          <span className="small text-muted">{r.mechanism}</span>
+        </span>
+      ),
+    },
+    {
+      header: 'User',
+      cell: r => (
+        <span className="text-break">
+          <span className="font-monospace">{r.username || <em className="text-muted">(none)</em>}</span>
+          {r.anonymous && (
+            <Badge bg="light" text="dark" className="ms-1" title="An anonymous login: its password is usually an email address">
+              Anonymous
+            </Badge>
+          )}
+        </span>
+      ),
+    },
+    {
+      header: 'Password',
+      cell: r => (
+        <SecretCell
+          key={r.id}
+          fileId={fileId}
+          credentialId={r.id ?? 0}
+          masked={r.maskedSecret ?? ''}
+          username={r.username ?? ''}
+        />
+      ),
+    },
+    { header: 'Worked', cell: r => <OutcomeBadge outcome={r.outcome} /> },
+    { header: 'Client', cell: r => <Addresses ips={r.clientIp ? [r.clientIp] : []} fileId={fileId} /> },
+    {
+      header: 'Server',
+      cell: r => (
+        <span>
+          {r.serverIp && (
+            <Link
+              to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(r.serverIp)}`}
+              className="font-monospace artifact-ip text-nowrap"
+              title={`Conversations of ${r.serverIp}`}
+            >
+              {formatIpPort(r.serverIp, r.serverPort)}
+            </Link>
+          )}
+          {r.target && <div className="small text-muted text-break">{r.target}</div>}
+        </span>
+      ),
+    },
+    { header: 'Sent', numeric: true, cell: r => formatNumber(r.count ?? 0) },
+    { header: 'First seen', cell: r => <When at={r.firstSeen} /> },
+  ];
+  return { websites, dns, web, certs, agents, creds };
 }
 
 function SectionBody({
@@ -307,6 +427,12 @@ function SectionBody({
         <ArtifactSection fileId={fileId} section="certificates" columns={c.certs}
           searchLabel="Search subject, issuer or names" noun={['certificate', 'certificates']}
           emptyText="No server certificates were seen. TLS 1.3 encrypts them, so only older handshakes show one." />
+      );
+    case 'credentials':
+      return (
+        <ArtifactSection fileId={fileId} section="credentials" columns={c.creds} rowKey={r => r.id ?? 0}
+          searchLabel="Search users or addresses" noun={['login', 'logins']}
+          emptyText="No logins were sent in the clear in this capture." />
       );
     case 'user-agents':
       return (
