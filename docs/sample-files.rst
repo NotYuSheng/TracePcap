@@ -38,7 +38,7 @@ Included Files
        handshakes with certificates (one self-signed and expired, on the NAS),
        plain-HTTP downloads (a driver ``.zip``, a firmware check, a ``curl`` call),
        cleartext logins (FTP, the NAS's web page, a printer's SMTP scan-to-email
-       with its PDF attached), and a mistyped name that gets NXDOMAIN. Every
+       through the office's mail relay, with its PDF attached), and a mistyped name that gets NXDOMAIN. Every
        account, password and certificate is made up. The README's hero GIF is
        recorded on it. Regenerate with
        ``python3 sample-files/gen_small_office.py --showcase``.
