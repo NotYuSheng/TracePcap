@@ -601,15 +601,24 @@ public class AnalysisService {
     } catch (Exception e) {
       log.warn("Failed to persist {} service announcement(s) for file {}: {}", run.serviceAnnouncements.size(), fileId, e.getMessage());
     }
-    if (run.credentials == null || run.hashes == null) {
-      // A pass failed: keep what an earlier analysis stored, rather than wiping it.
-      log.warn("Credential or hash pass failed for file {}; keeping any stored credentials", fileId);
+    // Each kind on its own: a pass that failed (null) keeps what an earlier analysis stored, and
+    // doesn't block the other kind (#1528).
+    if (run.credentials == null) {
+      log.warn("Credential pass failed for file {}; keeping any stored cleartext credentials", fileId);
     } else {
       try {
-        credentialStore.replaceForFile(fileId, run.credentials, run.hashes);
+        credentialStore.replaceCleartext(fileId, run.credentials);
       } catch (Exception e) {
-        log.warn("Failed to persist {} credential(s) and {} hash(es) for file {}: {}",
-            run.credentials.size(), run.hashes.size(), fileId, e.getMessage());
+        log.warn("Failed to persist {} credential(s) for file {}: {}", run.credentials.size(), fileId, e.getMessage());
+      }
+    }
+    if (run.hashes == null) {
+      log.warn("Hash pass failed for file {}; keeping any stored hashes", fileId);
+    } else {
+      try {
+        credentialStore.replaceHashes(fileId, run.hashes);
+      } catch (Exception e) {
+        log.warn("Failed to persist {} hash(es) for file {}: {}", run.hashes.size(), fileId, e.getMessage());
       }
     }
     try {

@@ -6,7 +6,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +50,9 @@ public class HashResolverService {
   /** An NTLMv2 response is NTProofStr (16 bytes) then the blob; v1's is a flat 24 bytes. */
   private static final int NTPROOF_HEX = 32;
   private static final int NTLMV1_RESPONSE_HEX = 48;
+  /** An NTLMv2 blob opens with RespType=1, HiRespType=1 (0x0101): the mark of a client challenge. */
+  private static final String BLOB_HEADER = "0101";
+  private static final int BLOB_HEADER_HEX = 4;
 
   /**
    * One password hash, as a hashcat line.
@@ -106,38 +108,29 @@ public class HashResolverService {
     return result;
   }
 
-  /** One TCP stream's NTLM exchange: the server's challenge, until the client answers it. */
-  static final class Session {
-    String challenge; // the CHALLENGE's ServerChallenge (8 bytes hex), awaiting the AUTHENTICATE
-  }
-
   static final class State {
-    final Map<String, Session> sessions = new HashMap<>();
+    // The server challenge awaiting its answer, by TCP stream. Access-ordered and capped: a flood of
+    // challenges that never get an answer evicts the oldest rather than blocking later real ones.
+    final Map<String, String> challenges = new LinkedHashMap<>(16, 0.75f, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+        return size() > MAX_SESSIONS;
+      }
+    };
     final Map<String, Hash> found = new LinkedHashMap<>();
 
     void accept(String[] f) {
       if (f.length < FIELDS.length) return;
       String stream = f[2];
       if (stream.isBlank()) return;
-      String type = f[7];
-
-      // CHALLENGE (type 2): remember the server's challenge for this stream.
+      // Which NTLM message this is, by the field it carries, not the message-type string (tshark
+      // prints it as "3" on some builds, "0x00000003" on others): a CHALLENGE has the server
+      // challenge, an AUTHENTICATE has the NT response. One packet never has both.
       if (!f[8].isBlank()) {
-        Session s = sessions.get(stream);
-        if (s == null) {
-          if (sessions.size() >= MAX_SESSIONS) return;
-          s = new Session();
-          sessions.put(stream, s);
-        }
-        s.challenge = hex(f[8]);
-        return;
-      }
-
-      // AUTHENTICATE (type 3): pair the response with the challenge and write a hash.
-      if ("0x00000003".equalsIgnoreCase(type) && !f[11].isBlank()) {
-        Session s = sessions.remove(stream);
-        if (s == null || s.challenge == null) return; // no challenge seen: can't build the hash
-        record(f, s.challenge);
+        challenges.put(stream, hex(f[8]));
+      } else if (!f[11].isBlank()) {
+        String challenge = challenges.remove(stream);
+        if (challenge != null) record(f, challenge); // no challenge seen: can't build the hash
       }
     }
 
@@ -148,6 +141,9 @@ public class HashResolverService {
       // The client is the AUTHENTICATE's sender; the server holds the challenge.
       String client = f[3], server = f[5];
       int clientPort = parseInt(f[4]), serverPort = parseInt(f[6]);
+      // A real response is an even number of hex digits; a v2 one carries the client-challenge blob,
+      // whose first two bytes are 0x0101. Anything else is truncated or not NTLM: skip it.
+      if (ntResponse.isEmpty() || ntResponse.length() % 2 != 0) return;
       String type;
       int mode;
       String hashcat;
@@ -157,7 +153,8 @@ public class HashResolverService {
         type = NETNTLMV1;
         mode = MODE_NETNTLMV1;
         hashcat = String.join(":", user + "::" + domain, ntResponse, ntResponse, challenge);
-      } else if (ntResponse.length() > NTPROOF_HEX) {
+      } else if (ntResponse.length() > NTPROOF_HEX + BLOB_HEADER_HEX
+          && ntResponse.regionMatches(NTPROOF_HEX, BLOB_HEADER, 0, BLOB_HEADER_HEX)) {
         // NetNTLMv2: user::domain:challenge:NTProofStr:blob.
         type = NETNTLMV2;
         mode = MODE_NETNTLMV2;
@@ -165,7 +162,7 @@ public class HashResolverService {
         String blob = ntResponse.substring(NTPROOF_HEX);
         hashcat = user + "::" + domain + ":" + challenge + ":" + proof + ":" + blob;
       } else {
-        return; // too short to be either
+        return; // neither a v1 response nor a v2 one with a client-challenge blob
       }
       String key = type + "|" + client + "|" + server + "|" + hashcat;
       Hash seen = found.get(key);

@@ -121,6 +121,27 @@ class CredentialArtifactsIntegrationTest {
   }
 
   @Test
+  void eachKindReplacesOnlyItsOwnSoAFailedPassKeepsTheOther() {
+    UUID f = file();
+    var hash = new HashResolverService.Hash("NTLM", HashResolverService.NETNTLMV2, 5600, true, "10.0.0.5", 40000,
+        "10.0.0.80", 445, "alice", "CORP", "alice::CORP:1122:aabb:0101blob", 7,
+        java.time.Instant.parse("2026-01-01T00:00:00Z"), 1);
+    store.replaceCleartext(f, List.of(cred("FTP", "ftpuser", "s3cret!", CredentialResolverService.ACCEPTED, false, 1)));
+    store.replaceHashes(f, List.of(hash));
+    assertThat(store.count(f)).isEqualTo(2);
+
+    // A later analysis whose cleartext pass found nothing but whose hash pass still works: the
+    // cleartext login must survive (its pass is kept, not wiped), and the hashes are rewritten.
+    store.replaceHashes(f, List.of(hash));
+    assertThat(store.count(f)).as("replacing hashes leaves the cleartext login").isEqualTo(2);
+    // And rewriting cleartext leaves the hash.
+    store.replaceCleartext(f, List.of());
+    assertThat(store.count(f)).as("clearing cleartext leaves the hash").isEqualTo(1);
+    assertThat(store.credentials(f, null, 1, 50).getData()).singleElement()
+        .extracting(CredentialLookup.Credential::secretKind).isEqualTo("hash");
+  }
+
+  @Test
   void hashesAreStoredBesideCleartextWithTheirTypeAndRevealGivesTheHashcatLine() {
     UUID f = file();
     var hash = new HashResolverService.Hash("NTLM", HashResolverService.NETNTLMV2, 5600, true, "10.0.0.5", 40000,

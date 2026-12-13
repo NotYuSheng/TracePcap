@@ -72,7 +72,7 @@ class HashResolverServiceTest {
     var state = new HashResolverService.State();
     // AUTHENTICATE with no preceding CHALLENGE on the stream: nothing to salt it with.
     state.accept(row(1, "10.0.0.5", "10.0.0.80", "0x00000003", 9, "eve", 10, "CORP",
-        11, "aabbccddeeff00112233445566778899" + "0101ffff"));
+        11, "aabbccddeeff00112233445566778899" + "0101ffffffffffff"));
     assertThat(state.finish()).isEmpty();
   }
 
@@ -81,8 +81,32 @@ class HashResolverServiceTest {
     var state = new HashResolverService.State();
     state.accept(row(1, "10.0.0.80", "10.0.0.5", "0x00000002", 8, "1122334455667788"));
     state.accept(row(2, "10.0.0.5", "10.0.0.80", "0x00000003", 9, "mallory", 10, "CORP",
-        11, "aabbccddeeff00112233445566778899" + "0101ffff"));
+        11, "aabbccddeeff00112233445566778899" + "0101ffffffffffff"));
     assertThat(state.finish()).as("the auth is on stream 2, the challenge on stream 1").isEmpty();
+  }
+
+  @Test
+  void detectionDoesNotDependOnTheMessageTypeString() {
+    var state = new HashResolverService.State();
+    // Rows whose message-type column is the decimal "3" / "2" some tshark builds print: detection
+    // is by the field present (challenge vs response), so it still pairs.
+    state.accept(row(1, "10.0.0.80", "10.0.0.5", "2", 8, "1122334455667788"));
+    state.accept(row(1, "10.0.0.5", "10.0.0.80", "3", 9, "sam", 10, "CORP",
+        11, "aabbccddeeff00112233445566778899" + "0101ffffffffffff"));
+    assertThat(state.finish()).singleElement().extracting(Hash::username).isEqualTo("sam");
+  }
+
+  @Test
+  void aResponseThatIsntV1OrAValidV2BlobIsSkipped() {
+    var state = new HashResolverService.State();
+    // Longer than a v1 response but with no 0x0101 client-challenge header: not a real NTLMv2 one.
+    state.accept(row(1, "10.0.0.80", "10.0.0.5", "2", 8, "1122334455667788"));
+    state.accept(row(1, "10.0.0.5", "10.0.0.80", "3", 9, "u", 10, "D",
+        11, "aabbccddeeff00112233445566778899" + "deadbeefdeadbeefdeadbeef"));
+    // An odd-length response: truncated.
+    state.accept(row(2, "10.0.0.80", "10.0.0.5", "2", 8, "2222334455667788"));
+    state.accept(row(2, "10.0.0.5", "10.0.0.80", "3", 9, "v", 10, "D", 11, "aabbccddee0"));
+    assertThat(state.finish()).isEmpty();
   }
 
   @Test
@@ -91,7 +115,7 @@ class HashResolverServiceTest {
     for (int k = 0; k < 2; k++) {
       state.accept(row(k, "10.0.0.80", "10.0.0.5", "0x00000002", 8, "1122334455667788"));
       state.accept(row(k, "10.0.0.5", "10.0.0.80", "0x00000003", 9, "sam", 10, "CORP",
-          11, "aabbccddeeff00112233445566778899" + "0101ffff"));
+          11, "aabbccddeeff00112233445566778899" + "0101ffffffffffff"));
     }
     List<Hash> out = state.finish();
     assertThat(out).hasSize(1);

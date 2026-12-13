@@ -217,12 +217,12 @@ function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
   return (
     <span className="d-inline-flex flex-wrap gap-1">
       {row.hashcatMode != null && (
-        <Badge bg="info" text="dark" title="Crack it offline with this hashcat mode">
+        <Badge bg="info" text="dark">
           hashcat {row.hashcatMode}
         </Badge>
       )}
       {row.salted && (
-        <Badge bg="light" text="dark" title="Salted by the server's challenge: a lookup table can't reverse it; a wordlist can">
+        <Badge bg="light" text="dark">
           Salted
         </Badge>
       )}

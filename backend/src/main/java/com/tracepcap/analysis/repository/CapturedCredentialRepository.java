@@ -17,4 +17,8 @@ public interface CapturedCredentialRepository extends JpaRepository<CapturedCred
   @Modifying
   @Query("DELETE FROM CapturedCredentialEntity e WHERE e.fileId = :fileId")
   void deleteByFileId(@Param("fileId") UUID fileId);
+
+  @Modifying
+  @Query("DELETE FROM CapturedCredentialEntity e WHERE e.fileId = :fileId AND e.secretKind = :kind")
+  void deleteByFileIdAndSecretKind(@Param("fileId") UUID fileId, @Param("kind") String kind);
 }

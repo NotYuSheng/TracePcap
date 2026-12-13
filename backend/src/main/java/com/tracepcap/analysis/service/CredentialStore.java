@@ -29,35 +29,54 @@ public class CredentialStore implements CredentialLookup {
   private final CapturedCredentialRepository repository;
   private final JdbcTemplate jdbc;
 
-  /** Regenerates this file's credentials and hashes (re-analysis re-derives the same ones). */
+  static final String KIND_PASSWORD = "password";
+  static final String KIND_HASH = "hash";
+
+  /** Regenerates this file's cleartext logins and hashes (for a full re-analysis). */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void replaceForFile(UUID fileId, List<CredentialResolverService.Credential> credentials,
       List<HashResolverService.Hash> hashes) {
-    repository.deleteByFileId(fileId);
-    List<CapturedCredentialEntity> rows = new java.util.ArrayList<>();
-    for (CredentialResolverService.Credential c : credentials) {
-      rows.add(CapturedCredentialEntity.builder()
-          .fileId(fileId).protocol(c.protocol()).mechanism(c.mechanism()).secretKind("password")
-          .clientIp(cut(c.clientIp(), 45)).clientPort(c.clientPort())
-          .serverIp(cut(c.serverIp(), 45)).serverPort(c.serverPort())
-          .target(cut(clean(c.target()), 255)).username(cut(clean(c.username()), 255)).secret(clean(c.secret()))
-          .outcome(c.outcome()).anonymous(c.anonymous()).firstFrame(c.firstFrame())
-          .firstSeen(c.firstSeen() == null ? null : ServerTime.of(c.firstSeen())).seen(c.count())
-          .build());
-    }
-    for (HashResolverService.Hash h : hashes) {
-      // The hash type goes in `mechanism`, so one column shows "Basic" / "USER/PASS" / "NetNTLMv2".
-      rows.add(CapturedCredentialEntity.builder()
-          .fileId(fileId).protocol(h.protocol()).mechanism(h.hashType()).secretKind("hash")
-          .hashType(h.hashType()).hashcatMode(h.hashcatMode()).salted(h.salted())
-          .clientIp(cut(h.clientIp(), 45)).clientPort(h.clientPort())
-          .serverIp(cut(h.serverIp(), 45)).serverPort(h.serverPort())
-          .username(cut(clean(h.username()), 255)).secret(clean(h.hashcat()))
-          .outcome(CredentialResolverService.UNKNOWN).anonymous(false).firstFrame(h.firstFrame())
-          .firstSeen(h.firstSeen() == null ? null : ServerTime.of(h.firstSeen())).seen(h.count())
-          .build());
-    }
-    if (!rows.isEmpty()) repository.saveAll(rows);
+    replaceCleartext(fileId, credentials);
+    replaceHashes(fileId, hashes);
+  }
+
+  /**
+   * Regenerates this file's cleartext logins, leaving any hashes alone. Its own kind, so a failed
+   * hash pass can't wipe the logins and the other way round (#1528).
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void replaceCleartext(UUID fileId, List<CredentialResolverService.Credential> credentials) {
+    repository.deleteByFileIdAndSecretKind(fileId, KIND_PASSWORD);
+    if (credentials.isEmpty()) return;
+    repository.saveAll(credentials.stream()
+        .map(c -> CapturedCredentialEntity.builder()
+            .fileId(fileId).protocol(c.protocol()).mechanism(c.mechanism()).secretKind(KIND_PASSWORD)
+            .clientIp(cut(c.clientIp(), 45)).clientPort(c.clientPort())
+            .serverIp(cut(c.serverIp(), 45)).serverPort(c.serverPort())
+            .target(cut(clean(c.target()), 255)).username(cut(clean(c.username()), 255)).secret(clean(c.secret()))
+            .outcome(c.outcome()).anonymous(c.anonymous()).firstFrame(c.firstFrame())
+            .firstSeen(c.firstSeen() == null ? null : ServerTime.of(c.firstSeen())).seen(c.count())
+            .build())
+        .toList());
+  }
+
+  /** Regenerates this file's hashes, leaving any cleartext logins alone. */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void replaceHashes(UUID fileId, List<HashResolverService.Hash> hashes) {
+    repository.deleteByFileIdAndSecretKind(fileId, KIND_HASH);
+    if (hashes.isEmpty()) return;
+    repository.saveAll(hashes.stream()
+        // The hash type goes in `mechanism`, so one column shows "Basic" / "USER/PASS" / "NetNTLMv2".
+        .map(h -> CapturedCredentialEntity.builder()
+            .fileId(fileId).protocol(h.protocol()).mechanism(h.hashType()).secretKind(KIND_HASH)
+            .hashType(h.hashType()).hashcatMode(h.hashcatMode()).salted(h.salted())
+            .clientIp(cut(h.clientIp(), 45)).clientPort(h.clientPort())
+            .serverIp(cut(h.serverIp(), 45)).serverPort(h.serverPort())
+            .username(cut(clean(h.username()), 255)).secret(clean(h.hashcat()))
+            .outcome(CredentialResolverService.UNKNOWN).anonymous(false).firstFrame(h.firstFrame())
+            .firstSeen(h.firstSeen() == null ? null : ServerTime.of(h.firstSeen())).seen(h.count())
+            .build())
+        .toList());
   }
 
   @Override
