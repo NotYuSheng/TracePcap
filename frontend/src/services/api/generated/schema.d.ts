@@ -1384,7 +1384,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS and SNMP
+         * What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF and EIGRP
          * @description One entry per protocol (#1458, #343, #1460): the kind of device its services say it is (Printer, Camera, Media device, ...), the model and name it gives, the services it announced, and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.
          */
         get: operations["getServiceAnnouncements"];

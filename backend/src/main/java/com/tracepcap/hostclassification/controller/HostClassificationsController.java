@@ -61,7 +61,7 @@ public class HostClassificationsController {
   /** What a device advertised it is over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
   @GetMapping("/{fileId}/hosts/{ip}/service-announcements")
   @Operation(
-      summary = "What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS and SNMP",
+      summary = "What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF and EIGRP",
       description = "One entry per protocol (#1458, #343, #1460): the kind of device its services say it is"
           + " (Printer, Camera, Media device, ...), the model and name it gives, the services it announced,"
           + " and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.")

@@ -13,7 +13,8 @@ public interface ServiceAnnouncementLookup {
   /**
    * What one host announced over one protocol.
    *
-   * @param protocol {@code mDNS}, {@code SSDP}, {@code WS-Discovery}, {@code NetBIOS} or {@code SNMP}
+   * @param protocol {@code mDNS}, {@code SSDP}, {@code WS-Discovery}, {@code NetBIOS}, {@code SNMP},
+   *     {@code OSPF} or {@code EIGRP}
    * @param kind Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing,
    *     Router, Domain controller, Server, Network device, UPS; null when its services don't say
    * @param services the service or device types it announced ({@code _ipp._tcp},

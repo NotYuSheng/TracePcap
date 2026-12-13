@@ -224,6 +224,9 @@ public class ServiceAnnouncementResolverService {
    * sending hellos is one (or a host running a routing daemon: still routing).
    */
   static void routingHello(String[] f, String ip, Map<String, Builder> byHost) {
+    // OSPFv3 and EIGRP for IPv6 say hello from the router's link-local address, which isn't the host
+    // anyone sees it as: no announcement there.
+    if (com.tracepcap.common.net.IpLocality.isLinkLocal(ip)) return;
     boolean ospf = "1".equals(first(f[21]));
     Builder b = builder(byHost, ip, ospf ? "OSPF" : "EIGRP");
     if (b == null) return;

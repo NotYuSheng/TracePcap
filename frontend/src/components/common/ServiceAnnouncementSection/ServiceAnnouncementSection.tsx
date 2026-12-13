@@ -19,7 +19,7 @@ const DETAIL_LABEL: Record<string, string> = {
   'onvif-hardware': 'Hardware', 'onvif-name': 'Name', 'onvif-location': 'Location', 'onvif-type': 'Type',
   os: 'OS', 'os-version': 'OS version', comment: 'Comment', 'server-type': 'Server type',
   sysdescr: 'Description', sysname: 'Name', syslocation: 'Location', community: 'Community',
-  'set-requests': 'Writes (SetRequest)',
+  'set-requests': 'Writes (SetRequest)', 'router-id': 'Router ID',
 };
 
 function AboutButton() {
@@ -88,7 +88,7 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
       <dl className="row small mb-0">
         {a.model && <Row label={a.protocol === 'SNMP' ? 'Description' : a.protocol === 'NetBIOS' ? 'OS' : 'Model'}>{a.model}</Row>}
         {a.services.length > 0 && (
-          <Row label={a.protocol === 'NetBIOS' ? 'Roles' : 'Advertises'}>
+          <Row label={a.protocol === 'NetBIOS' ? 'Roles' : a.protocol === 'OSPF' || a.protocol === 'EIGRP' ? 'Routing' : 'Advertises'}>
             {a.services.map(s => (
               <code key={s} className="me-2">{s}</code>
             ))}

@@ -209,4 +209,14 @@ class ServiceAnnouncementResolverServiceTest {
     assertThat(eigrp.services()).containsExactly("EIGRP AS 100");
     assertThat(ServiceAnnouncementResolverService.deviceVotes(all).get("10.0.0.1").get(0).deviceType()).isEqualTo("ROUTER");
   }
+
+  @Test
+  void anIpv6RoutersLinkLocalHelloIsNoAnnouncement() {
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    String[] r = row("fe80::1");
+    r[21] = "1";
+    r[22] = "1.1.1.1";
+    ServiceAnnouncementResolverService.accept(r, byHost);
+    assertThat(byHost).isEmpty();
+  }
 }
