@@ -41,11 +41,16 @@ import org.springframework.stereotype.Service;
 public class ServiceAnnouncementResolverService {
 
   /** The ports, and SSDP by its dissector: a device answers an M-SEARCH from any port. */
-  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702 || ssdp";
+  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702 || ssdp || browser || snmp";
 
   static final String[] FIELDS = {
     "ip.src", "udp.srcport", "udp.dstport", "dns.flags.response", "dns.ptr.domain_name", "dns.resp.name",
-    "dns.txt", "udp.payload", "dns.a", "dns.aaaa"
+    "dns.txt", "udp.payload", "dns.a", "dns.aaaa",
+    // NetBIOS browser announcements (#1461), 10-15
+    "browser.command", "browser.server", "browser.os_major", "browser.os_minor", "browser.server_type",
+    "browser.comment",
+    // SNMP (#1462), 16-20: the PDU type, the varbinds' OIDs and string values, the community
+    "snmp.data", "snmp.name", "snmp.value.octets", "snmp.community", "ip.dst"
   };
 
   // TXT values hold commas and semicolons, so fields and repeats split on control characters.
@@ -104,6 +109,14 @@ public class ServiceAnnouncementResolverService {
     if (ip == null) return;
     // Both ports, which are often the same (mDNS goes 5353 to 5353).
     Set<String> ports = new java.util.HashSet<>(List.of(f[1].trim(), f[2].trim()));
+    if (first(f[10]) != null) {
+      netbios(f, ip, byHost);
+      return;
+    }
+    if (first(f[16]) != null) {
+      snmp(f, ip, byHost);
+      return;
+    }
     if (ports.contains("5353")) {
       if (!TsharkFields.isTrue(first(f[3]))) return; // a query
       // A sleep proxy or a Bonjour gateway answers for other devices: when the response gives
@@ -137,6 +150,126 @@ public class ServiceAnnouncementResolverService {
       if (b == null) return;
       b.ssdp(h);
       b.count++;
+    }
+  }
+
+  /** A browser Host Announcement (0x01) or Local Master Announcement (0x0f): a Windows host's own. */
+  static void netbios(String[] f, String ip, Map<String, Builder> byHost) {
+    String cmd = first(f[10]).toLowerCase(Locale.ROOT);
+    if (!cmd.equals("0x01") && !cmd.equals("0x0f") && !cmd.equals("1") && !cmd.equals("15")) return;
+    Builder b = builder(byHost, ip, "NetBIOS");
+    if (b == null) return;
+    String server = clean(first(f[11]));
+    if (server != null && !server.isEmpty()) b.instance = b.instance == null ? server : b.instance;
+    Long type = hexOrNull(first(f[14]));
+    if (type != null) {
+      for (var e : SERVER_TYPE_FLAGS.entrySet()) {
+        if ((type & e.getKey()) != 0 && b.services.size() < 30) b.services.add(e.getValue());
+      }
+      b.details.putIfAbsent("server-type", String.format("0x%08x", type));
+    }
+    String major = first(f[12]);
+    String minor = first(f[13]);
+    if (major != null && minor != null) {
+      boolean unix = type != null && (type & 0x800) != 0;
+      b.details.putIfAbsent("os-version", major + "." + minor);
+      b.details.putIfAbsent("os", unix ? "Samba (announces " + major + "." + minor + ")" : windowsVersion(major + "." + minor));
+    }
+    String comment = clean(first(f[15]));
+    if (comment != null && !comment.isEmpty()) b.details.putIfAbsent("comment", cut(comment, 200));
+    b.count++;
+  }
+
+  /** The SV_TYPE server-type bits, as the roles they name. */
+  static final Map<Long, String> SERVER_TYPE_FLAGS;
+
+  static {
+    Map<Long, String> m = new LinkedHashMap<>();
+    m.put(0x8L, "Domain controller");
+    m.put(0x10L, "Backup domain controller");
+    m.put(0x4L, "SQL server");
+    m.put(0x8000L, "Windows server");
+    m.put(0x2L, "File server");
+    m.put(0x200L, "Print server");
+    m.put(0x1L, "Workstation");
+    m.put(0x1000L, "Windows workstation");
+    m.put(0x800L, "Unix / Samba");
+    m.put(0x80000L, "Domain master browser");
+    m.put(0x40000L, "Master browser");
+    m.put(0x20000L, "Backup browser");
+    m.put(0x20L, "Time source");
+    SERVER_TYPE_FLAGS = java.util.Collections.unmodifiableMap(m);
+  }
+
+  /** The Windows a browser OS version names: 10.0 is Windows 10, 11 or Server 2016 and later. */
+  static String windowsVersion(String v) {
+    return switch (v) {
+      case "5.0" -> "Windows 2000";
+      case "5.1" -> "Windows XP";
+      case "5.2" -> "Windows XP x64 / Server 2003";
+      case "6.0" -> "Windows Vista / Server 2008";
+      case "6.1" -> "Windows 7 / Server 2008 R2";
+      case "6.2" -> "Windows 8 / Server 2012";
+      case "6.3" -> "Windows 8.1 / Server 2012 R2";
+      case "10.0" -> "Windows 10 or 11 / Server 2016 or later";
+      default -> "Windows (version " + v + ")";
+    };
+  }
+
+  /** The SNMP OIDs read: sysDescr, sysName, sysLocation. */
+  static final Map<String, String> SNMP_OIDS = Map.of(
+      "1.3.6.1.2.1.1.1.0", "sysdescr", "1.3.6.1.2.1.1.5.0", "sysname", "1.3.6.1.2.1.1.6.0", "syslocation");
+
+  /**
+   * An SNMP agent's GetResponse or Trap: its sysDescr, sysName and sysLocation (#1462). A request
+   * counts against the agent it's sent to: that v1/v2c communities travel in the clear, and a
+   * SetRequest is a write. The community's value isn't kept, only whether it's a default one.
+   */
+  static void snmp(String[] f, String ip, Map<String, Builder> byHost) {
+    String pdu = first(f[16]);
+    boolean response = "2".equals(pdu) || "4".equals(pdu) || "7".equals(pdu); // response, trap, v2 trap
+    String agent = response ? ip : first(f[20]);
+    if (agent == null) return;
+    Builder b = builder(byHost, agent, "SNMP");
+    if (b == null) return;
+    String community = first(f[19]);
+    if (community != null) {
+      boolean dflt = community.equals("public") || community.equals("private");
+      b.details.putIfAbsent("community", dflt ? "a default community (" + community + "), in clear text"
+          : "a community string, in clear text (v1/v2c)");
+    }
+    if ("3".equals(pdu)) {
+      int sets = Integer.parseInt(b.details.getOrDefault("set-requests", "0")) + 1;
+      b.details.put("set-requests", Integer.toString(sets));
+    }
+    if (response) {
+      List<String> oids = split(f[17]);
+      List<String> values = split(f[18]);
+      // String values line up with their OIDs only when every varbind is a string; else, only one.
+      if (oids.size() == values.size()) {
+        for (int i = 0; i < oids.size(); i++) snmpValue(b, oids.get(i), values.get(i));
+      } else if (values.size() == 1) {
+        for (String o : oids) if (SNMP_OIDS.containsKey(o)) snmpValue(b, o, values.get(0));
+      }
+    }
+    b.count++;
+  }
+
+  private static void snmpValue(Builder b, String oid, String hexValue) {
+    String key = SNMP_OIDS.get(oid);
+    if (key == null) return;
+    String v = clean(text(hexValue));
+    if (v == null || v.isEmpty()) return;
+    b.details.putIfAbsent(key, cut(v, 300));
+    if (key.equals("sysname") && b.instance == null) b.instance = cut(v, 120);
+  }
+
+  private static Long hexOrNull(String s) {
+    if (s == null) return null;
+    try {
+      return s.startsWith("0x") ? Long.parseLong(s.substring(2), 16) : Long.parseLong(s);
+    } catch (NumberFormatException e) {
+      return null;
     }
   }
 
@@ -249,7 +382,7 @@ public class ServiceAnnouncementResolverService {
     }
 
     Announcement build() {
-      String kind = kind(protocol, services);
+      String kind = kind(protocol, services, details);
       return new Announcement(ip, protocol, kind, model(details), name(details, instance), List.copyOf(services),
           Map.copyOf(details), count);
     }
@@ -257,6 +390,26 @@ public class ServiceAnnouncementResolverService {
 
   /** What the device is, from the services it announces: Printer, Camera, Media device, ... or null. */
   static String kind(String protocol, Set<String> services) {
+    return kind(protocol, services, Map.of());
+  }
+
+  static String kind(String protocol, Set<String> services, Map<String, String> details) {
+    if ("NetBIOS".equals(protocol)) {
+      if (services.contains("Domain controller") || services.contains("Backup domain controller")) return "Domain controller";
+      if (services.contains("Windows server") || services.contains("SQL server")) return "Server";
+      if (services.contains("Unix / Samba")) return "File sharing";
+      if (services.contains("Windows workstation") || services.contains("Workstation")) return "Computer";
+      return null;
+    }
+    if ("SNMP".equals(protocol)) {
+      String d = details.getOrDefault("sysdescr", "").toLowerCase(Locale.ROOT);
+      if (d.matches(".*(cisco ios|junos|juniper|routeros|mikrotik|procurve|arubaos|fortigate|switch|router|edgeos|vyos).*")) {
+        return "Network device";
+      }
+      if (d.matches(".*(printer|jetdirect|laserjet|officejet|kyocera|ricoh|brother|xerox|lexmark).*")) return "Printer";
+      if (d.matches(".*(ups|apc web|smart-ups|powerware).*")) return "UPS";
+      return null;
+    }
     for (String s : services) {
       String v = s.toLowerCase(Locale.ROOT);
       if (v.matches("_(ipps?|printer|pdl-datastream|uscan|uscans|scanner)\\._tcp") || v.contains("printdevicetype")
@@ -280,7 +433,7 @@ public class ServiceAnnouncementResolverService {
 
   /** The model it names: mDNS md / model / ty / product / am, ONVIF hardware. */
   static String model(Map<String, String> d) {
-    for (String k : List.of("md", "model", "ty", "usb_mdl", "am", "onvif-hardware", "product")) {
+    for (String k : List.of("md", "model", "ty", "usb_mdl", "am", "onvif-hardware", "product", "os", "sysdescr")) {
       String v = d.get(k);
       if (v != null && !v.isBlank()) return cut(v.replaceAll("^\\((.*)\\)$", "$1"), 120);
     }
@@ -308,8 +461,9 @@ public class ServiceAnnouncementResolverService {
       String type;
       int weight = VOTE_WEIGHT;
       switch (a.kind()) {
-        case "Printer", "Camera", "Media device", "Smart home" -> type = "IOT";
-        case "Router" -> type = "ROUTER";
+        case "Printer", "Camera", "Media device", "Smart home", "UPS" -> type = "IOT";
+        case "Router", "Network device" -> type = "ROUTER";
+        case "Domain controller", "Server" -> type = "SERVER";
         case "Phone or tablet" -> type = "MOBILE";
         case "Computer" -> {
           type = "LAPTOP_DESKTOP";

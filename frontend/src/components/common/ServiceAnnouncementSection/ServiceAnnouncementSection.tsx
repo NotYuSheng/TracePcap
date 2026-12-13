@@ -17,6 +17,9 @@ const MAX_DETAILS = 12;
 const DETAIL_LABEL: Record<string, string> = {
   server: 'Server', location: 'Description at', usn: 'UUID', xaddrs: 'Service at',
   'onvif-hardware': 'Hardware', 'onvif-name': 'Name', 'onvif-location': 'Location', 'onvif-type': 'Type',
+  os: 'OS', 'os-version': 'OS version', comment: 'Comment', 'server-type': 'Server type',
+  sysdescr: 'Description', sysname: 'Name', syslocation: 'Location', community: 'Community',
+  'set-requests': 'Writes (SetRequest)',
 };
 
 function AboutButton() {
@@ -24,13 +27,15 @@ function AboutButton() {
     <InfoPopover
       id="info-service-announcements"
       kind="How it works"
-      title="mDNS, SSDP and WS-Discovery"
+      title="What devices announce"
       source="the device, unchecked"
       docs="features/service-announcements"
     >
       <p className="mb-2">
         Printers, TVs, speakers, cameras and computers advertise themselves on the local network so others
-        can find them: the services they offer, and often their model and the name they were given.
+        can find them (mDNS, SSDP, WS-Discovery): the services they offer, and often their model and name.
+        Windows hosts announce their name, version and roles (NetBIOS), and an SNMP agent answers with its
+        description, name and location.
       </p>
       <p className="mb-0">
         The device says this about itself and nothing checks it. What its services say it is votes for its
@@ -40,7 +45,7 @@ function AboutButton() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About mDNS, SSDP and WS-Discovery">
+      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About what devices announce">
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -58,7 +63,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Announcement({ a }: { a: ServiceAnnouncement }) {
   // The labelled keys first (server, location, ONVIF's), then the rest by name: a stable order.
+  // The OS and description already show as the model row.
   const details = Object.entries(a.details ?? {})
+    .filter(([k]) => k !== 'os' && k !== 'sysdescr')
     .sort(([x], [y]) => Number(!(x in DETAIL_LABEL)) - Number(!(y in DETAIL_LABEL)) || x.localeCompare(y))
     .slice(0, MAX_DETAILS);
   return (
@@ -68,10 +75,19 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
         {a.kind && <Badge bg="light" text="dark" className="border fw-normal">{a.kind}</Badge>}
         {a.name && <strong className="text-break">{a.name}</strong>}
       </div>
+      {a.protocol === 'SNMP' && (a.details?.community || a.details?.['set-requests']) && (
+        <p className="small text-warning-emphasis mb-1" data-testid="snmp-warning">
+          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+          {[
+            a.details?.['set-requests'] ? 'Something wrote to it over SNMP' : null,
+            a.details?.community ? 'its community string travels in clear text (v1/v2c)' : null,
+          ].filter(Boolean).join(', and ')}.
+        </p>
+      )}
       <dl className="row small mb-0">
-        {a.model && <Row label="Model">{a.model}</Row>}
+        {a.model && <Row label={a.protocol === 'SNMP' ? 'Description' : a.protocol === 'NetBIOS' ? 'OS' : 'Model'}>{a.model}</Row>}
         {a.services.length > 0 && (
-          <Row label="Advertises">
+          <Row label={a.protocol === 'NetBIOS' ? 'Roles' : 'Advertises'}>
             {a.services.map(s => (
               <code key={s} className="me-2">{s}</code>
             ))}
