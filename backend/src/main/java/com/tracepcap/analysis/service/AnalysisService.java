@@ -175,6 +175,8 @@ public class AnalysisService {
   private final HostnameAdjudicator hostnameAdjudicator;
   private final LinkAnnouncementResolverService linkAnnouncementResolverService;
   private final LinkAnnouncementWriter linkAnnouncementWriter;
+  private final OsFingerprintResolverService osFingerprintResolverService;
+  private final OsFingerprintStore osFingerprintStore;
   private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
@@ -352,6 +354,8 @@ public class AnalysisService {
     List<DhcpLeaseResolverService.Advert> routerAdverts = List.of();
     /** Network devices naming themselves over LLDP/CDP (#1459). */
     List<LinkAnnouncementResolverService.Announcement> linkAnnouncements = List.of();
+    /** Each host's passive OS guess from its TCP handshakes (#1487). */
+    List<OsFingerprintResolverService.Guess> osGuesses = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -539,6 +543,8 @@ public class AnalysisService {
     run.failoverAddresses = failoverAddressResolverService.resolve(run.pcap);
     // Switches, access points and phones naming themselves over LLDP/CDP (#1459). Never throws.
     run.linkAnnouncements = linkAnnouncementResolverService.resolve(run.pcap);
+    // Each host's OS from its TCP SYNs and SYN-ACKs, p0f-style (#1487). Never throws.
+    run.osGuesses = osFingerprintResolverService.resolve(run.pcap);
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
     // The same pass finds the clients that asked and were never answered, and IPv6's networks:
     // DHCPv6 leases and router advertisements (#1357).
@@ -575,6 +581,11 @@ public class AnalysisService {
             run.linkAnnouncements, hostAddresses(run.parseResult.getConversations()),
             run.parseResult.getHostMacs(), localityPolicy.currentRules());
     hostnameClaims.addAll(LinkAnnouncementResolverService.hostnameClaims(announced));
+    try {
+      osFingerprintStore.replaceForFile(fileId, run.osGuesses);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} OS fingerprint(s) for file {}: {}", run.osGuesses.size(), fileId, e.getMessage());
+    }
     try {
       linkAnnouncementWriter.replaceForFile(fileId, announced);
     } catch (Exception e) {
@@ -631,7 +642,8 @@ public class AnalysisService {
                 serviceLogs.rolesByIp(),
                 windowsIdentityClaimsByIp,
                 boards,
-                LinkAnnouncementResolverService.deviceVotes(announced)));
+                votes(LinkAnnouncementResolverService.deviceVotes(announced),
+                    OsFingerprintResolverService.deviceVotes(run.osGuesses))));
     // Each host's whole score board and rule votes, so a rule change can be re-scored (#925).
     for (HostClassificationEntity h : hostClassifications) {
       HostClassifier.Board board = boards.get(h.getIp());
@@ -1530,4 +1542,14 @@ public class AnalysisService {
     return n == null ? 0L : ((Number) n).longValue();
   }
 
+
+  /** LLDP/CDP's device votes and the OS fingerprints' (#1487), per host. */
+  private static Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> votes(
+      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> a,
+      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> b) {
+    Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> out = new LinkedHashMap<>();
+    a.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
+    b.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
+    return out;
+  }
 }

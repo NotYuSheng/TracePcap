@@ -3,7 +3,7 @@ import { formatDateTime } from '@/utils/formatters/time';
 import { Alert } from '@components/common/Alert';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@govtechsg/sgds-react';
-import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
+import { AdjudicationPanel, type AdjudicationVerdict } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import {
   AXIS_ORDER,
   AXIS_META,
@@ -14,7 +14,7 @@ import {
 import type { NodeData, NodeType } from '@/features/network/types';
 import { DEVICE_TYPES, deviceTypeLabel } from '@/utils/deviceType';
 import { conversationService } from '@/features/conversation/services/conversationService';
-import type { DeviceType, HostIdentityEvidence } from '@/types';
+import type { DeviceType, HostIdentityEvidence, OsGuess } from '@/types';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { HostOccupancySection } from '@components/common/HostOccupancySection';
 import { isPrivateIp } from '@/utils/ipClassification';
@@ -178,6 +178,32 @@ interface Props {
   fromGraphNode?: boolean;
 }
 
+/** Operating systems an analyst can pick for the host-os override (#1487). */
+const OS_LABELS = ['Windows', 'Linux', 'macOS', 'iOS', 'Android', 'FreeBSD', 'Network device OS', 'Embedded / IoT'];
+
+const osLabel = (g: OsGuess) => (g.flavor ? `${g.name} ${g.flavor}` : g.name);
+
+/**
+ * The OS verdict from the guesses: the most confident operating system (a tool's fingerprint isn't
+ * one). Each guess is a candidate, with what its packets showed and what it matched.
+ */
+function osVerdict(guesses: OsGuess[]): AdjudicationVerdict {
+  const os = guesses.filter(g => g.osClass !== '!');
+  const best = os[0];
+  return {
+    label: best ? osLabel(best) : 'Unknown',
+    basis: 'MACHINE',
+    confidence: best?.confidence,
+    contested: false,
+    candidates: os.map(g => ({
+      label: osLabel(g),
+      source: `${g.side === 'REQUEST' ? 'its SYNs, as a client' : 'its SYN-ACKs, as a server'} (${g.source === 'tracepcap' ? "TracePcap's signatures" : "p0f's older signatures"}${g.fuzzy ? ', quirks ignored' : ''})`,
+      score: g.confidence,
+      reasons: [`seen ${g.signature ?? '?'}`, `matched ${g.matched ?? '?'}`, `${g.packets} packet${g.packets === 1 ? '' : 's'}`],
+    })),
+  };
+}
+
 /**
  * The shared "verdict, and why" host-classification block (#556 follow-up): the adjudicated Identity
  * (with override / evidence tools) plus the three measured evidence axes and the conflict banner.
@@ -323,6 +349,26 @@ export function HostIdentitySection({
         }}
         onChanged={handleChanged}
       />
+
+      {/* Its operating system (#1487): a passive guess from its TCP handshakes, with an override. */}
+      <AdjudicationPanel
+        fileId={fileId}
+        question="host-os"
+        entityKey={identityKey}
+        title="Operating system"
+        labelOptions={OS_LABELS}
+        basisNote="Matched from TCP handshake signatures"
+        allowEvidence={false}
+        verdict={osVerdict(evidence.osGuesses ?? [])}
+        onChanged={handleChanged}
+      />
+      {(evidence.osGuesses ?? []).some(g => g.osClass === '!') && (
+        <Alert variant="warning" className="py-2 small mb-3" data-testid="host-os-tool">
+          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+          Its handshakes look like a tool, not an operating system:{' '}
+          <strong>{(evidence.osGuesses ?? []).filter(g => g.osClass === '!').map(osLabel).join(', ')}</strong>.
+        </Alert>
+      )}
 
       {/* What this "host" is (#918): a shared virtual address, or possibly more than one machine. */}
       {evidence.addressKind === 'VIRTUAL_FAILOVER' && (
