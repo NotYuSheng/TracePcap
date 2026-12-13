@@ -978,6 +978,9 @@ public class FileExtractionService implements FileExtractionStage {
       int windowEnd = Math.min(start + 32, data.length);
       String mime = detectMime(Arrays.copyOfRange(data, start, windowEnd));
       if ("application/octet-stream".equals(mime) || "text/plain".equals(mime)) continue;
+      // Weak magic (ICO's 00 00 01 00, PCX's 0A ..) matches raw DNS / DHCP bytes, and Tika confirms
+      // it from the same magic. Validate the header's structure before believing it (#1537).
+      if (!structurallyPlausible(mime, data, start)) continue;
 
       String ext;
       try {
@@ -997,6 +1000,69 @@ public class FileExtractionService implements FileExtractionStage {
       state = 0;
     }
     return results;
+  }
+
+  /**
+   * A structural sanity check for file types whose magic is short and structureless, so Aho-Corasick
+   * plus Tika alone match them inside unrelated protocol bytes (#1537). Types not listed here keep
+   * their magic-plus-Tika result; the listed ones must also have a plausible header.
+   */
+  static boolean structurallyPlausible(String mime, byte[] data, int start) {
+    if (mime.equals("image/vnd.microsoft.icon") || mime.equals("image/x-icon")) {
+      return looksLikeIco(data, start);
+    }
+    if (mime.equals("image/vnd.zbrush.pcx") || mime.equals("image/x-pcx")) {
+      return looksLikePcx(data, start);
+    }
+    return true;
+  }
+
+  /**
+   * An ICO/CUR header: reserved 0, type 1 (icon) or 2 (cursor), a sane image count, and a first
+   * directory entry whose image sits inside the stream. DNS and DHCP bytes that happen to start
+   * {@code 00 00 01 00} don't satisfy this.
+   */
+  static boolean looksLikeIco(byte[] d, int o) {
+    if (o + 6 > d.length || le16(d, o) != 0) return false;
+    int type = le16(d, o + 2);
+    int count = le16(d, o + 4);
+    if ((type != 1 && type != 2) || count < 1 || count > 64) return false;
+    int dirEnd = 6 + count * 16;
+    if (o + dirEnd > d.length) return false;
+    int e = o + 6; // the first directory entry
+    if (d[e + 3] != 0) return false; // its reserved byte
+    long size = le32(d, e + 8);
+    long off = le32(d, e + 12);
+    return size > 0 && off >= dirEnd && off + size <= (long) d.length - o;
+  }
+
+  /**
+   * A PCX header: manufacturer 0x0A, one of the registered versions and RLE encoding, a sane bit
+   * depth and plane count, its always-zero reserved byte, and a window of positive size. A real PCX
+   * file has a full 128-byte header, so a candidate shorter than that isn't one. Checking this much
+   * is what stops protocol bytes starting 0x0A (DHCP, DNS) being carved as a PCX (#1537).
+   */
+  static boolean looksLikePcx(byte[] d, int o) {
+    if (o + 128 > d.length || (d[o] & 0xFF) != 0x0A) return false;
+    int version = d[o + 1] & 0xFF;
+    int encoding = d[o + 2] & 0xFF;
+    int bpp = d[o + 3] & 0xFF;
+    // Versions 2, 3 and 5 only — the magic patterns register just those (0A 02 / 0A 03 / 0A 05).
+    if (version != 2 && version != 3 && version != 5) return false;
+    if ((encoding != 0 && encoding != 1) || (bpp != 1 && bpp != 2 && bpp != 4 && bpp != 8)) return false;
+    if (d[o + 64] != 0) return false; // the reserved byte
+    int planes = d[o + 65] & 0xFF;
+    if (planes != 1 && planes != 3 && planes != 4) return false;
+    int xmin = le16(d, o + 4), ymin = le16(d, o + 6), xmax = le16(d, o + 8), ymax = le16(d, o + 10);
+    return xmax > xmin && ymax > ymin && (xmax - xmin) < 32768 && (ymax - ymin) < 32768;
+  }
+
+  private static int le16(byte[] b, int at) {
+    return (b[at] & 0xFF) | ((b[at + 1] & 0xFF) << 8);
+  }
+
+  private static long le32(byte[] b, int at) {
+    return (b[at] & 0xFFL) | ((b[at + 1] & 0xFFL) << 8) | ((b[at + 2] & 0xFFL) << 16) | ((b[at + 3] & 0xFFL) << 24);
   }
 
   /**
