@@ -61,8 +61,11 @@ matches user names, protocols and addresses, never passwords.
 written to the audit log as ``REVEAL_CREDENTIAL``, naming the capture, protocol, user
 and server, never the password itself. **Hide** forgets it.
 
-**Hashes.** NTLM authentication (SMB, HTTP, LDAP, DCE/RPC, mail) doesn't send the
-password; it sends a response to the server's challenge. The two are paired into a
+**Hashes.** NTLM authentication doesn't send the password; it sends a response to
+the server's challenge. TracePcap finds it wherever tshark dissects the carrier
+(SMB, HTTP, LDAP, DCE/RPC, mail), and — for an in-house or unusual protocol tshark
+doesn't dissect — by sweeping the packet bytes for the ``NTLMSSP`` signature (or its
+base64, ``TlRMTVNTUA``, in a text protocol) and reading the message directly. The two are paired into a
 **NetNTLMv1 / v2** hash and shown as the line hashcat cracks (mode 5500 / 5600). These
 are **salted** by the challenge, so a lookup table can't reverse them, only a wordlist
 run offline. Reveal shows the hashcat line, under the same permission and audit as a
@@ -71,12 +74,11 @@ password.
 What isn't here:
 
 - Logins over TLS (HTTPS, FTPS, IMAPS, POP3S, SMTPS): they are encrypted.
-- Kerberos hashes (AS-REP / TGS-REP roasting), and NTLM inside protocols tshark doesn't
-  dissect: the next slice.
+- Kerberos hashes (AS-REP / TGS-REP roasting): the next slice.
 - Telnet logins, typed a character at a time.
 
-Coming next: Kerberos hashes, a raw ``NTLMSSP`` sweep for unknown protocols, emails, the
-devices that announced themselves, and CSV export of every section.
+Coming next: Kerberos hashes, emails, the devices that announced themselves, and CSV
+export of every section.
 
 API
 ---
