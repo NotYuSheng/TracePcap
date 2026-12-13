@@ -19,8 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * What devices on the local network announce they are (#1458, #343, #1460), over three multicast
- * discovery protocols:
+ * What devices on the local network announce they are (#1458, #343, #1460, #1461, #1462):
  *
  * <ul>
  *   <li><b>mDNS / DNS-SD</b> (UDP 5353): the services a device advertises ({@code _ipp._tcp},
@@ -29,7 +28,10 @@ import org.springframework.stereotype.Service;
  *   <li><b>SSDP / UPnP</b> (UDP 1900): its device type ({@code urn:…:device:MediaRenderer:1}), its
  *       {@code SERVER} string, description URL and UUID;
  *   <li><b>WS-Discovery</b> (UDP 3702): its types ({@code pub:Computer}, ONVIF's {@code
- *       NetworkVideoTransmitter}) and scopes, where an ONVIF camera names its make and model.
+ *       NetworkVideoTransmitter}) and scopes, where an ONVIF camera names its make and model;
+ *   <li><b>NetBIOS browser</b> (UDP 138): a Windows host's name, version and roles;
+ *   <li><b>SNMP v1/v2c</b>: an agent's sysDescr, sysName and sysLocation, with notes of the clear-text
+ *       community and SetRequests sent to it.
  * </ul>
  *
  * Only announcements count: an mDNS response, an SSDP NOTIFY or search reply, a WS-Discovery
@@ -97,9 +99,38 @@ public class ServiceAnnouncementResolverService {
     } finally {
       if (out != null && !out.delete()) out.deleteOnExit();
     }
-    List<Announcement> result = byHost.values().stream().map(Builder::build).toList();
+    List<Announcement> result = finish(byHost);
     log.info("Service announcements: {} from {} host(s)", result.size(), result.stream().map(Announcement::ip).distinct().count());
     return result;
+  }
+
+  /** Key prefix of the SNMP request notes held for agents that may answer (never an entry itself). */
+  static final String PENDING = "pending-snmp|";
+
+  /** At most this many agents' request notes are held. */
+  static final int MAX_PENDING = 20_000;
+
+  /**
+   * The announcements, each SNMP agent's with the notes of the requests sent to it (its clear-text
+   * community, SetRequests). Requests to a host that never answered make no entry.
+   */
+  static List<Announcement> finish(Map<String, Builder> byHost) {
+    List<Announcement> out = new ArrayList<>();
+    for (var e : byHost.entrySet()) {
+      if (e.getKey().startsWith(PENDING)) continue;
+      Builder b = e.getValue();
+      if ("SNMP".equals(b.protocol)) {
+        Builder notes = byHost.get(PENDING + b.ip);
+        if (notes != null) {
+          notes.details.forEach((k, v) -> {
+            if (k.equals("set-requests")) b.details.merge(k, v, (x, y) -> Integer.toString(Integer.parseInt(x) + Integer.parseInt(y)));
+            else if (k.equals("community")) noteCommunity(b, v);
+          });
+        }
+      }
+      out.add(b.build());
+    }
+    return out;
   }
 
   /** One row: an mDNS response, an SSDP message or a WS-Discovery message. */
@@ -227,32 +258,51 @@ public class ServiceAnnouncementResolverService {
    */
   static void snmp(String[] f, String ip, Map<String, Builder> byHost) {
     String pdu = first(f[16]);
-    boolean response = "2".equals(pdu) || "4".equals(pdu) || "7".equals(pdu); // response, trap, v2 trap
-    String agent = response ? ip : first(f[20]);
-    if (agent == null) return;
-    Builder b = builder(byHost, agent, "SNMP");
-    if (b == null) return;
+    // Sent by the agent: a response, a trap, an inform (6), a v2 trap. The rest are a manager's requests.
+    boolean fromAgent = "2".equals(pdu) || "4".equals(pdu) || "6".equals(pdu) || "7".equals(pdu);
     String community = first(f[19]);
-    if (community != null) {
-      boolean dflt = community.equals("public") || community.equals("private");
-      b.details.putIfAbsent("community", dflt ? "a default community (" + community + "), in clear text"
-          : "a community string, in clear text (v1/v2c)");
+    String note = community == null ? null
+        : community.equals("public") || community.equals("private")
+            ? "a default community (" + community + "), in clear text"
+            : "a community string, in clear text (v1/v2c)";
+    if (!fromAgent) {
+      // A request makes no entry (the host may not be an agent, or not there): its notes wait for
+      // the agent's answer. Only for a real host address, so a sweep or a broadcast can't fill up.
+      String agent = first(f[20]);
+      if (agent == null || !com.tracepcap.common.net.IpLocality.isHostAddress(agent)) return;
+      String key = PENDING + agent;
+      if (!byHost.containsKey(key) && byHost.keySet().stream().filter(k -> k.startsWith(PENDING)).count() >= MAX_PENDING) return;
+      Builder pending = byHost.computeIfAbsent(key, k -> new Builder(agent, "SNMP"));
+      if (note != null) noteCommunity(pending, note);
+      if ("3".equals(pdu)) pending.details.merge("set-requests", "1", (x, y) -> Integer.toString(Integer.parseInt(x) + 1));
+      return;
     }
-    if ("3".equals(pdu)) {
-      int sets = Integer.parseInt(b.details.getOrDefault("set-requests", "0")) + 1;
-      b.details.put("set-requests", Integer.toString(sets));
-    }
-    if (response) {
-      List<String> oids = split(f[17]);
-      List<String> values = split(f[18]);
-      // String values line up with their OIDs only when every varbind is a string; else, only one.
-      if (oids.size() == values.size()) {
-        for (int i = 0; i < oids.size(); i++) snmpValue(b, oids.get(i), values.get(i));
-      } else if (values.size() == 1) {
-        for (String o : oids) if (SNMP_OIDS.containsKey(o)) snmpValue(b, o, values.get(0));
-      }
+    Builder b = builder(byHost, ip, "SNMP");
+    if (b == null) return;
+    if (note != null) noteCommunity(b, note);
+    // Every varbind's OID and string value, empties kept, so they stay in line.
+    List<String> oids = splitKeepingEmpty(f[17]);
+    List<String> values = splitKeepingEmpty(f[18]);
+    if (oids.size() == values.size()) {
+      for (int i = 0; i < oids.size(); i++) snmpValue(b, oids.get(i), values.get(i));
+    } else if (values.size() == 1) {
+      // Fewer string values than varbinds: one value is placeable only when one OID is ours.
+      List<String> ours = oids.stream().filter(SNMP_OIDS::containsKey).toList();
+      if (ours.size() == 1 && oids.size() == 1) snmpValue(b, ours.get(0), values.get(0));
     }
     b.count++;
+  }
+
+  /** A default community outranks a custom one: it's the finding that matters. */
+  static void noteCommunity(Builder b, String note) {
+    String was = b.details.get("community");
+    if (was == null || (!was.startsWith("a default") && note.startsWith("a default"))) b.details.put("community", note);
+  }
+
+  /** An aggregated field's values, an empty one kept in its place. */
+  private static List<String> splitKeepingEmpty(String raw) {
+    if (raw == null || raw.isEmpty()) return List.of();
+    return List.of(raw.split(AGGREGATOR, -1));
   }
 
   private static void snmpValue(Builder b, String oid, String hexValue) {
@@ -276,8 +326,9 @@ public class ServiceAnnouncementResolverService {
   private static Builder builder(Map<String, Builder> byHost, String ip, String protocol) {
     String key = ip + "|" + protocol;
     if (!byHost.containsKey(key)) {
-      long hosts = byHost.values().stream().map(b -> b.ip).distinct().count();
-      boolean known = byHost.values().stream().anyMatch(b -> b.ip.equals(ip));
+      long hosts = byHost.entrySet().stream().filter(e -> !e.getKey().startsWith(PENDING))
+          .map(e -> e.getValue().ip).distinct().count();
+      boolean known = byHost.entrySet().stream().anyMatch(e -> !e.getKey().startsWith(PENDING) && e.getValue().ip.equals(ip));
       if (!known && hosts >= MAX_HOSTS) return null;
     }
     return byHost.computeIfAbsent(key, k -> new Builder(ip, protocol));
@@ -396,8 +447,9 @@ public class ServiceAnnouncementResolverService {
   static String kind(String protocol, Set<String> services, Map<String, String> details) {
     if ("NetBIOS".equals(protocol)) {
       if (services.contains("Domain controller") || services.contains("Backup domain controller")) return "Domain controller";
-      if (services.contains("Windows server") || services.contains("SQL server")) return "Server";
+      // Samba sets the Windows-server bits too, so its Unix bit is read first.
       if (services.contains("Unix / Samba")) return "File sharing";
+      if (services.contains("Windows server") || services.contains("SQL server")) return "Server";
       if (services.contains("Windows workstation") || services.contains("Workstation")) return "Computer";
       return null;
     }
@@ -407,7 +459,7 @@ public class ServiceAnnouncementResolverService {
         return "Network device";
       }
       if (d.matches(".*(printer|jetdirect|laserjet|officejet|kyocera|ricoh|brother|xerox|lexmark).*")) return "Printer";
-      if (d.matches(".*(ups|apc web|smart-ups|powerware).*")) return "UPS";
+      if (d.matches(".*(\\bups\\b|apc web|smart-ups|powerware).*")) return "UPS";
       return null;
     }
     for (String s : services) {

@@ -7,6 +7,7 @@ import com.tracepcap.analysis.service.ServiceAnnouncementResolverService.Announc
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** What devices announce over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
@@ -164,8 +165,9 @@ class ServiceAnnouncementResolverServiceTest {
     assertThat(sw.details()).containsEntry("syslocation", "Server room, rack 2")
         .containsEntry("set-requests", "1")
         .containsEntry("community", "a default community (public), in clear text");
-    // The manager asked; it isn't credited with anything.
+    // The manager asked; it isn't credited with anything, nor is a host that never answered.
     assertThat(of(all, "10.0.0.5")).isNull();
+    assertThat(of(all, "10.0.0.77")).isNull();
   }
 
   @Test
@@ -175,5 +177,20 @@ class ServiceAnnouncementResolverServiceTest {
         new Announcement("10.0.0.254", "SNMP", "Network device", null, null, List.of(), Map.of(), 1)));
     assertThat(votes.get("10.0.0.2").get(0).deviceType()).isEqualTo("SERVER");
     assertThat(votes.get("10.0.0.254").get(0).deviceType()).isEqualTo("ROUTER");
+  }
+
+  @Test
+  void aDefaultCommunityOutranksACustomOne_whateverTheOrder() {
+    var b = new ServiceAnnouncementResolverService.Builder("10.0.0.254", "SNMP");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a community string, in clear text (v1/v2c)");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a default community (public), in clear text");
+    ServiceAnnouncementResolverService.noteCommunity(b, "a community string, in clear text (v1/v2c)");
+    assertThat(b.details).containsEntry("community", "a default community (public), in clear text");
+  }
+
+  @Test
+  void aUpsIsAWord_notPartOfOne() {
+    assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "Backups appliance 3.2"))).isNull();
+    assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "APC Web/SNMP Management Card, UPS"))).isEqualTo("UPS");
   }
 }

@@ -13,9 +13,9 @@ public interface ServiceAnnouncementLookup {
   /**
    * What one host announced over one protocol.
    *
-   * @param protocol {@code mDNS}, {@code SSDP} or {@code WS-Discovery}
+   * @param protocol {@code mDNS}, {@code SSDP}, {@code WS-Discovery}, {@code NetBIOS} or {@code SNMP}
    * @param kind Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing,
-   *     Router; null when its services don't say
+   *     Router, Domain controller, Server, Network device, UPS; null when its services don't say
    * @param services the service or device types it announced ({@code _ipp._tcp},
    *     {@code urn:schemas-upnp-org:device:MediaRenderer:1}, {@code dn:NetworkVideoTransmitter})
    * @param details its TXT keys, SSDP headers (server, location, usn) or ONVIF scopes

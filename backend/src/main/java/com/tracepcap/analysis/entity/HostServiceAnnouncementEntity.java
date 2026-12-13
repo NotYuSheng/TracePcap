@@ -36,11 +36,14 @@ public class HostServiceAnnouncementEntity {
   @Column(nullable = false, length = 45)
   private String ip;
 
-  /** mDNS, SSDP or WS-Discovery. */
+  /** mDNS, SSDP, WS-Discovery, NetBIOS or SNMP. */
   @Column(nullable = false, length = 20)
   private String protocol;
 
-  /** Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing, Router; or null. */
+  /**
+   * Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing, Router,
+   * Domain controller, Server, Network device, UPS; or null.
+   */
   @Column(length = 40)
   private String kind;
 

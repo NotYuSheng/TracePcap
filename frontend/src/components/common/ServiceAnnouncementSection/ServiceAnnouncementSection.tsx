@@ -63,9 +63,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Announcement({ a }: { a: ServiceAnnouncement }) {
   // The labelled keys first (server, location, ONVIF's), then the rest by name: a stable order.
-  // The OS and description already show as the model row.
+  // NetBIOS's OS and SNMP's description already show as the model row (an mDNS os key doesn't).
+  const shownAsModel = a.protocol === 'NetBIOS' ? 'os' : a.protocol === 'SNMP' ? 'sysdescr' : null;
   const details = Object.entries(a.details ?? {})
-    .filter(([k]) => k !== 'os' && k !== 'sysdescr')
+    .filter(([k]) => k !== shownAsModel)
     .sort(([x], [y]) => Number(!(x in DETAIL_LABEL)) - Number(!(y in DETAIL_LABEL)) || x.localeCompare(y))
     .slice(0, MAX_DETAILS);
   return (
