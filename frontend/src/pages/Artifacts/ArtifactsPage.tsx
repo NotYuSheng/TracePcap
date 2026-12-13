@@ -23,8 +23,8 @@ interface SectionMeta {
   blurb: string;
   /** Where its rows come from, on the "from …" tag. */
   source: string;
-  /** How its rows are worked out, in the tag's "How it's measured" popover. */
-  measured: ReactNode;
+  /** How its rows are worked out, in the tag's "How it's measured" popover (Files writes its own). */
+  measured?: ReactNode;
   measuredTitle: string;
   count: (s: ArtifactSummary) => number | undefined;
 }
@@ -36,7 +36,6 @@ const SECTIONS: SectionMeta[] = [
     icon: 'bi-file-earmark-arrow-down',
     blurb: 'Files carried over HTTP, SMB, email and TFTP, and files carved from the raw traffic.',
     source: 'tshark and Tika',
-    measured: null,
     measuredTitle: 'How files are found',
     count: s => s.files,
   },
@@ -139,6 +138,16 @@ const SECTIONS: SectionMeta[] = [
     count: s => s.userAgents,
   },
 ];
+
+const FILES = SECTIONS.find(s => s.key === 'files')!;
+/** The Files section's heading, from its entry above: Files frames itself, with its own filters. */
+const FILES_PANE = {
+  icon: FILES.icon,
+  title: FILES.label,
+  blurb: FILES.blurb,
+  source: FILES.source,
+  measuredTitle: FILES.measuredTitle,
+};
 
 /** A handful of addresses, each opening its conversations; "+N" when there are more. */
 function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; fileId: string }) {
@@ -277,7 +286,7 @@ function SectionBody({
   const c = columns(fileId, captureEnd);
   switch (section) {
     case 'files':
-      return <ExtractedFilesPage />;
+      return <ExtractedFilesPage pane={FILES_PANE} />;
     case 'websites':
       return (
         <ArtifactSection fileId={fileId} section="websites" columns={c.websites} searchLabel="Search names"

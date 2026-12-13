@@ -9,10 +9,9 @@ import {
   type ExtractedFile,
   type ExtractionWarnings,
 } from '@features/extractedFiles/services/extractedFilesService';
-import { LoadingSpinner } from '@components/common/LoadingSpinner';
-import { ErrorMessage } from '@components/common/ErrorMessage';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
+import { Spinner } from '@components/common/Spinner/Spinner';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
@@ -215,7 +214,16 @@ const CopyHash = ({ hash }: { hash: string }) => {
  * Extracted Files tab: lists files carved from a capture, with sorting, MIME filtering, inline
  * preview/download, and an "extraction may be incomplete" banner when any limit was hit.
  */
-export const ExtractedFilesPage = () => {
+/** The Files section's heading, from the Artifacts tab's section list (one place for its text). */
+export interface FilesPaneText {
+  icon: string;
+  title: string;
+  blurb: string;
+  source: string;
+  measuredTitle: string;
+}
+
+export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   const { fileId } = useOutletContext<AnalysisOutletContext>();
   const navigate = useNavigate();
   const [files, setFiles] = useState<ExtractedFile[]>([]);
@@ -331,9 +339,6 @@ export const ExtractedFilesPage = () => {
     setPendingDownload(null);
   };
 
-  if (loading) return <LoadingSpinner message="Loading extracted files…" />;
-  if (error) return <ErrorMessage title="Failed to load extracted files" message={error} />;
-
   // Each drawer section narrows by its own field; the search box by name or hash.
   const q = query.trim().toLowerCase();
   const passes = (f: ExtractedFile, skip?: 'mime' | 'method' | 'stored') =>
@@ -377,25 +382,26 @@ export const ExtractedFilesPage = () => {
   // exceed the smallest page-size option, so bumping the size to one page can't strand the user.
   const showPagination = sorted.length > 10;
 
-  const hasNotes =
-    extracting ||
-    warnings?.status === 'FAILED' ||
-    (warnings != null &&
-      (warnings.matchLimitConversationIds.length > 0 ||
-        warnings.conversationLimitSkippedCount > 0 ||
-        warnings.sizeLimitFiles.length > 0));
+  // Each note's condition, named once: the notes strip shows when any applies.
+  const failed = warnings?.status === 'FAILED';
+  const incomplete =
+    warnings != null &&
+    (warnings.matchLimitConversationIds.length > 0 ||
+      warnings.conversationLimitSkippedCount > 0 ||
+      warnings.sizeLimitFiles.length > 0);
+  const hasNotes = !loading && !error && (extracting || failed || incomplete);
 
   return (
     <div>
       <ArtifactPane
         id="artifact-files"
-        icon="bi-file-earmark-arrow-down"
-        title="Files"
-        count={files.length}
-        blurb="Files carried over HTTP, SMB, email and TFTP, and files carved from the raw traffic."
-        source="tshark and Tika"
+        icon={pane.icon}
+        title={pane.title}
+        count={loading || error ? null : files.length}
+        blurb={pane.blurb}
+        source={pane.source}
         measured={<FilesExplainer maxFileSizeMb={warnings?.maxFileSizeMb} />}
-        measuredTitle="How files are found"
+        measuredTitle={pane.measuredTitle}
       >
       <div className="artifacts-toolbar">
         <div className="input-group input-group-sm tp-compact-search artifacts-search">
@@ -423,8 +429,9 @@ export const ExtractedFilesPage = () => {
           </Button>
         )}
         <span className="small text-muted ms-auto" aria-live="polite">
-          {activeFilterCount > 0 || q ? `${sorted.length} / ${files.length}` : files.length} file
-          {files.length !== 1 ? 's' : ''}
+          {loading || error
+            ? ''
+            : `${activeFilterCount > 0 || q ? `${sorted.length} of ` : ''}${files.length} file${files.length !== 1 ? 's' : ''}`}
         </span>
       </div>
       {hasNotes && (
@@ -437,17 +444,14 @@ export const ExtractedFilesPage = () => {
           {slow && ' This is taking a while; reload the page to check again.'}
         </Alert>
       )}
-      {warnings?.status === 'FAILED' && (
+      {failed && (
         <Alert variant="danger" className="mb-3 small" data-testid="extraction-failed">
           <i className="bi bi-x-octagon me-2" aria-hidden="true"></i>
           File extraction failed{warnings.error ? `: ${warnings.error}` : '.'} The rest of the
           analysis is complete. Re-run the analysis to try extracting again.
         </Alert>
       )}
-      {warnings &&
-        (warnings.matchLimitConversationIds.length > 0 ||
-          warnings.conversationLimitSkippedCount > 0 ||
-          warnings.sizeLimitFiles.length > 0) && (
+      {warnings && incomplete && (
           <Alert variant="warning" className="mb-3">
             <Alert.Heading className="h6 mb-2">
               <i className="bi bi-exclamation-triangle-fill me-2"></i>
@@ -537,7 +541,16 @@ export const ExtractedFilesPage = () => {
 
       </div>
       )}
-          {sorted.length === 0 ? (
+          {loading ? (
+            <div className="artifacts-empty">
+              <Spinner size="sm" /> Loading extracted files…
+            </div>
+          ) : error ? (
+            <div className="artifacts-empty text-danger" role="alert">
+              <i className="bi bi-exclamation-octagon fs-1 d-block mb-2" aria-hidden="true"></i>
+              Failed to load extracted files: {error}
+            </div>
+          ) : sorted.length === 0 ? (
             <div className="artifacts-empty">
               <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
               {activeFilterCount > 0 || q
