@@ -519,7 +519,7 @@ export const ConversationDetail = ({
             <Button
               size="sm"
               variant="outline-warning"
-              onClick={() => navigate(`/analysis/${fileId}/extracted-files`)}
+              onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               title="Files extracted from this conversation's stream"
             >
               <i className="bi bi-file-earmark-arrow-down me-1"></i>

@@ -18,6 +18,14 @@ export const API_ENDPOINTS = {
   // No /five-ws or /kill-chain endpoint exists. The five-Ws data ships as the `fiveWs` field of
   // the analysis summary above; there is no kill-chain equivalent.
 
+  // Artifacts (#1528): everything a capture revealed, section by section
+  ARTIFACTS: (fileId: string) => `/files/${fileId}/artifacts`,
+  ARTIFACT_WEBSITES: (fileId: string) => `/files/${fileId}/artifacts/websites`,
+  ARTIFACT_DNS_NAMES: (fileId: string) => `/files/${fileId}/artifacts/dns-names`,
+  ARTIFACT_WEB_REQUESTS: (fileId: string) => `/files/${fileId}/artifacts/web-requests`,
+  ARTIFACT_CERTIFICATES: (fileId: string) => `/files/${fileId}/artifacts/certificates`,
+  ARTIFACT_USER_AGENTS: (fileId: string) => `/files/${fileId}/artifacts/user-agents`,
+
   // Host Classifications
   HOST_CLASSIFICATIONS: (fileId: string) => `/files/${fileId}/host-classifications`,
   WINDOWS_LOGONS: (fileId: string, ip: string) =>

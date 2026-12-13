@@ -328,6 +328,35 @@
         },
         "type": "object"
       },
+      "ArtifactSummary": {
+        "properties": {
+          "certificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dnsNames": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "userAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "webRequests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "websites": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AsnEntry": {
         "properties": {
           "asn": {
@@ -757,6 +786,58 @@
           },
           "unchecked": {
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Certificate": {
+        "properties": {
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "keyBits": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "keyType": {
+            "type": "string"
+          },
+          "notAfter": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notBefore": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sans": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "selfSigned": {
+            "type": "boolean"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signatureAlgorithm": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -2266,6 +2347,49 @@
           },
           "techniqueId": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DnsName": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "lookups": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resolvedTo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "responseCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5162,11 +5286,65 @@
         },
         "type": "object"
       },
+      "PagedResponseCertificate": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Certificate"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseConversationResponse": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/ConversationResponse"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseDnsName": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DnsName"
             },
             "type": "array"
           },
@@ -5270,11 +5448,92 @@
         },
         "type": "object"
       },
+      "PagedResponseUserAgent": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/UserAgent"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseUserDto": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/UserDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseWebRequest": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/WebRequest"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseWebsite": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Website"
             },
             "type": "array"
           },
@@ -7504,6 +7763,28 @@
         },
         "type": "object"
       },
+      "UserAgent": {
+        "properties": {
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UserDto": {
         "properties": {
           "defaultRole": {
@@ -7632,6 +7913,46 @@
         },
         "type": "object"
       },
+      "WebRequest": {
+        "properties": {
+          "clientErrors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "requests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "server": {
+            "type": "string"
+          },
+          "serverErrors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverSoftware": {
+            "type": "string"
+          },
+          "topStatus": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "WebServerDetailResponse": {
         "properties": {
           "api": {
@@ -7683,6 +8004,59 @@
           "totalRequests": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Website": {
+        "properties": {
+          "apps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "encrypted": {
+            "type": "boolean"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -11003,6 +11377,353 @@
         "summary": "Deterministic answers to the standard investigation questions for a file",
         "tags": [
           "Knowledge"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts": {
+      "get": {
+        "operationId": "summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How many of each artifact a capture revealed",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/certificates": {
+      "get": {
+        "operationId": "certificates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every server certificate seen in the capture, and the servers that sent it",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/dns-names": {
+      "get": {
+        "operationId": "dnsNames",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseDnsName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every name looked up in the capture, across every DNS server, most-asked first",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/user-agents": {
+      "get": {
+        "operationId": "userAgents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseUserAgent"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every HTTP user agent seen in the capture, and the clients that sent it",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/web-requests": {
+      "get": {
+        "operationId": "webRequests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseWebRequest"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every web path a server in the capture served, most-requested first",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/websites": {
+      "get": {
+        "operationId": "websites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseWebsite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The websites (server names) the capture's clients reached, most-visited first",
+        "tags": [
+          "Artifacts"
         ]
       }
     },
@@ -16952,6 +17673,10 @@
     {
       "description": "Who has signed in and the roles their last sign-in carried. Read-only: people and role assignments live in Keycloak",
       "name": "Users"
+    },
+    {
+      "description": "Everything a capture revealed, in one place, section by section",
+      "name": "Artifacts"
     },
     {
       "description": "Detection rules that belong to one capture",

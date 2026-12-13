@@ -138,10 +138,10 @@ const RAIL_ITEMS: RailItem[] = [
     icon: 'bi-diagram-3',
   },
   {
-    key: 'extracted-files',
-    label: 'Extracted Files',
-    short: 'Files',
-    icon: 'bi-file-earmark-arrow-down',
+    key: 'artifacts',
+    label: 'Artifacts',
+    short: 'Artifacts',
+    icon: 'bi-collection',
   },
   {
     key: 'file',
@@ -395,7 +395,7 @@ export const AnalysisPage = () => {
     else if (path.includes('/story')) setActiveTab('story');
     else if (path.endsWith('/attack')) setActiveTab('attack');
     else if (path.includes('/network-diagram')) setActiveTab('network-diagram');
-    else if (path.includes('/extracted-files')) setActiveTab('extracted-files');
+    else if (path.includes('/artifacts') || path.includes('/extracted-files')) setActiveTab('artifacts');
     else if (path.endsWith('/file')) setActiveTab('file');
     else setActiveTab('overview');
   }, [location.pathname]);

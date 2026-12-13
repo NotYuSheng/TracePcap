@@ -20,13 +20,14 @@ header as you scroll:
        questions and writes Wireshark filters (see :doc:`capture-chat`).
    * - Network
      - The network graph: map, circular or hierarchical (see :doc:`network-visualization`).
-   * - Files
-     - Files carried in the traffic.
+   * - Artifacts
+     - Everything the capture revealed, section by section: files, websites, DNS
+       lookups, web requests, certificates and user agents. See :doc:`artifacts`.
    * - Capture
      - The capture file itself: details, re-analysis, versions.
 
 The **»** button at the bottom widens the rail to show the sections' full names
-(*Network Visualization*, *Extracted Files*…); **«** narrows it again. The choice
+(*Network Visualization*, *Capture, rules and report*…); **«** narrows it again. The choice
 is remembered in this browser. On a phone the rail is a row across the top that
 scrolls sideways.
 

@@ -52,6 +52,7 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    features/ids-threat-detection
    features/conversations
    features/session-reconstruction
+   features/artifacts
    features/file-extraction
    features/geolocation
    features/mac-lookup
