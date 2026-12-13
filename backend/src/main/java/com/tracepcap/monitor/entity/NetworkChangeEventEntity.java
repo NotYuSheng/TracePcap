@@ -98,7 +98,9 @@ public class NetworkChangeEventEntity {
     /** A baselined entity is present but bound to a different value than declared. */
     BASELINE_MISMATCH,
     /** An ATT&CK technique no earlier snapshot of the network showed (#1482). */
-    ATTACK_TECHNIQUE_NEW
+    ATTACK_TECHNIQUE_NEW,
+    /** A device (same MAC) whose TCP handshakes now fingerprint as another OS family (#1487). */
+    OS_CHANGED
   }
 
   public enum EntityType {

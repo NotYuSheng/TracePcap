@@ -82,7 +82,8 @@ export type ChangeType =
   | 'LABEL_STALE'
   | 'BASELINE_MISSING'
   | 'BASELINE_MISMATCH'
-  | 'ATTACK_TECHNIQUE_NEW';
+  | 'ATTACK_TECHNIQUE_NEW'
+  | 'OS_CHANGED';
 
 export type EntityType =
   | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE';

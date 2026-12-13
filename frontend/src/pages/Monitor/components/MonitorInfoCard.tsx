@@ -55,6 +55,11 @@ export const MonitorInfoCard = () => {
               Protocol names are normalised to uppercase so "Telnet" and "TELNET" are treated as the same.
             </li>
             <li>
+              <strong>OS changes</strong> — a device (same MAC) whose TCP handshakes now fingerprint
+              as another OS family, such as Windows before and Linux now, is raised as WARNING{' '}
+              <code>OS_CHANGED</code>. Only confident guesses count, and only the family, not the version.
+            </li>
+            <li>
               <strong>New ATT&amp;CK techniques</strong> — a MITRE ATT&amp;CK technique no earlier capture
               of the network showed is raised as WARNING <code>ATTACK_TECHNIQUE_NEW</code>. The
               network&apos;s <strong>ATT&amp;CK</strong> tab shows each tactic across the captures.

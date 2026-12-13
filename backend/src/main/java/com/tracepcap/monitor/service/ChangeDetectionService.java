@@ -68,6 +68,8 @@ public class ChangeDetectionService {
   private final NetworkSnapshotRepository snapshotRepository;
   private final List<SnapshotRevalidationHook> revalidationHooks;
   private final SubnetOverrideCarryForwardService subnetOverrideCarryForwardService;
+  /** Each host's OS from its TCP handshakes (#1487); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
 
   /**
    * Compare two consecutive snapshots and persist NetworkChangeEventEntity records. fromSnapshot
@@ -81,6 +83,7 @@ public class ChangeDetectionService {
 
     List<NetworkChangeEventEntity> events = new ArrayList<>();
     events.addAll(detectMacChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
+    events.addAll(detectOsChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIpMacDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIspAsnChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectProtocolAppDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
@@ -344,6 +347,65 @@ public class ChangeDetectionService {
     // MACs gone from toSnapshot are surfaced as absent entities in the UI — no event needed
 
     return events;
+  }
+
+  // ── Signal 1b: a device's OS family changed (#1487) ─────────────────────────
+
+  private List<NetworkChangeEventEntity> detectOsChanges(
+      UUID fromFileId, UUID toFileId, NetworkSnapshotEntity fromSnapshot, NetworkSnapshotEntity toSnapshot) {
+    if (fromFileId == null || osFingerprints == null) return List.of();
+    List<NetworkChangeEventEntity> events = new ArrayList<>();
+    for (OsChange c : osChanges(macMap(fromFileId), macMap(toFileId),
+        osFingerprints.guessesFor(fromFileId), osFingerprints.guessesFor(toFileId))) {
+      events.add(buildEvent(toSnapshot.getNetwork().getId(), fromSnapshot, toSnapshot,
+          ChangeType.OS_CHANGED, EntityType.DEVICE, c.mac(),
+          Map.of("os", c.from(), "ip", orEmpty(c.fromIp())),
+          Map.of("os", c.to(), "ip", orEmpty(c.toIp())),
+          Severity.WARNING));
+    }
+    return events;
+  }
+
+  /** A device whose OS family changed: its MAC, and its OS and address before and after. */
+  record OsChange(String mac, String from, String fromIp, String to, String toIp) {}
+
+  /**
+   * The devices (same MAC) whose TCP handshakes fingerprint as another OS family in the later
+   * capture: Windows before, Linux now. Only confident, exact guesses on both sides (60 or more,
+   * quirks matched), and only the family, not the version, so a Windows update or p0f's coarse
+   * labels don't raise it. A reinstall, a dual boot, a VM behind a shared MAC, or a spoofed MAC.
+   */
+  static List<OsChange> osChanges(
+      Map<String, HostFacts> from, Map<String, HostFacts> to,
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> fromGuesses,
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses) {
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> before = bestOsByIp(fromGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> after = bestOsByIp(toGuesses);
+    List<OsChange> out = new ArrayList<>();
+    for (var e : to.entrySet()) {
+      HostFacts was = from.get(e.getKey());
+      if (was == null || was.ip() == null || e.getValue().ip() == null) continue;
+      var a = before.get(was.ip());
+      var b = after.get(e.getValue().ip());
+      if (a == null || b == null || a.name().equalsIgnoreCase(b.name())) continue;
+      out.add(new OsChange(e.getKey(), a.label(), was.ip(), b.label(), e.getValue().ip()));
+    }
+    return out;
+  }
+
+  /** Each address's most confident exact OS guess, its own SYNs before its SYN-ACKs; tools aren't one. */
+  private static Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> bestOsByIp(
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> out = new java.util.HashMap<>();
+    for (var g : guesses) {
+      if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
+      var cur = out.get(g.ip());
+      boolean better = cur == null
+          || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
+          || (g.side().equals(cur.side()) && g.confidence() > cur.confidence());
+      if (better) out.put(g.ip(), g);
+    }
+    return out;
   }
 
   // ── Signal 2: IP ↔ MAC binding drift ────────────────────────────────────────

@@ -51,6 +51,8 @@ export function describeEvent(event: ChangeEvent): string {
     }
     case 'BASELINE_MISMATCH':
       return `Baseline mismatch: ${event.entityKey} — declared ${nv['expected'] ?? '?'}, observed ${nv['observed'] ?? '?'}`;
+    case 'OS_CHANGED':
+      return `OS changed: ${event.entityKey} was ${ov['os'] ?? '?'}, now ${nv['os'] ?? '?'}${nv['ip'] ? ` at ${nv['ip']}` : ''} (from its TCP handshakes)`;
     case 'ATTACK_TECHNIQUE_NEW': {
       const name = nv['techniqueName'] ? ` ${nv['techniqueName']}` : '';
       const tactics = Array.isArray(nv['tacticNames']) ? ` (${(nv['tacticNames'] as string[]).join(', ')})` : '';
@@ -82,6 +84,7 @@ export function changeKind(event: ChangeEvent): string {
     case 'BASELINE_MISMATCH': return 'baseline mismatch';
     case 'LABEL_STALE': return 'stale label';
     case 'ATTACK_TECHNIQUE_NEW': return 'new ATT&CK technique';
+    case 'OS_CHANGED': return 'OS change';
     default: return 'change';
   }
 }
