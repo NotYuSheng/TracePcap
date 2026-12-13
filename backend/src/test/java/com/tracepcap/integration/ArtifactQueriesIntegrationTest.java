@@ -85,7 +85,7 @@ class ArtifactQueriesIntegrationTest {
         new String[] {"example.com", "www.example.com"}, null);
     conv(f, "10.0.0.5", "198.51.100.7", false, "plain.test", null, "CN=self", "CN=self", null,
         new String[] {"curl/8.0", "Mozilla/5.0"});
-    conv(f, "10.0.0.7", "198.51.100.7", false, null, null, null, null, null, new String[] {"curl/8.0"});
+    conv(f, "10.0.0.7", "198.51.100.7", false, null, null, null, null, null, new String[] {"curl/8.0", "curl/8.0"});
     conv(file(), "10.9.9.9", "203.0.113.1", false, "other-capture.test", null, null, null, null, null);
 
     PagedResponse<ConversationArtifactLookup.Website> sites = conversations.websites(f, null, 1, 50);
@@ -95,6 +95,7 @@ class ArtifactQueriesIntegrationTest {
     assertThat(top.conversations()).isEqualTo(2);
     assertThat(top.clientCount()).as("the reversed row's client is its destination").isEqualTo(2);
     assertThat(top.servers()).containsExactly("93.184.216.34");
+    assertThat(top.serverCount()).isEqualTo(1);
     assertThat(top.encrypted()).isTrue();
     assertThat(sites.getData().get(1).encrypted()).isFalse();
     assertThat(conversations.websites(f, "PLAIN", 1, 50).getData())
@@ -111,10 +112,17 @@ class ArtifactQueriesIntegrationTest {
     assertThat(agents.getData()).extracting(ConversationArtifactLookup.UserAgent::userAgent)
         .containsExactly("curl/8.0", "Mozilla/5.0");
     assertThat(agents.getData().get(0).clientCount()).isEqualTo(2);
+    assertThat(agents.getData().get(0).conversations())
+        .as("a conversation repeating its agent counts once").isEqualTo(2);
 
     assertThat(conversations.counts(f)).isEqualTo(new ConversationArtifactLookup.Counts(2, 2, 2));
     assertThat(conversations.websites(f, null, 2, 1).getData()).extracting(ConversationArtifactLookup.Website::name)
         .containsExactly("plain.test");
+
+    PagedResponse<ConversationArtifactLookup.Website> pastTheEnd = conversations.websites(f, null, 5, 1);
+    assertThat(pastTheEnd.getData()).isEmpty();
+    assertThat(pastTheEnd.getTotal()).as("a page past the end still says how many there are").isEqualTo(2);
+    assertThat(pastTheEnd.getTotalPages()).isEqualTo(2);
   }
 
   @Test
@@ -136,10 +144,12 @@ class ArtifactQueriesIntegrationTest {
     assertThat(top.types()).containsExactlyInAnyOrder("A", "AAAA");
     assertThat(top.resolvedTo()).containsExactlyInAnyOrder("93.184.216.34", "2606:2800:220:1::1");
     assertThat(top.servers()).containsExactlyInAnyOrder("10.0.0.53", "10.0.0.54");
+    assertThat(top.serverCount()).isEqualTo(2);
     assertThat(names.getData().get(1).answered()).isFalse();
 
     assertThat(hostLogs.webRequests(f, "login", 1, 50).getData())
         .extracting(HostLogArtifacts.WebRequest::path).containsExactly("/login");
+    assertThat(hostLogs.webRequests(f, "login", 9, 50).getTotal()).isEqualTo(1);
     assertThat(hostLogs.counts(f)).isEqualTo(new HostLogArtifacts.Counts(2, 2));
   }
 }

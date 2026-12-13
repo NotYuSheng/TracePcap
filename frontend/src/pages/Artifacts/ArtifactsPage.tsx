@@ -91,7 +91,11 @@ function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; file
 
 const list = (xs?: string[]) => (xs && xs.length > 0 ? xs.join(', ') : '—');
 
-function columns(fileId: string) {
+/**
+ * @param captureEnd when the capture ends (ms): a certificate is "Expired" if it had expired by
+ *   then, not merely by today, so an old capture doesn't flag certificates valid at the time.
+ */
+function columns(fileId: string, captureEnd: number | null) {
   const websites: ArtifactColumn<'websites'>[] = [
     {
       header: 'Name',
@@ -104,7 +108,7 @@ function columns(fileId: string) {
     },
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
     { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} fileId={fileId} /> },
+    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
     { header: 'Bytes', numeric: true, cell: r => formatBytes(r.bytes ?? 0) },
     { header: 'App', cell: r => list(r.apps) },
     { header: 'First seen', cell: r => (r.firstSeen ? formatDateTime(r.firstSeen) : '—') },
@@ -122,7 +126,7 @@ function columns(fileId: string) {
           <Badge bg="warning" text="dark">{list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}</Badge>
         ),
     },
-    { header: 'DNS servers', cell: r => <Addresses ips={r.servers ?? []} fileId={fileId} /> },
+    { header: 'DNS servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
   ];
   const web: ArtifactColumn<'web-requests'>[] = [
     { header: 'Server', cell: r => <Addresses ips={r.server ? [r.server] : []} fileId={fileId} /> },
@@ -160,12 +164,12 @@ function columns(fileId: string) {
       header: 'Valid',
       cell: r => {
         const end = toMs(r.notAfter);
-        const expired = end != null && end < Date.now();
+        const expired = end != null && end < (captureEnd ?? Date.now());
         return (
           <span>
             {r.notBefore ? formatDate(r.notBefore) : '?'} – {r.notAfter ? formatDate(r.notAfter) : '?'}
             {expired && (
-              <Badge bg="danger" className="ms-1">
+              <Badge bg="danger" className="ms-1" title="Already expired when this traffic was captured">
                 Expired
               </Badge>
             )}
@@ -178,7 +182,7 @@ function columns(fileId: string) {
       header: 'Key',
       cell: r => [r.keyType, r.keyBits ? `${r.keyBits}-bit` : null].filter(Boolean).join(' ') || '—',
     },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} fileId={fileId} /> },
+    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
   ];
   const agents: ArtifactColumn<'user-agents'>[] = [
@@ -189,8 +193,16 @@ function columns(fileId: string) {
   return { websites, dns, web, certs, agents };
 }
 
-function SectionBody({ section, fileId }: { section: SectionKey; fileId: string }): ReactNode {
-  const c = columns(fileId);
+function SectionBody({
+  section,
+  fileId,
+  captureEnd,
+}: {
+  section: SectionKey;
+  fileId: string;
+  captureEnd: number | null;
+}): ReactNode {
+  const c = columns(fileId, captureEnd);
   switch (section) {
     case 'files':
       return <ExtractedFilesPage />;
@@ -228,7 +240,8 @@ function SectionBody({ section, fileId }: { section: SectionKey; fileId: string 
  * requests, certificates and user agents, one section at a time.
  */
 export const ArtifactsPage = () => {
-  const { fileId } = useOutletContext<AnalysisOutletContext>();
+  const { fileId, data } = useOutletContext<AnalysisOutletContext>();
+  const captureEnd = data?.timeRange?.[1] ?? null;
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
   const [summary, setSummary] = useState<ArtifactSummary | null>(null);
@@ -289,7 +302,8 @@ export const ArtifactsPage = () => {
               Files
             </h3>
           )}
-          <SectionBody section={meta.key} fileId={fileId} />
+          {/* Keyed so a new section starts fresh: no carried-over search, page or rows. */}
+          <SectionBody key={meta.key} section={meta.key} fileId={fileId} captureEnd={captureEnd} />
         </section>
       </div>
     </div>

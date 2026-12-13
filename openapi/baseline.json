@@ -823,6 +823,10 @@
           "selfSigned": {
             "type": "boolean"
           },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "servers": {
             "items": {
               "type": "string"
@@ -2370,6 +2374,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
           },
           "servers": {
             "items": {
@@ -8039,6 +8047,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
           },
           "servers": {
             "items": {

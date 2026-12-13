@@ -3760,6 +3760,8 @@ export interface components {
             notBefore?: string;
             sans?: string[];
             selfSigned?: boolean;
+            /** Format: int64 */
+            serverCount?: number;
             servers?: string[];
             signatureAlgorithm?: string;
             subject?: string;
@@ -4307,6 +4309,8 @@ export interface components {
             name?: string;
             resolvedTo?: string[];
             responseCodes?: string[];
+            /** Format: int64 */
+            serverCount?: number;
             servers?: string[];
             types?: string[];
         };
@@ -6282,6 +6286,8 @@ export interface components {
             /** Format: date-time */
             lastSeen?: string;
             name?: string;
+            /** Format: int64 */
+            serverCount?: number;
             servers?: string[];
         };
         WindowsLogonResponse: {

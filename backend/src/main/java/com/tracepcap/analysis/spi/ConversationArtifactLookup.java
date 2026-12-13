@@ -15,20 +15,21 @@ public interface ConversationArtifactLookup {
   /**
    * A server name (from SNI, the HTTP Host or a DNS answer) and the traffic to it.
    *
-   * @param servers up to 5 of its server addresses
-   * @param clients up to 5 of the clients that reached it
+   * @param servers up to 5 of its server addresses, of {@code serverCount}
+   * @param clients up to 5 of the clients that reached it, of {@code clientCount}
    * @param encrypted whether any of its conversations was TLS
    */
   record Website(
-      String name, long conversations, long clientCount, long bytes, Instant firstSeen, Instant lastSeen,
+      String name, long conversations, long clientCount, long serverCount, long bytes, Instant firstSeen, Instant lastSeen,
       List<String> servers, List<String> clients, List<String> apps, boolean encrypted) {}
 
-  /** One server certificate, and the servers that sent it. */
+  /** One server certificate, and the servers that sent it (up to 5 of {@code serverCount}). */
   record Certificate(
       String subject, String issuer, Instant notBefore, Instant notAfter, List<String> sans, boolean selfSigned,
-      String keyType, Integer keyBits, String signatureAlgorithm, List<String> servers, long conversations) {}
+      String keyType, Integer keyBits, String signatureAlgorithm, List<String> servers, long serverCount,
+      long conversations) {}
 
-  /** One HTTP user agent, and the clients that sent it. */
+  /** One HTTP user agent: the conversations that sent it, and up to 5 of its clients. */
   record UserAgent(String userAgent, long conversations, long clientCount, List<String> clients) {}
 
   /** @param query a case-insensitive part of the name; null or blank for all */
