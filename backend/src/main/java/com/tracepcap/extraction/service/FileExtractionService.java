@@ -1235,7 +1235,7 @@ public class FileExtractionService implements FileExtractionStage {
             .sourceDetail(detail == null || detail.length() <= 1000 ? detail : detail.substring(0, 1000))
             .parentId(parentId)
             .scanVerdict(scanVerdict)
-            .scanDetail(scanDetail)
+            .scanDetail(scanDetail == null || scanDetail.length() <= 255 ? scanDetail : scanDetail.substring(0, 255))
             .build();
 
     extractedFileRepository.save(entity);

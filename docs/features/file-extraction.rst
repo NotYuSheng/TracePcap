@@ -140,11 +140,14 @@ Scanning extracted files
 ------------------------
 
 Each extracted file can be checked against a **malware hash list** — a local file of
-known-malware SHA-256 hashes, one per line, optionally ``<sha256>,<family>`` (for
-example a `MalwareBazaar <https://bazaar.abuse.ch/>`_ export). Point ``MALWARE_HASHLIST_PATH``
+known-malware SHA-256 hashes: one SHA-256 per line, optionally ``<sha256>,<family>``,
+or a quoted CSV export such as `MalwareBazaar <https://bazaar.abuse.ch/>`_'s (the
+SHA-256 is found wherever it sits on the line). Point ``MALWARE_HASHLIST_PATH``
 at it; it is loaded once at startup and never fetched at runtime, so the check stays
 offline. Empty (the default) leaves the check off.
 
 A file whose SHA-256 is on the list is shown with a red **Malicious** badge on
-**Artifacts → Files**, with the malware family. This is the first of the file-scanning
+**Artifacts → Files**, with the malware family. The verdict is set as each file is
+extracted, so a capture analysed before the list was configured is re-checked by
+re-uploading it (a backfill of already-stored files is a planned follow-up). This is the first of the file-scanning
 checks; ClamAV, YARA and an opt-in VirusTotal lookup are planned (#1488).
