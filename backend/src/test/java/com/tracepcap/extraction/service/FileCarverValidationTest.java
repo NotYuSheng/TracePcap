@@ -28,18 +28,39 @@ class FileCarverValidationTest {
     assertThat(FileExtractionService.looksLikeIco(dns, 0)).isFalse();
   }
 
+  /** A full 128-byte PCX header: v5, RLE, 8bpp, window 0..99, reserved byte 0, 1 plane. */
+  private static byte[] pcxHeader() {
+    byte[] pcx = new byte[128];
+    byte[] head = concat(0x0A, 0x05, 0x01, 0x08, 0, 0, 0, 0, 99, 0, 99, 0);
+    System.arraycopy(head, 0, pcx, 0, head.length);
+    pcx[65] = 1; // nPlanes (byte 64 reserved stays 0)
+    return pcx;
+  }
+
   @Test
   void aRealPcxHeaderPassesAndProtocolBytesDont() {
-    byte[] pcx = new byte[128];
-    byte[] head = concat(0x0A, 0x05, 0x01, 0x08, 0, 0, 0, 0, 99, 0, 99, 0); // v5, RLE, 8bpp, 0..99
-    System.arraycopy(head, 0, pcx, 0, head.length);
-    assertThat(FileExtractionService.looksLikePcx(pcx, 0)).isTrue();
+    assertThat(FileExtractionService.looksLikePcx(pcxHeader(), 0)).isTrue();
 
-    // A DHCP xid or other bytes starting 0x0A with an implausible version/encoding.
-    byte[] junk = concat(0x0A, 0x00, 0xA0, 0xFF, 0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0);
-    assertThat(FileExtractionService.looksLikePcx(junk, 0)).isFalse();
-    // 0x0A followed by a bad bit depth.
-    byte[] badBpp = concat(0x0A, 0x05, 0x01, 0x07, 0, 0, 0, 0, 10, 0, 10, 0);
+    // Starts 0x0A but is shorter than a PCX header: can't be one.
+    byte[] shortish = concat(0x0A, 0x05, 0x01, 0x08, 0, 0, 0, 0, 99, 0, 99, 0);
+    assertThat(FileExtractionService.looksLikePcx(shortish, 0)).isFalse();
+
+    // Plausible head but a non-zero reserved byte (byte 64) — real protocol bytes rarely leave it 0.
+    byte[] badReserved = pcxHeader();
+    badReserved[64] = 0x42;
+    assertThat(FileExtractionService.looksLikePcx(badReserved, 0)).isFalse();
+
+    // Plausible head but an implausible plane count.
+    byte[] badPlanes = pcxHeader();
+    badPlanes[65] = 7;
+    assertThat(FileExtractionService.looksLikePcx(badPlanes, 0)).isFalse();
+
+    // A version the carver doesn't register (v4), and a bad bit depth, are rejected.
+    byte[] badVersion = pcxHeader();
+    badVersion[1] = 4;
+    assertThat(FileExtractionService.looksLikePcx(badVersion, 0)).isFalse();
+    byte[] badBpp = pcxHeader();
+    badBpp[3] = 7;
     assertThat(FileExtractionService.looksLikePcx(badBpp, 0)).isFalse();
   }
 

@@ -1003,10 +1003,6 @@ public class FileExtractionService implements FileExtractionStage {
   }
 
   /**
-   * Magic byte sequences searched by the Aho-Corasick automaton. Covers archives, documents,
-   * images, audio/video, executables, crypto, and common text formats.
-   */
-  /**
    * A structural sanity check for file types whose magic is short and structureless, so Aho-Corasick
    * plus Tika alone match them inside unrelated protocol bytes (#1537). Types not listed here keep
    * their magic-plus-Tika result; the listed ones must also have a plausible header.
@@ -1041,18 +1037,24 @@ public class FileExtractionService implements FileExtractionStage {
   }
 
   /**
-   * A PCX header: manufacturer 0x0A, a known version and RLE encoding, a sane bit depth, and a
-   * window whose max is at or past its min. Protocol bytes starting with 0x0A rarely fit all of these.
+   * A PCX header: manufacturer 0x0A, one of the registered versions and RLE encoding, a sane bit
+   * depth and plane count, its always-zero reserved byte, and a window of positive size. A real PCX
+   * file has a full 128-byte header, so a candidate shorter than that isn't one. Checking this much
+   * is what stops protocol bytes starting 0x0A (DHCP, DNS) being carved as a PCX (#1537).
    */
   static boolean looksLikePcx(byte[] d, int o) {
-    if (o + 12 > d.length || (d[o] & 0xFF) != 0x0A) return false;
+    if (o + 128 > d.length || (d[o] & 0xFF) != 0x0A) return false;
     int version = d[o + 1] & 0xFF;
     int encoding = d[o + 2] & 0xFF;
     int bpp = d[o + 3] & 0xFF;
-    if ((version != 0 && version != 2 && version != 3 && version != 4 && version != 5)) return false;
+    // Versions 2, 3 and 5 only — the magic patterns register just those (0A 02 / 0A 03 / 0A 05).
+    if (version != 2 && version != 3 && version != 5) return false;
     if ((encoding != 0 && encoding != 1) || (bpp != 1 && bpp != 2 && bpp != 4 && bpp != 8)) return false;
+    if (d[o + 64] != 0) return false; // the reserved byte
+    int planes = d[o + 65] & 0xFF;
+    if (planes != 1 && planes != 3 && planes != 4) return false;
     int xmin = le16(d, o + 4), ymin = le16(d, o + 6), xmax = le16(d, o + 8), ymax = le16(d, o + 10);
-    return xmax >= xmin && ymax >= ymin && (xmax - xmin) < 32768 && (ymax - ymin) < 32768;
+    return xmax > xmin && ymax > ymin && (xmax - xmin) < 32768 && (ymax - ymin) < 32768;
   }
 
   private static int le16(byte[] b, int at) {
@@ -1063,6 +1065,10 @@ public class FileExtractionService implements FileExtractionStage {
     return (b[at] & 0xFFL) | ((b[at + 1] & 0xFFL) << 8) | ((b[at + 2] & 0xFFL) << 16) | ((b[at + 3] & 0xFFL) << 24);
   }
 
+  /**
+   * Magic byte sequences searched by the Aho-Corasick automaton. Covers archives, documents,
+   * images, audio/video, executables, crypto, and common text formats.
+   */
   private static List<byte[]> buildMagicPatterns() {
     List<byte[]> p = new ArrayList<>();
     // Archives
