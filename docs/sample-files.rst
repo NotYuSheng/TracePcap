@@ -34,7 +34,13 @@ Included Files
        network map is best at showing: one address two phones held in turn, a
        laptop that moved to a new address, a Raspberry Pi whose requests for an
        address nobody answers, and a telnet login from the guest network to a
-       camera. The README's hero GIF is recorded on it. Regenerate with
+       camera. It also fills every section of the **Artifacts** tab: TLS
+       handshakes with certificates (one self-signed and expired, on the NAS),
+       plain-HTTP downloads (a driver ``.zip``, a firmware check, a ``curl`` call),
+       cleartext logins (FTP, the NAS's web page, a printer's SMTP scan-to-email
+       with its PDF attached), and a mistyped name that gets NXDOMAIN. Every
+       account, password and certificate is made up. The README's hero GIF is
+       recorded on it. Regenerate with
        ``python3 sample-files/gen_small_office.py --showcase``.
    * - ``private_mac_week1.pcap``, ``private_mac_week2.pcap``
      - Two weekly snapshots: Bob's iPhone changes its private MAC between

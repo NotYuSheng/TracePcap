@@ -24,10 +24,23 @@ the things the map is best at showing:
 - one address, two devices: Galaxy-A55 releases 10.20.20.51 at 14:30 and Visitors-iPhone is given it;
 - one device, two addresses: LAPTOP-CHLOE renews onto 10.20.10.33 at 18:20;
 - a client nobody answers: a Raspberry Pi on the devices VLAN asks for an address, again and again;
-- something to flag: the visitor's phone logs in to the entrance camera over telnet.
+- something to flag: the visitor's phone logs in to the entrance camera over telnet;
+- something on every Artifacts section (#1528), between hosts the office already has:
+  - TLS 1.2 handshakes to sites it browses (server names and certificates, from a made-up
+    "Sample Web CA"), and the NAS's own self-signed certificate, which has expired;
+  - plain-HTTP downloads from the CDN: a printer driver (.zip), a printer's firmware check, a
+    curl call that 404s (web requests, user agents, an extracted file);
+  - logins in the clear: LAPTOP-BEN's FTP backup to the file server; the NAS's web page tried
+    with admin:admin (refused) then with Anna's account (accepted); a printer's scan-to-email over
+    SMTP AUTH LOGIN, whose email and its attachment are extracted too;
+  - a mistyped name the DNS server can't resolve (NXDOMAIN).
+  Every account, password and certificate is made up.
 """
+import base64
+import io
 import os
 import sys
+import zipfile
 from datetime import datetime, timezone
 
 from scapy.all import wrpcap
@@ -216,6 +229,172 @@ if SHOWCASE:
                 / TCP(sport=sport, dport=23, flags="PA") / c, t + 0.5 + k)
         add(20, Ether(src=ROUTER_MAC, dst=phone_mac) / IP(src=cam, dst=phone_ip)
             / TCP(sport=23, dport=sport, flags="PA") / srv, t + 0.6 + k)
+
+
+def session(vlan, cmac, cip, smac, sip, sport, t, lines):
+    """A TCP session with real sequence numbers, so tshark can read what it carries: the handshake,
+    then each (from_client, bytes) as one segment, acknowledged."""
+    cport = next(ports)
+    c_seq, s_seq = 1000, 5000
+    clock = [t]
+
+    def put(p):
+        add(vlan, p, clock[0])
+        clock[0] += 0.02
+
+    put(Ether(src=cmac, dst=smac) / IP(src=cip, dst=sip) / TCP(sport=cport, dport=sport, flags="S", seq=c_seq))
+    put(Ether(src=smac, dst=cmac) / IP(src=sip, dst=cip) / TCP(sport=sport, dport=cport, flags="SA", seq=s_seq, ack=c_seq + 1))
+    c_seq += 1
+    s_seq += 1
+    put(Ether(src=cmac, dst=smac) / IP(src=cip, dst=sip) / TCP(sport=cport, dport=sport, flags="A", seq=c_seq, ack=s_seq))
+    for from_client, data in lines:
+        if isinstance(data, str):
+            data = data.encode("latin-1")
+        if from_client:
+            put(Ether(src=cmac, dst=smac) / IP(src=cip, dst=sip) / TCP(sport=cport, dport=sport, flags="PA", seq=c_seq, ack=s_seq) / data)
+            c_seq += len(data)
+            put(Ether(src=smac, dst=cmac) / IP(src=sip, dst=cip) / TCP(sport=sport, dport=cport, flags="A", seq=s_seq, ack=c_seq))
+        else:
+            put(Ether(src=smac, dst=cmac) / IP(src=sip, dst=cip) / TCP(sport=sport, dport=cport, flags="PA", seq=s_seq, ack=c_seq) / data)
+            s_seq += len(data)
+            put(Ether(src=cmac, dst=smac) / IP(src=cip, dst=sip) / TCP(sport=cport, dport=sport, flags="A", seq=c_seq, ack=s_seq))
+
+
+def b64(text):
+    return base64.b64encode(text.encode()).decode()
+
+
+def http_response(status, ctype, body):
+    return (f"HTTP/1.1 {status}\r\nServer: nginx\r\nContent-Type: {ctype}\r\n"
+            f"Content-Length: {len(body)}\r\n\r\n").encode() + body
+
+
+def certificate(cn, sans, issuer_cn, issuer_org, not_before, not_after, key_seed, ca_seed=None):
+    """A DER certificate: signed by a made-up CA, or by itself when ca_seed is None."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    def name(common, org=None):
+        attrs = [x509.NameAttribute(NameOID.COMMON_NAME, common)]
+        if org:
+            attrs.insert(0, x509.NameAttribute(NameOID.ORGANIZATION_NAME, org))
+        return x509.Name(attrs)
+
+    # Keys from fixed seeds, so the same certificate comes out each time it's regenerated.
+    key = ec.derive_private_key(key_seed, ec.SECP256R1())
+    signer = ec.derive_private_key(ca_seed, ec.SECP256R1()) if ca_seed else key
+    cert = (x509.CertificateBuilder()
+            .subject_name(name(cn)).issuer_name(name(issuer_cn, issuer_org) if ca_seed else name(cn))
+            .public_key(key.public_key()).serial_number(key_seed)
+            .not_valid_before(not_before).not_valid_after(not_after)
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(n) for n in sans]), critical=False)
+            .sign(signer, hashes.SHA256()))
+    return cert.public_bytes(serialization.Encoding.DER)
+
+
+def tls_handshake(vlan, cmac, cip, smac, sip, t, server_name, cert_der):
+    """A TLS 1.2 handshake: the ClientHello names the server; the server sends its certificate."""
+    from scapy.all import raw
+    from scapy.layers.tls.all import (TLS, TLSCertificate, TLSClientHello, TLSServerHello,
+                                      TLSServerHelloDone, TLS_Ext_ServerName, ServerName)
+    from scapy.layers.tls.cert import Cert
+    hello = raw(TLS(msg=[TLSClientHello(version=0x0303, ciphers=[0xC02B, 0xC02F],
+                                        ext=[TLS_Ext_ServerName(servernames=[ServerName(servername=server_name.encode())])])]))
+    answer = raw(TLS(msg=[TLSServerHello(version=0x0303, cipher=0xC02B), TLSCertificate(certs=[Cert(cert_der)]),
+                          TLSServerHelloDone()]))
+    session(vlan, cmac, cip, smac, sip, 443, t, [(True, hello), (False, answer)])
+
+
+if SHOWCASE:
+    from datetime import datetime as _dt
+
+    anna = VLANS[10]["clients"][0]
+    ben = VLANS[10]["clients"][1]
+    david = VLANS[10]["clients"][3]
+    printer2, printer3 = VLANS[30]["clients"][0], VLANS[30]["clients"][1]
+    nas_mac, nas_ip = VLANS[30]["clients"][4][0], "10.20.30.50"
+    cdn = dict(SITES)["cdn.example.co.uk"]
+
+    def ip_of(vlan, client):
+        return f"{VLANS[vlan]['net']}.{client[1]}"
+
+    # TLS 1.2 to sites the office browses: each certificate from the same made-up CA.
+    issued, expires = _dt(2026, 6, 1), _dt(2027, 6, 1)
+    for k, (site, sans) in enumerate([("www.bbc.co.uk", ["www.bbc.co.uk", "bbc.co.uk"]),
+                                      ("github.com", ["github.com", "www.github.com"]),
+                                      ("outlook.office365.com", ["outlook.office365.com", "*.office365.com"]),
+                                      ("www.google.com", ["www.google.com"])]):
+        der = certificate(site, sans, "Sample Web CA", "TracePcap Samples", issued, expires, 3001 + k, ca_seed=3000)
+        client = (anna, ben, david, anna)[k]
+        tls_handshake(10, client[0], ip_of(10, client), ROUTER_MAC, dict(SITES)[site], 60 + 140 + k * 211, site, der)
+
+    # The NAS's web page, over HTTPS with the certificate it made for itself, expired last year.
+    nas_cert = certificate("nas-office.devices.office.example", ["nas-office.devices.office.example", "NAS-OFFICE"],
+                           None, None, _dt(2023, 3, 1), _dt(2025, 3, 1), 3100)
+    tls_handshake(10, anna[0], ip_of(10, anna), ROUTER_MAC, nas_ip, 640, "nas-office.devices.office.example", nas_cert)
+
+    # Plain-HTTP downloads from the CDN.
+    driver = io.BytesIO()
+    with zipfile.ZipFile(driver, "w") as z:
+        z.writestr("README.txt", "HP LaserJet M404 driver (sample file, not a real driver)\n")
+    session(10, anna[0], ip_of(10, anna), ROUTER_MAC, cdn, 80, 420, [
+        (True, "GET /drivers/hp-laserjet-m404.zip HTTP/1.1\r\nHost: cdn.example.co.uk\r\n"
+               "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+               " Chrome/131.0 Safari/537.36\r\nAccept: */*\r\n\r\n"),
+        (False, http_response("200 OK", "application/zip", driver.getvalue())),
+    ])
+    session(30, printer2[0], ip_of(30, printer2), ROUTER_MAC, cdn, 80, 480, [
+        (True, "GET /firmware/check?model=M404dn&version=20240211 HTTP/1.1\r\nHost: cdn.example.co.uk\r\n"
+               "User-Agent: HP-FirmwareUpdate/2.4\r\n\r\n"),
+        (False, http_response("200 OK", "application/json", b'{"latest":"20250930","update":true}')),
+    ])
+    session(10, david[0], ip_of(10, david), ROUTER_MAC, cdn, 80, 905, [
+        (True, "GET /api/v1/status HTTP/1.1\r\nHost: cdn.example.co.uk\r\nUser-Agent: curl/8.4.0\r\n\r\n"),
+        (False, http_response("404 Not Found", "text/plain", b"not found")),
+    ])
+
+    # Logins in the clear. LAPTOP-BEN backs up to the file server over FTP.
+    session(10, ben[0], ip_of(10, ben), ROUTER_MAC, SERVERS["files"][1], 21, 700, [
+        (False, "220 files.office.example FTP ready\r\n"), (True, "USER ben\r\n"),
+        (False, "331 Password required for ben\r\n"), (True, "PASS Summer2026!\r\n"),
+        (False, "230 User ben logged in\r\n"), (True, "QUIT\r\n"), (False, "221 Goodbye\r\n"),
+    ])
+    # The NAS's web page: the default password first, refused, then Anna's account.
+    for k, (creds, answer) in enumerate([("admin:admin", "401 Unauthorized"), ("anna:Nas-Office-7", "200 OK")]):
+        session(10, anna[0], ip_of(10, anna), ROUTER_MAC, nas_ip, 80, 650 + k * 4, [
+            (True, f"GET /admin/ HTTP/1.1\r\nHost: nas-office.devices.office.example\r\n"
+                   f"Authorization: Basic {b64(creds)}\r\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\n\r\n"),
+            (False, http_response(answer, "text/html", b"<html><body>NAS-OFFICE</body></html>")),
+        ])
+    # A printer's scan-to-email: SMTP AUTH LOGIN, then the email with the scan attached.
+    scan = b"%PDF-1.4\n% sample scan, not a real document\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"
+    email = ("From: scanner@office.example\r\nTo: anna@office.example\r\nSubject: Scan from HP-LaserJet-3F\r\n"
+             "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n"
+             "--b1\r\nContent-Type: text/plain\r\n\r\nScanned document attached.\r\n"
+             "--b1\r\nContent-Type: application/pdf; name=\"scan-0001.pdf\"\r\n"
+             "Content-Disposition: attachment; filename=\"scan-0001.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+             + base64.b64encode(scan).decode() + "\r\n--b1--\r\n.\r\n")
+    session(30, printer3[0], ip_of(30, printer3), ROUTER_MAC, dict(SITES)["outlook.office365.com"], 25, 1240, [
+        (False, "220 smtp.office.example ESMTP\r\n"), (True, "EHLO HP-LaserJet-3F\r\n"),
+        (False, "250-smtp.office.example\r\n250 AUTH LOGIN PLAIN\r\n"), (True, "AUTH LOGIN\r\n"),
+        (False, "334 VXNlcm5hbWU6\r\n"), (True, b64("scanner@office.example") + "\r\n"),
+        (False, "334 UGFzc3dvcmQ6\r\n"), (True, b64("Scan2Mail!") + "\r\n"),
+        (False, "235 2.7.0 Authentication successful\r\n"),
+        (True, "MAIL FROM:<scanner@office.example>\r\n"), (False, "250 OK\r\n"),
+        (True, "RCPT TO:<anna@office.example>\r\n"), (False, "250 OK\r\n"),
+        (True, "DATA\r\n"), (False, "354 Go ahead\r\n"), (True, email), (False, "250 Queued\r\n"),
+        (True, "QUIT\r\n"), (False, "221 Bye\r\n"),
+    ])
+
+    # A mistyped name the DNS server can't resolve.
+    dns_mac, dns_ip = SERVERS["dns"]
+    for k in range(2):
+        add(10, Ether(src=david[0], dst=ROUTER_MAC) / IP(src=ip_of(10, david), dst=dns_ip) / UDP(sport=next(ports), dport=53)
+            / DNS(id=0x7A00 + k, rd=1, qd=DNSQR(qname="outlok.office365.com")), 860 + k)
+        add(10, Ether(src=ROUTER_MAC, dst=david[0]) / IP(src=dns_ip, dst=ip_of(10, david)) / UDP(sport=53, dport=next(ports))
+            / DNS(id=0x7A00 + k, qr=1, rd=1, ra=1, rcode=3, qd=DNSQR(qname="outlok.office365.com")), 860.01 + k)
 
 pkts.sort(key=lambda p: float(p.time))
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
