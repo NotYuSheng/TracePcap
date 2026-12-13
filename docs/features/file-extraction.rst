@@ -97,7 +97,7 @@ excessive MinIO storage consumption.
 Viewing Extracted Files
 -----------------------
 
-Go to the **Extracted Files** tab for a PCAP. Each file is listed with:
+Go to **Artifacts → Files** for a PCAP (the old *Extracted Files* links land there). Each file is listed with:
 
 - Filename (original or auto-generated)
 - MIME type (Tika-detected)

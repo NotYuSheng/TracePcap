@@ -18,6 +18,9 @@ public interface ExtractedFileRepository extends JpaRepository<ExtractedFileEnti
 
   long countByConversationId(UUID conversationId);
 
+  /** How many files the Files tab lists for a capture (#1528). */
+  long countByFileId(UUID fileId);
+
   boolean existsByFileIdAndSha256(UUID fileId, String sha256);
 
   /** The file already stored with these contents, to link an attachment to its email (#1483). */

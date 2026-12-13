@@ -972,6 +972,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of each artifact a capture revealed */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every server certificate seen in the capture, and the servers that sent it */
+        get: operations["certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/dns-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every name looked up in the capture, across every DNS server, most-asked first */
+        get: operations["dnsNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/user-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every HTTP user agent seen in the capture, and the clients that sent it */
+        get: operations["userAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/web-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every web path a server in the capture served, most-requested first */
+        get: operations["webRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The websites (server names) the capture's clients reached, most-visited first */
+        get: operations["websites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/attack-navigator-layer": {
         parameters: {
             query?: never;
@@ -3476,6 +3578,20 @@ export interface components {
             question?: string;
             subjects?: components["schemas"]["EntityRefDto"][];
         };
+        ArtifactSummary: {
+            /** Format: int64 */
+            certificates?: number;
+            /** Format: int64 */
+            dnsNames?: number;
+            /** Format: int64 */
+            files?: number;
+            /** Format: int64 */
+            userAgents?: number;
+            /** Format: int64 */
+            webRequests?: number;
+            /** Format: int64 */
+            websites?: number;
+        };
         AsnEntry: {
             asn?: string;
             /** Format: int64 */
@@ -3630,6 +3746,23 @@ export interface components {
             status?: string;
             techniques?: components["schemas"]["TechniqueResponse"][];
             unchecked?: boolean;
+        };
+        Certificate: {
+            /** Format: int64 */
+            conversations?: number;
+            issuer?: string;
+            /** Format: int32 */
+            keyBits?: number;
+            keyType?: string;
+            /** Format: date-time */
+            notAfter?: string;
+            /** Format: date-time */
+            notBefore?: string;
+            sans?: string[];
+            selfSigned?: boolean;
+            servers?: string[];
+            signatureAlgorithm?: string;
+            subject?: string;
         };
         ChangeEventDto: {
             changeType?: string;
@@ -4166,6 +4299,16 @@ export interface components {
             reason?: string;
             tacticId?: string;
             techniqueId?: string;
+        };
+        DnsName: {
+            answered?: boolean;
+            /** Format: int64 */
+            lookups?: number;
+            name?: string;
+            resolvedTo?: string[];
+            responseCodes?: string[];
+            servers?: string[];
+            types?: string[];
         };
         DnsQueryEntryDto: {
             /** Format: int64 */
@@ -5188,8 +5331,30 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseCertificate: {
+            data?: components["schemas"]["Certificate"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseConversationResponse: {
             data?: components["schemas"]["ConversationResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseDnsName: {
+            data?: components["schemas"]["DnsName"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -5232,8 +5397,41 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseUserAgent: {
+            data?: components["schemas"]["UserAgent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseUserDto: {
             data?: components["schemas"]["UserDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseWebRequest: {
+            data?: components["schemas"]["WebRequest"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseWebsite: {
+            data?: components["schemas"]["Website"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -5985,6 +6183,14 @@ export interface components {
             segmentKey?: string;
             segmentLabel?: string;
         };
+        UserAgent: {
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            conversations?: number;
+            userAgent?: string;
+        };
         UserDto: {
             defaultRole?: boolean;
             displayName?: string;
@@ -6024,6 +6230,23 @@ export interface components {
             question?: string;
             reason?: string;
         };
+        WebRequest: {
+            /** Format: int64 */
+            clientErrors?: number;
+            contentType?: string;
+            method?: string;
+            /** Format: int64 */
+            ok?: number;
+            path?: string;
+            /** Format: int64 */
+            requests?: number;
+            server?: string;
+            /** Format: int64 */
+            serverErrors?: number;
+            serverSoftware?: string;
+            /** Format: int32 */
+            topStatus?: number;
+        };
         WebServerDetailResponse: {
             api?: boolean;
             /** Format: int64 */
@@ -6043,6 +6266,23 @@ export interface components {
             tls?: components["schemas"]["TlsInfo"];
             /** Format: int64 */
             totalRequests?: number;
+        };
+        Website: {
+            apps?: string[];
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            conversations?: number;
+            encrypted?: boolean;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            name?: string;
+            servers?: string[];
         };
         WindowsLogonResponse: {
             candidateOnly?: boolean;
@@ -7694,6 +7934,158 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnswerResponse"][];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArtifactSummary"];
+                };
+            };
+        };
+    };
+    certificates: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseCertificate"];
+                };
+            };
+        };
+    };
+    dnsNames: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseDnsName"];
+                };
+            };
+        };
+    };
+    userAgents: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseUserAgent"];
+                };
+            };
+        };
+    };
+    webRequests: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseWebRequest"];
+                };
+            };
+        };
+    };
+    websites: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseWebsite"];
                 };
             };
         };

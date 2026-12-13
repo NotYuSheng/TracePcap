@@ -507,7 +507,7 @@ export const AnalysisOverview = () => {
               <button
                 type="button"
                 className="btn btn-link btn-sm p-0 mt-2"
-                onClick={() => navigate(`/analysis/${fileId}/extracted-files`)}
+                onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               >
                 {extractedFilesCount} file{extractedFilesCount === 1 ? '' : 's'} found in the
                 traffic

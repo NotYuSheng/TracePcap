@@ -1,0 +1,145 @@
+package com.tracepcap.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.tracepcap.analysis.spi.ConversationArtifactLookup;
+import com.tracepcap.common.dto.PagedResponse;
+import com.tracepcap.hostlog.service.HostLogArtifacts;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+/** The Artifacts page's capture-wide sections, aggregated in SQL (#1528). */
+@SpringBootTest
+@Testcontainers
+class ArtifactQueriesIntegrationTest {
+
+  @Container
+  static final PostgreSQLContainer<?> POSTGRES =
+      new PostgreSQLContainer<>(DockerImageName.parse("postgres:15-alpine"));
+
+  // Chainguard MinIO: see HoneypotLookupIntegrationTest for why not Docker Hub or quay.io.
+  @Container
+  static final GenericContainer<?> MINIO =
+      new GenericContainer<>(DockerImageName.parse("cgr.dev/chainguard/minio:latest"))
+          .withEnv("MINIO_ROOT_USER", "minioadmin")
+          .withEnv("MINIO_ROOT_PASSWORD", "minioadmin")
+          .withCommand("server", "/data")
+          .withExposedPorts(9000)
+          .waitingFor(Wait.forHttp("/minio/health/ready").forPort(9000));
+
+  @DynamicPropertySource
+  static void properties(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+    registry.add("spring.datasource.username", POSTGRES::getUsername);
+    registry.add("spring.datasource.password", POSTGRES::getPassword);
+    registry.add(
+        "minio.endpoint", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+    registry.add("minio.access-key", () -> "minioadmin");
+    registry.add("minio.secret-key", () -> "minioadmin");
+  }
+
+  @Autowired private JdbcTemplate jdbc;
+  @Autowired private ConversationArtifactLookup conversations;
+  @Autowired private HostLogArtifacts hostLogs;
+
+  private UUID file() {
+    UUID file = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status) VALUES (?, ?, 1, ?, ?, 'COMPLETED')",
+        file, "f.pcap", "f.pcap", LocalDateTime.now());
+    return file;
+  }
+
+  /** A conversation the client opened, unless {@code reversed}: then the server's side is the source. */
+  private void conv(UUID file, String client, String server, boolean reversed, String host, String tlsVersion,
+      String subject, String issuer, String[] sans, String[] agents) {
+    String src = reversed ? server : client, dst = reversed ? client : server;
+    jdbc.update(
+        "INSERT INTO conversations (id, file_id, src_ip, src_port, dst_ip, dst_port, protocol, initiator_ip,"
+            + " start_time, end_time, packet_count, total_bytes, hostname, tls_version, tls_subject, tls_issuer,"
+            + " tls_sans, tls_self_signed, http_user_agents)"
+            + " VALUES (?, ?, ?, 1000, ?, 443, 'TCP', ?, ?, ?, 2, 100, ?, ?, ?, ?, ?, ?, ?)",
+        UUID.randomUUID(), file, src, dst, client, LocalDateTime.of(2026, 1, 1, 0, 0),
+        LocalDateTime.of(2026, 1, 1, 0, 1), host, tlsVersion, subject, issuer, sans,
+        subject != null && subject.equals(issuer), agents);
+  }
+
+  @Test
+  void websitesCertificatesAndUserAgentsAreCountedAcrossTheCapture() {
+    UUID f = file();
+    conv(f, "10.0.0.5", "93.184.216.34", false, "Example.com", "TLSv1.3", "CN=example.com", "CN=Acme CA",
+        new String[] {"example.com", "www.example.com"}, null);
+    conv(f, "10.0.0.6", "93.184.216.34", true, "example.com", "TLSv1.3", "CN=example.com", "CN=Acme CA",
+        new String[] {"example.com", "www.example.com"}, null);
+    conv(f, "10.0.0.5", "198.51.100.7", false, "plain.test", null, "CN=self", "CN=self", null,
+        new String[] {"curl/8.0", "Mozilla/5.0"});
+    conv(f, "10.0.0.7", "198.51.100.7", false, null, null, null, null, null, new String[] {"curl/8.0"});
+    conv(file(), "10.9.9.9", "203.0.113.1", false, "other-capture.test", null, null, null, null, null);
+
+    PagedResponse<ConversationArtifactLookup.Website> sites = conversations.websites(f, null, 1, 50);
+    assertThat(sites.getTotal()).isEqualTo(2);
+    ConversationArtifactLookup.Website top = sites.getData().get(0);
+    assertThat(top.name()).isEqualTo("example.com");
+    assertThat(top.conversations()).isEqualTo(2);
+    assertThat(top.clientCount()).as("the reversed row's client is its destination").isEqualTo(2);
+    assertThat(top.servers()).containsExactly("93.184.216.34");
+    assertThat(top.encrypted()).isTrue();
+    assertThat(sites.getData().get(1).encrypted()).isFalse();
+    assertThat(conversations.websites(f, "PLAIN", 1, 50).getData())
+        .extracting(ConversationArtifactLookup.Website::name).containsExactly("plain.test");
+
+    PagedResponse<ConversationArtifactLookup.Certificate> certs = conversations.certificates(f, null, 1, 50);
+    assertThat(certs.getTotal()).isEqualTo(2);
+    assertThat(certs.getData().get(0).sans()).containsExactly("example.com", "www.example.com");
+    assertThat(certs.getData().get(0).servers()).containsExactly("93.184.216.34");
+    assertThat(certs.getData().get(1).selfSigned()).isTrue();
+    assertThat(conversations.certificates(f, "www.example", 1, 50).getTotal()).as("search covers SANs").isEqualTo(1);
+
+    PagedResponse<ConversationArtifactLookup.UserAgent> agents = conversations.userAgents(f, null, 1, 50);
+    assertThat(agents.getData()).extracting(ConversationArtifactLookup.UserAgent::userAgent)
+        .containsExactly("curl/8.0", "Mozilla/5.0");
+    assertThat(agents.getData().get(0).clientCount()).isEqualTo(2);
+
+    assertThat(conversations.counts(f)).isEqualTo(new ConversationArtifactLookup.Counts(2, 2, 2));
+    assertThat(conversations.websites(f, null, 2, 1).getData()).extracting(ConversationArtifactLookup.Website::name)
+        .containsExactly("plain.test");
+  }
+
+  @Test
+  void dnsNamesMergeAcrossServersAndWebRequestsAreListed() {
+    UUID f = file();
+    jdbc.update("INSERT INTO dns_query_log (file_id, server_ip, query_name, query_type, response_code, resolved_ips,"
+        + " query_count, resolvable) VALUES (?, '10.0.0.53', 'Example.com', 'A', 'NOERROR', '93.184.216.34', 3, true),"
+        + " (?, '10.0.0.54', 'example.com', 'AAAA', 'NOERROR', '2606:2800:220:1::1', 2, true),"
+        + " (?, '10.0.0.53', 'nx.bad', 'A', 'NXDOMAIN', NULL, 1, false)", f, f, f);
+    jdbc.update("INSERT INTO http_endpoint_log (file_id, server_ip, method, path, request_count, success_count,"
+        + " top_status) VALUES (?, '10.0.0.80', 'GET', '/index.html', 4, 4, 200), (?, '10.0.0.80', 'POST', '/login', 1, 0, 401)",
+        f, f);
+
+    PagedResponse<HostLogArtifacts.DnsName> names = hostLogs.dnsNames(f, null, 1, 50);
+    assertThat(names.getTotal()).isEqualTo(2);
+    HostLogArtifacts.DnsName top = names.getData().get(0);
+    assertThat(top.name()).isEqualTo("example.com");
+    assertThat(top.lookups()).isEqualTo(5);
+    assertThat(top.types()).containsExactlyInAnyOrder("A", "AAAA");
+    assertThat(top.resolvedTo()).containsExactlyInAnyOrder("93.184.216.34", "2606:2800:220:1::1");
+    assertThat(top.servers()).containsExactlyInAnyOrder("10.0.0.53", "10.0.0.54");
+    assertThat(names.getData().get(1).answered()).isFalse();
+
+    assertThat(hostLogs.webRequests(f, "login", 1, 50).getData())
+        .extracting(HostLogArtifacts.WebRequest::path).containsExactly("/login");
+    assertThat(hostLogs.counts(f)).isEqualTo(new HostLogArtifacts.Counts(2, 2));
+  }
+}

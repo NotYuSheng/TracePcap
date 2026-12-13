@@ -287,8 +287,8 @@ test('README demo walkthrough', async ({ page, request }) => {
   }
   await beat(page);
 
-  // ── 6. Files, and the report ──────────────────────────────────────────────────────────────
-  await openSection(page, 'Extracted Files');
+  // ── 6. Artifacts, and the report ─────────────────────────────────────────────────────────────
+  await openSection(page, 'Artifacts');
   await page.waitForTimeout(1_200);
   await beat(page, FEATURE);
   await openSection(page, 'Capture, rules and report');

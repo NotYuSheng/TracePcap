@@ -1,0 +1,55 @@
+/* The Artifacts page (#1528): a section list beside the section, stacked on narrow screens. */
+.artifacts-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.artifacts-nav {
+  position: sticky;
+  top: 1rem;
+}
+
+.artifacts-nav-link {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.artifacts-count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.artifacts-body {
+  min-width: 0;
+}
+
+.artifact-ip {
+  font-size: 0.85em;
+  text-decoration: none;
+}
+
+.artifact-ip:hover {
+  text-decoration: underline;
+}
+
+/* Long names wrap at dots and dashes, not one letter per line. */
+.artifact-name {
+  display: inline-block;
+  min-width: 14rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .artifacts-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .artifacts-nav {
+    position: static;
+  }
+}
