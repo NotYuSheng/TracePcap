@@ -11933,7 +11933,7 @@
             "description": "OK"
           }
         },
-        "summary": "What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS and SNMP",
+        "summary": "What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF and EIGRP",
         "tags": [
           "Host Classifications"
         ]

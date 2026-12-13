@@ -36,7 +36,7 @@ public class HostServiceAnnouncementEntity {
   @Column(nullable = false, length = 45)
   private String ip;
 
-  /** mDNS, SSDP, WS-Discovery, NetBIOS or SNMP. */
+  /** mDNS, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF or EIGRP. */
   @Column(nullable = false, length = 20)
   private String protocol;
 

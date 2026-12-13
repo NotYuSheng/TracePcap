@@ -193,4 +193,30 @@ class ServiceAnnouncementResolverServiceTest {
     assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "Backups appliance 3.2"))).isNull();
     assertThat(ServiceAnnouncementResolverService.kind("SNMP", Set.of(), Map.of("sysdescr", "APC Web/SNMP Management Card, UPS"))).isEqualTo("UPS");
   }
+
+  /** infra-hellos.pcap (see its .gen.py): routers' OSPF and EIGRP hellos (#1463). */
+  @Test
+  void routersAnnouncingThemselvesInRoutingHellosAreRouters() {
+    assumeTrue(tshark(), "tshark not installed");
+    var all = new ServiceAnnouncementResolverService().resolve(new File("src/test/resources/fixtures/infra-hellos.pcap"));
+    var ospf = of(all, "10.0.0.1");
+    assertThat(ospf.protocol()).isEqualTo("OSPF");
+    assertThat(ospf.kind()).isEqualTo("Router");
+    assertThat(ospf.details()).containsEntry("router-id", "1.1.1.1");
+    assertThat(ospf.services()).containsExactly("OSPF area 0.0.0.0");
+    var eigrp = of(all, "10.0.0.3");
+    assertThat(eigrp.protocol()).isEqualTo("EIGRP");
+    assertThat(eigrp.services()).containsExactly("EIGRP AS 100");
+    assertThat(ServiceAnnouncementResolverService.deviceVotes(all).get("10.0.0.1").get(0).deviceType()).isEqualTo("ROUTER");
+  }
+
+  @Test
+  void anIpv6RoutersLinkLocalHelloIsNoAnnouncement() {
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    String[] r = row("fe80::1");
+    r[21] = "1";
+    r[22] = "1.1.1.1";
+    ServiceAnnouncementResolverService.accept(r, byHost);
+    assertThat(byHost).isEmpty();
+  }
 }

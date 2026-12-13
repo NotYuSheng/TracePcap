@@ -2,7 +2,7 @@ Service Announcements
 =====================
 
 Devices on a local network advertise themselves so others can find them. TracePcap reads
-five protocols and keeps, per host, what each device said it is:
+seven protocols and keeps, per host, what each device said it is:
 
 - **mDNS / DNS-SD** (UDP 5353): the services a device offers (``_ipp._tcp`` for a printer,
   ``_googlecast._tcp`` for a Chromecast, ``_hap._tcp`` for HomeKit, ``_airplay._tcp``…)
@@ -24,6 +24,18 @@ five protocols and keeps, per host, what each device said it is:
   ``sysName`` and ``sysLocation``. v1 and v2c send the community string in clear text:
   that is noted on the agent (only whether it's a default, ``public`` or ``private``, never
   a custom value), and so is any ``SetRequest`` written to it.
+
+- **OSPF and EIGRP hellos**: a router announcing itself to its neighbours, with its OSPF
+  router ID and area, or its EIGRP autonomous system. A host sending them is a
+  **Router** (or a host running a routing daemon, which is routing too). OSPFv3 and EIGRP
+  for IPv6 say hello from a link-local address, which isn't the host anyone sees, so
+  those are left out.
+
+DHCPv6's client FQDN (option 39) isn't an announcement but a hostname: the v6
+counterpart of DHCP's option 12, recorded as a DHCP hostname on the address the client
+asks to take, from its own Solicit, Request, Renew or Rebind only. It sends from its
+link-local address, so a message naming no address names no one; a server's Reply, a
+relay's forward, a Decline (the address is another host's) or a Release is left out.
 
 Only announcements count: an mDNS response, an SSDP ``NOTIFY`` or reply to a search (from
 whatever port the device answers on), a WS-Discovery ``Hello`` or ``ProbeMatches``. A
