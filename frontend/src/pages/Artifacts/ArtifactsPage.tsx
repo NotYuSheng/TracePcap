@@ -260,6 +260,8 @@ export const ArtifactsPage = () => {
   const meta = SECTIONS.find(s => s.key === section);
   if (!meta) return <Navigate to={`/analysis/${fileId}/artifacts/files`} replace />;
 
+  const activeCount = summary ? meta.count(summary) : undefined;
+
   return (
     <div className="d-flex flex-column gap-3" data-testid="artifacts-page">
       <div>
@@ -269,7 +271,7 @@ export const ArtifactsPage = () => {
         </p>
       </div>
       <div className="artifacts-layout">
-        <nav className="artifacts-nav list-group" aria-label="Artifact sections">
+        <nav className="artifacts-nav" aria-label="Artifact sections">
           {SECTIONS.map(s => {
             const n = summary ? s.count(summary) : undefined;
             const active = s.key === meta.key;
@@ -279,32 +281,36 @@ export const ArtifactsPage = () => {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(`/analysis/${fileId}/artifacts/${s.key}`)}
-                className={`list-group-item list-group-item-action artifacts-nav-link${active ? ' active' : ''}`}
+                className={`artifacts-nav-link${active ? ' active' : ''}`}
               >
-                <i className={`bi ${s.icon}`} aria-hidden="true" />
+                <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
                 <span className="flex-grow-1 text-start">{s.label}</span>
                 {n != null && <span className="artifacts-count">{formatNumber(n)}</span>}
               </button>
             );
           })}
         </nav>
-        <section className="artifacts-body" aria-labelledby="artifact-section-title">
-          {meta.key !== 'files' && (
-            <div className="mb-2">
-              <h3 id="artifact-section-title" className="h5 mb-1">
-                {meta.label}
+        {meta.key === 'files' ? (
+          <section className="artifacts-body" aria-label="Files">
+            <SectionBody key="files" section="files" fileId={fileId} captureEnd={captureEnd} />
+          </section>
+        ) : (
+          <section className="artifacts-pane" aria-labelledby="artifact-section-title">
+            <header className="artifacts-pane-head">
+              <h3 id="artifact-section-title" className="artifacts-pane-title">
+                <i className={`bi ${meta.icon}`} aria-hidden="true" /> {meta.label}
+                {activeCount != null && (
+                  <span className="artifacts-pane-count">{formatNumber(activeCount)}</span>
+                )}
               </h3>
-              <p className="text-muted small mb-0">{meta.blurb}</p>
+              <p className="artifacts-pane-blurb">{meta.blurb}</p>
+            </header>
+            <div className="artifacts-pane-body">
+              {/* Keyed so a new section starts fresh: no carried-over search, page or rows. */}
+              <SectionBody key={meta.key} section={meta.key} fileId={fileId} captureEnd={captureEnd} />
             </div>
-          )}
-          {meta.key === 'files' && (
-            <h3 id="artifact-section-title" className="visually-hidden">
-              Files
-            </h3>
-          )}
-          {/* Keyed so a new section starts fresh: no carried-over search, page or rows. */}
-          <SectionBody key={meta.key} section={meta.key} fileId={fileId} captureEnd={captureEnd} />
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );
