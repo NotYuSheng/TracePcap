@@ -36,8 +36,8 @@ class OsFingerprintResolverServiceTest {
 
   @Test
   void aRowBecomesAnObservation() {
-    String[] row = {"10.0.0.5", "118", "", "20", "1", "0x1a2b", "0", "0", "0", "0", "0", "0", "1460", "64240", "8",
-        "2,1,3,1,1,4", "", "", "0"};
+    String[] row = {"10.0.0.5", "118", "", "20", "1", "0x1a2b", "0", "0", "0x0002", "0", "0", "0", "1460", "64240", "8",
+        "2,1,3,1,1,4", "", "", "0", ""};
     var o = OsFingerprintResolverService.observe(row);
     assertThat(o.side()).isEqualTo(Side.REQUEST);
     assertThat(o.signature()).isEqualTo("4:128:0:1460:64240,8:mss,nop,ws,nop,nop,sok:df,id+:0");
@@ -56,5 +56,22 @@ class OsFingerprintResolverServiceTest {
       assertThat(h.deviceType()).isEqualTo("LAPTOP_DESKTOP");
       assertThat(h.weight()).isEqualTo(20);
     });
+  }
+
+  @Test
+  void eceOrCwrOrIpv6EcnIsTheEcnQuirk() {
+    String[] syn = {"10.0.0.5", "64", "", "20", "1", "0x1a2b", "0", "0", "0x00c2", "0", "0", "0", "1460", "64240", "7",
+        "2,4,8,1,3", "1", "0", "0", ""};
+    assertThat(OsFingerprintResolverService.observe(syn).quirks()).contains("ecn");
+    String[] v6 = {"fd00::5", "", "64", "", "0", "", "", "0", "0x0002", "0", "0", "0", "1440", "64800", "7",
+        "2,4,8,1,3", "1", "0", "0", "2"};
+    var o = OsFingerprintResolverService.observe(v6);
+    assertThat(o.ver()).isEqualTo(6);
+    assertThat(o.quirks()).contains("ecn");
+  }
+
+  @Test
+  void anIcmpErrorQuotingASynIsNotTheRoutersHandshake() {
+    assertThat(OsFingerprintResolverService.FILTER).contains("!icmp").contains("!icmpv6");
   }
 }

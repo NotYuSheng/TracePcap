@@ -33,10 +33,15 @@ public class OsFingerprintResolverService {
 
   static final String[] FIELDS = {
     "ip.src", "ip.ttl", "ipv6.hlim", "ip.hdr_len", "ip.flags.df", "ip.id", "ip.dsfield.ecn",
-    "tcp.flags.ack", "tcp.flags.cwr", "tcp.flags.urg", "tcp.urgent_pointer", "tcp.ack_raw",
+    // tcp.flags whole (its ECE and CWR bits): the ECE flag's own field is named differently in
+    // tshark 3.6 (bundled) and 4.x, and an unknown field fails the whole pass.
+    "tcp.flags.ack", "tcp.flags", "tcp.flags.urg", "tcp.urgent_pointer", "tcp.ack_raw",
     "tcp.options.mss_val", "tcp.window_size_value", "tcp.options.wscale.shift", "tcp.option_kind",
-    "tcp.options.timestamp.tsval", "tcp.options.timestamp.tsecr", "tcp.len"
+    "tcp.options.timestamp.tsval", "tcp.options.timestamp.tsecr", "tcp.len", "ipv6.tclass.ecn"
   };
+
+  /** Only a host's own handshakes: an ICMP error quoting someone's SYN would be read as the router's. */
+  static final String FILTER = "tcp.flags.syn==1 && !icmp && !icmpv6";
 
   /**
    * One host's guess on one side.
@@ -65,7 +70,7 @@ public class OsFingerprintResolverService {
     try {
       out = File.createTempFile("tshark-syn-", ".tsv");
       List<String> cmd = TsharkFields.command(FIELDS, "tshark", "-r", pcap.getAbsolutePath(),
-          "-Y", "tcp.flags.syn==1", "-T", "fields", "-E", "separator=/t", "-E", "occurrence=a", "-E", "aggregator=,");
+          "-Y", FILTER, "-T", "fields", "-E", "separator=/t", "-E", "occurrence=a", "-E", "aggregator=,");
       Process p = new ProcessBuilder(cmd).redirectOutput(out).redirectError(ProcessBuilder.Redirect.DISCARD).start();
       if (!p.waitFor(2, TimeUnit.MINUTES)) {
         p.destroyForcibly();
@@ -108,7 +113,10 @@ public class OsFingerprintResolverService {
       if (!df && id == 0) q.add("id-");
     }
     Integer ecn = integer(first(f[6]));
-    if ((ecn != null && ecn != 0) || TsharkFields.isTrue(first(f[8]))) q.add("ecn");
+    Integer ecn6 = integer(first(f[19]));
+    Long flags = hex(first(f[8]));
+    // ECN: the IP header's bits, or the SYN's ECE (0x40) or CWR (0x80), as p0f takes them.
+    if ((ecn != null && ecn != 0) || (ecn6 != null && ecn6 != 0) || (flags != null && (flags & 0xC0) != 0)) q.add("ecn");
     Long urgPtr = integer(first(f[10])) == null ? null : (long) integer(first(f[10]));
     if (!TsharkFields.isTrue(first(f[9])) && urgPtr != null && urgPtr != 0) q.add("uptr+");
     Long ackRaw = longValue(first(f[11]));
@@ -135,7 +143,8 @@ public class OsFingerprintResolverService {
   static final class Tally {
     private final List<TcpFingerprints.Signature> signatures;
     private final Map<String, Map<String, Acc>> byHost = new LinkedHashMap<>(); // ip|side → label → acc
-    private final Map<String, Match> cache = new HashMap<>();
+    /** Each distinct observation's match, a miss included (an empty Optional): a scan repeats both. */
+    private final Map<String, java.util.Optional<Match>> cache = new HashMap<>();
     int packets;
 
     Tally(List<TcpFingerprints.Signature> signatures) {
@@ -152,12 +161,14 @@ public class OsFingerprintResolverService {
       Observation o = observe(f);
       if (o == null) return;
       packets++;
-      String sig = o.signature();
-      // Most handshakes repeat one stack's signature: match each distinct one once.
-      Match m = cache.computeIfAbsent(o.side() + "|" + sig, k -> TcpFingerprints.match(o, signatures));
-      if (m == null) return;
       String key = first(f[0]) + "|" + o.side();
       if (!byHost.containsKey(key) && byHost.size() >= MAX_HOSTS) return;
+      String sig = o.signature();
+      // Most handshakes repeat one stack's signature: match each distinct one once. The raw TTL is
+      // part of it, since the signature shows the rounded one and the match tests the hops.
+      Match m = cache.computeIfAbsent(o.side() + "|" + o.ttl() + "|" + sig,
+          k -> java.util.Optional.ofNullable(TcpFingerprints.match(o, signatures))).orElse(null);
+      if (m == null) return;
       Acc a = byHost.computeIfAbsent(key, k -> new LinkedHashMap<>()).computeIfAbsent(m.label(), k -> new Acc());
       a.match = a.match == null || m.confidence() > a.match.confidence() ? m : a.match;
       a.count++;

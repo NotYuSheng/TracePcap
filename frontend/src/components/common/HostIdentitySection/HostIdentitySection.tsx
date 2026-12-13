@@ -178,15 +178,6 @@ interface Props {
   fromGraphNode?: boolean;
 }
 
-/**
- * The shared "verdict, and why" host-classification block (#556 follow-up): the adjudicated Identity
- * (with override / evidence tools) plus the three measured evidence axes and the conflict banner.
- *
- * <p>This is the block that used to live only inside NodeDetails. Promoting it here — fed by a
- * fileId+ip evidence fetch — lets the conversation host click, the monitor drift panels, and the
- * graph node all render the same explainable classification, so users see how a verdict was derived
- * and can correct or append to it everywhere, not only in the graph.
- */
 /** Operating systems an analyst can pick for the host-os override (#1487). */
 const OS_LABELS = ['Windows', 'Linux', 'macOS', 'iOS', 'Android', 'FreeBSD', 'Network device OS', 'Embedded / IoT'];
 
@@ -213,6 +204,15 @@ function osVerdict(guesses: OsGuess[]): AdjudicationVerdict {
   };
 }
 
+/**
+ * The shared "verdict, and why" host-classification block (#556 follow-up): the adjudicated Identity
+ * (with override / evidence tools) plus the three measured evidence axes and the conflict banner.
+ *
+ * <p>This is the block that used to live only inside NodeDetails. Promoting it here — fed by a
+ * fileId+ip evidence fetch — lets the conversation host click, the monitor drift panels, and the
+ * graph node all render the same explainable classification, so users see how a verdict was derived
+ * and can correct or append to it everywhere, not only in the graph.
+ */
 export function HostIdentitySection({
   fileId,
   ip,
@@ -357,6 +357,8 @@ export function HostIdentitySection({
         entityKey={identityKey}
         title="Operating system"
         labelOptions={OS_LABELS}
+        basisNote="Matched from TCP handshake signatures"
+        allowEvidence={false}
         verdict={osVerdict(evidence.osGuesses ?? [])}
         onChanged={handleChanged}
       />

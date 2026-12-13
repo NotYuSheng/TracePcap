@@ -589,11 +589,6 @@ export interface HostIdentity {
   candidates?: { label: string; source: string; score: number; reasons?: string[] }[] | null;
 }
 
-/**
- * The full explainable classification for one host (#556 follow-up): the adjudicated verdict plus
- * the measured evidence axes, fetchable from just fileId+ip so every host-inspection surface renders
- * the same "verdict, and why" experience.
- */
 /** A passive OS guess from a host's TCP handshakes (#1487). */
 export interface OsGuess {
   ip: string;
@@ -613,6 +608,11 @@ export interface OsGuess {
   packets: number;
 }
 
+/**
+ * The full explainable classification for one host (#556 follow-up): the adjudicated verdict plus
+ * the measured evidence axes, fetchable from just fileId+ip so every host-inspection surface renders
+ * the same "verdict, and why" experience.
+ */
 export interface HostIdentityEvidence {
   ip: string;
   // Verdict

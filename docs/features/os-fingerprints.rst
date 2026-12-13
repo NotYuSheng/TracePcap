@@ -47,21 +47,25 @@ Where it shows
 --------------
 
 - **Host details → Operating system**: the guess, with what its packets showed, the
-  signature they matched and how many packets, and an **override** and **evidence**
-  like the other identity questions. The override is keyed to the device, like its
-  Identity.
+  signature they matched and how many packets, and an **override**: the analyst's
+  answer, shown in place of the guess for this capture. (There is no evidence trail
+  here, since nothing re-weighs the guess from it, and the override isn't carried to
+  later captures in the Network Monitor yet.)
 - **A tool, not an OS**: p0f knows some tools' handshakes (Nmap's SYN scan, for
   example). Such a match is shown as a warning on the host, not as its OS.
 - **Device type**: a client's Windows guess votes for a desktop, iOS or Android for
   mobile, and Apple's shared macOS / iOS stack splits its vote between the two,
   weighted by confidence and below what a device says about itself (LLDP, CDP).
-  Linux casts no vote: it runs on anything.
+  Linux casts no vote: it runs on anything. An address used by more than one device
+  in turn is classified per device without this vote, since a guess isn't tied to one
+  of them.
 
 Limits
 ------
 
 A stack can be tuned or imitated, and middleboxes (a proxy, a VPN, a load balancer)
 answer with their own handshake, so the guess is evidence, not a verdict. Traffic
-already open when the capture began has no handshake to read.
+already open when the capture began has no handshake to read. An ICMP error quoting a
+SYN is never read as the handshake of the router that sent it.
 
 API: ``GET /api/v1/files/{fileId}/hosts/{ip}/identity`` (``osGuesses``).
