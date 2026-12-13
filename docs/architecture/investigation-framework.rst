@@ -483,8 +483,10 @@ first: *fan-in* (5 or more hosts opened conversations to it, and it opened at mo
 weak), *many services* (it answered on 5 or more ports; medium), and *OS mismatch*: its banners
 claim one OS family and its SYN-ACKs' fingerprint (:doc:`../features/os-fingerprints`) is another's,
 a Windows SMB or IIS server on a Unix stack, or an Ubuntu / Debian SSH or Apache on a Windows one
-(medium, since Samba on Linux or a proxy in front does this too). With no fingerprint, the TTL
-alone: its SMB says Windows but its packets start at TTL 64 (weak).
+(medium, since Samba on Linux or a proxy in front does this too). Only a confident (60 or more),
+specific, exact fingerprint counts, and not for an address whose SYN-ACKs start at different TTLs
+on different ports (a NAT forwarding ports to different machines). With no such fingerprint, the
+TTL alone: its SMB says Windows but its packets start at TTL 64 (weak).
 
 **The vote.** Strong signals are worth 45 points, medium 30, weak 15. A host reads as a honeypot
 when it has **two or more signals, at least one a signature, worth 60 points together**. The

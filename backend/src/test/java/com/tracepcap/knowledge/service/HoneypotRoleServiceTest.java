@@ -428,4 +428,31 @@ class HoneypotRoleServiceTest {
     HoneypotRoleService.withOs(observed, List.of(g));
     assertThat(observed.get("10.0.0.1")).hasSize(1);
   }
+
+  /** A NAT forwarding ports to different machines: its SYN-ACKs start at different TTLs, so no mismatch. */
+  @org.junit.jupiter.api.Test
+  void differentTtlsOnDifferentPortsAreTwoMachines_notAMismatch() {
+    List<String[]> seen = new java.util.ArrayList<>();
+    seen.add(new String[] {"ssh-banner", "SSH-2.0-OpenSSH_8.2p1 Ubuntu-4ubuntu0.5", "22"});
+    seen.add(new String[] {"ttl", "64", "22"});
+    seen.add(new String[] {"ttl", "128", "3389"});
+    var observed = new java.util.LinkedHashMap<String, List<String[]>>();
+    observed.put("10.0.0.9", seen);
+    HoneypotRoleService.withOs(observed, List.of(new com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess(
+        "10.0.0.9", "RESPONSE", "Windows", "10 or 11", "win", false, "tracepcap", 80, false, "", "", 3)));
+    assertThat(seen).noneMatch(o -> HoneypotRoleService.OS_KIND.equals(o[0]));
+  }
+
+  /** A weak or generic guess is too loose to contradict a banner. */
+  @org.junit.jupiter.api.Test
+  void aWeakOrGenericGuessIsNotAdded() {
+    List<String[]> seen = new java.util.ArrayList<>();
+    seen.add(new String[] {"smb-os", "Windows 5.1", "445"});
+    var observed = new java.util.LinkedHashMap<String, List<String[]>>();
+    observed.put("10.0.0.9", seen);
+    HoneypotRoleService.withOs(observed, List.of(
+        new com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess("10.0.0.9", "RESPONSE", "Linux", "2.2.x-3.x", "unix",
+            true, "p0f", 45, false, "", "", 3)));
+    assertThat(seen).hasSize(1);
+  }
 }

@@ -271,14 +271,21 @@ public class HoneypotRoleService {
 
   /**
    * Adds each server's OS guess from its SYN-ACKs (#1487) to what it sent, for the mismatch check:
-   * only to servers that sent something else, since a fingerprint alone checks nothing. A tool's
-   * fingerprint isn't an OS, and a fuzzy match is too loose to contradict a banner.
+   * only to servers that sent something else, since a fingerprint alone checks nothing. Only a
+   * confident (60 or more), specific, exact guess of a known family: a tool's fingerprint isn't an
+   * OS, and a fuzzy, generic or weak one is too loose to contradict a banner. Not for an address
+   * whose SYN-ACKs start at different TTLs on different ports (a NAT forwarding ports to different
+   * machines).
    */
   static void withOs(Map<String, List<String[]>> observed, List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
     for (var g : guesses) {
-      if (!"RESPONSE".equals(g.side()) || g.tool() || g.fuzzy() || g.osClass() == null) continue;
+      if (!"RESPONSE".equals(g.side()) || g.tool() || g.fuzzy() || g.generic() || g.confidence() < 60) continue;
+      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
       List<String[]> seen = observed.get(g.ip());
       if (seen == null || seen.stream().noneMatch(o -> !"ttl".equals(o[0]))) continue;
+      // SYN-ACKs starting at different TTLs on different ports: more than one machine answers
+      // for this address (a NAT forwarding ports), so its banners and its fingerprint needn't be one's.
+      if (seen.stream().filter(o -> "ttl".equals(o[0])).map(o -> o[1]).distinct().count() > 1) continue;
       if (seen.stream().anyMatch(o -> OS_KIND.equals(o[0]))) continue;
       seen.add(new String[] {OS_KIND, g.osClass() + "|" + g.label(), ""});
     }
@@ -341,7 +348,8 @@ public class HoneypotRoleService {
             "its banners say " + ("win".equals(claims) ? "Windows" : "Linux / Unix") + ", but its TCP handshake is "
                 + label + "'s, from its SYN-ACKs' fingerprint (Samba on Linux, or a proxy in front, would do this too)"));
       }
-      return out;
+      // A fingerprint of a known family settles it either way; anything else, the TTL rule below.
+      if ("win".equals(stack) || "unix".equals(stack)) return out;
     }
     // Without a fingerprint, the TTL alone: a Windows SMB server answering with a Unix stack's TTL.
     boolean windowsSmb = seen.stream().anyMatch(o -> "smb-os".equals(o[0]) && o[1].startsWith("Windows"));

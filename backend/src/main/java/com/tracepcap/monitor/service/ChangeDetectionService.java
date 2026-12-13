@@ -355,8 +355,9 @@ public class ChangeDetectionService {
       UUID fromFileId, UUID toFileId, NetworkSnapshotEntity fromSnapshot, NetworkSnapshotEntity toSnapshot) {
     if (fromFileId == null || osFingerprints == null) return List.of();
     List<NetworkChangeEventEntity> events = new ArrayList<>();
-    for (OsChange c : osChanges(macMap(fromFileId), macMap(toFileId),
-        osFingerprints.guessesFor(fromFileId), osFingerprints.guessesFor(toFileId))) {
+    LocalityRules rules = effectiveCidrs(toSnapshot);
+    for (OsChange c : osChanges(hostClassificationLookup.hostFacts(fromFileId), hostClassificationLookup.hostFacts(toFileId),
+        osFingerprints.guessesFor(fromFileId), osFingerprints.guessesFor(toFileId), rules)) {
       events.add(buildEvent(toSnapshot.getNetwork().getId(), fromSnapshot, toSnapshot,
           ChangeType.OS_CHANGED, EntityType.DEVICE, c.mac(),
           Map.of("os", c.from(), "ip", orEmpty(c.fromIp())),
@@ -371,38 +372,65 @@ public class ChangeDetectionService {
 
   /**
    * The devices (same MAC) whose TCP handshakes fingerprint as another OS family in the later
-   * capture: Windows before, Linux now. Only confident, exact guesses on both sides (60 or more,
-   * quirks matched), and only the family, not the version, so a Windows update or p0f's coarse
-   * labels don't raise it. A reinstall, a dual boot, a VM behind a shared MAC, or a spoofed MAC.
+   * capture: Windows before, Unix now, or the other way. A device is a MAC on exactly one address
+   * inside the network in each capture: a router's MAC fronts every off-subnet address, and a
+   * multi-address host's guesses could be two machines'. Only confident, exact guesses (60 or
+   * more, quirks matched), and only the family (the signature's class), so a version, or the
+   * signature files' spellings of one OS ("Mac OS X", "MacOS X"), don't raise it.
    */
   static List<OsChange> osChanges(
-      Map<String, HostFacts> from, Map<String, HostFacts> to,
+      List<HostFacts> fromHosts, List<HostFacts> toHosts,
       List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> fromGuesses,
-      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses) {
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> before = bestOsByIp(fromGuesses);
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> after = bestOsByIp(toGuesses);
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses, LocalityRules rules) {
+    Map<String, String> before = deviceAddresses(fromHosts, rules);
+    Map<String, String> after = deviceAddresses(toHosts, rules);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = bestOsByIp(fromGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = bestOsByIp(toGuesses);
     List<OsChange> out = new ArrayList<>();
-    for (var e : to.entrySet()) {
-      HostFacts was = from.get(e.getKey());
-      if (was == null || was.ip() == null || e.getValue().ip() == null) continue;
-      var a = before.get(was.ip());
-      var b = after.get(e.getValue().ip());
-      if (a == null || b == null || a.name().equalsIgnoreCase(b.name())) continue;
-      out.add(new OsChange(e.getKey(), a.label(), was.ip(), b.label(), e.getValue().ip()));
+    for (var e : after.entrySet()) {
+      String wasIp = before.get(e.getKey());
+      if (wasIp == null) continue;
+      var a = osBefore.get(wasIp);
+      var b = osAfter.get(e.getValue());
+      if (a == null || b == null || a.osClass().equals(b.osClass())) continue;
+      out.add(new OsChange(e.getKey(), a.label(), wasIp, b.label(), e.getValue()));
     }
     return out;
   }
 
-  /** Each address's most confident exact OS guess, its own SYNs before its SYN-ACKs; tools aren't one. */
+  /** Each MAC (normalised) on exactly one address inside the network; others are left out. */
+  private static Map<String, String> deviceAddresses(List<HostFacts> hosts, LocalityRules rules) {
+    Map<String, java.util.Set<String>> ips = new java.util.HashMap<>();
+    for (HostFacts h : hosts) {
+      if (h.mac() == null || h.mac().isBlank() || h.ip() == null) continue;
+      String mac = com.tracepcap.common.net.MacAddress.normalise(h.mac());
+      if (mac == null) continue;
+      ips.computeIfAbsent(mac, k -> new java.util.HashSet<>()).add(h.ip());
+    }
+    Map<String, String> out = new java.util.HashMap<>();
+    ips.forEach((mac, set) -> {
+      if (set.size() != 1) return;
+      String ip = set.iterator().next();
+      boolean inside = com.tracepcap.common.net.IpAddress.parse(ip).map(a -> a.isLocal(rules)).orElse(false);
+      if (inside) out.put(mac, ip);
+    });
+    return out;
+  }
+
+  /**
+   * Each address's most confident exact OS guess of a known family (Windows or Unix), its own SYNs
+   * before its SYN-ACKs; a tool's fingerprint isn't one.
+   */
   private static Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> bestOsByIp(
       List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
     Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> out = new java.util.HashMap<>();
     for (var g : guesses) {
       if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
+      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
       var cur = out.get(g.ip());
       boolean better = cur == null
           || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
-          || (g.side().equals(cur.side()) && g.confidence() > cur.confidence());
+          || (java.util.Objects.equals(g.side(), cur.side()) && g.confidence() > cur.confidence());
       if (better) out.put(g.ip(), g);
     }
     return out;
