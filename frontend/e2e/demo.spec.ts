@@ -182,7 +182,7 @@ test('README demo walkthrough', async ({ page, request }) => {
   await page.waitForTimeout(1_500);
   await beat(page, FEATURE);
   // A "from …" tag says where a number comes from.
-  const source = page.locator('.ov-source').first();
+  const source = page.getByRole('button', { name: /How this is worked out/ }).first();
   await showClick(page, source);
   await beat(page, FEATURE);
   await page.keyboard.press('Escape');

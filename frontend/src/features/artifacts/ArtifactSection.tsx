@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Table } from '@govtechsg/sgds-react';
+import { Form } from '@govtechsg/sgds-react';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ScrollableTable } from '@components/common/ScrollableTable';
@@ -32,7 +32,11 @@ interface Props<K extends ArtifactSectionKey> {
 
 const PAGE_SIZES = [25, 50, 100, 200];
 
-/** A searchable, paginated table of one artifact section, the most-seen first (#1528). */
+/**
+ * The body of one artifact section's pane (#1528): a search strip, the table edge to edge, and
+ * the pager in a footer strip. Searchable and paginated, the most-seen first. The pane (heading,
+ * count, "How it's measured") is the Artifacts page's.
+ */
 export function ArtifactSection<K extends ArtifactSectionKey>({
   fileId,
   section,
@@ -99,36 +103,41 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
   const totalPages = loaded?.totalPages ?? 0;
   const error = loading ? null : (loaded?.error ?? null);
   const searching = debounced !== '';
+
   return (
-    <div className="d-flex flex-column gap-2" data-testid={`artifact-section-${section}`}>
-      <div className="d-flex flex-wrap align-items-center gap-2">
-        <input
-          type="search"
-          className="form-control form-control-sm tp-compact-search"
-          style={{ maxWidth: 320 }}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-        />
+    <div data-testid={`artifact-section-${section}`}>
+      <div className="artifacts-toolbar">
+        <div className="input-group input-group-sm tp-compact-search artifacts-search">
+          <span className="input-group-text">
+            <i className="bi bi-search" aria-hidden="true"></i>
+          </span>
+          <Form.Control
+            type="search"
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
+        </div>
         <span className="small text-muted ms-auto" aria-live="polite">
           {loading
             ? ''
             : `${formatNumber(total)} ${total === 1 ? noun[0] : noun[1]}${searching ? ' match' : ''}`}
         </span>
       </div>
-      {error && <p className="small text-danger mb-0">{error}</p>}
+      {error && <p className="small text-danger artifacts-error mb-0">{error}</p>}
       {loading && rows.length === 0 ? (
-        <div className="d-flex align-items-center gap-2 text-muted small py-4">
+        <div className="artifacts-empty">
           <Spinner size="sm" /> Loading…
         </div>
       ) : !error && rows.length === 0 ? (
-        <p className="text-muted small py-3 mb-0">
+        <div className="artifacts-empty">
+          <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
           {searching ? `Nothing matches “${debounced}”.` : emptyText}
-        </p>
-      ) : (
+        </div>
+      ) : rows.length > 0 ? (
         <ScrollableTable>
-          <Table size="sm" hover className="mb-0 small align-middle" style={{ opacity: loading ? 0.6 : 1 }}>
+          <table className="table table-hover mb-0 artifacts-table" style={{ opacity: loading ? 0.6 : 1 }}>
             <thead>
               <tr>
                 {columns.map(c => (
@@ -142,29 +151,31 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
               {rows.map((row, i) => (
                 <tr key={i}>
                   {columns.map(c => (
-                    <td key={c.header} className={c.numeric ? 'text-end font-monospace' : undefined}>
+                    <td key={c.header} className={c.numeric ? 'text-end' : undefined}>
                       {c.cell(row)}
                     </td>
                   ))}
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </table>
         </ScrollableTable>
-      )}
+      ) : null}
       {totalPages > 1 && (
-        <Pagination
-          currentPage={page}
-          totalPages={totalPages}
-          totalItems={total}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={size => {
-            setPageSize(size);
-            setPage(1);
-          }}
-          pageSizeOptions={PAGE_SIZES}
-        />
+        <div className="artifacts-foot">
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={total}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={size => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            pageSizeOptions={PAGE_SIZES}
+          />
+        </div>
       )}
     </div>
   );

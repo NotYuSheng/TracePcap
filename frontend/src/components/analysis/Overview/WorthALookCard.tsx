@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '@govtechsg/sgds-react';
-import { SourceTag } from './SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import type { CategoryStatus } from '@/types';
 import { worthALookGroups } from '@/features/insights/categoryStatus';
 
