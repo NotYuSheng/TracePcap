@@ -4526,6 +4526,7 @@ export interface components {
             manufacturer?: string;
             ndpiApps?: string[];
             org?: string;
+            osGuesses?: components["schemas"]["OsGuess"][];
             /** Format: int32 */
             peerCount?: number;
             primaryLabel?: string;
@@ -5078,6 +5079,22 @@ export interface components {
             /** Format: int64 */
             ruleMatches?: number;
             tacticId?: string;
+        };
+        OsGuess: {
+            /** Format: int32 */
+            confidence?: number;
+            flavor?: string;
+            fuzzy?: boolean;
+            generic?: boolean;
+            ip?: string;
+            matched?: string;
+            name?: string;
+            osClass?: string;
+            /** Format: int32 */
+            packets?: number;
+            side?: string;
+            signature?: string;
+            source?: string;
         };
         Overlap: {
             cidr?: string;

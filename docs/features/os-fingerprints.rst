@@ -1,0 +1,67 @@
+OS Fingerprints
+===============
+
+TracePcap guesses each host's operating system passively, from the shape of its
+TCP handshakes, the way `p0f <https://lcamtuf.coredump.cx/p0f3/>`_ does. Nothing is
+sent: the guess comes from packets already in the capture.
+
+What is read
+------------
+
+From each **SYN** (the host opening a connection, as a client) and **SYN-ACK** (the
+host answering one, as a server):
+
+- the initial TTL (the observed TTL, up to 35 hops below it);
+- the IP options length, the MSS, the window size and its scale;
+- the order of the TCP options (MSS, NOP, window scale, SACK, timestamps);
+- a few quirks: Don't Fragment, a zero or non-zero IP ID, ECN, timestamps, and data
+  on the SYN.
+
+That is written in p0f's notation (``4:128:0:1460:64240,8:mss,nop,ws,nop,nop,sok:df,id+:0``)
+and matched against two signature files, in order:
+
+1. **TracePcap's own** (``osfp/tracepcap.fp``): a small set of current systems
+   (Windows 10 and 11, Linux 4.x to 6.x, current Apple).
+2. **p0f's database** (``osfp/p0f.fp``, LGPL 2.1, unmodified). It dates from around
+   2014 to 2016, so a current system often matches an older family or a generic
+   label ("Linux 2.2.x-3.x").
+
+An exact match is preferred. Failing one, a match ignoring the quirks counts, at a
+lower confidence.
+
+Confidence
+----------
+
+=======================================  ==========
+Match                                    Confidence
+=======================================  ==========
+TracePcap's signature, exact             80
+p0f's, exact                             65
+generic label (p0f's ``g:``)             20 lower
+quirks ignored                           20 lower
+=======================================  ==========
+
+Each host keeps its best guess per side: the label its handshakes matched most often.
+
+Where it shows
+--------------
+
+- **Host details → Operating system**: the guess, with what its packets showed, the
+  signature they matched and how many packets, and an **override** and **evidence**
+  like the other identity questions. The override is keyed to the device, like its
+  Identity.
+- **A tool, not an OS**: p0f knows some tools' handshakes (Nmap's SYN scan, for
+  example). Such a match is shown as a warning on the host, not as its OS.
+- **Device type**: a client's Windows guess votes for a desktop, iOS or Android for
+  mobile, and Apple's shared macOS / iOS stack splits its vote between the two,
+  weighted by confidence and below what a device says about itself (LLDP, CDP).
+  Linux casts no vote: it runs on anything.
+
+Limits
+------
+
+A stack can be tuned or imitated, and middleboxes (a proxy, a VPN, a load balancer)
+answer with their own handshake, so the guess is evidence, not a verdict. Traffic
+already open when the capture began has no handshake to read.
+
+API: ``GET /api/v1/files/{fileId}/hosts/{ip}/identity`` (``osGuesses``).

@@ -594,6 +594,25 @@ export interface HostIdentity {
  * the measured evidence axes, fetchable from just fileId+ip so every host-inspection surface renders
  * the same "verdict, and why" experience.
  */
+/** A passive OS guess from a host's TCP handshakes (#1487). */
+export interface OsGuess {
+  ip: string;
+  /** REQUEST: from its SYNs, as a client. RESPONSE: its SYN-ACKs, as a server. */
+  side: 'REQUEST' | 'RESPONSE';
+  name: string;
+  flavor: string | null;
+  /** win, unix, other, or ! for a tool (Nmap's SYN scan). */
+  osClass: string | null;
+  generic: boolean;
+  /** tracepcap (current systems) or p0f (older). */
+  source: string;
+  confidence: number;
+  fuzzy: boolean;
+  signature: string | null;
+  matched: string | null;
+  packets: number;
+}
+
 export interface HostIdentityEvidence {
   ip: string;
   // Verdict
@@ -607,6 +626,8 @@ export interface HostIdentityEvidence {
   ttl?: number | null;
   /** Every TTL seen from this IP, lowest first (#918). */
   ttls?: number[] | null;
+  /** Passive OS guesses from its TCP SYNs / SYN-ACKs (#1487), the most confident first. */
+  osGuesses?: OsGuess[] | null;
   /** VIRTUAL_FAILOVER for a router failover pair's virtual address (#918). */
   addressKind?: string | null;
   /** Why this may be more than one machine (#918); absent when nothing conflicts. */

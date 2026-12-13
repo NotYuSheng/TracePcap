@@ -3327,6 +3327,12 @@
           "org": {
             "type": "string"
           },
+          "osGuesses": {
+            "items": {
+              "$ref": "#/components/schemas/OsGuess"
+            },
+            "type": "array"
+          },
           "peerCount": {
             "format": "int32",
             "type": "integer"
@@ -4911,6 +4917,49 @@
             "type": "integer"
           },
           "tacticId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OsGuess": {
+        "properties": {
+          "confidence": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "flavor": {
+            "type": "string"
+          },
+          "fuzzy": {
+            "type": "boolean"
+          },
+          "generic": {
+            "type": "boolean"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "osClass": {
+            "type": "string"
+          },
+          "packets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "side": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           }
         },
