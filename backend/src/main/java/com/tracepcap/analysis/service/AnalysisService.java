@@ -177,6 +177,8 @@ public class AnalysisService {
   private final LinkAnnouncementWriter linkAnnouncementWriter;
   private final OsFingerprintResolverService osFingerprintResolverService;
   private final OsFingerprintStore osFingerprintStore;
+  private final ServiceAnnouncementResolverService serviceAnnouncementResolverService;
+  private final ServiceAnnouncementStore serviceAnnouncementStore;
   private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
@@ -356,6 +358,8 @@ public class AnalysisService {
     List<LinkAnnouncementResolverService.Announcement> linkAnnouncements = List.of();
     /** Each host's passive OS guess from its TCP handshakes (#1487). */
     List<OsFingerprintResolverService.Guess> osGuesses = List.of();
+    /** What devices announce over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+    List<ServiceAnnouncementResolverService.Announcement> serviceAnnouncements = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -545,6 +549,8 @@ public class AnalysisService {
     run.linkAnnouncements = linkAnnouncementResolverService.resolve(run.pcap);
     // Each host's OS from its TCP SYNs and SYN-ACKs, p0f-style (#1487). Never throws.
     run.osGuesses = osFingerprintResolverService.resolve(run.pcap);
+    // Devices announcing what they are over mDNS, SSDP and WS-Discovery. Never throws.
+    run.serviceAnnouncements = serviceAnnouncementResolverService.resolve(run.pcap);
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
     // The same pass finds the clients that asked and were never answered, and IPv6's networks:
     // DHCPv6 leases and router advertisements (#1357).
@@ -581,6 +587,11 @@ public class AnalysisService {
             run.linkAnnouncements, hostAddresses(run.parseResult.getConversations()),
             run.parseResult.getHostMacs(), localityPolicy.currentRules());
     hostnameClaims.addAll(LinkAnnouncementResolverService.hostnameClaims(announced));
+    try {
+      serviceAnnouncementStore.replaceForFile(fileId, run.serviceAnnouncements);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} service announcement(s) for file {}: {}", run.serviceAnnouncements.size(), fileId, e.getMessage());
+    }
     try {
       osFingerprintStore.replaceForFile(fileId, run.osGuesses);
     } catch (Exception e) {
@@ -643,7 +654,8 @@ public class AnalysisService {
                 windowsIdentityClaimsByIp,
                 boards,
                 votes(LinkAnnouncementResolverService.deviceVotes(announced),
-                    OsFingerprintResolverService.deviceVotes(run.osGuesses))));
+                    OsFingerprintResolverService.deviceVotes(run.osGuesses),
+                    ServiceAnnouncementResolverService.deviceVotes(run.serviceAnnouncements))));
     // Each host's whole score board and rule votes, so a rule change can be re-scored (#925).
     for (HostClassificationEntity h : hostClassifications) {
       HostClassifier.Board board = boards.get(h.getIp());
@@ -1543,13 +1555,12 @@ public class AnalysisService {
   }
 
 
-  /** LLDP/CDP's device votes and the OS fingerprints' (#1487), per host. */
+  /** Each source's device votes, per host: LLDP/CDP, OS fingerprints (#1487), service announcements (#1458). */
+  @SafeVarargs
   private static Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> votes(
-      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> a,
-      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> b) {
+      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>>... sources) {
     Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> out = new LinkedHashMap<>();
-    a.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
-    b.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
+    for (var s : sources) s.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
     return out;
   }
 }

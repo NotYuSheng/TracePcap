@@ -1,0 +1,346 @@
+package com.tracepcap.analysis.service;
+
+import com.tracepcap.analysis.spi.ClassificationHint;
+import com.tracepcap.common.net.TsharkFields;
+import java.io.BufferedReader;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+/**
+ * What devices on the local network announce they are (#1458, #343, #1460), over three multicast
+ * discovery protocols:
+ *
+ * <ul>
+ *   <li><b>mDNS / DNS-SD</b> (UDP 5353): the services a device advertises ({@code _ipp._tcp},
+ *       {@code _googlecast._tcp}) and their TXT records, which often name the model ({@code
+ *       md=Chromecast Ultra}, {@code ty=HP LaserJet 400});
+ *   <li><b>SSDP / UPnP</b> (UDP 1900): its device type ({@code urn:…:device:MediaRenderer:1}), its
+ *       {@code SERVER} string, description URL and UUID;
+ *   <li><b>WS-Discovery</b> (UDP 3702): its types ({@code pub:Computer}, ONVIF's {@code
+ *       NetworkVideoTransmitter}) and scopes, where an ONVIF camera names its make and model.
+ * </ul>
+ *
+ * Only announcements count: an mDNS response, an SSDP NOTIFY or search reply, a WS-Discovery
+ * Hello or ProbeMatches. A client's query or search says what it looks for, not what it is.
+ * <b>REPORTED</b>: the device says it, nothing checks it. One read-only tshark pass; never throws.
+ */
+@Slf4j
+@Service
+public class ServiceAnnouncementResolverService {
+
+  static final String FILTER = "udp.port==5353 || udp.port==1900 || udp.port==3702";
+
+  static final String[] FIELDS = {
+    "ip.src", "udp.srcport", "udp.dstport", "dns.flags.response", "dns.ptr.domain_name", "dns.resp.name",
+    "dns.txt", "udp.payload"
+  };
+
+  // TXT values hold commas and semicolons, so fields and repeats split on control characters.
+  static final String SEPARATOR = "\u001f";
+  static final String AGGREGATOR = "\u001e";
+
+  /** At most this many hosts' announcements per capture. */
+  static final int MAX_HOSTS = 5_000;
+
+  /** A device's announcement votes below LLDP's (60): it's multicast anyone can send, and an app's. */
+  static final int VOTE_WEIGHT = 40;
+
+  /** What a device announced over one protocol. */
+  public record Announcement(
+      String ip, String protocol, String kind, String model, String name, List<String> services,
+      Map<String, String> details, int count) {}
+
+  public List<Announcement> resolve(File pcap) {
+    Map<String, Builder> byHost = new LinkedHashMap<>();
+    File out = null;
+    try {
+      out = File.createTempFile("tshark-announce-", ".tsv");
+      List<String> cmd = TsharkFields.command(FIELDS, "tshark", "-r", pcap.getAbsolutePath(), "-Y", FILTER,
+          "-T", "fields", "-E", "separator=" + SEPARATOR, "-E", "occurrence=a", "-E", "aggregator=" + AGGREGATOR);
+      Process p = new ProcessBuilder(cmd).redirectOutput(out).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+      if (!p.waitFor(2, TimeUnit.MINUTES)) {
+        p.destroyForcibly();
+        log.warn("Service announcement pass timed out");
+        return List.of();
+      }
+      try (BufferedReader br = java.nio.file.Files.newBufferedReader(out.toPath(), StandardCharsets.UTF_8)) {
+        String line;
+        while ((line = br.readLine()) != null) {
+          try {
+            accept(TsharkFields.fold(line.split(SEPARATOR, -1), FIELDS), byHost);
+          } catch (RuntimeException e) {
+            log.debug("Skipped a discovery packet: {}", e.getMessage()); // one bad row costs only itself
+          }
+        }
+      }
+    } catch (Exception e) {
+      log.warn("Service announcement pass failed: {}", e.getMessage());
+      return List.of();
+    } finally {
+      if (out != null && !out.delete()) out.deleteOnExit();
+    }
+    List<Announcement> result = byHost.values().stream().map(Builder::build).toList();
+    log.info("Service announcements: {} from {} host(s)", result.size(), result.stream().map(Announcement::ip).distinct().count());
+    return result;
+  }
+
+  /** One row: an mDNS response, an SSDP message or a WS-Discovery message. */
+  static void accept(String[] f, Map<String, Builder> byHost) {
+    if (f.length < FIELDS.length) return;
+    String ip = first(f[0]);
+    if (ip == null) return;
+    // Both ports, which are often the same (mDNS goes 5353 to 5353).
+    Set<String> ports = new java.util.HashSet<>(List.of(f[1].trim(), f[2].trim()));
+    if (ports.contains("5353")) {
+      if (!TsharkFields.isTrue(first(f[3]))) return; // a query
+      Builder b = builder(byHost, ip, "mDNS");
+      if (b == null) return;
+      for (String name : split(f[4])) b.mdnsName(name);
+      for (String name : split(f[5])) b.mdnsName(name);
+      for (String txt : split(f[6])) b.txt(txt);
+      b.count++;
+    } else if (ports.contains("1900")) {
+      String text = text(f[7]);
+      if (text == null) return;
+      Map<String, String> h = ssdpHeaders(text);
+      if (h == null) return; // an M-SEARCH, or not SSDP
+      Builder b = builder(byHost, ip, "SSDP");
+      if (b == null) return;
+      b.ssdp(h);
+      b.count++;
+    } else if (ports.contains("3702")) {
+      String text = text(f[7]);
+      if (text == null) return;
+      Map<String, String> w = wsDiscovery(text);
+      if (w == null) return; // a Probe, or not WS-Discovery
+      Builder b = builder(byHost, ip, "WS-Discovery");
+      if (b == null) return;
+      b.wsd(w);
+      b.count++;
+    }
+  }
+
+  private static Builder builder(Map<String, Builder> byHost, String ip, String protocol) {
+    String key = ip + "|" + protocol;
+    if (!byHost.containsKey(key) && byHost.size() >= MAX_HOSTS) return null;
+    return byHost.computeIfAbsent(key, k -> new Builder(ip, protocol));
+  }
+
+  /** The headers of an SSDP NOTIFY or search reply; null for an M-SEARCH or anything else. */
+  static Map<String, String> ssdpHeaders(String text) {
+    String[] lines = text.split("\r?\n");
+    if (lines.length == 0) return null;
+    String start = lines[0].trim().toUpperCase(Locale.ROOT);
+    if (!start.startsWith("NOTIFY") && !start.startsWith("HTTP/1.1 200")) return null;
+    Map<String, String> h = new LinkedHashMap<>();
+    for (int i = 1; i < lines.length; i++) {
+      int c = lines[i].indexOf(':');
+      if (c <= 0) continue;
+      h.putIfAbsent(lines[i].substring(0, c).trim().toUpperCase(Locale.ROOT), lines[i].substring(c + 1).trim());
+    }
+    return h;
+  }
+
+  private static final Pattern ACTION = Pattern.compile("<(?:\\w+:)?Action[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
+  private static final Pattern TYPES = Pattern.compile("<(?:\\w+:)?Types[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
+  private static final Pattern SCOPES = Pattern.compile("<(?:\\w+:)?Scopes[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
+  private static final Pattern XADDRS = Pattern.compile("<(?:\\w+:)?XAddrs[^>]*>([^<]*)</", Pattern.CASE_INSENSITIVE);
+
+  /** A WS-Discovery Hello or ProbeMatches' types, scopes and addresses; null for a Probe or Bye. */
+  static Map<String, String> wsDiscovery(String xml) {
+    Matcher a = ACTION.matcher(xml);
+    if (!a.find()) return null;
+    String action = a.group(1);
+    if (!action.endsWith("/Hello") && !action.endsWith("/ProbeMatches") && !action.endsWith("/ResolveMatches")) {
+      return null;
+    }
+    Map<String, String> w = new LinkedHashMap<>();
+    put(w, "types", TYPES, xml);
+    put(w, "scopes", SCOPES, xml);
+    put(w, "xaddrs", XADDRS, xml);
+    return w;
+  }
+
+  private static void put(Map<String, String> w, String key, Pattern p, String xml) {
+    Matcher m = p.matcher(xml);
+    if (m.find() && !m.group(1).isBlank()) w.put(key, m.group(1).trim().replaceAll("\\s+", " "));
+  }
+
+  /** Accumulates one host's announcements over one protocol. */
+  static final class Builder {
+    final String ip;
+    final String protocol;
+    final Set<String> services = new LinkedHashSet<>();
+    final Map<String, String> details = new LinkedHashMap<>();
+    String instance;
+    int count;
+
+    Builder(String ip, String protocol) {
+      this.ip = ip;
+      this.protocol = protocol;
+    }
+
+    /** "Living-Room-TV._googlecast._tcp.local" → service _googlecast._tcp, instance Living-Room-TV. */
+    void mdnsName(String name) {
+      Matcher m = Pattern.compile("^(?:(.+?)\\.)?(_[A-Za-z0-9-]+\\._(?:tcp|udp))\\.local\\.?$").matcher(name.trim());
+      if (!m.matches()) return;
+      String svc = m.group(2).toLowerCase(Locale.ROOT);
+      if (svc.equals("_services._dns-sd._udp")) return;
+      if (services.size() < 30) services.add(svc);
+      if (m.group(1) != null && instance == null && !m.group(1).startsWith("_")) instance = m.group(1);
+    }
+
+    void txt(String kv) {
+      int eq = kv.indexOf('=');
+      if (eq <= 0 || details.size() >= 40) return;
+      String k = kv.substring(0, eq).trim().toLowerCase(Locale.ROOT);
+      String v = kv.substring(eq + 1).trim();
+      if (!v.isEmpty() && v.length() <= 200) details.putIfAbsent(k, v);
+    }
+
+    void ssdp(Map<String, String> h) {
+      String type = h.getOrDefault("NT", h.get("ST"));
+      if (type != null && services.size() < 30) services.add(type);
+      for (String k : List.of("SERVER", "LOCATION", "USN")) {
+        String v = h.get(k);
+        if (v != null && v.length() <= 300) details.putIfAbsent(k.toLowerCase(Locale.ROOT), v);
+      }
+    }
+
+    void wsd(Map<String, String> w) {
+      if (w.get("types") != null) {
+        for (String t : w.get("types").split(" ")) if (services.size() < 30) services.add(t);
+      }
+      if (w.get("xaddrs") != null) details.putIfAbsent("xaddrs", cut(w.get("xaddrs"), 300));
+      if (w.get("scopes") != null) {
+        for (String s : w.get("scopes").split(" ")) {
+          Matcher m = Pattern.compile("onvif://www\\.onvif\\.org/(hardware|name|location|type)/(.+)").matcher(s);
+          if (m.matches()) details.putIfAbsent("onvif-" + m.group(1), decode(m.group(2)));
+        }
+      }
+    }
+
+    Announcement build() {
+      String kind = kind(protocol, services);
+      return new Announcement(ip, protocol, kind, model(details), name(details, instance), List.copyOf(services),
+          Map.copyOf(details), count);
+    }
+  }
+
+  /** What the device is, from the services it announces: Printer, Camera, Media device, ... or null. */
+  static String kind(String protocol, Set<String> services) {
+    for (String s : services) {
+      String v = s.toLowerCase(Locale.ROOT);
+      if (v.matches("_(ipps?|printer|pdl-datastream|uscan|uscans|scanner)\\._tcp") || v.contains("printdevicetype")
+          || v.contains(":device:printer")) return "Printer";
+      if (v.contains("networkvideotransmitter") || v.matches("_(rtsp|axis-video)\\._tcp")) return "Camera";
+      if (v.contains(":device:internetgatewaydevice") || v.contains(":device:wandevice")) return "Router";
+    }
+    for (String s : services) {
+      String v = s.toLowerCase(Locale.ROOT);
+      if (v.matches("_(googlecast|airplay|raop|spotify-connect|sonos|androidtvremote2?|amzn-wplay)\\._tcp")
+          || v.contains(":device:mediarenderer") || v.contains(":device:mediaserver") || v.contains("dial-multiscreen")) {
+        return "Media device";
+      }
+      if (v.matches("_(hap|homekit|matter|matterc)\\._(tcp|udp)")) return "Smart home";
+      if (v.equals("_apple-mobdev2._tcp")) return "Phone or tablet";
+      if (v.contains("pub:computer") || v.equals("_workstation._tcp")) return "Computer";
+      if (v.matches("_(smb|afpovertcp|adisk|nfs)\\._tcp")) return "File sharing";
+    }
+    return null;
+  }
+
+  /** The model it names: mDNS md / model / ty / product / am, ONVIF hardware. */
+  static String model(Map<String, String> d) {
+    for (String k : List.of("md", "model", "ty", "usb_mdl", "am", "onvif-hardware", "product")) {
+      String v = d.get(k);
+      if (v != null && !v.isBlank()) return cut(v.replaceAll("^\\((.*)\\)$", "$1"), 120);
+    }
+    return null;
+  }
+
+  /** The name it gives itself: mDNS fn / n, an ONVIF name, else its mDNS instance name. */
+  static String name(Map<String, String> d, String instance) {
+    for (String k : List.of("fn", "n", "onvif-name")) {
+      String v = d.get(k);
+      if (v != null && !v.isBlank()) return cut(v, 120);
+    }
+    return instance == null ? null : cut(instance, 120);
+  }
+
+  /**
+   * The device-type votes the announcements cast, beside LLDP's: a printer, camera, media device or
+   * smart-home device → IOT, a router → ROUTER, a phone → MOBILE, a computer → LAPTOP_DESKTOP (lower:
+   * a PC and a server both announce it). File sharing casts none (a NAS, or a PC sharing a folder).
+   */
+  public static Map<String, List<ClassificationHint>> deviceVotes(List<Announcement> announcements) {
+    Map<String, List<ClassificationHint>> out = new LinkedHashMap<>();
+    for (Announcement a : announcements) {
+      if (a.kind() == null) continue;
+      String type;
+      int weight = VOTE_WEIGHT;
+      switch (a.kind()) {
+        case "Printer", "Camera", "Media device", "Smart home" -> type = "IOT";
+        case "Router" -> type = "ROUTER";
+        case "Phone or tablet" -> type = "MOBILE";
+        case "Computer" -> {
+          type = "LAPTOP_DESKTOP";
+          weight = VOTE_WEIGHT / 2;
+        }
+        default -> type = null;
+      }
+      if (type == null) continue;
+      String source = a.protocol() + " announces " + a.kind().toLowerCase(Locale.ROOT)
+          + (a.model() != null ? " (" + a.model() + ")" : "");
+      List<ClassificationHint> votes = out.computeIfAbsent(a.ip(), k -> new ArrayList<>());
+      if (votes.stream().noneMatch(v -> v.source().equals(source))) votes.add(new ClassificationHint(source, type, weight));
+    }
+    return out;
+  }
+
+  private static String text(String hex) {
+    String h = first(hex);
+    if (h == null) return null;
+    h = h.replaceAll("[^0-9a-fA-F]", "");
+    if (h.isEmpty() || h.length() % 2 != 0) return null;
+    byte[] b = new byte[Math.min(h.length() / 2, 16_384)];
+    for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+    return new String(b, StandardCharsets.UTF_8);
+  }
+
+  private static List<String> split(String raw) {
+    if (raw == null || raw.isBlank()) return List.of();
+    List<String> out = new ArrayList<>();
+    for (String s : raw.split(AGGREGATOR)) if (!s.isBlank()) out.add(s.trim());
+    return out;
+  }
+
+  private static String first(String raw) {
+    List<String> s = split(raw);
+    return s.isEmpty() ? null : s.get(0);
+  }
+
+  private static String decode(String s) {
+    try {
+      return java.net.URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException e) {
+      return s;
+    }
+  }
+
+  private static String cut(String s, int max) {
+    return s == null || s.length() <= max ? s : s.substring(0, max);
+  }
+}

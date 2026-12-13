@@ -23,6 +23,8 @@ export const API_ENDPOINTS = {
   WINDOWS_LOGONS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/windows-logons`,
   /** What a network device on a host announced about itself over LLDP/CDP (#1459). */
+  SERVICE_ANNOUNCEMENTS: (fileId: string, ip: string) =>
+    `/files/${fileId}/hosts/${encodeURIComponent(ip)}/service-announcements`,
   LINK_ANNOUNCEMENTS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/link-announcements`,
   /** A network's own address entries layered on the default (#915 phase 4). */
