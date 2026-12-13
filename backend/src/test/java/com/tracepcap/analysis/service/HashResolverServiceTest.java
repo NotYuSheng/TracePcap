@@ -86,6 +86,20 @@ class HashResolverServiceTest {
   }
 
   @Test
+  void theRawSweepFindsNtlmInAProtocolTsharkDoesntDissect() {
+    assumeTrue(tshark(), "tshark not installed");
+    var svc = new HashResolverService();
+    // NTLM over TCP 9999: tshark's ntlmssp dissector sees nothing, so only the sweep finds it.
+    List<Hash> all = svc.resolve(new File("src/test/resources/fixtures/ntlm-unknown-proto.pcap"));
+    assertThat(all).singleElement().satisfies(h -> {
+      assertThat(h.username()).isEqualTo("carol");
+      assertThat(h.hashType()).isEqualTo(HashResolverService.NETNTLMV2);
+      assertThat(h.serverIp()).isEqualTo("10.0.0.99");
+      assertThat(h.hashcat()).startsWith("carol::CORP:1122334455667788:");
+    });
+  }
+
+  @Test
   void detectionDoesNotDependOnTheMessageTypeString() {
     var state = new HashResolverService.State();
     // Rows whose message-type column is the decimal "3" / "2" some tshark builds print: detection
