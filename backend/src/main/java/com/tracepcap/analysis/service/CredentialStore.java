@@ -29,21 +29,35 @@ public class CredentialStore implements CredentialLookup {
   private final CapturedCredentialRepository repository;
   private final JdbcTemplate jdbc;
 
-  /** Regenerates this file's credentials (re-analysis re-derives the same ones). */
+  /** Regenerates this file's credentials and hashes (re-analysis re-derives the same ones). */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void replaceForFile(UUID fileId, List<CredentialResolverService.Credential> credentials) {
+  public void replaceForFile(UUID fileId, List<CredentialResolverService.Credential> credentials,
+      List<HashResolverService.Hash> hashes) {
     repository.deleteByFileId(fileId);
-    if (credentials.isEmpty()) return;
-    repository.saveAll(credentials.stream()
-        .map(c -> CapturedCredentialEntity.builder()
-            .fileId(fileId).protocol(c.protocol()).mechanism(c.mechanism())
-            .clientIp(cut(c.clientIp(), 45)).clientPort(c.clientPort())
-            .serverIp(cut(c.serverIp(), 45)).serverPort(c.serverPort())
-            .target(cut(clean(c.target()), 255)).username(cut(clean(c.username()), 255)).secret(clean(c.secret()))
-            .outcome(c.outcome()).anonymous(c.anonymous()).firstFrame(c.firstFrame())
-            .firstSeen(c.firstSeen() == null ? null : ServerTime.of(c.firstSeen())).seen(c.count())
-            .build())
-        .toList());
+    List<CapturedCredentialEntity> rows = new java.util.ArrayList<>();
+    for (CredentialResolverService.Credential c : credentials) {
+      rows.add(CapturedCredentialEntity.builder()
+          .fileId(fileId).protocol(c.protocol()).mechanism(c.mechanism()).secretKind("password")
+          .clientIp(cut(c.clientIp(), 45)).clientPort(c.clientPort())
+          .serverIp(cut(c.serverIp(), 45)).serverPort(c.serverPort())
+          .target(cut(clean(c.target()), 255)).username(cut(clean(c.username()), 255)).secret(clean(c.secret()))
+          .outcome(c.outcome()).anonymous(c.anonymous()).firstFrame(c.firstFrame())
+          .firstSeen(c.firstSeen() == null ? null : ServerTime.of(c.firstSeen())).seen(c.count())
+          .build());
+    }
+    for (HashResolverService.Hash h : hashes) {
+      // The hash type goes in `mechanism`, so one column shows "Basic" / "USER/PASS" / "NetNTLMv2".
+      rows.add(CapturedCredentialEntity.builder()
+          .fileId(fileId).protocol(h.protocol()).mechanism(h.hashType()).secretKind("hash")
+          .hashType(h.hashType()).hashcatMode(h.hashcatMode()).salted(h.salted())
+          .clientIp(cut(h.clientIp(), 45)).clientPort(h.clientPort())
+          .serverIp(cut(h.serverIp(), 45)).serverPort(h.serverPort())
+          .username(cut(clean(h.username()), 255)).secret(clean(h.hashcat()))
+          .outcome(CredentialResolverService.UNKNOWN).anonymous(false).firstFrame(h.firstFrame())
+          .firstSeen(h.firstSeen() == null ? null : ServerTime.of(h.firstSeen())).seen(h.count())
+          .build());
+    }
+    if (!rows.isEmpty()) repository.saveAll(rows);
   }
 
   @Override
@@ -53,17 +67,20 @@ public class CredentialStore implements CredentialLookup {
     // The secret column is never selected here.
     return PagedSql.page(jdbc,
         "SELECT id, protocol, mechanism, client_ip, client_port, server_ip, server_port, target, username, outcome,"
-            + " anonymous, first_frame, first_seen, seen, count(*) OVER () AS total FROM captured_credentials"
+            + " anonymous, first_frame, first_seen, seen, secret_kind, hash_type, hashcat_mode, salted,"
+            + " count(*) OVER () AS total FROM captured_credentials"
             + " WHERE file_id = ? AND (? = '' OR position(? in lower(username || ' ' || protocol || ' ' || client_ip"
             + " || ' ' || server_ip || ' ' || COALESCE(target, ''))) > 0)"
-            + " ORDER BY (outcome = 'ACCEPTED') DESC, anonymous, seen DESC, id",
+            + " ORDER BY (outcome = 'ACCEPTED') DESC, (secret_kind = 'password') DESC, anonymous, seen DESC, id",
         (rs, i) -> {
           LocalDateTime first = rs.getObject("first_seen", LocalDateTime.class);
+          Integer mode = rs.getObject("hashcat_mode") == null ? null : rs.getInt("hashcat_mode");
           return new Credential(rs.getLong("id"), rs.getString("protocol"), rs.getString("mechanism"),
               rs.getString("client_ip"), rs.getInt("client_port"), rs.getString("server_ip"), rs.getInt("server_port"),
               rs.getString("target"), rs.getString("username"), MASK, rs.getString("outcome"),
               rs.getBoolean("anonymous"), rs.getLong("first_frame"),
-              first == null ? null : ServerTime.toInstant(first), rs.getInt("seen"));
+              first == null ? null : ServerTime.toInstant(first), rs.getInt("seen"),
+              rs.getString("secret_kind"), rs.getString("hash_type"), mode, rs.getBoolean("salted"));
         },
         page, pageSize, fileId, q, q);
   }

@@ -66,6 +66,22 @@ public class CapturedCredentialEntity {
   @Column(nullable = false, length = 10)
   private String outcome;
 
+  /** "password" (a cleartext login) or "hash" (a password hash to crack). */
+  @Column(name = "secret_kind", nullable = false, length = 10)
+  private String secretKind;
+
+  /** For a hash, its name: NetNTLMv1, NetNTLMv2. Null for a cleartext password. */
+  @Column(name = "hash_type", length = 40)
+  private String hashType;
+
+  /** For a hash, the hashcat mode to crack it with (5500, 5600). Null for a cleartext password. */
+  @Column(name = "hashcat_mode")
+  private Integer hashcatMode;
+
+  /** For a hash, whether it's salted (NetNTLM hashes are, by the server's challenge). */
+  @Column(nullable = false)
+  private boolean salted;
+
   @Column(nullable = false)
   private boolean anonymous;
 
