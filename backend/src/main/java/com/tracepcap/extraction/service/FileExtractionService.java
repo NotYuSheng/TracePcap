@@ -164,7 +164,7 @@ public class FileExtractionService implements FileExtractionStage {
   private final PacketLookup packetLookup;
   private final StorageService storageService;
   private final ExtractionLimits limits;
-  private final MalwareHashList malwareHashList;
+  private final com.tracepcap.extraction.service.scan.FileScanService fileScanService;
 
   // -------------------------------------------------------------------------
   // Public entry point
@@ -1211,14 +1211,12 @@ public class FileExtractionService implements FileExtractionStage {
 
     storageService.uploadBytes(data, minioPath, mimeType);
 
-    // A known-malware hash match: the file carries a malicious payload (#1488).
-    String scanVerdict = null;
-    String scanDetail = null;
-    var malwareFamily = malwareHashList.lookup(sha256);
-    if (malwareFamily.isPresent()) {
-      scanVerdict = "malicious";
-      scanDetail = malwareFamily.get().isBlank() ? "Known-malware hash" : "Known malware: " + malwareFamily.get();
-      log.warn("Extracted file {} (sha256={}) matches the malware hash list: {}", filename, sha256, scanDetail);
+    // Scan the bytes (hash list, ClamAV, …) and keep the strongest verdict (#1488).
+    var scan = fileScanService.scan(sha256, data);
+    String scanVerdict = scan.verdict();
+    String scanDetail = scan.detail();
+    if (scan.isMalicious()) {
+      log.warn("Extracted file {} (sha256={}) flagged by a scan: {}", filename, sha256, scanDetail);
     }
 
     ExtractedFileEntity entity =

@@ -257,6 +257,12 @@ services:
       EXTRACTION_MAX_FILE_SIZE_MB: ${EXTRACTION_MAX_FILE_SIZE_MB:-50}
       # Known-malware SHA-256 list checked against extracted files (#1488). Offline; empty = off.
       MALWARE_HASHLIST_PATH: ${MALWARE_HASHLIST_PATH:-}
+      # ClamAV file scan (#1488). Off by default; start the opt-in daemon with
+      # `docker compose -f docker-compose.offline.yml --profile clamav up -d`.
+      FILE_SCAN_CLAMAV_ENABLED: ${FILE_SCAN_CLAMAV_ENABLED:-false}
+      FILE_SCAN_CLAMAV_HOST: ${FILE_SCAN_CLAMAV_HOST:-clamav}
+      FILE_SCAN_CLAMAV_PORT: ${FILE_SCAN_CLAMAV_PORT:-3310}
+      FILE_SCAN_CLAMAV_TIMEOUT_MS: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:-30000}
       # Analysis tuning and detection thresholds. These are read by the backend
       # (application.yml) but were previously never passed in, so setting them had no
       # effect (#641). Defaults match application.yml exactly.
@@ -322,12 +328,36 @@ services:
     networks:
       - tracepcap-network
 
+  # Optional ClamAV daemon for file scanning (#1488), opt-in via its profile:
+  # `docker compose -f docker-compose.offline.yml --profile clamav up -d`. Pre-pull clamav/clamav:1.4
+  # into the air-gapped host first. The non-"_base" image ships signatures baked in and FRESHCLAMD is
+  # off, so it makes no outbound calls — offline-safe. Set FILE_SCAN_CLAMAV_ENABLED=true to use it.
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: tracepcap-clamav
+    profiles: ["clamav"]
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - tracepcap-network
+
 volumes:
   postgres_data:
     driver: local
   minio_data:
     driver: local
   config_data:
+    driver: local
+  clamav_data:
     driver: local
 
 networks:
