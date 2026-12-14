@@ -3,6 +3,7 @@ package com.tracepcap.extraction.service.scan;
 import com.tracepcap.extraction.service.MalwareHashList;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
  * reaches the network — it's the cheapest, most authoritative scanner, so a hit here is final.
  */
 @Component
+@Order(0)
 @RequiredArgsConstructor
 public class HashListScanner implements FileScanner {
 

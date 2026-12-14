@@ -285,6 +285,12 @@ tracepcap:
       host: ${FILE_SCAN_CLAMAV_HOST:clamav}
       port: ${FILE_SCAN_CLAMAV_PORT:3310}
       timeout-ms: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:30000}
+    yara:
+      # Operator-supplied YARA rules: a .yar/.yara file or a folder of them (searched recursively),
+      # e.g. under the config volume at /app/config/yara. Each file is test-compiled at startup and a
+      # broken one is left out. A match flags the file malicious. Empty (the default) = the scan is off.
+      rules-path: ${YARA_RULES_PATH:}
+      timeout-seconds: ${YARA_TIMEOUT_SECONDS:30}
   intelligence:
     max-clusters: ${INTELLIGENCE_MAX_CLUSTERS:60}   # Max cluster nodes returned per groupBy request
     max-edges: ${INTELLIGENCE_MAX_EDGES:200}         # Max edges returned per groupBy request

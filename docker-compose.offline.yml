@@ -263,6 +263,9 @@ services:
       FILE_SCAN_CLAMAV_HOST: ${FILE_SCAN_CLAMAV_HOST:-clamav}
       FILE_SCAN_CLAMAV_PORT: ${FILE_SCAN_CLAMAV_PORT:-3310}
       FILE_SCAN_CLAMAV_TIMEOUT_MS: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:-30000}
+      # YARA file scan (#1488): your own rules, e.g. /app/config/yara. Empty = off.
+      YARA_RULES_PATH: ${YARA_RULES_PATH:-}
+      YARA_TIMEOUT_SECONDS: ${YARA_TIMEOUT_SECONDS:-30}
       # Analysis tuning and detection thresholds. These are read by the backend
       # (application.yml) but were previously never passed in, so setting them had no
       # effect (#641). Defaults match application.yml exactly.

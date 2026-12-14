@@ -82,6 +82,8 @@ WORKDIR /app
 #               OISF's suricata-8.0 PPA (#1269): jammy's own package is 6.0.4, an end-of-life line
 #   tzdata    — timezone data
 #   gosu      — privilege-drop helper for entrypoint
+#   yara      — yara/yarac for the optional YARA file scan (#1488); idle unless YARA_RULES_PATH is
+#               set. No rules are bundled: operators supply their own, so nothing is fetched
 #
 # The ntop apt repo is required because Ubuntu 22.04's built-in nDPI (4.2-2)
 # lacks H.225/H.245 session tracking and several protocol signatures added in v5.
@@ -124,6 +126,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         tzdata \
         gosu \
         suricata \
+        yara \
         $NDPI_PACKAGES && \
     { [ "$TARGETARCH" != "amd64" ] || dpkg-query -W -f='${Version}' ndpi > /opt/ndpi-version; } && \
     ldconfig && \
