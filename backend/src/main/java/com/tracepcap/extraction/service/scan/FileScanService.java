@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
  * (#1488): any {@code malicious} wins; otherwise a {@code clean} opinion from a scanner that looked;
  * otherwise {@link ScanResult#unknown()} (nothing was configured, or every backend was unreachable).
  *
- * <p>The hash list is checked first — it's free and authoritative — so a known-malware hash short-
+ * <p>Scanners run in {@code @Order}: the hash list first (free and authoritative), so a known-malware hash short-
  * circuits the costlier content scan. Scanners fail open individually, so one being down never loses
  * another's verdict and never blocks the file from being stored.
  */
