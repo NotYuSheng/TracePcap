@@ -90,6 +90,13 @@ public class ExtractedFileEntity {
   @Column(name = "scan_detail", length = 255)
   private String scanDetail;
 
+  /**
+   * A fingerprint of the scanner setup that produced the verdict (#1488): the backfill rescans a
+   * file whose fingerprint isn't the current one. Null when never fully scanned.
+   */
+  @Column(name = "scanned_with", length = 64)
+  private String scannedWith;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
