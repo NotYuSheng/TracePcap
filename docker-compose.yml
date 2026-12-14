@@ -253,6 +253,12 @@ services:
       # A local file of known-malware SHA-256 hashes (e.g. a MalwareBazaar export), checked against
       # each extracted file (#1488). Offline: loaded once at startup. Empty = the check is off.
       MALWARE_HASHLIST_PATH: ${MALWARE_HASHLIST_PATH:-}
+      # ClamAV file scan (#1488). Off by default; start the opt-in daemon with
+      # `docker compose --profile clamav up -d`. Host/port default to the clamav service below.
+      FILE_SCAN_CLAMAV_ENABLED: ${FILE_SCAN_CLAMAV_ENABLED:-false}
+      FILE_SCAN_CLAMAV_HOST: ${FILE_SCAN_CLAMAV_HOST:-clamav}
+      FILE_SCAN_CLAMAV_PORT: ${FILE_SCAN_CLAMAV_PORT:-3310}
+      FILE_SCAN_CLAMAV_TIMEOUT_MS: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:-30000}
       # Geo from the bundled MMDB only, with no ipinfo.io probe or lookups (no runtime egress).
       # Set false to opt in to ipinfo.io when reachable. See .env.example.
       GEO_FORCE_OFFLINE: ${GEO_FORCE_OFFLINE:-true}
@@ -357,12 +363,37 @@ services:
     networks:
       - tracepcap-network
 
+  # Optional ClamAV daemon for file scanning (#1488). Opt-in: it only starts when you ask for its
+  # profile — `docker compose --profile clamav up -d`. The non-"_base" image ships signatures baked
+  # in, so it works offline with no download at start; the clamav_data volume persists (and lets
+  # freshclam update) them. FRESHCLAMD is off so the container makes no periodic outbound update
+  # calls — it stays fully offline. Set FILE_SCAN_CLAMAV_ENABLED=true so the backend uses it.
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: tracepcap-clamav
+    profiles: ["clamav"]
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - tracepcap-network
+
 volumes:
   postgres_data:
     driver: local
   minio_data:
     driver: local
   config_data:
+    driver: local
+  clamav_data:
     driver: local
 
 networks:

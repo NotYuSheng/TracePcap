@@ -277,6 +277,14 @@ tracepcap:
     # A local file of known-malware SHA-256 hashes (e.g. a MalwareBazaar export), checked against
     # every extracted file. Offline: loaded once at startup, never fetched. Empty = the check is off.
     malware-hashlist-path: ${MALWARE_HASHLIST_PATH:}
+    clamav:
+      # Scan each extracted file with a ClamAV daemon. Off by default — clamd ships a ~300 MB
+      # signature database, so it runs as the separate, opt-in `clamav` compose service. When on but
+      # clamd is unreachable, files are stored unscanned (fail-open), never blocked.
+      enabled: ${FILE_SCAN_CLAMAV_ENABLED:false}
+      host: ${FILE_SCAN_CLAMAV_HOST:clamav}
+      port: ${FILE_SCAN_CLAMAV_PORT:3310}
+      timeout-ms: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:30000}
   intelligence:
     max-clusters: ${INTELLIGENCE_MAX_CLUSTERS:60}   # Max cluster nodes returned per groupBy request
     max-edges: ${INTELLIGENCE_MAX_EDGES:200}         # Max edges returned per groupBy request
