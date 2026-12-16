@@ -10,7 +10,8 @@ import { NETWORK_NAME, seedWeekFiles, seedNetwork } from './demo-fixture';
  * shows: the map full screen and the capture played through, then a zoom onto one address that two
  * devices held in turn, one of them opened, and the map filtered down to the flagged flow (a
  * telnet login to a camera). Then a quick pass over the other screens that matter: the Overview,
- * the flagged conversations with one open, the story paged through and a question to the chat
+ * the flagged conversations with one open, the Artifacts (files, a cleartext login revealed, the
+ * websites visited), the story paged through and a question to the chat
  * (its tools listed under the answer), the MITRE ATT&CK page, and a network watched over eight
  * weekly captures, stepped back a week at a time. Snappy on purpose: about a second on a screen.
  * The story is written before the recording starts (setup, not story); the chat's wait is
@@ -31,11 +32,17 @@ const CAPTURE_PATH = path.resolve(here, '../../sample-files', CAPTURE);
 
 const timeline = new Timeline();
 
-/** The capture, uploaded once (kept, not expired) and reused by name after that. */
+/**
+ * The capture, uploaded once (kept, not expired) and reused after that. Reused only when the name
+ * and the size both match the committed file: regenerating the showcase changes its size, and a
+ * name-only match would film the stale upload (one from before #1538 had no logins to show).
+ */
 async function ensureCapture(request: APIRequestContext): Promise<string> {
+  const size = fs.statSync(CAPTURE_PATH).size;
   const list = await request.get('/api/v1/files?page=1&pageSize=200');
   const existing = ((await list.json()).data ?? []).find(
-    (f: { fileName: string; status: string }) => f.fileName === CAPTURE && f.status === 'completed'
+    (f: { fileName: string; fileSize: number; status: string }) =>
+      f.fileName === CAPTURE && f.fileSize === size && f.status === 'completed'
   );
   if (existing) return existing.fileId;
   const up = await request.post('/api/v1/files', {
@@ -265,6 +272,24 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   await expect(rows.first()).toBeVisible({ timeout: 10_000 });
   await showClick(page, rows.first());
   await page.waitForTimeout(1300);
+
+  // ── Artifacts ───────────────────────────────────────────────────────────────────────────────
+  // Everything the capture revealed in one place: the files it carried, the logins sent in the
+  // clear (one revealed), and the websites visited.
+  await openSection(page, /^Artifacts/);
+  await expect(page.getByRole('navigation', { name: 'Artifact sections' })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  const artifactSection = (name: RegExp) =>
+    page.getByRole('navigation', { name: 'Artifact sections' }).getByRole('button', { name });
+  await showClick(page, artifactSection(/^Credentials/));
+  const revealLogin = page.getByRole('button', { name: /^Reveal the password for / }).first();
+  await expect(revealLogin).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(500);
+  await showClick(page, revealLogin);
+  await expect(page.getByTestId('revealed-secret').first()).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1100);
+  await showClick(page, artifactSection(/^Websites/));
+  await page.waitForTimeout(1100);
 
   // ── Story ───────────────────────────────────────────────────────────────────────────────────
   // Written before the recording. Paged through quickly, top to bottom, then the chat: a question
