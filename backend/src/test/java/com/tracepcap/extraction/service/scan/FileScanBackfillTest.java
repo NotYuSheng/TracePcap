@@ -142,6 +142,21 @@ class FileScanBackfillTest {
   }
 
   @Test
+  void aScannerOutOfItsRateBudget_stopsTheRun_beforeReadingStorage() {
+    pending(List.of(stored(null), stored(null)));
+    FileScanner limited = new FileScanner() {
+      @Override public String name() { return "virustotal"; }
+      @Override public boolean enabled() { return true; }
+      @Override public ScanResult scan(String sha256, byte[] data) { return ScanResult.clean(); }
+      @Override public String fingerprint() { return "v1"; }
+      @Override public boolean ready() { return false; }
+    };
+    var run = backfill(limited).sweep();
+    assertThat(run.rescanned()).isZero();
+    verifyNoInteractions(storage);
+  }
+
+  @Test
   void aRunStopsAtItsCap_andWalksTheKeysetForward() {
     List<ExtractedFileEntity> rows = new ArrayList<>();
     for (int i = 0; i < 5; i++) rows.add(stored(null));

@@ -291,6 +291,16 @@ tracepcap:
       # broken one is left out. A match flags the file malicious. Empty (the default) = the scan is off.
       rules-path: ${YARA_RULES_PATH:}
       timeout-seconds: ${YARA_TIMEOUT_SECONDS:30}
+    virustotal:
+      # Opt-in, hash-only VirusTotal lookup: the one scanner that reaches the internet, so it's off
+      # unless both the flag and an API key are set. Sends a file's SHA-256 only, never its bytes.
+      enabled: ${FILE_SCAN_VIRUSTOTAL_ENABLED:false}
+      api-key: ${VIRUSTOTAL_API_KEY:}
+      # Engines that must flag a file before it counts as malicious.
+      min-detections: ${VIRUSTOTAL_MIN_DETECTIONS:3}
+      # The free API's limits; raise them for a premium key.
+      requests-per-minute: ${VIRUSTOTAL_REQUESTS_PER_MINUTE:4}
+      requests-per-day: ${VIRUSTOTAL_REQUESTS_PER_DAY:500}
   intelligence:
     max-clusters: ${INTELLIGENCE_MAX_CLUSTERS:60}   # Max cluster nodes returned per groupBy request
     max-edges: ${INTELLIGENCE_MAX_EDGES:200}         # Max edges returned per groupBy request

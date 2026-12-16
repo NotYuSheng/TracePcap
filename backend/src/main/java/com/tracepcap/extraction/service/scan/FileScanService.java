@@ -54,6 +54,11 @@ public class FileScanService {
    */
   public record ScanOutcome(ScanResult result, boolean complete) {}
 
+  /** Whether every enabled scanner can take another file now (none is out of its rate budget). */
+  public boolean ready() {
+    return scanners.stream().filter(FileScanner::enabled).allMatch(FileScanner::ready);
+  }
+
   /** True when at least one scanner is configured on. */
   public boolean anyEnabled() {
     return scanners.stream().anyMatch(FileScanner::enabled);

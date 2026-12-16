@@ -266,6 +266,12 @@ services:
       # YARA file scan (#1488): your own rules, e.g. /app/config/yara. Empty = off.
       YARA_RULES_PATH: ${YARA_RULES_PATH:-}
       YARA_TIMEOUT_SECONDS: ${YARA_TIMEOUT_SECONDS:-30}
+      # Opt-in VirusTotal hash lookup (#1488): reaches the internet, so off by default.
+      FILE_SCAN_VIRUSTOTAL_ENABLED: ${FILE_SCAN_VIRUSTOTAL_ENABLED:-false}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      VIRUSTOTAL_MIN_DETECTIONS: ${VIRUSTOTAL_MIN_DETECTIONS:-3}
+      VIRUSTOTAL_REQUESTS_PER_MINUTE: ${VIRUSTOTAL_REQUESTS_PER_MINUTE:-4}
+      VIRUSTOTAL_REQUESTS_PER_DAY: ${VIRUSTOTAL_REQUESTS_PER_DAY:-500}
       # Analysis tuning and detection thresholds. These are read by the backend
       # (application.yml) but were previously never passed in, so setting them had no
       # effect (#641). Defaults match application.yml exactly.

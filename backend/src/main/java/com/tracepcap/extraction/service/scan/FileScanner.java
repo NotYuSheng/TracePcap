@@ -29,4 +29,13 @@ public interface FileScanner {
    * (ClamAV's daemon unreachable); the backfill then waits rather than guess.
    */
   String fingerprint();
+
+  /**
+   * Whether it can take another file right now. A rate-limited lookup (VirusTotal's free tier) says
+   * no once its budget is spent; the backfill then stops its run rather than read and rescan files
+   * only to be told to wait. Local scanners are always ready.
+   */
+  default boolean ready() {
+    return true;
+  }
 }
