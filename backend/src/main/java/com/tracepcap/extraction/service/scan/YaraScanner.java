@@ -50,6 +50,9 @@ public class YaraScanner implements FileScanner {
 
   private volatile int ruleFiles;
 
+  /** SHA-256 of the compiled rules, so changed rules mean a rescan. */
+  private volatile String fingerprint;
+
   public YaraScanner(
       @Value("${tracepcap.scan.yara.rules-path:}") String rulesPath,
       @Value("${tracepcap.scan.yara.work-dir:/tmp/tracepcap-yara}") String workDir,
@@ -110,6 +113,7 @@ public class YaraScanner implements FileScanner {
             all.firstErrorLine());
         return;
       }
+      fingerprint = sha256Hex(Files.readAllBytes(out));
       compiled = out;
       ruleFiles = good.size();
       log.info("YARA scan: on, {} rule file(s) from {} ({} left out)",
@@ -144,9 +148,24 @@ public class YaraScanner implements FileScanner {
   }
 
   @Override
+  public String fingerprint() {
+    return fingerprint;
+  }
+
+  private static String sha256Hex(byte[] bytes) {
+    try {
+      return java.util.HexFormat.of()
+          .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  @Override
   public ScanResult scan(String sha256, byte[] data) {
     Path rules = compiled;
-    if (rules == null || data == null || data.length == 0) return ScanResult.unknown();
+    if (rules == null) return ScanResult.unknown();
+    if (data == null || data.length == 0) return ScanResult.skipped();
     Path target = null;
     try {
       target = Files.createTempFile(workDir, "scan-", ".bin");

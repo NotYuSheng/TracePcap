@@ -65,12 +65,37 @@ public class ClamAvScanner implements FileScanner {
     return enabled;
   }
 
+  /**
+   * clamd's engine and signature-database version, e.g. {@code ClamAV 1.4.1/27480/Sat Dec 13 …}: it
+   * changes when the signatures do, so files are rescanned against new signatures. Null when clamd
+   * can't be reached right now.
+   */
+  @Override
+  public String fingerprint() {
+    if (!enabled) return null;
+    try (Socket socket = new Socket()) {
+      socket.connect(new InetSocketAddress(host, port), timeoutMs);
+      socket.setSoTimeout(timeoutMs);
+      try (OutputStream out = socket.getOutputStream();
+          InputStream in = socket.getInputStream()) {
+        out.write("zVERSION\0".getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        String v = readReply(in);
+        return v.isEmpty() ? null : v;
+      }
+    } catch (IOException e) {
+      log.debug("ClamAV scan: clamd at {}:{} unreachable for VERSION ({})", host, port, e.getMessage());
+      return null;
+    }
+  }
+
   @Override
   public ScanResult scan(String sha256, byte[] data) {
-    if (!enabled || data == null || data.length == 0) return ScanResult.unknown();
+    if (!enabled) return ScanResult.unknown();
+    if (data == null || data.length == 0) return ScanResult.skipped();
     if (data.length > MAX_STREAM_BYTES) {
       log.debug("ClamAV scan: {} bytes exceeds clamd's stream limit; skipping", data.length);
-      return ScanResult.unknown();
+      return ScanResult.skipped();
     }
     try (Socket socket = new Socket()) {
       socket.connect(new InetSocketAddress(host, port), timeoutMs);

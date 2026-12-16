@@ -28,6 +28,11 @@ public class HashListScanner implements FileScanner {
   }
 
   @Override
+  public String fingerprint() {
+    return hashList.fingerprint();
+  }
+
+  @Override
   public ScanResult scan(String sha256, byte[] data) {
     Optional<String> family = hashList.lookup(sha256);
     if (family.isEmpty()) {

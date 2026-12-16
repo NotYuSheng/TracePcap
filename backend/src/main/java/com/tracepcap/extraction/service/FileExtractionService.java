@@ -1212,9 +1212,12 @@ public class FileExtractionService implements FileExtractionStage {
     storageService.uploadBytes(data, minioPath, mimeType);
 
     // Scan the bytes (hash list, ClamAV, …) and keep the strongest verdict (#1488).
-    var scan = fileScanService.scan(sha256, data);
+    var outcome = fileScanService.scanAll(sha256, data);
+    var scan = outcome.result();
     String scanVerdict = scan.verdict();
     String scanDetail = scan.detail();
+    // Which setup judged it; null when a scanner couldn't answer, so the backfill retries it.
+    String scannedWith = outcome.complete() ? fileScanService.signature().orElse(null) : null;
     if (scan.isMalicious()) {
       log.warn("Extracted file {} (sha256={}) flagged by a scan: {}", filename, sha256, scanDetail);
     }
@@ -1233,7 +1236,8 @@ public class FileExtractionService implements FileExtractionStage {
             .sourceDetail(detail == null || detail.length() <= 1000 ? detail : detail.substring(0, 1000))
             .parentId(parentId)
             .scanVerdict(scanVerdict)
-            .scanDetail(scanDetail == null || scanDetail.length() <= 255 ? scanDetail : scanDetail.substring(0, 255))
+            .scanDetail(scan.storedDetail())
+            .scannedWith(scannedWith)
             .build();
 
     extractedFileRepository.save(entity);
