@@ -54,6 +54,7 @@ class ArtifactQueriesIntegrationTest {
   @Autowired private JdbcTemplate jdbc;
   @Autowired private ConversationArtifactLookup conversations;
   @Autowired private HostLogArtifacts hostLogs;
+  @Autowired private com.tracepcap.extraction.service.ExtractedFileArtifacts fileArtifacts;
 
   private UUID file() {
     UUID file = UUID.randomUUID();
@@ -204,10 +205,53 @@ class ArtifactQueriesIntegrationTest {
       assertThat(n.dnsName().responseCodes()).containsExactly("NXDOMAIN");
     });
     assertThat(hostLogs.dnsNamesAcross(chain, "WEEK2", false, 1, 50).getTotal()).isEqualTo(1);
-    assertThat(hostLogs.countsAcross(chain)).isEqualTo(new HostLogArtifacts.NetworkCounts(3, 1));
+    assertThat(hostLogs.countsAcross(chain)).isEqualTo(new HostLogArtifacts.NetworkCounts(3, 1, 0, 0));
     assertThat(hostLogs.dnsNamesAcross(chain, null, true, 3, 1).getTotal())
         .as("a page past the end binds the same parameters").isEqualTo(1);
-    assertThat(hostLogs.countsAcross(List.of())).isEqualTo(new HostLogArtifacts.NetworkCounts(0, 0));
+    assertThat(hostLogs.countsAcross(List.of())).isEqualTo(new HostLogArtifacts.NetworkCounts(0, 0, 0, 0));
+  }
+
+  @Test
+  void webRequestsAndFilesAcrossANetworksSnapshots() {
+    UUID w1 = file(), w2 = file(), w3 = file();
+    String web = "INSERT INTO http_endpoint_log (file_id, server_ip, method, path, request_count, success_count,"
+        + " client_error_count, server_error_count, top_status) VALUES (?, '10.0.0.80', ?, ?, ?, ?, ?, 0, ?)";
+    jdbc.update(web, w1, "GET", "/index.html", 4, 4, 0, 200);
+    jdbc.update(web, w3, "GET", "/index.html", 6, 5, 1, 200);
+    jdbc.update(web, w3, "POST", "/admin/login", 9, 0, 9, 401);
+    String f = "INSERT INTO extracted_files (id, file_id, filename, mime_type, file_size, sha256, minio_path,"
+        + " extraction_method, skipped_reason, scan_verdict, scan_detail, source_url, created_at)"
+        + " VALUES (?, ?, ?, ?, ?, ?, ?, 'tshark_http', ?, ?, ?, ?, now())";
+    jdbc.update(f, UUID.randomUUID(), w1, "setup.exe", "application/x-msdownload", 100L, "AA11", "p1", null, null, null, "http://x/setup.exe");
+    jdbc.update(f, UUID.randomUUID(), w2, "setup(1).exe", "application/x-msdownload", 100L, "aa11", "p2", null, null, null, null);
+    jdbc.update(f, UUID.randomUUID(), w3, "invoice.exe", "application/x-msdownload", 50L, "bb22", "p3", null, "malicious", "ClamAV: Win.Trojan.X", null);
+    jdbc.update(f, UUID.randomUUID(), w3, "huge.iso", null, 9_000_000_000L, null, null, "exceeds_size_limit", null, null, null);
+    List<UUID> chain = List.of(w1, w2, w3);
+
+    var reqs = hostLogs.webRequestsAcross(chain, null, false, 1, 50);
+    assertThat(reqs.getData()).extracting(r -> r.webRequest().path()).containsExactly("/admin/login", "/index.html");
+    var index = reqs.getData().get(1);
+    assertThat(index.webRequest().requests()).isEqualTo(10);
+    assertThat(index.webRequest().clientErrors()).isEqualTo(1);
+    assertThat(index.spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 2, 2));
+    assertThat(hostLogs.webRequestsAcross(chain, null, true, 1, 50).getData())
+        .extracting(r -> r.webRequest().path()).containsExactly("/admin/login");
+    assertThat(hostLogs.countsAcross(chain)).isEqualTo(new HostLogArtifacts.NetworkCounts(0, 0, 2, 1));
+
+    var files = fileArtifacts.filesAcross(chain, null, false, 1, 50);
+    assertThat(files.getData()).extracting(x -> x.file().sha256())
+        .as("malicious first; the size-limit skip has no hash").containsExactly("bb22", "aa11");
+    var bad = files.getData().get(0).file();
+    assertThat(bad.malicious()).isTrue();
+    assertThat(bad.scanDetail()).isEqualTo("ClamAV: Win.Trojan.X");
+    var setup = files.getData().get(1);
+    assertThat(setup.file().copies()).as("hashes match whatever their case").isEqualTo(2);
+    assertThat(setup.file().names()).containsExactlyInAnyOrder("setup.exe", "setup(1).exe");
+    assertThat(setup.file().sourceUrl()).isEqualTo("http://x/setup.exe");
+    assertThat(setup.spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 1, 2));
+    assertThat(fileArtifacts.filesAcross(chain, "invoice", false, 1, 50).getTotal()).isEqualTo(1);
+    assertThat(fileArtifacts.countsAcross(chain))
+        .isEqualTo(new com.tracepcap.extraction.service.ExtractedFileArtifacts.NetworkCounts(2, 1, 1));
   }
 
   @Test

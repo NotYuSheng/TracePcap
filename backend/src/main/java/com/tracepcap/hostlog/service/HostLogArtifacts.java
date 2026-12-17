@@ -108,18 +108,60 @@ public class HostLogArtifacts {
         page, pageSize, CaptureSpread.uuidArray(fileIds), q, q, newInLatest, CaptureSpread.latest(fileIds));
   }
 
-  /** How many names were looked up across the captures, and how many first in the last one. */
-  public record NetworkCounts(long dnsNames, long newDnsNames) {}
+  /** A path one web server served across a network's captures (#1536), and where it was seen. */
+  public record NetworkWebRequest(WebRequest webRequest, CaptureSpread spread) {}
+
+  /**
+   * Every path served across several captures, by server, method and path, in one query: newest
+   * first, then busiest. The status, content type and software are those of the busiest capture.
+   */
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkWebRequest> webRequestsAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize) {
+    if (fileIds.isEmpty()) return PagedResponse.of(List.of(), 0, page, pageSize);
+    String q = search(query);
+    return PagedSql.page(jdbc,
+        "WITH " + CaptureSpread.SNAPSHOTS
+            + " SELECT server_ip, method, path, sum(request_count) AS requests, sum(success_count) AS ok,"
+            + " sum(client_error_count) AS client_errors, sum(server_error_count) AS server_errors,"
+            + " (array_agg(top_status ORDER BY request_count DESC) FILTER (WHERE top_status IS NOT NULL))[1] AS top_status,"
+            + " (array_agg(content_type ORDER BY request_count DESC) FILTER (WHERE content_type IS NOT NULL))[1] AS content_type,"
+            + " (array_agg(server_software ORDER BY request_count DESC) FILTER (WHERE server_software IS NOT NULL))[1] AS software,"
+            + CaptureSpread.COLUMNS + " count(*) OVER () AS total"
+            + " FROM http_endpoint_log JOIN s ON s.file_id = http_endpoint_log.file_id"
+            + " WHERE (? = '' OR position(? in lower(path || ' ' || server_ip)) > 0)"
+            + " GROUP BY server_ip, method, path" + CaptureSpread.NEW_ONLY
+            + " ORDER BY first_ord DESC, requests DESC, path, server_ip, method NULLS LAST",
+        (rs, i) -> {
+          Integer top = rs.getObject("top_status") == null ? null : rs.getInt("top_status");
+          return new NetworkWebRequest(
+              new WebRequest(rs.getString("server_ip"), rs.getString("method"), rs.getString("path"),
+                  rs.getLong("requests"), rs.getLong("ok"), rs.getLong("client_errors"), rs.getLong("server_errors"),
+                  top, rs.getString("content_type"), rs.getString("software")),
+              CaptureSpread.of(rs));
+        },
+        page, pageSize, CaptureSpread.uuidArray(fileIds), q, q, newInLatest, CaptureSpread.latest(fileIds));
+  }
+
+  /** How many names and web paths across the captures, and how many first in the last one. */
+  public record NetworkCounts(long dnsNames, long newDnsNames, long webRequests, long newWebRequests) {}
 
   @Transactional(readOnly = true)
   public NetworkCounts countsAcross(List<UUID> fileIds) {
-    if (fileIds.isEmpty()) return new NetworkCounts(0, 0);
-    return jdbc.queryForObject(
+    if (fileIds.isEmpty()) return new NetworkCounts(0, 0, 0, 0);
+    String ids = CaptureSpread.uuidArray(fileIds);
+    int latest = CaptureSpread.latest(fileIds);
+    long[] dns = jdbc.queryForObject(
         "WITH " + CaptureSpread.SNAPSHOTS + " SELECT count(*), count(*) FILTER (WHERE f = ?) FROM"
             + " (SELECT min(s.ord) AS f FROM dns_query_log JOIN s ON s.file_id = dns_query_log.file_id"
             + " GROUP BY lower(query_name)) x",
-        (rs, i) -> new NetworkCounts(rs.getLong(1), rs.getLong(2)),
-        CaptureSpread.uuidArray(fileIds), CaptureSpread.latest(fileIds));
+        (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, ids, latest);
+    long[] web = jdbc.queryForObject(
+        "WITH " + CaptureSpread.SNAPSHOTS + " SELECT count(*), count(*) FILTER (WHERE f = ?) FROM"
+            + " (SELECT min(s.ord) AS f FROM http_endpoint_log JOIN s ON s.file_id = http_endpoint_log.file_id"
+            + " GROUP BY server_ip, method, path) x",
+        (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2)}, ids, latest);
+    return new NetworkCounts(dns[0], dns[1], web[0], web[1]);
   }
 
   /** How many names were looked up and how many web paths served. */

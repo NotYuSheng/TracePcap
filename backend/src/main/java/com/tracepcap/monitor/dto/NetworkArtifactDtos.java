@@ -3,7 +3,9 @@ package com.tracepcap.monitor.dto;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Certificate;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.UserAgent;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Website;
+import com.tracepcap.extraction.service.ExtractedFileArtifacts.FileSummary;
 import com.tracepcap.hostlog.service.HostLogArtifacts.DnsName;
+import com.tracepcap.hostlog.service.HostLogArtifacts.WebRequest;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -29,6 +31,10 @@ public final class NetworkArtifactDtos {
 
   public record NetworkDnsName(DnsName dnsName, ArtifactSeen seen) {}
 
+  public record NetworkWebRequest(WebRequest webRequest, ArtifactSeen seen) {}
+
+  public record NetworkFile(FileSummary file, ArtifactSeen seen) {}
+
   /** The sections' counts, and how many of each first appeared in the latest snapshot. */
   public record NetworkArtifactSummary(
       int snapshots,
@@ -40,5 +46,10 @@ public final class NetworkArtifactDtos {
       long userAgents,
       long newUserAgents,
       long dnsNames,
-      long newDnsNames) {}
+      long newDnsNames,
+      long webRequests,
+      long newWebRequests,
+      long files,
+      long newFiles,
+      long maliciousFiles) {}
 }

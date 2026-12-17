@@ -57,6 +57,9 @@ export const API_ENDPOINTS = {
     `/monitor/networks/${networkId}/artifacts/user-agents`,
   NETWORK_ARTIFACT_DNS_NAMES: (networkId: string) =>
     `/monitor/networks/${networkId}/artifacts/dns-names`,
+  NETWORK_ARTIFACT_WEB_REQUESTS: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/web-requests`,
+  NETWORK_ARTIFACT_FILES: (networkId: string) => `/monitor/networks/${networkId}/artifacts/files`,
   NETWORK_DEVICE_LINK_SUGGESTIONS: (networkId: string) => `/monitor/networks/${networkId}/device-link-suggestions`,
   NETWORK_DEVICE_LINKS: (networkId: string) => `/monitor/networks/${networkId}/device-links`,
   NETWORK_DEVICE_LINK: (networkId: string, linkId: number) => `/monitor/networks/${networkId}/device-links/${linkId}`,

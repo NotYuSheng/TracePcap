@@ -12,7 +12,7 @@ import {
   type NetworkArtifactRow,
   type NetworkArtifactSummary,
 } from '@/features/artifacts/networkArtifactsService';
-import { formatDate, formatNumber } from '@/utils/formatters';
+import { formatBytes, formatDate, formatNumber } from '@/utils/formatters';
 import '@/pages/Artifacts/ArtifactsPage.css';
 
 /** Where a row was seen across the network's captures, and whether it's new in the latest. */
@@ -61,6 +61,67 @@ function across<K extends ArtifactSectionKey, N extends NetworkArtifactKey>(
   return [name, { header: 'Seen', cell: row => <SeenCell seen={row.seen} /> }, ...rest];
 }
 
+/** A long value cut to `max` characters, with an ellipsis. */
+const shorten = (v: string, max: number) => (v.length > max ? `${v.slice(0, max - 1)}…` : v);
+
+/** Files have no capture-page columns to borrow (their page is its own): these are theirs. */
+const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
+  {
+    header: 'Name',
+    cell: r => {
+      const f = r.file;
+      const others = (f?.nameCount ?? 0) - 1;
+      return (
+        <span className="artifact-name text-break">
+          {f?.names?.[0] ?? '—'}
+          {others > 0 && (
+            <span className="text-muted small"> +{formatNumber(others)} other names</span>
+          )}
+          {f?.malicious && (
+            <span className="d-block">
+              <Badge bg="danger">Malicious</Badge>
+              {f.scanDetail && <span className="small ms-1">{f.scanDetail}</span>}
+            </span>
+          )}
+        </span>
+      );
+    },
+  },
+  { header: 'Seen', cell: r => <SeenCell seen={r.seen} /> },
+  { header: 'Type', cell: r => r.file?.mimeType ?? '—' },
+  {
+    header: 'Size',
+    numeric: true,
+    cell: r => (
+      <span className="text-nowrap">{r.file?.size != null ? formatBytes(r.file.size) : '—'}</span>
+    ),
+  },
+  { header: 'Copies', numeric: true, cell: r => formatNumber(r.file?.copies ?? 0) },
+  {
+    header: 'From',
+    cell: r =>
+      r.file?.sourceUrl ? (
+        <span
+          className="d-inline-block font-monospace small text-break"
+          style={{ minWidth: '14rem' }}
+        >
+          {shorten(r.file.sourceUrl, 48)}
+        </span>
+      ) : (
+        '—'
+      ),
+  },
+  {
+    // The first 16 characters tell files apart at a glance; search matches the whole hash.
+    header: 'SHA-256',
+    cell: r => (
+      <span className="font-monospace small text-nowrap">
+        {r.file?.sha256 ? shorten(r.file.sha256, 16) : '—'}
+      </span>
+    ),
+  },
+];
+
 interface SectionMeta {
   key: NetworkArtifactKey;
   label: string;
@@ -74,12 +135,24 @@ interface SectionMeta {
 
 const SECTIONS: SectionMeta[] = [
   {
+    key: 'files',
+    label: 'Files',
+    icon: 'bi-file-earmark-arrow-down',
+    noun: ['file', 'files'],
+    searchLabel: 'Search names, types and hashes',
+    blurb:
+      "The files the network's captures carried, one row per contents: a file downloaded again is one row seen in several captures. Anything a scan flagged comes first.",
+    total: s => s.files,
+    fresh: s => s.newFiles,
+  },
+  {
     key: 'websites',
     label: 'Websites',
     icon: 'bi-globe2',
     noun: ['website', 'websites'],
     searchLabel: 'Search names',
-    blurb: "The sites the network's clients reached, across its captures, newest first: a domain the network never reached before stands out at the top.",
+    blurb:
+      "The sites the network's clients reached, across its captures, newest first: a domain the network never reached before stands out at the top.",
     total: s => s.websites,
     fresh: s => s.newWebsites,
   },
@@ -89,9 +162,21 @@ const SECTIONS: SectionMeta[] = [
     icon: 'bi-signpost-split',
     noun: ['name', 'names'],
     searchLabel: 'Search names',
-    blurb: "Every name the network's hosts looked up, across its captures, newest first: a new name with no answer is often malware trying generated domains.",
+    blurb:
+      "Every name the network's hosts looked up, across its captures, newest first: a new name with no answer is often malware trying generated domains.",
     total: s => s.dnsNames,
     fresh: s => s.newDnsNames,
+  },
+  {
+    key: 'web-requests',
+    label: 'Web requests',
+    icon: 'bi-arrow-left-right',
+    noun: ['path', 'paths'],
+    searchLabel: 'Search paths and servers',
+    blurb:
+      "Every path the network's plain-HTTP servers served, across its captures, newest first: a new admin page or a burst of errors on one stands out.",
+    total: s => s.webRequests,
+    fresh: s => s.newWebRequests,
   },
   {
     key: 'certificates',
@@ -99,7 +184,8 @@ const SECTIONS: SectionMeta[] = [
     icon: 'bi-patch-check',
     noun: ['certificate', 'certificates'],
     searchLabel: 'Search subjects, issuers and names',
-    blurb: "The server certificates seen across the network's captures, newest first: a new certificate on a known server is worth a look.",
+    blurb:
+      "The server certificates seen across the network's captures, newest first: a new certificate on a known server is worth a look.",
     total: s => s.certificates,
     fresh: s => s.newCertificates,
   },
@@ -109,17 +195,35 @@ const SECTIONS: SectionMeta[] = [
     icon: 'bi-window',
     noun: ['user agent', 'user agents'],
     searchLabel: 'Search user agents',
-    blurb: "The HTTP user agents seen across the network's captures, newest first: a new one is often a new tool or script on the network.",
+    blurb:
+      "The HTTP user agents seen across the network's captures, newest first: a new one is often a new tool or script on the network.",
     total: s => s.userAgents,
     fresh: s => s.newUserAgents,
   },
 ];
 
 const COLUMNS = {
-  websites: across<'websites', 'websites'>(c => c.websites, r => r.website),
-  certificates: across<'certificates', 'certificates'>(c => c.certs, r => r.certificate),
-  'user-agents': across<'user-agents', 'user-agents'>(c => c.agents, r => r.userAgent),
-  'dns-names': across<'dns-names', 'dns-names'>(c => c.dns, r => r.dnsName),
+  websites: across<'websites', 'websites'>(
+    c => c.websites,
+    r => r.website
+  ),
+  certificates: across<'certificates', 'certificates'>(
+    c => c.certs,
+    r => r.certificate
+  ),
+  'user-agents': across<'user-agents', 'user-agents'>(
+    c => c.agents,
+    r => r.userAgent
+  ),
+  'dns-names': across<'dns-names', 'dns-names'>(
+    c => c.dns,
+    r => r.dnsName
+  ),
+  'web-requests': across<'web-requests', 'web-requests'>(
+    c => c.web,
+    r => r.webRequest
+  ),
+  files: FILE_COLUMNS,
 };
 
 /**
@@ -127,8 +231,14 @@ const COLUMNS = {
  * design as a capture's Artifacts tab, each row saying which captures it was seen in, with a filter
  * for what's new in the latest capture.
  */
-export function NetworkArtifacts({ networkId, snapshotCount }: { networkId: string; snapshotCount: number }) {
-  const [section, setSection] = useState<NetworkArtifactKey>('websites');
+export function NetworkArtifacts({
+  networkId,
+  snapshotCount,
+}: {
+  networkId: string;
+  snapshotCount: number;
+}) {
+  const [section, setSection] = useState<NetworkArtifactKey>('files');
   const [newOnly, setNewOnly] = useState(false);
   const [summary, setSummary] = useState<NetworkArtifactSummary | null>(null);
 
@@ -157,8 +267,9 @@ export function NetworkArtifacts({ networkId, snapshotCount }: { networkId: stri
       <div>
         <h2 className="h4 mb-1">Artifacts</h2>
         <p className="text-muted small mb-0">
-          Everything this network&apos;s captures revealed, across all {formatNumber(snapshotCount)} of them.
-          Each row says which captures it was seen in{latest ? <>; &ldquo;New&rdquo; means first seen in the latest, {latest}</> : null}.
+          Everything this network&apos;s captures revealed, across all {formatNumber(snapshotCount)}{' '}
+          of them. Each row says which captures it was seen in
+          {latest ? <>; &ldquo;New&rdquo; means first seen in the latest, {latest}</> : null}.
         </p>
       </div>
       <div className="artifacts-layout">
@@ -177,6 +288,15 @@ export function NetworkArtifacts({ networkId, snapshotCount }: { networkId: stri
               >
                 <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
                 <span className="flex-grow-1 text-start">{s.label}</span>
+                {s.key === 'files' && (summary?.maliciousFiles ?? 0) > 0 && (
+                  <Badge
+                    bg="danger"
+                    className="me-1"
+                    aria-label={`${summary?.maliciousFiles} malicious`}
+                  >
+                    {formatNumber(summary?.maliciousFiles ?? 0)} malicious
+                  </Badge>
+                )}
                 {fresh != null && fresh > 0 && (
                   <Badge bg="primary" className="me-1" aria-label={`${fresh} new`}>
                     +{formatNumber(fresh)}
@@ -199,14 +319,14 @@ export function NetworkArtifacts({ networkId, snapshotCount }: { networkId: stri
             measured={
               <>
                 <p className="mb-2">
-                  Each capture&apos;s own {meta.noun[1]}, read in place and merged across the network&apos;s
-                  captures in their timeline order. <em>Seen</em> says in how many captures it appeared, and
-                  the first and last.
+                  Each capture&apos;s own {meta.noun[1]}, read in place and merged across the
+                  network&apos;s captures in their timeline order. <em>Seen</em> says in how many
+                  captures it appeared, and the first and last.
                 </p>
                 <p className="mb-0">
-                  <em>New</em> means its first capture is the latest one: the switch above the table keeps only
-                  those, so a weekly review starts with what changed. Addresses open the latest capture it was
-                  seen in.
+                  <em>New</em> means its first capture is the latest one: the switch above the table
+                  keeps only those, so a weekly review starts with what changed. Addresses open the
+                  latest capture it was seen in.
                 </p>
               </>
             }
@@ -215,7 +335,9 @@ export function NetworkArtifacts({ networkId, snapshotCount }: { networkId: stri
               key={meta.key}
               testId={`network-artifact-section-${meta.key}`}
               sourceKey={`${networkId}|${meta.key}|${newOnly}|${snapshotCount}`}
-              fetchPage={p => networkArtifactsService.section(networkId, meta.key, { ...p, newOnly })}
+              fetchPage={p =>
+                networkArtifactsService.section(networkId, meta.key, { ...p, newOnly })
+              }
               columns={COLUMNS[meta.key] as TableColumn<NetworkArtifactRow<typeof meta.key>>[]}
               searchLabel={meta.searchLabel}
               emptyText={

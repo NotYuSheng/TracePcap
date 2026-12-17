@@ -61,6 +61,9 @@ describe('NetworkArtifacts', () => {
           newDnsNames: 0,
         })
       ),
+      http.get('*/monitor/networks/n1/artifacts/files', () =>
+        HttpResponse.json({ data: [], page: 1, pageSize: 50, total: 0, totalPages: 0 })
+      ),
       http.get('*/monitor/networks/n1/artifacts/websites', ({ request }) => {
         const newOnly = new URL(request.url).searchParams.get('newOnly') === 'true';
         asked.push(newOnly ? 'new' : 'all');
@@ -83,6 +86,13 @@ describe('NetworkArtifacts', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(
+      within(
+        await screen.findByRole('navigation', { name: 'Network artifact sections' })
+      ).getByRole('button', {
+        name: /^Websites/,
+      })
+    );
     expect(await screen.findByText('old.example')).toBeInTheDocument();
     expect(screen.getByText('3 of 3 captures')).toBeInTheDocument();
     // One "New" badge on the new row; the section's nav shows +1 new.
@@ -116,7 +126,7 @@ describe('NetworkArtifacts', () => {
           newDnsNames: 1,
         })
       ),
-      http.get('*/monitor/networks/n2/artifacts/websites', () =>
+      http.get('*/monitor/networks/n2/artifacts/files', () =>
         HttpResponse.json({ data: [], page: 1, pageSize: 50, total: 0, totalPages: 0 })
       ),
       http.get('*/monitor/networks/n2/artifacts/dns-names', () =>
@@ -161,5 +171,59 @@ describe('NetworkArtifacts', () => {
     expect(await screen.findByText('xk3j9qpz.bad')).toBeInTheDocument();
     expect(screen.getByText('NXDOMAIN')).toBeInTheDocument();
     expect(screen.getByText('New')).toBeInTheDocument();
+  });
+
+  it('opens on Files, a malicious file first with its verdict, and counts it in the section list', async () => {
+    server.use(
+      http.get('*/monitor/networks/n3/artifacts', () =>
+        HttpResponse.json({
+          snapshots: 2,
+          latest: snap(1, '02'),
+          files: 1,
+          newFiles: 1,
+          maliciousFiles: 1,
+        })
+      ),
+      http.get('*/monitor/networks/n3/artifacts/files', () =>
+        HttpResponse.json({
+          data: [
+            {
+              file: {
+                sha256: 'bb22',
+                names: ['invoice.exe'],
+                nameCount: 2,
+                mimeType: 'application/x-msdownload',
+                size: 50,
+                copies: 1,
+                malicious: true,
+                scanDetail: 'ClamAV: Win.Trojan.X',
+                sourceUrl: 'http://x/invoice.exe',
+              },
+              seen: {
+                first: snap(1, '02'),
+                last: snap(1, '02'),
+                seenIn: 1,
+                snapshotCount: 2,
+                newInLatest: true,
+              },
+            },
+          ],
+          page: 1,
+          pageSize: 50,
+          total: 1,
+          totalPages: 1,
+        })
+      )
+    );
+    render(
+      <MemoryRouter>
+        <NetworkArtifacts networkId="n3" snapshotCount={2} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('invoice.exe')).toBeInTheDocument();
+    expect(screen.getByText('Malicious')).toBeInTheDocument();
+    expect(screen.getByText('ClamAV: Win.Trojan.X')).toBeInTheDocument();
+    expect(screen.getByText(/\+1 other names/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('1 malicious')).toBeInTheDocument();
   });
 });

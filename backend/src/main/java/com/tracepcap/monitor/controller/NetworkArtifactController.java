@@ -3,6 +3,8 @@ package com.tracepcap.monitor.controller;
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkCertificate;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkDnsName;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkFile;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebRequest;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkUserAgent;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebsite;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkArtifactSummary;
@@ -33,7 +35,7 @@ public class NetworkArtifactController {
   private final NetworkArtifactService service;
 
   @GetMapping
-  @Operation(summary = "How many websites, certificates, user agents and DNS names the network's snapshots revealed, and how many are new in the latest")
+  @Operation(summary = "How many of each artifact the network's snapshots revealed, and how many are new in the latest")
   public NetworkArtifactSummary networkArtifactSummary(@PathVariable UUID networkId) {
     return service.summary(networkId);
   }
@@ -84,5 +86,29 @@ public class NetworkArtifactController {
       @RequestParam(defaultValue = "1") @Min(1) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
     return service.dnsNames(networkId, q, newOnly, page, pageSize);
+  }
+
+  @GetMapping("/web-requests")
+  @Operation(summary = "Every path the network's web servers served, across its snapshots, newest first")
+  public PagedResponse<NetworkWebRequest> networkWebRequests(
+      @PathVariable UUID networkId,
+      @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "false") boolean newOnly,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
+    return service.webRequests(networkId, q, newOnly, page, pageSize);
+  }
+
+  @GetMapping("/files")
+  @Operation(
+      summary = "The files the network's captures carried, one row per contents (SHA-256), malicious first",
+      description = "A file downloaded again is one row seen in several snapshots; newOnly keeps hashes first seen in the latest.")
+  public PagedResponse<NetworkFile> networkFiles(
+      @PathVariable UUID networkId,
+      @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "false") boolean newOnly,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
+    return service.files(networkId, q, newOnly, page, pageSize);
   }
 }
