@@ -10,6 +10,7 @@ interface NetworkSectionPaths {
   websites: Schema<'PagedResponseNetworkWebsite'>;
   certificates: Schema<'PagedResponseNetworkCertificate'>;
   'user-agents': Schema<'PagedResponseNetworkUserAgent'>;
+  'dns-names': Schema<'PagedResponseNetworkDnsName'>;
 }
 
 /** A section a network's Artifacts view has. */
@@ -24,6 +25,7 @@ const SECTION_URL: Record<NetworkArtifactKey, (networkId: string) => string> = {
   websites: API_ENDPOINTS.NETWORK_ARTIFACT_WEBSITES,
   certificates: API_ENDPOINTS.NETWORK_ARTIFACT_CERTIFICATES,
   'user-agents': API_ENDPOINTS.NETWORK_ARTIFACT_USER_AGENTS,
+  'dns-names': API_ENDPOINTS.NETWORK_ARTIFACT_DNS_NAMES,
 };
 
 export const networkArtifactsService = {

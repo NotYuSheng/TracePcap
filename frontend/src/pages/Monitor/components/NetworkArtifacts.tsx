@@ -84,6 +84,16 @@ const SECTIONS: SectionMeta[] = [
     fresh: s => s.newWebsites,
   },
   {
+    key: 'dns-names',
+    label: 'DNS lookups',
+    icon: 'bi-signpost-split',
+    noun: ['name', 'names'],
+    searchLabel: 'Search names',
+    blurb: "Every name the network's hosts looked up, across its captures, newest first: a new name with no answer is often malware trying generated domains.",
+    total: s => s.dnsNames,
+    fresh: s => s.newDnsNames,
+  },
+  {
     key: 'certificates',
     label: 'Certificates',
     icon: 'bi-patch-check',
@@ -109,6 +119,7 @@ const COLUMNS = {
   websites: across<'websites', 'websites'>(c => c.websites, r => r.website),
   certificates: across<'certificates', 'certificates'>(c => c.certs, r => r.certificate),
   'user-agents': across<'user-agents', 'user-agents'>(c => c.agents, r => r.userAgent),
+  'dns-names': across<'dns-names', 'dns-names'>(c => c.dns, r => r.dnsName),
 };
 
 /**

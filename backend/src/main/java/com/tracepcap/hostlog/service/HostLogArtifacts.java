@@ -3,6 +3,7 @@ package com.tracepcap.hostlog.service;
 import static com.tracepcap.common.db.PagedSql.search;
 import static com.tracepcap.common.db.PagedSql.strings;
 
+import com.tracepcap.common.db.CaptureSpread;
 import com.tracepcap.common.db.PagedSql;
 import com.tracepcap.common.dto.PagedResponse;
 import java.util.Arrays;
@@ -73,6 +74,52 @@ public class HostLogArtifacts {
               rs.getLong("server_error_count"), top, rs.getString("content_type"), rs.getString("server_software"));
         },
         page, pageSize, fileId, q, q);
+  }
+
+  /** A name looked up across a monitored network's captures (#1536), and where it was seen. */
+  public record NetworkDnsName(DnsName dnsName, CaptureSpread spread) {}
+
+  /**
+   * Every name looked up across several captures (a network's snapshots, oldest first), in one
+   * query: newest first, then most asked. {@code newInLatest} keeps names first seen in the last.
+   */
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkDnsName> dnsNamesAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize) {
+    if (fileIds.isEmpty()) return PagedResponse.of(List.of(), 0, page, pageSize);
+    String q = search(query);
+    return PagedSql.page(jdbc,
+        "WITH " + CaptureSpread.SNAPSHOTS
+            + " SELECT lower(query_name) AS name, array_agg(DISTINCT query_type) FILTER (WHERE query_type IS NOT NULL) AS types,"
+            + " sum(query_count) AS lookups, bool_or(resolvable) AS answered,"
+            + " array_agg(DISTINCT response_code) FILTER (WHERE response_code IS NOT NULL) AS codes,"
+            + " string_agg(DISTINCT resolved_ips, ',') FILTER (WHERE resolved_ips IS NOT NULL AND resolved_ips <> '') AS resolved,"
+            + " (array_agg(DISTINCT server_ip))[1:5] AS servers, count(DISTINCT server_ip) AS server_count,"
+            + CaptureSpread.COLUMNS + " count(*) OVER () AS total"
+            + " FROM dns_query_log JOIN s ON s.file_id = dns_query_log.file_id"
+            + " WHERE (? = '' OR position(? in lower(query_name)) > 0)"
+            + " GROUP BY lower(query_name)" + CaptureSpread.NEW_ONLY
+            + " ORDER BY first_ord DESC, lookups DESC, name",
+        (rs, i) -> new NetworkDnsName(
+            new DnsName(rs.getString("name"), strings(rs.getArray("types")), rs.getLong("lookups"),
+                rs.getBoolean("answered"), strings(rs.getArray("codes")), addresses(rs.getString("resolved")),
+                strings(rs.getArray("servers")), rs.getLong("server_count")),
+            CaptureSpread.of(rs)),
+        page, pageSize, CaptureSpread.uuidArray(fileIds), q, q, newInLatest, CaptureSpread.latest(fileIds));
+  }
+
+  /** How many names were looked up across the captures, and how many first in the last one. */
+  public record NetworkCounts(long dnsNames, long newDnsNames) {}
+
+  @Transactional(readOnly = true)
+  public NetworkCounts countsAcross(List<UUID> fileIds) {
+    if (fileIds.isEmpty()) return new NetworkCounts(0, 0);
+    return jdbc.queryForObject(
+        "WITH " + CaptureSpread.SNAPSHOTS + " SELECT count(*), count(*) FILTER (WHERE f = ?) FROM"
+            + " (SELECT min(s.ord) AS f FROM dns_query_log JOIN s ON s.file_id = dns_query_log.file_id"
+            + " GROUP BY lower(query_name)) x",
+        (rs, i) -> new NetworkCounts(rs.getLong(1), rs.getLong(2)),
+        CaptureSpread.uuidArray(fileIds), CaptureSpread.latest(fileIds));
   }
 
   /** How many names were looked up and how many web paths served. */

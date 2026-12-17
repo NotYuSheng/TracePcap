@@ -2134,7 +2134,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How many websites, certificates and user agents the network's snapshots revealed, and how many are new in the latest */
+        /** How many websites, certificates, user agents and DNS names the network's snapshots revealed, and how many are new in the latest */
         get: operations["networkArtifactSummary"];
         put?: never;
         post?: never;
@@ -2153,6 +2153,26 @@ export interface paths {
         };
         /** The server certificates seen across the network's snapshots, newest first */
         get: operations["networkCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/dns-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every name looked up across the network's snapshots, newest first
+         * @description With newOnly, the names first looked up in the latest snapshot: a new unanswered name is often malware trying generated domains.
+         */
+        get: operations["networkDnsNames"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5177,9 +5197,13 @@ export interface components {
         NetworkArtifactSummary: {
             /** Format: int64 */
             certificates?: number;
+            /** Format: int64 */
+            dnsNames?: number;
             latest?: components["schemas"]["ArtifactSnapshot"];
             /** Format: int64 */
             newCertificates?: number;
+            /** Format: int64 */
+            newDnsNames?: number;
             /** Format: int64 */
             newUserAgents?: number;
             /** Format: int64 */
@@ -5218,6 +5242,10 @@ export interface components {
             name?: string;
             seenInFileIds?: string[];
             vendor?: string;
+        };
+        NetworkDnsName: {
+            dnsName?: components["schemas"]["DnsName"];
+            seen?: components["schemas"]["ArtifactSeen"];
         };
         NetworkDto: {
             captures?: components["schemas"]["CaptureMark"][];
@@ -5590,6 +5618,17 @@ export interface components {
         };
         PagedResponseNetworkDeviceDto: {
             data?: components["schemas"]["NetworkDeviceDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkDnsName: {
+            data?: components["schemas"]["NetworkDnsName"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -9877,6 +9916,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedResponseNetworkCertificate"];
+                };
+            };
+        };
+    };
+    networkDnsNames: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkDnsName"];
                 };
             };
         };

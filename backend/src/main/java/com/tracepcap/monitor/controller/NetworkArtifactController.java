@@ -2,6 +2,7 @@ package com.tracepcap.monitor.controller;
 
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkCertificate;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkDnsName;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkUserAgent;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebsite;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkArtifactSummary;
@@ -32,7 +33,7 @@ public class NetworkArtifactController {
   private final NetworkArtifactService service;
 
   @GetMapping
-  @Operation(summary = "How many websites, certificates and user agents the network's snapshots revealed, and how many are new in the latest")
+  @Operation(summary = "How many websites, certificates, user agents and DNS names the network's snapshots revealed, and how many are new in the latest")
   public NetworkArtifactSummary networkArtifactSummary(@PathVariable UUID networkId) {
     return service.summary(networkId);
   }
@@ -70,5 +71,18 @@ public class NetworkArtifactController {
       @RequestParam(defaultValue = "1") @Min(1) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
     return service.userAgents(networkId, q, newOnly, page, pageSize);
+  }
+
+  @GetMapping("/dns-names")
+  @Operation(
+      summary = "Every name looked up across the network's snapshots, newest first",
+      description = "With newOnly, the names first looked up in the latest snapshot: a new unanswered name is often malware trying generated domains.")
+  public PagedResponse<NetworkDnsName> networkDnsNames(
+      @PathVariable UUID networkId,
+      @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "false") boolean newOnly,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
+    return service.dnsNames(networkId, q, newOnly, page, pageSize);
   }
 }
