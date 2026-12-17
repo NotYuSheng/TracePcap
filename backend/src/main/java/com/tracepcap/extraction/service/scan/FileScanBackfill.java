@@ -98,6 +98,11 @@ public class FileScanBackfill {
           repository.findNotScannedWith(signature, after, PageRequest.of(0, page));
       if (batch.isEmpty()) break;
       for (ExtractedFileEntity e : batch) {
+        if (!scans.ready()) {
+          // A rate-limited scanner is out of budget: stop here, the rest waits for the next run.
+          log.debug("File scan backfill: a scanner is out of its rate budget; resuming next run");
+          return finish(rescanned, malicious, retry, marked, seen);
+        }
         after = e.getId();
         seen++;
         if (e.getSkippedReason() != null || e.getMinioPath() == null) {
@@ -134,11 +139,14 @@ public class FileScanBackfill {
         }
       }
     }
-    Run run = new Run(rescanned, malicious, retry, marked, 0);
+    return finish(rescanned, malicious, retry, marked, seen);
+  }
+
+  private Run finish(int rescanned, int malicious, int retry, int marked, int seen) {
     if (seen > 0) {
       log.info("File scan backfill: rescanned {} file(s), {} flagged malicious, {} to retry, {} with"
               + " nothing stored", rescanned, malicious, retry, marked);
     }
-    return run;
+    return new Run(rescanned, malicious, retry, marked, 0);
   }
 }
