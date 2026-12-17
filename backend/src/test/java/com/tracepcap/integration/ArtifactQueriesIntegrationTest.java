@@ -145,9 +145,9 @@ class ArtifactQueriesIntegrationTest {
     assertThat(sites.getData()).extracting(w -> w.website().name())
         .as("newest first").containsExactly("new-in-week3.test", "only-week2.test", "example.com");
     var example = sites.getData().get(2);
-    assertThat(example.spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 2, 3));
+    assertThat(example.spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 2, 3));
     assertThat(example.website().conversations()).isEqualTo(3);
-    assertThat(sites.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(1, 1, 1));
+    assertThat(sites.getData().get(1).spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(1, 1, 1));
 
     var fresh = conversations.websitesAcross(chain, null, true, 1, 50);
     assertThat(fresh.getData()).extracting(w -> w.website().name()).containsExactly("new-in-week3.test");
@@ -157,13 +157,13 @@ class ArtifactQueriesIntegrationTest {
 
     var certs = conversations.certificatesAcross(chain, null, false, 1, 50);
     assertThat(certs.getData()).extracting(c -> c.certificate().subject()).containsExactly("CN=new", "CN=example.com");
-    assertThat(certs.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 2, 3));
+    assertThat(certs.getData().get(1).spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 2, 3));
     assertThat(conversations.certificatesAcross(chain, null, true, 1, 50).getTotal()).isEqualTo(1);
 
     var agents = conversations.userAgentsAcross(chain, null, false, 1, 50);
     assertThat(agents.getData()).extracting(a -> a.userAgent().userAgent())
         .containsExactly("python-requests/2.31", "curl/8.0");
-    assertThat(agents.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 0, 1));
+    assertThat(agents.getData().get(1).spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 0, 1));
 
     assertThat(conversations.countsAcross(chain))
         .isEqualTo(new ConversationArtifactLookup.NetworkCounts(3, 1, 2, 1, 2, 1));
@@ -175,6 +175,39 @@ class ArtifactQueriesIntegrationTest {
     assertThat(conversations.websitesAcross(List.of(), null, false, 1, 50).getTotal()).isZero();
     assertThat(conversations.countsAcross(List.of()))
         .isEqualTo(new ConversationArtifactLookup.NetworkCounts(0, 0, 0, 0, 0, 0));
+  }
+
+  @Test
+  void dnsNamesAcrossANetworksSnapshots_sayWhereTheyWereSeen() {
+    UUID w1 = file(), w2 = file(), w3 = file();
+    String insert = "INSERT INTO dns_query_log (file_id, server_ip, query_name, query_type, response_code,"
+        + " resolved_ips, query_count, resolvable) VALUES (?, '10.0.0.53', ?, 'A', ?, ?, ?, ?)";
+    jdbc.update(insert, w1, "Example.com", "NOERROR", "93.184.216.34", 3, true);
+    jdbc.update(insert, w2, "example.com", "NOERROR", "93.184.216.34", 2, true);
+    jdbc.update(insert, w2, "week2.test", "NOERROR", "198.51.100.7", 1, true);
+    jdbc.update(insert, w3, "example.com", "NOERROR", "93.184.216.34", 1, true);
+    jdbc.update(insert, w3, "xk3j9qpz.bad", "NXDOMAIN", null, 4, false);
+    jdbc.update(insert, file(), "other-network.test", "NOERROR", "203.0.113.1", 1, true);
+    List<UUID> chain = List.of(w1, w2, w3);
+
+    var names = hostLogs.dnsNamesAcross(chain, null, false, 1, 50);
+    assertThat(names.getData()).extracting(n -> n.dnsName().name())
+        .as("newest first").containsExactly("xk3j9qpz.bad", "week2.test", "example.com");
+    var example = names.getData().get(2);
+    assertThat(example.spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 2, 3));
+    assertThat(example.dnsName().lookups()).as("lookups add up across captures").isEqualTo(6);
+
+    var fresh = hostLogs.dnsNamesAcross(chain, null, true, 1, 50);
+    assertThat(fresh.getData()).singleElement().satisfies(n -> {
+      assertThat(n.dnsName().name()).isEqualTo("xk3j9qpz.bad");
+      assertThat(n.dnsName().answered()).isFalse();
+      assertThat(n.dnsName().responseCodes()).containsExactly("NXDOMAIN");
+    });
+    assertThat(hostLogs.dnsNamesAcross(chain, "WEEK2", false, 1, 50).getTotal()).isEqualTo(1);
+    assertThat(hostLogs.countsAcross(chain)).isEqualTo(new HostLogArtifacts.NetworkCounts(3, 1));
+    assertThat(hostLogs.dnsNamesAcross(chain, null, true, 3, 1).getTotal())
+        .as("a page past the end binds the same parameters").isEqualTo(1);
+    assertThat(hostLogs.countsAcross(List.of())).isEqualTo(new HostLogArtifacts.NetworkCounts(0, 0));
   }
 
   @Test

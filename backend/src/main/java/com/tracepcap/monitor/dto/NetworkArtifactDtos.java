@@ -3,6 +3,7 @@ package com.tracepcap.monitor.dto;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Certificate;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.UserAgent;
 import com.tracepcap.analysis.spi.ConversationArtifactLookup.Website;
+import com.tracepcap.hostlog.service.HostLogArtifacts.DnsName;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -26,6 +27,8 @@ public final class NetworkArtifactDtos {
 
   public record NetworkUserAgent(UserAgent userAgent, ArtifactSeen seen) {}
 
+  public record NetworkDnsName(DnsName dnsName, ArtifactSeen seen) {}
+
   /** The sections' counts, and how many of each first appeared in the latest snapshot. */
   public record NetworkArtifactSummary(
       int snapshots,
@@ -35,5 +38,7 @@ public final class NetworkArtifactDtos {
       long certificates,
       long newCertificates,
       long userAgents,
-      long newUserAgents) {}
+      long newUserAgents,
+      long dnsNames,
+      long newDnsNames) {}
 }

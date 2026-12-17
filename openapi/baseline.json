@@ -4540,10 +4540,18 @@
             "format": "int64",
             "type": "integer"
           },
+          "dnsNames": {
+            "format": "int64",
+            "type": "integer"
+          },
           "latest": {
             "$ref": "#/components/schemas/ArtifactSnapshot"
           },
           "newCertificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newDnsNames": {
             "format": "int64",
             "type": "integer"
           },
@@ -4655,6 +4663,17 @@
           },
           "vendor": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkDnsName": {
+        "properties": {
+          "dnsName": {
+            "$ref": "#/components/schemas/DnsName"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
           }
         },
         "type": "object"
@@ -5650,6 +5669,33 @@
           "data": {
             "items": {
               "$ref": "#/components/schemas/NetworkDeviceDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkDnsName": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkDnsName"
             },
             "type": "array"
           },
@@ -14509,7 +14555,7 @@
             "description": "OK"
           }
         },
-        "summary": "How many websites, certificates and user agents the network's snapshots revealed, and how many are new in the latest",
+        "summary": "How many websites, certificates, user agents and DNS names the network's snapshots revealed, and how many are new in the latest",
         "tags": [
           "Network Artifacts"
         ]
@@ -14582,6 +14628,79 @@
           }
         },
         "summary": "The server certificates seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/dns-names": {
+      "get": {
+        "description": "With newOnly, the names first looked up in the latest snapshot: a new unanswered name is often malware trying generated domains.",
+        "operationId": "networkDnsNames",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkDnsName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every name looked up across the network's snapshots, newest first",
         "tags": [
           "Network Artifacts"
         ]

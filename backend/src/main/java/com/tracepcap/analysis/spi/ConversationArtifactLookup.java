@@ -1,5 +1,6 @@
 package com.tracepcap.analysis.spi;
 
+import com.tracepcap.common.db.CaptureSpread;
 import com.tracepcap.common.dto.PagedResponse;
 import java.time.Instant;
 import java.util.List;
@@ -40,17 +41,11 @@ public interface ConversationArtifactLookup {
 
   PagedResponse<UserAgent> userAgents(UUID fileId, String query, int page, int pageSize);
 
-  /**
-   * Where an artifact was seen across a monitored network's captures (#1536), as positions in the
-   * capture list given (oldest first): the first and last capture it appeared in, and in how many.
-   */
-  record Spread(int first, int last, int seenIn) {}
+  record NetworkWebsite(Website website, CaptureSpread spread) {}
 
-  record NetworkWebsite(Website website, Spread spread) {}
+  record NetworkCertificate(Certificate certificate, CaptureSpread spread) {}
 
-  record NetworkCertificate(Certificate certificate, Spread spread) {}
-
-  record NetworkUserAgent(UserAgent userAgent, Spread spread) {}
+  record NetworkUserAgent(UserAgent userAgent, CaptureSpread spread) {}
 
   /**
    * The same artifacts across several captures at once, in one query each: a network's snapshots,

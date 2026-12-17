@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -23,8 +23,24 @@ const snap = (order: number, day: string) => ({
 });
 
 const row = (name: string, first: number, last: number, seenIn: number) => ({
-  website: { name, conversations: 2, clientCount: 1, serverCount: 1, bytes: 10, clients: ['10.0.0.5'], servers: ['10.0.0.1'], apps: [], encrypted: false },
-  seen: { first: snap(first, `0${first + 1}`), last: snap(last, `0${last + 1}`), seenIn, snapshotCount: 3, newInLatest: first === 2 },
+  website: {
+    name,
+    conversations: 2,
+    clientCount: 1,
+    serverCount: 1,
+    bytes: 10,
+    clients: ['10.0.0.5'],
+    servers: ['10.0.0.1'],
+    apps: [],
+    encrypted: false,
+  },
+  seen: {
+    first: snap(first, `0${first + 1}`),
+    last: snap(last, `0${last + 1}`),
+    seenIn,
+    snapshotCount: 3,
+    newInLatest: first === 2,
+  },
 });
 
 describe('NetworkArtifacts', () => {
@@ -32,13 +48,32 @@ describe('NetworkArtifacts', () => {
     const asked: string[] = [];
     server.use(
       http.get('*/monitor/networks/n1/artifacts', () =>
-        HttpResponse.json({ snapshots: 3, latest: snap(2, '03'), websites: 2, newWebsites: 1, certificates: 0, newCertificates: 0, userAgents: 0, newUserAgents: 0 })
+        HttpResponse.json({
+          snapshots: 3,
+          latest: snap(2, '03'),
+          websites: 2,
+          newWebsites: 1,
+          certificates: 0,
+          newCertificates: 0,
+          userAgents: 0,
+          newUserAgents: 0,
+          dnsNames: 0,
+          newDnsNames: 0,
+        })
       ),
       http.get('*/monitor/networks/n1/artifacts/websites', ({ request }) => {
         const newOnly = new URL(request.url).searchParams.get('newOnly') === 'true';
         asked.push(newOnly ? 'new' : 'all');
-        const data = newOnly ? [row('new.example', 2, 2, 1)] : [row('new.example', 2, 2, 1), row('old.example', 0, 2, 3)];
-        return HttpResponse.json({ data, page: 1, pageSize: 50, total: data.length, totalPages: 1 });
+        const data = newOnly
+          ? [row('new.example', 2, 2, 1)]
+          : [row('new.example', 2, 2, 1), row('old.example', 0, 2, 3)];
+        return HttpResponse.json({
+          data,
+          page: 1,
+          pageSize: 50,
+          total: data.length,
+          totalPages: 1,
+        });
       })
     );
 
@@ -63,5 +98,68 @@ describe('NetworkArtifacts', () => {
     await waitFor(() => expect(screen.queryByText('old.example')).not.toBeInTheDocument());
     expect(screen.getByText('new.example')).toBeInTheDocument();
     expect(asked).toEqual(['all', 'new']);
+  });
+
+  it('lists DNS lookups across the captures, an unanswered new name marked', async () => {
+    server.use(
+      http.get('*/monitor/networks/n2/artifacts', () =>
+        HttpResponse.json({
+          snapshots: 3,
+          latest: snap(2, '03'),
+          websites: 0,
+          newWebsites: 0,
+          certificates: 0,
+          newCertificates: 0,
+          userAgents: 0,
+          newUserAgents: 0,
+          dnsNames: 1,
+          newDnsNames: 1,
+        })
+      ),
+      http.get('*/monitor/networks/n2/artifacts/websites', () =>
+        HttpResponse.json({ data: [], page: 1, pageSize: 50, total: 0, totalPages: 0 })
+      ),
+      http.get('*/monitor/networks/n2/artifacts/dns-names', () =>
+        HttpResponse.json({
+          data: [
+            {
+              dnsName: {
+                name: 'xk3j9qpz.bad',
+                types: ['A'],
+                lookups: 4,
+                answered: false,
+                responseCodes: ['NXDOMAIN'],
+                resolvedTo: [],
+                servers: ['10.0.0.53'],
+                serverCount: 1,
+              },
+              seen: {
+                first: snap(2, '03'),
+                last: snap(2, '03'),
+                seenIn: 1,
+                snapshotCount: 3,
+                newInLatest: true,
+              },
+            },
+          ],
+          page: 1,
+          pageSize: 50,
+          total: 1,
+          totalPages: 1,
+        })
+      )
+    );
+    render(
+      <MemoryRouter>
+        <NetworkArtifacts networkId="n2" snapshotCount={3} />
+      </MemoryRouter>
+    );
+    const nav = await screen.findByRole('navigation', { name: 'Network artifact sections' });
+    const dns = await within(nav).findByRole('button', { name: /DNS lookups/ });
+    expect(within(dns).getByLabelText('1 new')).toBeInTheDocument();
+    fireEvent.click(dns);
+    expect(await screen.findByText('xk3j9qpz.bad')).toBeInTheDocument();
+    expect(screen.getByText('NXDOMAIN')).toBeInTheDocument();
+    expect(screen.getByText('New')).toBeInTheDocument();
   });
 });
