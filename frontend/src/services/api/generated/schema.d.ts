@@ -2161,6 +2161,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The logins the network's captures sent in the clear, and password hashes, across its snapshots
+         * @description One row per protocol, server, user and kind, never a secret: distinctSecrets says how many different ones were sent. Working logins first.
+         */
+        get: operations["networkCredentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal every secret one login sent across the network's snapshots
+         * @description Needs the REVEAL_CREDENTIALS permission. Each credential read is audited, as revealing it in its capture is.
+         */
+        post: operations["revealNetworkCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks/{networkId}/artifacts/dns-names": {
         parameters: {
             query?: never;
@@ -4394,6 +4434,29 @@ export interface components {
             target?: string;
             username?: string;
         };
+        CredentialGroup: {
+            anonymous?: boolean;
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            distinctSecrets?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            hashType?: string;
+            /** Format: int32 */
+            hashcatMode?: number;
+            mechanisms?: string[];
+            outcome?: string;
+            protocol?: string;
+            secretKind?: string;
+            /** Format: int64 */
+            sent?: number;
+            serverIp?: string;
+            /** Format: int32 */
+            serverPort?: number;
+            username?: string;
+        };
         CustomPrivateRangeDto: {
             cidr?: string;
             /**
@@ -5249,6 +5312,8 @@ export interface components {
             /** Format: int64 */
             certificates?: number;
             /** Format: int64 */
+            credentials?: number;
+            /** Format: int64 */
             dnsNames?: number;
             /** Format: int64 */
             files?: number;
@@ -5257,6 +5322,8 @@ export interface components {
             maliciousFiles?: number;
             /** Format: int64 */
             newCertificates?: number;
+            /** Format: int64 */
+            newCredentials?: number;
             /** Format: int64 */
             newDnsNames?: number;
             /** Format: int64 */
@@ -5278,6 +5345,10 @@ export interface components {
         };
         NetworkCertificate: {
             certificate?: components["schemas"]["Certificate"];
+            seen?: components["schemas"]["ArtifactSeen"];
+        };
+        NetworkCredential: {
+            credential?: components["schemas"]["CredentialGroup"];
             seen?: components["schemas"]["ArtifactSeen"];
         };
         NetworkDeviceCountsDto: {
@@ -5685,6 +5756,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseNetworkCredential: {
+            data?: components["schemas"]["NetworkCredential"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseNetworkDeviceDto: {
             data?: components["schemas"]["NetworkDeviceDto"][];
             /** Format: int32 */
@@ -5949,8 +6031,26 @@ export interface components {
             ip?: string;
             occupancies?: components["schemas"]["Occupancy"][];
         };
+        RevealLoginRequest: {
+            protocol: string;
+            secretKind: string;
+            serverIp: string;
+            /** Format: int32 */
+            serverPort?: number;
+            username: string;
+        };
+        RevealedLogin: {
+            secrets?: components["schemas"]["RevealedSecretInCapture"][];
+        };
         RevealedSecret: {
             secret?: string;
+        };
+        RevealedSecretInCapture: {
+            outcome?: string;
+            secret?: string;
+            /** Format: int32 */
+            sent?: number;
+            snapshot?: components["schemas"]["ArtifactSnapshot"];
         };
         RoleDto: {
             builtIn?: boolean;
@@ -10007,6 +10107,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedResponseNetworkCertificate"];
+                };
+            };
+        };
+    };
+    networkCredentials: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkCredential"];
+                };
+            };
+        };
+    };
+    revealNetworkCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedLogin"];
                 };
             };
         };

@@ -1,7 +1,9 @@
 package com.tracepcap.analysis.spi;
 
+import com.tracepcap.common.db.CaptureSpread;
 import com.tracepcap.common.dto.PagedResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,4 +48,42 @@ public interface CredentialLookup {
   record Revealed(String protocol, String username, String serverIp, int serverPort, String secret) {}
 
   long count(UUID fileId);
+
+  /**
+   * One login across a monitored network's captures (#1536): every credential with the same
+   * protocol, server, user and kind, merged. Never a secret: {@code distinctSecrets} says only how
+   * many different ones were sent (a password that changed, or several guesses).
+   *
+   * @param outcome the best seen: ACCEPTED if any capture's login worked, else REFUSED, else UNKNOWN
+   * @param clients up to 5 of the clients that sent it, of {@code clientCount}
+   * @param sent how many times it was sent, across the captures
+   */
+  record CredentialGroup(
+      String protocol, List<String> mechanisms, String serverIp, int serverPort, String username,
+      String secretKind, String hashType, Integer hashcatMode, String outcome, boolean anonymous,
+      long distinctSecrets, long sent, List<String> clients, long clientCount, Instant firstSeen) {}
+
+  /** A login and where it was seen across the captures. */
+  record NetworkCredential(CredentialGroup credential, CaptureSpread spread) {}
+
+  /**
+   * Every login across several captures (a network's snapshots, oldest first), working ones
+   * first, then newest. Searched like {@link #credentials}: never by the secret.
+   */
+  PagedResponse<NetworkCredential> credentialsAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize);
+
+  /** How many logins across the captures, and how many first seen in the last one. */
+  record NetworkCounts(long credentials, long newCredentials) {}
+
+  NetworkCounts countsAcross(List<UUID> fileIds);
+
+  /** Which login: the key {@link CredentialGroup} merges on. */
+  record LoginKey(String protocol, String serverIp, int serverPort, String username, String secretKind) {}
+
+  /** One stored credential of a login, in one capture: what a reveal reads (and audits) one by one. */
+  record Occurrence(UUID fileId, long credentialId, String outcome, int count, Instant firstSeen) {}
+
+  /** Every stored credential of one login across the captures, oldest capture first. */
+  List<Occurrence> occurrences(List<UUID> fileIds, LoginKey login);
 }

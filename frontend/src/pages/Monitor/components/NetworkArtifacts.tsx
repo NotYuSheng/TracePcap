@@ -3,6 +3,8 @@ import { Badge, Form } from '@govtechsg/sgds-react';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { ArtifactTable, type TableColumn } from '@/features/artifacts/ArtifactSection';
 import { artifactColumns } from '@/features/artifacts/artifactColumns';
+import { OutcomeBadge } from '@/features/artifacts/ArtifactCells';
+import { NetworkSecretCell } from '@/features/artifacts/NetworkSecretCell';
 import type { ArtifactColumn } from '@/features/artifacts/ArtifactSection';
 import type { ArtifactSectionKey } from '@/features/artifacts/artifactsService';
 import {
@@ -146,6 +148,17 @@ const SECTIONS: SectionMeta[] = [
     fresh: s => s.newFiles,
   },
   {
+    key: 'credentials',
+    label: 'Credentials',
+    icon: 'bi-key',
+    noun: ['login', 'logins'],
+    searchLabel: 'Search users or addresses',
+    blurb:
+      "The logins the network's captures sent in the clear, and password hashes, across its captures, working ones first. One row per user and server: a password that changed shows as several different ones. Secrets stay hidden until someone allowed to sees them; each reveal is audited.",
+    total: s => s.credentials,
+    fresh: s => s.newCredentials,
+  },
+  {
     key: 'websites',
     label: 'Websites',
     icon: 'bi-globe2',
@@ -201,6 +214,95 @@ const SECTIONS: SectionMeta[] = [
     fresh: s => s.newUserAgents,
   },
 ];
+
+type CredentialRow = NetworkArtifactRow<'credentials'>;
+
+/** A login row's identity: a revealed row keeps its secrets when the page changes around it. */
+const credentialRowKey = (r: unknown) => {
+  const c = (r as CredentialRow).credential;
+  return `${c?.protocol}|${c?.serverIp}|${c?.serverPort}|${c?.username}|${c?.secretKind}`;
+};
+
+/** A network's logins: built per network, since revealing one asks that network. */
+function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
+  return [
+    {
+      header: 'Protocol',
+      cell: r => (
+        <span className="text-nowrap">
+          <Badge bg="primary">{r.credential?.protocol}</Badge>
+          <span className="small text-muted ms-1">
+            {(r.credential?.mechanisms ?? []).join(', ')}
+          </span>
+        </span>
+      ),
+    },
+    {
+      header: 'User',
+      cell: r => (
+        <span className="d-inline-block text-break" style={{ minWidth: '7rem' }}>
+          {r.credential?.username}
+        </span>
+      ),
+    },
+    {
+      header: 'Secret',
+      cell: r => {
+        const c = r.credential;
+        if (!c) return null;
+        return (
+          <NetworkSecretCell
+            networkId={networkId}
+            kind={c.secretKind}
+            distinct={c.distinctSecrets ?? 1}
+            login={{
+              protocol: c.protocol ?? '',
+              serverIp: c.serverIp ?? '',
+              serverPort: c.serverPort ?? 0,
+              username: c.username ?? '',
+              secretKind: c.secretKind ?? 'password',
+            }}
+          />
+        );
+      },
+    },
+    {
+      header: 'Worked / crack',
+      cell: r =>
+        r.credential?.secretKind === 'hash' ? (
+          <span className="small text-nowrap">
+            {r.credential.hashType}
+            {r.credential.hashcatMode != null && <> · hashcat {r.credential.hashcatMode}</>}
+          </span>
+        ) : (
+          <OutcomeBadge outcome={r.credential?.outcome} />
+        ),
+    },
+    { header: 'Seen', cell: r => <SeenCell seen={r.seen} /> },
+    {
+      header: 'Server',
+      cell: r => (
+        <span className="font-monospace small text-nowrap">
+          {r.credential?.serverIp}:{r.credential?.serverPort}
+        </span>
+      ),
+    },
+    {
+      header: 'Clients',
+      cell: r => {
+        const shown = r.credential?.clients ?? [];
+        const more = (r.credential?.clientCount ?? shown.length) - shown.length;
+        return (
+          <span className="font-monospace small">
+            {shown.join(', ') || '—'}
+            {more > 0 && <span className="text-muted"> +{formatNumber(more)}</span>}
+          </span>
+        );
+      },
+    },
+    { header: 'Sent', numeric: true, cell: r => formatNumber(r.credential?.sent ?? 0) },
+  ];
+}
 
 const COLUMNS = {
   websites: across<'websites', 'websites'>(
@@ -338,7 +440,12 @@ export function NetworkArtifacts({
               fetchPage={p =>
                 networkArtifactsService.section(networkId, meta.key, { ...p, newOnly })
               }
-              columns={COLUMNS[meta.key] as TableColumn<NetworkArtifactRow<typeof meta.key>>[]}
+              columns={
+                (meta.key === 'credentials'
+                  ? credentialColumns(networkId)
+                  : COLUMNS[meta.key]) as TableColumn<NetworkArtifactRow<typeof meta.key>>[]
+              }
+              rowKey={meta.key === 'credentials' ? credentialRowKey : undefined}
               searchLabel={meta.searchLabel}
               emptyText={
                 newOnly

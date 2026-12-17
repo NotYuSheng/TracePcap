@@ -5,6 +5,7 @@ import static com.tracepcap.common.db.PagedSql.search;
 import com.tracepcap.analysis.entity.CapturedCredentialEntity;
 import com.tracepcap.analysis.repository.CapturedCredentialRepository;
 import com.tracepcap.analysis.spi.CredentialLookup;
+import com.tracepcap.common.db.CaptureSpread;
 import com.tracepcap.common.db.PagedSql;
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.common.time.ServerTime;
@@ -127,5 +128,74 @@ public class CredentialStore implements CredentialLookup {
 
   private static String cut(String s, int max) {
     return s == null || s.length() <= max ? s : s.substring(0, max);
+  }
+
+  /** The columns a login merges on (#1536). */
+  private static final String LOGIN = "protocol, server_ip, server_port, username, secret_kind";
+
+  @Override
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkCredential> credentialsAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize) {
+    if (fileIds.isEmpty()) return PagedResponse.of(List.of(), 0, page, pageSize);
+    String q = search(query);
+    return PagedSql.page(jdbc,
+        "WITH " + CaptureSpread.SNAPSHOTS
+            + " SELECT " + LOGIN + ", (array_agg(DISTINCT mechanism))[1:3] AS mechanisms,"
+            + " max(hash_type) AS hash_type, max(hashcat_mode) AS hashcat_mode,"
+            + " CASE WHEN bool_or(outcome = 'ACCEPTED') THEN 'ACCEPTED' WHEN bool_or(outcome = 'REFUSED') THEN 'REFUSED'"
+            + " ELSE 'UNKNOWN' END AS best, bool_or(anonymous) AS anon, count(DISTINCT secret) AS secrets,"
+            + " sum(seen) AS sent, (array_agg(DISTINCT client_ip))[1:5] AS clients, count(DISTINCT client_ip) AS client_count,"
+            + " min(first_seen) AS first_seen," + CaptureSpread.COLUMNS + " count(*) OVER () AS total"
+            + " FROM captured_credentials JOIN s ON s.file_id = captured_credentials.file_id"
+            // Never the secret: the search can't be used to test guesses.
+            + " WHERE (? = '' OR position(? in lower(username || ' ' || protocol || ' ' || server_ip || ' '"
+            + " || client_ip || ' ' || COALESCE(target, ''))) > 0)"
+            + " GROUP BY " + LOGIN + CaptureSpread.NEW_ONLY
+            + " ORDER BY bool_or(outcome = 'ACCEPTED') DESC, (secret_kind = 'password') DESC, first_ord DESC,"
+            + " sent DESC, " + LOGIN,
+        (rs, i) -> {
+          LocalDateTime first = rs.getObject("first_seen", LocalDateTime.class);
+          return new NetworkCredential(
+              new CredentialGroup(rs.getString("protocol"), PagedSql.strings(rs.getArray("mechanisms")),
+                  rs.getString("server_ip"), rs.getInt("server_port"), rs.getString("username"),
+                  rs.getString("secret_kind"), rs.getString("hash_type"),
+                  rs.getObject("hashcat_mode") == null ? null : rs.getInt("hashcat_mode"), rs.getString("best"),
+                  rs.getBoolean("anon"), rs.getLong("secrets"), rs.getLong("sent"),
+                  PagedSql.strings(rs.getArray("clients")), rs.getLong("client_count"),
+                  first == null ? null : ServerTime.toInstant(first)),
+              CaptureSpread.of(rs));
+        },
+        page, pageSize, CaptureSpread.uuidArray(fileIds), q, q, newInLatest, CaptureSpread.latest(fileIds));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public NetworkCounts countsAcross(List<UUID> fileIds) {
+    if (fileIds.isEmpty()) return new NetworkCounts(0, 0);
+    return jdbc.queryForObject(
+        "WITH " + CaptureSpread.SNAPSHOTS + " SELECT count(*), count(*) FILTER (WHERE f = ?) FROM"
+            + " (SELECT min(s.ord) AS f FROM captured_credentials JOIN s ON s.file_id = captured_credentials.file_id"
+            + " GROUP BY " + LOGIN + ") x",
+        (rs, i) -> new NetworkCounts(rs.getLong(1), rs.getLong(2)),
+        CaptureSpread.uuidArray(fileIds), CaptureSpread.latest(fileIds));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Occurrence> occurrences(List<UUID> fileIds, LoginKey login) {
+    if (fileIds.isEmpty()) return List.of();
+    return jdbc.query(
+        "WITH " + CaptureSpread.SNAPSHOTS + " SELECT c.file_id, c.id, c.outcome, c.seen, c.first_seen"
+            + " FROM captured_credentials c JOIN s ON s.file_id = c.file_id"
+            + " WHERE c.protocol = ? AND c.server_ip = ? AND c.server_port = ? AND c.username = ? AND c.secret_kind = ?"
+            + " ORDER BY s.ord, c.id",
+        (rs, i) -> {
+          LocalDateTime first = rs.getObject("first_seen", LocalDateTime.class);
+          return new Occurrence(rs.getObject("file_id", UUID.class), rs.getLong("id"), rs.getString("outcome"),
+              rs.getInt("seen"), first == null ? null : ServerTime.toInstant(first));
+        },
+        CaptureSpread.uuidArray(fileIds), login.protocol(), login.serverIp(), login.serverPort(), login.username(),
+        login.secretKind());
   }
 }

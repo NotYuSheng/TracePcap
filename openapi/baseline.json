@@ -2125,6 +2125,68 @@
         },
         "type": "object"
       },
+      "CredentialGroup": {
+        "properties": {
+          "anonymous": {
+            "type": "boolean"
+          },
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "distinctSecrets": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hashType": {
+            "type": "string"
+          },
+          "hashcatMode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mechanisms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "secretKind": {
+            "type": "string"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CustomPrivateRangeDto": {
         "properties": {
           "cidr": {
@@ -4578,6 +4640,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "credentials": {
+            "format": "int64",
+            "type": "integer"
+          },
           "dnsNames": {
             "format": "int64",
             "type": "integer"
@@ -4594,6 +4660,10 @@
             "type": "integer"
           },
           "newCertificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newCredentials": {
             "format": "int64",
             "type": "integer"
           },
@@ -4640,6 +4710,17 @@
         "properties": {
           "certificate": {
             "$ref": "#/components/schemas/Certificate"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkCredential": {
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/CredentialGroup"
           },
           "seen": {
             "$ref": "#/components/schemas/ArtifactSeen"
@@ -5744,6 +5825,33 @@
         },
         "type": "object"
       },
+      "PagedResponseNetworkCredential": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkCredential"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseNetworkDeviceDto": {
         "properties": {
           "data": {
@@ -6482,10 +6590,68 @@
         },
         "type": "object"
       },
+      "RevealLoginRequest": {
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "secretKind": {
+            "type": "string"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "secretKind",
+          "serverIp",
+          "username"
+        ],
+        "type": "object"
+      },
+      "RevealedLogin": {
+        "properties": {
+          "secrets": {
+            "items": {
+              "$ref": "#/components/schemas/RevealedSecretInCapture"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "RevealedSecret": {
         "properties": {
           "secret": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RevealedSecretInCapture": {
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "sent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
           }
         },
         "type": "object"
@@ -14762,6 +14928,122 @@
           }
         },
         "summary": "The server certificates seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials": {
+      "get": {
+        "description": "One row per protocol, server, user and kind, never a secret: distinctSecrets says how many different ones were sent. Working logins first.",
+        "operationId": "networkCredentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkCredential"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The logins the network's captures sent in the clear, and password hashes, across its snapshots",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials/reveal": {
+      "post": {
+        "description": "Needs the REVEAL_CREDENTIALS permission. Each credential read is audited, as revealing it in its capture is.",
+        "operationId": "revealNetworkCredential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevealLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedLogin"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reveal every secret one login sent across the network's snapshots",
         "tags": [
           "Network Artifacts"
         ]
