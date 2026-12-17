@@ -2963,6 +2963,44 @@
         },
         "type": "object"
       },
+      "FileSummary": {
+        "properties": {
+          "copies": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "malicious": {
+            "type": "boolean"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "nameCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scanDetail": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FileUploadResponse": {
         "properties": {
           "fileId": {
@@ -4544,8 +4582,16 @@
             "format": "int64",
             "type": "integer"
           },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
           "latest": {
             "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "maliciousFiles": {
+            "format": "int64",
+            "type": "integer"
           },
           "newCertificates": {
             "format": "int64",
@@ -4555,7 +4601,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "newFiles": {
+            "format": "int64",
+            "type": "integer"
+          },
           "newUserAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newWebRequests": {
             "format": "int64",
             "type": "integer"
           },
@@ -4568,6 +4622,10 @@
             "type": "integer"
           },
           "userAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "webRequests": {
             "format": "int64",
             "type": "integer"
           },
@@ -4766,6 +4824,17 @@
           },
           "title": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkFile": {
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/FileSummary"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
           }
         },
         "type": "object"
@@ -5041,6 +5110,17 @@
           },
           "userAgent": {
             "$ref": "#/components/schemas/UserAgent"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkWebRequest": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "webRequest": {
+            "$ref": "#/components/schemas/WebRequest"
           }
         },
         "type": "object"
@@ -5718,11 +5798,65 @@
         },
         "type": "object"
       },
+      "PagedResponseNetworkFile": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkFile"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseNetworkUserAgent": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/NetworkUserAgent"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkWebRequest": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkWebRequest"
             },
             "type": "array"
           },
@@ -14555,7 +14689,7 @@
             "description": "OK"
           }
         },
-        "summary": "How many websites, certificates, user agents and DNS names the network's snapshots revealed, and how many are new in the latest",
+        "summary": "How many of each artifact the network's snapshots revealed, and how many are new in the latest",
         "tags": [
           "Network Artifacts"
         ]
@@ -14706,6 +14840,79 @@
         ]
       }
     },
+    "/api/v1/monitor/networks/{networkId}/artifacts/files": {
+      "get": {
+        "description": "A file downloaded again is one row seen in several snapshots; newOnly keeps hashes first seen in the latest.",
+        "operationId": "networkFiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkFile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The files the network's captures carried, one row per contents (SHA-256), malicious first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
     "/api/v1/monitor/networks/{networkId}/artifacts/user-agents": {
       "get": {
         "operationId": "networkUserAgents",
@@ -14773,6 +14980,78 @@
           }
         },
         "summary": "The HTTP user agents seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/web-requests": {
+      "get": {
+        "operationId": "networkWebRequests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkWebRequest"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every path the network's web servers served, across its snapshots, newest first",
         "tags": [
           "Network Artifacts"
         ]

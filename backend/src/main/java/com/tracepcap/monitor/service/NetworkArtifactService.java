@@ -5,9 +5,12 @@ import com.tracepcap.common.db.CaptureSpread;
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.common.exception.ResourceNotFoundException;
 import com.tracepcap.common.time.ServerTime;
+import com.tracepcap.extraction.service.ExtractedFileArtifacts;
 import com.tracepcap.hostlog.service.HostLogArtifacts;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkCertificate;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkDnsName;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkFile;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebRequest;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkUserAgent;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebsite;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.ArtifactSeen;
@@ -25,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A monitored network's artifacts across its snapshots (#1536): the websites, server certificates,
- * user agents and DNS lookups its captures revealed, each with the snapshots it was seen in. The captures'
+ * user agents, DNS lookups, web requests and files its captures revealed, each with the snapshots it was seen in. The captures'
  * own rows are read in place (one query per page, over every snapshot), never copied.
  */
 @Service
@@ -36,6 +39,7 @@ public class NetworkArtifactService {
   private final NetworkSnapshotRepository snapshots;
   private final ConversationArtifactLookup artifacts;
   private final HostLogArtifacts hostLogs;
+  private final ExtractedFileArtifacts files;
 
   /** The network's snapshots, oldest first, as the timeline orders them. */
   private List<ArtifactSnapshot> chain(UUID networkId) {
@@ -72,9 +76,10 @@ public class NetworkArtifactService {
     List<ArtifactSnapshot> chain = chain(networkId);
     var c = artifacts.countsAcross(fileIds(chain));
     var d = hostLogs.countsAcross(fileIds(chain));
+    var f = files.countsAcross(fileIds(chain));
     return new NetworkArtifactSummary(chain.size(), chain.isEmpty() ? null : chain.get(chain.size() - 1),
         c.websites(), c.newWebsites(), c.certificates(), c.newCertificates(), c.userAgents(), c.newUserAgents(),
-        d.dnsNames(), d.newDnsNames());
+        d.dnsNames(), d.newDnsNames(), d.webRequests(), d.newWebRequests(), f.files(), f.newFiles(), f.malicious());
   }
 
   @Transactional(readOnly = true)
@@ -105,5 +110,20 @@ public class NetworkArtifactService {
     List<ArtifactSnapshot> chain = chain(networkId);
     return map(hostLogs.dnsNamesAcross(fileIds(chain), q, newOnly, page, pageSize), chain,
         (a, ch) -> new NetworkDnsName(a.dnsName(), seen(ch, a.spread())));
+  }
+
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkWebRequest> webRequests(
+      UUID networkId, String q, boolean newOnly, int page, int pageSize) {
+    List<ArtifactSnapshot> chain = chain(networkId);
+    return map(hostLogs.webRequestsAcross(fileIds(chain), q, newOnly, page, pageSize), chain,
+        (a, ch) -> new NetworkWebRequest(a.webRequest(), seen(ch, a.spread())));
+  }
+
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkFile> files(UUID networkId, String q, boolean newOnly, int page, int pageSize) {
+    List<ArtifactSnapshot> chain = chain(networkId);
+    return map(files.filesAcross(fileIds(chain), q, newOnly, page, pageSize), chain,
+        (a, ch) -> new NetworkFile(a.file(), seen(ch, a.spread())));
   }
 }
