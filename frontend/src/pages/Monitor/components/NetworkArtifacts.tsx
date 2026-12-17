@@ -14,7 +14,7 @@ import {
   type NetworkArtifactRow,
   type NetworkArtifactSummary,
 } from '@/features/artifacts/networkArtifactsService';
-import { formatBytes, formatDate, formatNumber } from '@/utils/formatters';
+import { formatBytes, formatDate, formatIpPort, formatNumber } from '@/utils/formatters';
 import '@/pages/Artifacts/ArtifactsPage.css';
 
 /** Where a row was seen across the network's captures, and whether it's new in the latest. */
@@ -283,7 +283,7 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
       header: 'Server',
       cell: r => (
         <span className="font-monospace small text-nowrap">
-          {r.credential?.serverIp}:{r.credential?.serverPort}
+          {formatIpPort(r.credential?.serverIp ?? '', r.credential?.serverPort ?? 0)}
         </span>
       ),
     },

@@ -61,6 +61,18 @@ public interface ConversationArtifactLookup {
   PagedResponse<NetworkUserAgent> userAgentsAcross(
       List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize);
 
+  /**
+   * A certificate first seen in the last capture given, on a server that presented a different one
+   * in an earlier capture (#1536): a renewal, or someone in the middle.
+   *
+   * @param previousSubject the subject of a certificate the server sent before
+   */
+  record CertificateChange(
+      String subject, String issuer, Instant notBefore, Instant notAfter, String server, String previousSubject) {}
+
+  /** The certificates new in the last capture on a server that showed another before; at most 500. */
+  List<CertificateChange> certificateChangesInLatest(List<UUID> fileIds);
+
   /** How many of each there are across the captures, and how many first appear in the last one. */
   record NetworkCounts(long websites, long newWebsites, long certificates, long newCertificates,
       long userAgents, long newUserAgents) {}

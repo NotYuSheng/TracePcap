@@ -68,6 +68,16 @@ export const MonitorInfoCard = () => {
               compare only what both captures saw, so a capture taken somewhere else raises nothing.
             </li>
             <li>
+              <strong>New artifacts</strong> — what a capture revealed that no earlier capture of the network
+              did. Worth a look on their own: a file a scan flagged as malicious, or a login that worked
+              sent in the clear, is CRITICAL <code>ARTIFACT_NEW</code>; a refused login or a password hash,
+              a name nobody answered, a certificate that changed on a known server (or is self-signed or
+              expired), a scripting user agent, or a web path that mostly fails is WARNING. Everything
+              else new is counted in one INFO <code>ARTIFACTS_NEW</code> per kind (&ldquo;14 new
+              websites&rdquo;), so a busy week doesn&apos;t bury the timeline. The network&apos;s
+              <strong>Artifacts</strong> tab lists them all, with &ldquo;New in the latest capture&rdquo;.
+            </li>
+            <li>
               <strong>New ATT&amp;CK techniques</strong> — a MITRE ATT&amp;CK technique no earlier capture
               of the network showed is raised as WARNING <code>ATTACK_TECHNIQUE_NEW</code>. The
               network&apos;s <strong>ATT&amp;CK</strong> tab shows each tactic across the captures.

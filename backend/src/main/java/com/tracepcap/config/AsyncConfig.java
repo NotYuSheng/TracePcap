@@ -101,4 +101,22 @@ public class AsyncConfig {
     executor.initialize();
     return executor;
   }
+
+  /**
+   * Reconciles Monitor networks' new-artifact events (#1536): one thread, one network at a time,
+   * beside the analyses. Full, it drops the work: the next change to the network, or the next
+   * restart, reconciles it again.
+   */
+  @Bean(name = "artifactEventExecutor")
+  public Executor artifactEventExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(200);
+    executor.setThreadNamePrefix("artifact-events-");
+    executor.setRejectedExecutionHandler((r, pool) ->
+        log.warn("Artifact event queue full; dropped a reconcile, the next change to the network retries it"));
+    executor.initialize();
+    return executor;
+  }
 }
