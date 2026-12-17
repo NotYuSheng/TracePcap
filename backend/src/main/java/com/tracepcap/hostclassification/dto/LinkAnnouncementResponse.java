@@ -6,13 +6,13 @@ import lombok.Builder;
 import lombok.Value;
 
 /**
- * What a network device on a host announced about itself over LLDP or CDP (#1459). Reported by the
- * device, and nothing checks it.
+ * What a network device on a host announced about itself over LLDP or CDP (#1459), or a bridge
+ * sending spanning-tree BPDUs (#1463). Reported by the device, and nothing checks it.
  */
 @Value
 @Builder
 public class LinkAnnouncementResponse {
-  /** {@code LLDP} or {@code CDP}. */
+  /** {@code LLDP}, {@code CDP} or {@code STP}. */
   String protocol;
   /**
    * How the host was found: {@code management-address} (the device gave this address) or {@code
@@ -33,11 +33,13 @@ public class LinkAnnouncementResponse {
   String portId;
   String portDescription;
   List<String> managementAddresses;
-  /** The VLAN untagged traffic on that port belongs to. */
+  /** The VLAN untagged traffic on that port belongs to; for STP, the VLAN the BPDUs were for. */
   Integer nativeVlan;
   /** What it says it is: router, bridge, access-point, phone, repeater, cable-modem, station-only. */
   List<String> capabilities;
   LocalDateTime firstSeen;
   LocalDateTime lastSeen;
   int seenCount;
+  /** For STP: the root bridge its BPDUs name, priority/extension/MAC. */
+  String stpRoot;
 }

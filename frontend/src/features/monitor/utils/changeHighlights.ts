@@ -19,6 +19,8 @@ export function labelForChange(changeType: string, oldValue: Record<string, unkn
     case 'SECURITY_ALERT_REMOVED': return 'Security alert cleared';
     case 'ATTACK_TECHNIQUE_NEW':   return 'New ATT&CK technique';
     case 'OS_CHANGED':             return 'OS changed';
+    case 'STP_ROOT_CHANGED':       return 'Spanning-tree root changed';
+    case 'NEW_ROUTER':             return 'New router';
     default:               return changeType;
   }
 }
@@ -39,6 +41,11 @@ export function buildHighlightMap(events: ChangeEvent[], toSnapshotId: string): 
       }
     };
     switch (e.changeType) {
+      case 'NEW_ROUTER': {
+        const rid = e.newValue?.['routerId'] as string | undefined;
+        addHl(e.entityKey, `New router (${e.newValue?.['protocol'] ?? 'routing'} hellos${rid ? `, router ID ${rid}` : ''})`);
+        break;
+      }
       case 'OS_CHANGED': {
         const desc = `OS was ${e.oldValue?.['os'] ?? '?'}, now ${e.newValue?.['os'] ?? '?'}`;
         addHl(e.entityKey, desc);

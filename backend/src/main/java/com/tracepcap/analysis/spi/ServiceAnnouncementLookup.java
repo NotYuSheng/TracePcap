@@ -27,4 +27,15 @@ public interface ServiceAnnouncementLookup {
       Map<String, String> details, int seen) {}
 
   List<ServiceAnnouncement> announcementsFor(UUID fileId, String ip);
+
+  /**
+   * A router announcing itself with OSPF or EIGRP hellos (#1463).
+   *
+   * @param routerId OSPF's router ID, which stays with the router whatever address it uses; null
+   *     for EIGRP
+   */
+  record Router(String ip, String protocol, String routerId) {}
+
+  /** The routers a capture's routing hellos came from; empty when it had none. */
+  List<Router> routers(UUID fileId);
 }

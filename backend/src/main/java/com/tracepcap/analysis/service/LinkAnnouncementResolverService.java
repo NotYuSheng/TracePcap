@@ -47,6 +47,8 @@ public class LinkAnnouncementResolverService {
 
   public static final String LLDP = "LLDP";
   public static final String CDP = "CDP";
+  /** A spanning-tree BPDU (STP, RSTP or MSTP; #1463): a bridge, and the root it agrees on. */
+  public static final String STP = "STP";
 
   /** What a device says it is, in one vocabulary for both protocols. */
   public static final String CAP_ROUTER = "router";
@@ -71,6 +73,9 @@ public class LinkAnnouncementResolverService {
    * @param mac the MAC that sent them
    * @param managementAddresses the addresses it gave for managing it, host addresses only
    * @param capabilities what it says it is ({@code CAP_*}); for LLDP the enabled ones
+   * @param nativeVlan for STP, the VLAN the BPDU is for (per-VLAN spanning tree), else null
+   * @param stpRoot for STP, the root bridge it names, as {@code priority/extension/MAC}
+   *     ({@code 32768/1/00:1a:2b:3c:4d:5e}); null for LLDP and CDP
    */
   public record Announcement(
       String protocol,
@@ -87,7 +92,19 @@ public class LinkAnnouncementResolverService {
       Set<String> capabilities,
       LocalDateTime firstSeen,
       LocalDateTime lastSeen,
-      int count) {}
+      int count,
+      String stpRoot) {
+
+    /** An LLDP or CDP announcement: no spanning-tree root. */
+    public Announcement(
+        String protocol, String mac, String chassisId, String systemName, String description,
+        String platform, String software, String portId, String portDescription,
+        List<String> managementAddresses, Integer nativeVlan, Set<String> capabilities,
+        LocalDateTime firstSeen, LocalDateTime lastSeen, int count) {
+      this(protocol, mac, chassisId, systemName, description, platform, software, portId,
+          portDescription, managementAddresses, nativeVlan, capabilities, firstSeen, lastSeen, count, null);
+    }
+  }
 
   /** An announcement placed on a host, and how. */
   public record Placed(String ip, String matchedBy, Announcement announcement) {}
@@ -124,6 +141,17 @@ public class LinkAnnouncementResolverService {
     "cdp.capabilities.voip_phone", // 27
     "cdp.capabilities.repeater", // 28
     "_ws.col.Protocol", // 29
+    // Spanning tree (#1463), 30-38: the root bridge, the sending bridge, its port, the VLAN of a
+    // per-VLAN BPDU, and the cost to the root.
+    "stp.root.prio", // 30
+    "stp.root.ext", // 31
+    "stp.root.hw", // 32
+    "stp.bridge.prio", // 33
+    "stp.bridge.ext", // 34
+    "stp.bridge.hw", // 35
+    "stp.port", // 36
+    "stp.pvst.origvlan", // 37
+    "stp.root.cost", // 38
   };
 
   // Descriptions hold commas and pipes, so fields and repeats are split on control characters.
@@ -140,7 +168,7 @@ public class LinkAnnouncementResolverService {
                 "-r",
                 pcapFile.getAbsolutePath(),
                 "-Y",
-                "lldp || cdp",
+                "lldp || cdp || stp",
                 "-T",
                 "fields",
                 "-E",
@@ -212,7 +240,7 @@ public class LinkAnnouncementResolverService {
     }
     if (!out.isEmpty()) {
       log.info(
-          "Found {} LLDP/CDP announcer(s): {}",
+          "Found {} link-layer announcer(s) (LLDP, CDP, STP): {}",
           out.size(),
           out.stream().limit(5).map(a -> a.systemName() == null ? a.mac() : a.systemName()).toList());
     }
@@ -224,6 +252,10 @@ public class LinkAnnouncementResolverService {
     if (f.length < FIELDS.length) return;
     String mac = MacAddress.normalise(first(f[0]));
     if (mac == null) return;
+    if (first(f[32]) != null) {
+      spanningTree(f, mac, byDevice);
+      return;
+    }
     // A frame dissected as both is CDP's (it carries no LLDP TLVs); the column says which.
     String protocol = first(f[29]) != null && first(f[29]).toUpperCase().contains("CDP") ? CDP : LLDP;
     if (protocol.equals(LLDP) && first(f[2]) == null && first(f[16]) == null && first(f[7]) == null) {
@@ -271,6 +303,51 @@ public class LinkAnnouncementResolverService {
       // The capabilities TLV is optional: a frame without it leaves the last one standing.
       if (first(f[18]) != null || first(f[23]) != null) b.capabilities = caps;
     }
+  }
+
+  /**
+   * A spanning-tree BPDU (#1463): the bridge that sent it, and the root bridge it names. Bridges
+   * keep sending them every couple of seconds, all naming the root they agree on, so the root is a
+   * fact about the whole segment: the switch everything else defers to. Per-VLAN spanning tree
+   * sends one per VLAN, each with its own root, so a bridge is kept per VLAN.
+   */
+  static void spanningTree(String[] f, String mac, Map<String, Builder> byDevice) {
+    String root = bridgeId(first(f[30]), first(f[31]), first(f[32]));
+    if (root == null) return;
+    Integer vlan = TsharkFields.vlanId(first(f[37]));
+    if (vlan == null) {
+      Integer ext = TsharkFields.vlanId(first(f[31]));
+      if (ext != null && ext > 0) vlan = ext; // the extended system ID carries the VLAN
+    }
+    Builder b = byDevice.computeIfAbsent(STP + "|" + mac + "|" + vlan, k -> new Builder(STP, mac));
+    b.count++;
+    LocalDateTime at = time(first(f[1]));
+    if (at != null) {
+      if (b.firstSeen == null || at.isBefore(b.firstSeen)) b.firstSeen = at;
+      if (b.lastSeen == null || !at.isBefore(b.lastSeen)) b.lastSeen = at;
+    }
+    String bridge = bridgeId(first(f[33]), first(f[34]), first(f[35]));
+    String bridgeMac = MacAddress.normalise(first(f[35]));
+    b.chassisId = latest(b.chassisId, bridgeMac);
+    b.portId = latest(b.portId, clip(first(f[36]), NAME_MAX));
+    b.nativeVlan = vlan;
+    b.stpRoot = root;
+    b.capabilities = Set.of(CAP_BRIDGE);
+    String variant = first(f[29]) == null ? STP : clip(first(f[29]), 8);
+    String cost = first(f[38]);
+    String rootMac = MacAddress.normalise(first(f[32]));
+    boolean isRoot = rootMac != null && rootMac.equals(bridgeMac);
+    b.description = clip(variant + (vlan == null ? "" : " VLAN " + vlan) + ": "
+        + (isRoot ? "this bridge (" + bridge + ") is the root" : "root bridge " + root
+            + (cost == null ? "" : ", root path cost " + cost) + (bridge == null ? "" : ", this bridge " + bridge)),
+        TEXT_MAX);
+  }
+
+  /** A bridge ID as Wireshark shows it: priority / system ID extension / MAC. */
+  static String bridgeId(String priority, String extension, String mac) {
+    String m = MacAddress.normalise(mac);
+    if (m == null) return null;
+    return (priority == null ? "?" : priority) + "/" + (extension == null ? "0" : extension) + "/" + m;
   }
 
   /**
@@ -326,7 +403,7 @@ public class LinkAnnouncementResolverService {
         e.getCapabilities() == null
             ? Set.of()
             : java.util.Collections.unmodifiableSet(new TreeSet<>(List.of(e.getCapabilities().split(",")))),
-        e.getFirstSeen(), e.getLastSeen(), e.getSeenCount());
+        e.getFirstSeen(), e.getLastSeen(), e.getSeenCount(), e.getStpRoot());
   }
 
   /** The hostname claims the placed announcements make: the device's own configured name. */
@@ -363,7 +440,9 @@ public class LinkAnnouncementResolverService {
       // lldpd on a Linux server sets Bridge for a docker0 or virbr0 bridge and Router when IP
       // forwarding is on (Docker turns it on), so from a Linux host those flags weigh little.
       boolean linuxHost = ROUTER.equals(type) && isLinux(a.description());
-      int weight = linuxHost ? LINUX_FLAGS_WEIGHT : VOTE_WEIGHT;
+      // A spanning-tree BPDU says a bridge is here, but a Linux bridge (Docker, libvirt) with STP on
+      // sends them too: weighed like the MAC vendor's guess, not like a device naming itself.
+      int weight = linuxHost ? LINUX_FLAGS_WEIGHT : STP.equals(a.protocol()) ? STP_VOTE_WEIGHT : VOTE_WEIGHT;
       String says = String.join(", ", a.capabilities());
       String source =
           a.protocol() + (a.systemName() == null ? "" : " \"" + a.systemName() + "\"") + " announces " + says
@@ -378,6 +457,9 @@ public class LinkAnnouncementResolverService {
 
   /** The weight of an announcement's vote: above the MAC vendor's +40. */
   public static final int VOTE_WEIGHT = 60;
+
+  /** A host sending spanning-tree BPDUs: a bridge, but possibly a Linux host's (#1463). */
+  public static final int STP_VOTE_WEIGHT = 40;
 
   /** A Linux host's bridge or router flags: below the MAC vendor's guess. */
   public static final int LINUX_FLAGS_WEIGHT = 20;
@@ -465,6 +547,7 @@ public class LinkAnnouncementResolverService {
     LocalDateTime firstSeen;
     LocalDateTime lastSeen;
     int count;
+    String stpRoot;
 
     Builder(String protocol, String mac) {
       this.protocol = protocol;
@@ -476,7 +559,7 @@ public class LinkAnnouncementResolverService {
           protocol, mac, chassisId, systemName, description, platform, software, portId,
           portDescription, List.copyOf(managementAddresses), nativeVlan,
           java.util.Collections.unmodifiableSet(new TreeSet<>(capabilities)),
-          firstSeen, lastSeen, count);
+          firstSeen, lastSeen, count, stpRoot);
     }
   }
 }

@@ -5,6 +5,7 @@ import com.tracepcap.analysis.repository.LinkAnnouncementRepository;
 import com.tracepcap.analysis.spi.LinkAnnouncementLookup;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,31 @@ public class LinkAnnouncementLookupAdapter implements LinkAnnouncementLookup {
         split(e.getCapabilities()),
         e.getFirstSeen(),
         e.getLastSeen(),
-        e.getSeenCount());
+        e.getSeenCount(),
+        e.getStpRoot());
+  }
+
+  /**
+   * One announcement is stored once per host it was placed on, so each bridge (MAC and VLAN) is
+   * counted once; where a VLAN's bridges disagree (mid-convergence), the root most of them name.
+   */
+  @Override
+  @Transactional(readOnly = true)
+  public List<SpanningTreeRoot> spanningTreeRoots(UUID fileId) {
+    Map<Integer, Map<String, java.util.Set<String>>> bridgesByVlan = new java.util.HashMap<>();
+    for (LinkAnnouncementEntity e : repository.findByFileIdAndProtocol(fileId, LinkAnnouncementResolverService.STP)) {
+      if (e.getStpRoot() == null) continue;
+      bridgesByVlan.computeIfAbsent(e.getNativeVlan(), v -> new java.util.TreeMap<>())
+          .computeIfAbsent(e.getStpRoot(), r -> new java.util.HashSet<>())
+          .add(e.getMac());
+    }
+    List<SpanningTreeRoot> out = new java.util.ArrayList<>();
+    bridgesByVlan.forEach((vlan, roots) -> roots.entrySet().stream()
+        .max(java.util.Comparator.comparingInt((Map.Entry<String, java.util.Set<String>> r) -> r.getValue().size())
+            .thenComparing(Map.Entry::getKey, java.util.Comparator.reverseOrder()))
+        .ifPresent(r -> out.add(new SpanningTreeRoot(vlan, r.getKey(), r.getValue().size()))));
+    out.sort(java.util.Comparator.comparing(SpanningTreeRoot::vlan, java.util.Comparator.nullsFirst(Integer::compare)));
+    return out;
   }
 
   private static List<String> split(String joined) {

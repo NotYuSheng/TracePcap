@@ -49,4 +49,14 @@ public class ServiceAnnouncementStore implements ServiceAnnouncementLookup {
   private static String cut(String s, int max) {
     return s == null || s.length() <= max ? s : s.substring(0, max);
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Router> routers(UUID fileId) {
+    return repository.findByFileIdAndProtocolIn(fileId, List.of("OSPF", "EIGRP")).stream()
+        .map(e -> new Router(e.getIp(), e.getProtocol(),
+            e.getDetails() == null ? null : e.getDetails().get("router-id")))
+        .distinct()
+        .toList();
+  }
 }

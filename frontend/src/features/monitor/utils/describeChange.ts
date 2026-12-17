@@ -51,6 +51,10 @@ export function describeEvent(event: ChangeEvent): string {
     }
     case 'BASELINE_MISMATCH':
       return `Baseline mismatch: ${event.entityKey} — declared ${nv['expected'] ?? '?'}, observed ${nv['observed'] ?? '?'}`;
+    case 'STP_ROOT_CHANGED':
+      return `Spanning-tree root changed${event.entityKey.startsWith('VLAN') ? ` on ${event.entityKey}` : ''}: was ${ov['root'] ?? '?'}, now ${nv['root'] ?? '?'} (a switch added with a lower priority, a misconfiguration, or a host claiming the root)`;
+    case 'NEW_ROUTER':
+      return `New router: ${event.entityKey} sends ${nv['protocol'] ?? 'routing'} hellos${nv['routerId'] ? ` as router ${nv['routerId']}` : ''}, and the previous capture's hellos didn't include it`;
     case 'OS_CHANGED':
       return `OS changed: ${event.entityKey} was ${ov['os'] ?? '?'}, now ${nv['os'] ?? '?'}${nv['ip'] ? ` at ${nv['ip']}` : ''} (from its TCP handshakes)`;
     case 'ATTACK_TECHNIQUE_NEW': {
@@ -85,6 +89,8 @@ export function changeKind(event: ChangeEvent): string {
     case 'LABEL_STALE': return 'stale label';
     case 'ATTACK_TECHNIQUE_NEW': return 'new ATT&CK technique';
     case 'OS_CHANGED': return 'OS change';
+    case 'STP_ROOT_CHANGED': return 'spanning-tree root change';
+    case 'NEW_ROUTER': return 'new router';
     default: return 'change';
   }
 }

@@ -84,7 +84,10 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
           </Row>
         )}
         {port && <Row label="Port">{port}</Row>}
-        {a.nativeVlan != null && <Row label="Native VLAN">{a.nativeVlan}</Row>}
+        {a.stpRoot && <Row label="Spanning-tree root">{a.stpRoot}</Row>}
+        {a.nativeVlan != null && (
+          <Row label={a.protocol === 'STP' ? 'VLAN' : 'Native VLAN'}>{a.nativeVlan}</Row>
+        )}
         {a.managementAddresses.length > 0 && (
           <Row label="Managed at">{a.managementAddresses.join(', ')}</Row>
         )}
