@@ -2,7 +2,10 @@ package com.tracepcap.monitor.controller;
 
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkCertificate;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkCredential;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkDnsName;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.RevealLoginRequest;
+import com.tracepcap.monitor.dto.NetworkArtifactDtos.RevealedLogin;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkFile;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkWebRequest;
 import com.tracepcap.monitor.dto.NetworkArtifactDtos.NetworkUserAgent;
@@ -16,7 +19,10 @@ import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -110,5 +116,27 @@ public class NetworkArtifactController {
       @RequestParam(defaultValue = "1") @Min(1) int page,
       @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
     return service.files(networkId, q, newOnly, page, pageSize);
+  }
+
+  @GetMapping("/credentials")
+  @Operation(
+      summary = "The logins the network's captures sent in the clear, and password hashes, across its snapshots",
+      description = "One row per protocol, server, user and kind, never a secret: distinctSecrets says how many different ones were sent. Working logins first.")
+  public PagedResponse<NetworkCredential> networkCredentials(
+      @PathVariable UUID networkId,
+      @RequestParam(required = false) String q,
+      @RequestParam(defaultValue = "false") boolean newOnly,
+      @RequestParam(defaultValue = "1") @Min(1) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(MAX_PAGE_SIZE) int pageSize) {
+    return service.credentials(networkId, q, newOnly, page, pageSize);
+  }
+
+  @PostMapping("/credentials/reveal")
+  @Operation(
+      summary = "Reveal every secret one login sent across the network's snapshots",
+      description = "Needs the REVEAL_CREDENTIALS permission. Each credential read is audited, as revealing it in its capture is.")
+  public RevealedLogin revealNetworkCredential(
+      @PathVariable UUID networkId, @Valid @RequestBody RevealLoginRequest request) {
+    return service.reveal(networkId, request);
   }
 }

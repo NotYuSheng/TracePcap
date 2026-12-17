@@ -62,6 +62,7 @@ class CredentialArtifactsIntegrationTest {
   @Autowired private JdbcTemplate jdbc;
   @Autowired private CredentialStore store;
   @Autowired private CredentialRevealService reveal;
+  @Autowired private com.tracepcap.monitor.service.NetworkArtifactService networkArtifacts;
 
   private UUID file() {
     UUID file = UUID.randomUUID();
@@ -192,5 +193,61 @@ class CredentialArtifactsIntegrationTest {
       jdbc.update("INSERT INTO role_permissions (role_key, action) VALUES ('analyst', 'REVEAL_CREDENTIALS'),"
           + " ('lead', 'REVEAL_CREDENTIALS')");
     }
+  }
+
+  /** A login across a network's three weekly captures (#1536): ben's password changed in week 2. */
+  @Test
+  void acrossANetworksCaptures_aLoginIsOneRow_andRevealListsEachSecretWithItsCapture_audited() {
+    UUID w1 = file(), w2 = file(), w3 = file();
+    store.replaceForFile(w1, List.of(cred("FTP", "ben", "summer24", CredentialResolverService.ACCEPTED, false, 2)), List.of());
+    store.replaceForFile(w2, List.of(cred("FTP", "ben", "winter25", CredentialResolverService.ACCEPTED, false, 1),
+        cred("FTP", "admin", "admin", CredentialResolverService.REFUSED, false, 5)), List.of());
+    store.replaceForFile(w3, List.of(cred("FTP", "ben", "winter25", CredentialResolverService.ACCEPTED, false, 1)), List.of());
+    List<UUID> chain = List.of(w1, w2, w3);
+
+    var page = store.credentialsAcross(chain, null, false, 1, 50);
+    assertThat(page.getData()).extracting(c -> c.credential().username())
+        .as("working logins first").containsExactly("ben", "admin");
+    var ben = page.getData().get(0);
+    assertThat(ben.credential().distinctSecrets()).as("the password changed once").isEqualTo(2);
+    assertThat(ben.credential().sent()).isEqualTo(4);
+    assertThat(ben.credential().outcome()).isEqualTo("ACCEPTED");
+    assertThat(ben.spread()).isEqualTo(new com.tracepcap.common.db.CaptureSpread(0, 2, 3));
+    assertThat(page.getData().get(1).credential().outcome()).isEqualTo("REFUSED");
+    assertThat(store.credentialsAcross(chain, "winter", false, 1, 50).getTotal())
+        .as("the search never matches a secret").isZero();
+    assertThat(store.countsAcross(chain)).isEqualTo(new CredentialLookup.NetworkCounts(2, 0));
+    assertThat(store.credentialsAcross(chain.subList(0, 2), null, true, 1, 50).getData())
+        .extracting(c -> c.credential().username()).containsExactly("admin");
+
+    // The network's reveal: through each capture's own reveal, one audit entry per credential read.
+    UUID net = UUID.randomUUID();
+    jdbc.update("INSERT INTO networks (id, name) VALUES (?, ?)", net, "creds-" + net);
+    for (int i = 0; i < 3; i++) {
+      jdbc.update("INSERT INTO network_snapshots (id, network_id, file_id, snapshot_order) VALUES (?, ?, ?, ?)",
+          UUID.randomUUID(), net, chain.get(i), i);
+    }
+    var key = new com.tracepcap.monitor.dto.NetworkArtifactDtos.RevealLoginRequest("FTP", "10.0.0.21", 21, "ben", "password");
+    var revealed = networkArtifacts.reveal(net, key);
+    assertThat(revealed.secrets()).extracting(r -> r.snapshot().order() + ":" + r.secret())
+        .containsExactly("0:summer24", "1:winter25", "2:winter25");
+    Long audited = jdbc.queryForObject(
+        "SELECT count(*) FROM audit_log WHERE action = 'REVEAL_CREDENTIAL' AND (target_id LIKE ? OR target_id LIKE ? OR target_id LIKE ?)",
+        Long.class, w1 + "/%", w2 + "/%", w3 + "/%");
+    assertThat(audited).as("one entry per credential read, in its capture").isEqualTo(3);
+
+    jdbc.update("DELETE FROM role_permissions WHERE action = 'REVEAL_CREDENTIALS'");
+    try {
+      assertThatThrownBy(() -> networkArtifacts.reveal(net, key)).isInstanceOf(ForbiddenException.class);
+      assertThat(jdbc.queryForObject(
+          "SELECT count(*) FROM audit_log WHERE action = 'REVEAL_CREDENTIAL' AND target_id LIKE ?", Long.class, w1 + "/%"))
+          .as("a refused reveal reveals and records nothing more").isEqualTo(1);
+    } finally {
+      jdbc.update("INSERT INTO role_permissions (role_key, action) VALUES ('analyst', 'REVEAL_CREDENTIALS'),"
+          + " ('lead', 'REVEAL_CREDENTIALS')");
+    }
+    assertThatThrownBy(() -> networkArtifacts.reveal(net,
+        new com.tracepcap.monitor.dto.NetworkArtifactDtos.RevealLoginRequest("FTP", "10.0.0.21", 21, "nobody", "password")))
+        .isInstanceOf(ResourceNotFoundException.class);
   }
 }
