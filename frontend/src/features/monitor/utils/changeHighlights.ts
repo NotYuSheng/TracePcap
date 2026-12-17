@@ -18,6 +18,8 @@ export function labelForChange(changeType: string, oldValue: Record<string, unkn
     case 'SECURITY_ALERT_ADDED':   return 'Security alert';
     case 'SECURITY_ALERT_REMOVED': return 'Security alert cleared';
     case 'ATTACK_TECHNIQUE_NEW':   return 'New ATT&CK technique';
+    case 'ARTIFACT_NEW':           return 'New artifact worth a look';
+    case 'ARTIFACTS_NEW':          return 'New artifacts';
     case 'OS_CHANGED':             return 'OS changed';
     case 'STP_ROOT_CHANGED':       return 'Spanning-tree root changed';
     case 'NEW_ROUTER':             return 'New router';

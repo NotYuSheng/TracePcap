@@ -3,11 +3,85 @@ import type { ChangeEvent } from '@/features/monitor/types/monitor.types';
 /** Human label for a security-drift signalKind payload value. */
 function securityKindLabel(kind: unknown): string {
   switch (kind) {
-    case 'ids':       return 'IDS alert';
-    case 'signature': return 'Custom signature';
-    case 'risk':      return 'Flow risk';
-    case 'fileType':  return 'File type';
-    default:          return 'Security signal';
+    case 'ids':
+      return 'IDS alert';
+    case 'signature':
+      return 'Custom signature';
+    case 'risk':
+      return 'Flow risk';
+    case 'fileType':
+      return 'File type';
+    default:
+      return 'Security signal';
+  }
+}
+
+/** An artifact new to the network, raised on its own (#1536): what it is and why it matters. */
+function describeArtifact(nv: Record<string, unknown>): string {
+  const label = String(nv['label'] ?? '');
+  const reason = nv['reason'];
+  switch (nv['kind']) {
+    case 'file':
+      return `Malicious file new to the network: ${label}${nv['detail'] ? ` (${nv['detail']})` : ''}${nv['url'] ? `, from ${nv['url']}` : ''}`;
+    case 'credential':
+      if (reason === 'accepted') return `A login that worked, sent in the clear: ${label}`;
+      if (reason === 'hash')
+        return `A password hash${nv['hashType'] ? ` (${nv['hashType']})` : ''} captured: ${label}`;
+      return `A refused login, sent in the clear: ${label}`;
+    case 'dns-name': {
+      const codes = Array.isArray(nv['responseCodes'])
+        ? ` (${(nv['responseCodes'] as string[]).join(', ')})`
+        : '';
+      return `A name nobody answered, new to the network: ${label}${codes}`;
+    }
+    case 'certificate':
+      if (reason === 'changed')
+        return `Server ${nv['server'] ?? '?'} presented a new certificate: ${label}${nv['issuer'] ? `, issued by ${nv['issuer']}` : ''}${nv['previousSubject'] ? ` (it showed ${nv['previousSubject']} before)` : ''}`;
+      if (reason === 'expired') return `An expired certificate, new to the network: ${label}`;
+      return `A self-signed certificate, new to the network: ${label}`;
+    case 'user-agent':
+      return `A scripting user agent, new to the network: ${label}`;
+    case 'web-request':
+      return `A web path new to the network that mostly fails: ${label} (${nv['errors'] ?? '?'} of ${nv['requests'] ?? '?'} requests failed)`;
+    default:
+      return `New to the network: ${label}`;
+  }
+}
+
+/** One INFO event standing for every new artifact of one kind in a capture (#1536). */
+function describeRollup(nv: Record<string, unknown>): string {
+  const count = Number(nv['count'] ?? 0);
+  const examples = Array.isArray(nv['examples']) ? (nv['examples'] as string[]) : [];
+  const more = count > examples.length ? ', …' : '';
+  return `${count.toLocaleString()} new ${nv['noun'] ?? 'artifacts'}${examples.length ? `: ${examples.join(', ')}${more}` : ''}`;
+}
+
+/** An artifact event's kind, for counts: "malicious file", "working cleartext login". */
+function artifactKind(nv: Record<string, unknown>): string {
+  const reason = nv['reason'];
+  switch (nv['kind']) {
+    case 'file':
+      return 'malicious file';
+    case 'credential':
+      return reason === 'accepted'
+        ? 'working cleartext login'
+        : reason === 'hash'
+          ? 'password hash'
+          : 'refused login';
+    case 'dns-name':
+      return 'unanswered name';
+    case 'certificate':
+      return reason === 'changed'
+        ? 'changed certificate'
+        : reason === 'expired'
+          ? 'expired certificate'
+          : 'self-signed certificate';
+    case 'user-agent':
+      return 'scripting user agent';
+    case 'web-request':
+      return 'failing web path';
+    default:
+      return 'new artifact';
   }
 }
 
@@ -55,11 +129,17 @@ export function describeEvent(event: ChangeEvent): string {
       return `Spanning-tree root changed${event.entityKey.startsWith('VLAN') ? ` on ${event.entityKey}` : ''}: was ${ov['root'] ?? '?'}, now ${nv['root'] ?? '?'} (a switch added with a lower priority, a misconfiguration, or a host claiming the root)`;
     case 'NEW_ROUTER':
       return `New router: ${event.entityKey} sends ${nv['protocol'] ?? 'routing'} hellos${nv['routerId'] ? ` as router ${nv['routerId']}` : ''}, and the previous capture's hellos didn't include it`;
+    case 'ARTIFACT_NEW':
+      return describeArtifact(nv);
+    case 'ARTIFACTS_NEW':
+      return describeRollup(nv);
     case 'OS_CHANGED':
       return `OS changed: ${event.entityKey} was ${ov['os'] ?? '?'}, now ${nv['os'] ?? '?'}${nv['ip'] ? ` at ${nv['ip']}` : ''} (from its TCP handshakes)`;
     case 'ATTACK_TECHNIQUE_NEW': {
       const name = nv['techniqueName'] ? ` ${nv['techniqueName']}` : '';
-      const tactics = Array.isArray(nv['tacticNames']) ? ` (${(nv['tacticNames'] as string[]).join(', ')})` : '';
+      const tactics = Array.isArray(nv['tacticNames'])
+        ? ` (${(nv['tacticNames'] as string[]).join(', ')})`
+        : '';
       return `New ATT&CK technique on this network: ${event.entityKey}${name}${tactics}`;
     }
     case 'LABEL_STALE': {
@@ -75,23 +155,66 @@ export function describeEvent(event: ChangeEvent): string {
 /** What kind of change, in a few words, for summaries ("New device", "Gateway changed"). */
 export function changeKind(event: ChangeEvent): string {
   switch (event.changeType) {
-    case 'MAC_ADDED': return 'new device';
-    case 'IP_MAC_DRIFT': return 'address change';
-    case 'ASN_CHANGE': return 'new ISP';
-    case 'GATEWAY_CHANGE': return 'gateway change';
-    case 'APP_ADDED': return 'new app';
-    case 'PROTOCOL_ADDED': return 'new protocol';
-    case 'VPN_DRIFT': return 'VPN change';
-    case 'SECURITY_ALERT_ADDED': return 'security alert';
-    case 'SECURITY_ALERT_REMOVED': return 'alert cleared';
-    case 'BASELINE_MISSING': return 'missing baselined item';
-    case 'BASELINE_MISMATCH': return 'baseline mismatch';
-    case 'LABEL_STALE': return 'stale label';
-    case 'ATTACK_TECHNIQUE_NEW': return 'new ATT&CK technique';
-    case 'OS_CHANGED': return 'OS change';
-    case 'STP_ROOT_CHANGED': return 'spanning-tree root change';
-    case 'NEW_ROUTER': return 'new router';
-    default: return 'change';
+    case 'MAC_ADDED':
+      return 'new device';
+    case 'IP_MAC_DRIFT':
+      return 'address change';
+    case 'ASN_CHANGE':
+      return 'new ISP';
+    case 'GATEWAY_CHANGE':
+      return 'gateway change';
+    case 'APP_ADDED':
+      return 'new app';
+    case 'PROTOCOL_ADDED':
+      return 'new protocol';
+    case 'VPN_DRIFT':
+      return 'VPN change';
+    case 'SECURITY_ALERT_ADDED':
+      return 'security alert';
+    case 'SECURITY_ALERT_REMOVED':
+      return 'alert cleared';
+    case 'BASELINE_MISSING':
+      return 'missing baselined item';
+    case 'BASELINE_MISMATCH':
+      return 'baseline mismatch';
+    case 'LABEL_STALE':
+      return 'stale label';
+    case 'ATTACK_TECHNIQUE_NEW':
+      return 'new ATT&CK technique';
+    case 'OS_CHANGED':
+      return 'OS change';
+    case 'STP_ROOT_CHANGED':
+      return 'spanning-tree root change';
+    case 'NEW_ROUTER':
+      return 'new router';
+    case 'ARTIFACT_NEW':
+      return artifactKind(event.newValue ?? {});
+    case 'ARTIFACTS_NEW':
+      return `new ${singular(event.newValue ?? {})}`;
+    default:
+      return 'change';
+  }
+}
+
+/** A roll-up's kind in the singular, for counting: "website", "DNS name". */
+function singular(nv: Record<string, unknown>): string {
+  switch (nv['kind']) {
+    case 'websites':
+      return 'website';
+    case 'dns-names':
+      return 'DNS name';
+    case 'certificates':
+      return 'certificate';
+    case 'user-agents':
+      return 'user agent';
+    case 'web-requests':
+      return 'web path';
+    case 'credentials':
+      return 'login';
+    case 'files':
+      return 'file';
+    default:
+      return 'artifact';
   }
 }
 
@@ -105,10 +228,13 @@ const kindNoun = (kind: string, n: number) => (n === 1 ? kind : (PLURAL[kind] ??
 /** "164 new devices · 7 new apps · 2 gateway changes", biggest first. */
 export function changeSummary(events: ChangeEvent[]): string {
   const counts = new Map<string, number>();
-  for (const e of events) counts.set(changeKind(e), (counts.get(changeKind(e)) ?? 0) + 1);
+  for (const e of events) {
+    // A roll-up stands for its count ("14 new websites"), not one change.
+    const n = e.changeType === 'ARTIFACTS_NEW' ? Number(e.newValue?.['count'] ?? 1) || 1 : 1;
+    counts.set(changeKind(e), (counts.get(changeKind(e)) ?? 0) + n);
+  }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([kind, n]) => `${n.toLocaleString()} ${kindNoun(kind, n)}`)
     .join(' · ');
 }
-

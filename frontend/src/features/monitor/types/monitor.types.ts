@@ -85,10 +85,12 @@ export type ChangeType =
   | 'ATTACK_TECHNIQUE_NEW'
   | 'OS_CHANGED'
   | 'STP_ROOT_CHANGED'
-  | 'NEW_ROUTER';
+  | 'NEW_ROUTER'
+  | 'ARTIFACT_NEW'
+  | 'ARTIFACTS_NEW';
 
 export type EntityType =
-  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE';
+  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE' | 'ARTIFACT';
 
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 

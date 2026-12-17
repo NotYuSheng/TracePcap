@@ -71,3 +71,98 @@ describe('infrastructure changes (#1463)', () => {
     ).toBe('2 new routers · 1 spanning-tree root change');
   });
 });
+
+describe('new artifacts (#1536)', () => {
+  const art = (v: Record<string, unknown>, severity: ChangeEvent['severity'] = 'WARNING') =>
+    event({ changeType: 'ARTIFACT_NEW', entityType: 'ARTIFACT', newValue: v, severity });
+
+  it('says what each flagged artifact is and why', () => {
+    expect(
+      describeEvent(
+        art(
+          {
+            kind: 'file',
+            label: 'invoice.exe',
+            reason: 'malicious',
+            detail: 'ClamAV: Win.Trojan.X',
+          },
+          'CRITICAL'
+        )
+      )
+    ).toBe('Malicious file new to the network: invoice.exe (ClamAV: Win.Trojan.X)');
+    expect(
+      describeEvent(
+        art(
+          { kind: 'credential', label: 'FTP ben on 10.0.0.21:21', reason: 'accepted' },
+          'CRITICAL'
+        )
+      )
+    ).toBe('A login that worked, sent in the clear: FTP ben on 10.0.0.21:21');
+    expect(
+      describeEvent(
+        art({
+          kind: 'dns-name',
+          label: 'xq7k.bad',
+          reason: 'unanswered',
+          responseCodes: ['NXDOMAIN'],
+        })
+      )
+    ).toBe('A name nobody answered, new to the network: xq7k.bad (NXDOMAIN)');
+    expect(
+      describeEvent(
+        art({
+          kind: 'certificate',
+          label: 'CN=a.example',
+          reason: 'changed',
+          server: '93.184.216.34',
+          issuer: 'CN=Evil Proxy CA',
+          previousSubject: 'CN=a.example',
+        })
+      )
+    ).toBe(
+      'Server 93.184.216.34 presented a new certificate: CN=a.example, issued by CN=Evil Proxy CA (it showed CN=a.example before)'
+    );
+    expect(
+      describeEvent(
+        art({
+          kind: 'web-request',
+          label: 'POST /admin/login on 10.0.0.80',
+          reason: 'erroring',
+          requests: 9,
+          errors: 9,
+        })
+      )
+    ).toBe(
+      'A web path new to the network that mostly fails: POST /admin/login on 10.0.0.80 (9 of 9 requests failed)'
+    );
+  });
+
+  it('a roll-up says how many and shows a few', () => {
+    const roll = event({
+      changeType: 'ARTIFACTS_NEW',
+      entityType: 'ARTIFACT',
+      severity: 'INFO',
+      newValue: {
+        kind: 'websites',
+        count: 14,
+        noun: 'websites',
+        examples: ['b.example', 'c.example'],
+      },
+    });
+    expect(describeEvent(roll)).toBe('14 new websites: b.example, c.example, …');
+  });
+
+  it('the summary counts a roll-up as the artifacts it stands for', () => {
+    expect(
+      changeSummary([
+        event({
+          changeType: 'ARTIFACTS_NEW',
+          entityType: 'ARTIFACT',
+          severity: 'INFO',
+          newValue: { kind: 'websites', count: 14 },
+        }),
+        art({ kind: 'file', reason: 'malicious' }, 'CRITICAL'),
+      ])
+    ).toBe('14 new websites · 1 malicious file');
+  });
+});

@@ -104,7 +104,14 @@ public class NetworkChangeEventEntity {
     /** A VLAN's spanning-tree root bridge isn't the one the previous capture showed (#1463). */
     STP_ROOT_CHANGED,
     /** A host sending OSPF or EIGRP hellos that the previous capture's hellos didn't include (#1463). */
-    NEW_ROUTER
+    NEW_ROUTER,
+    /**
+     * An artifact new to the network that's worth a look on its own (#1536): a malicious file, a
+     * login that worked in the clear, an unanswered name, a changed certificate.
+     */
+    ARTIFACT_NEW,
+    /** How many of one kind of artifact were new to the network in this capture (#1536). */
+    ARTIFACTS_NEW
   }
 
   public enum EntityType {
@@ -118,7 +125,9 @@ public class NetworkChangeEventEntity {
     /** A MITRE ATT&CK technique, keyed by its id (#1482). */
     ATTACK_TECHNIQUE,
     /** The network's own infrastructure: its spanning-tree root, its routers (#1463). */
-    INFRASTRUCTURE
+    INFRASTRUCTURE,
+    /** Something a capture revealed: a file, a login, a name, a certificate (#1536). */
+    ARTIFACT
   }
 
   public enum Severity {

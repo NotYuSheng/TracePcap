@@ -177,6 +177,32 @@ public class ConversationArtifactAdapter implements ConversationArtifactLookup {
 
   @Override
   @Transactional(readOnly = true)
+  public List<CertificateChange> certificateChangesInLatest(List<UUID> fileIds) {
+    if (fileIds.size() < 2) return List.of();
+    int latest = CaptureSpread.latest(fileIds);
+    String same = " IS NOT DISTINCT FROM ";
+    return jdbc.query(
+        "WITH " + CaptureSpread.SNAPSHOTS
+            + ", c AS (SELECT tls_subject, tls_issuer, tls_not_before, tls_not_after, " + SERVER + " AS srv, s.ord"
+            + " FROM conversations JOIN s ON s.file_id = conversations.file_id"
+            + " WHERE tls_subject IS NOT NULL OR tls_issuer IS NOT NULL)"
+            + ", fresh AS (SELECT tls_subject, tls_issuer, tls_not_before, tls_not_after FROM c"
+            + " GROUP BY tls_subject, tls_issuer, tls_not_before, tls_not_after HAVING min(ord) = ?)"
+            + " SELECT DISTINCT ON (f.tls_subject, f.tls_issuer, f.tls_not_before, f.tls_not_after, n.srv)"
+            + " f.tls_subject, f.tls_issuer, f.tls_not_before, f.tls_not_after, n.srv, o.tls_subject AS was"
+            + " FROM fresh f JOIN c n ON n.ord = ? AND n.tls_subject" + same + "f.tls_subject"
+            + " AND n.tls_issuer" + same + "f.tls_issuer AND n.tls_not_before" + same + "f.tls_not_before"
+            + " AND n.tls_not_after" + same + "f.tls_not_after"
+            // Any earlier certificate on that server is a different one: f was first seen in the latest.
+            + " JOIN c o ON o.ord < ? AND o.srv = n.srv"
+            + " ORDER BY f.tls_subject, f.tls_issuer, f.tls_not_before, f.tls_not_after, n.srv, o.ord DESC LIMIT 500",
+        (rs, i) -> new CertificateChange(rs.getString("tls_subject"), rs.getString("tls_issuer"),
+            instant(rs, "tls_not_before"), instant(rs, "tls_not_after"), rs.getString("srv"), rs.getString("was")),
+        CaptureSpread.uuidArray(fileIds), latest, latest, latest);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public NetworkCounts countsAcross(List<UUID> fileIds) {
     if (fileIds.isEmpty()) return new NetworkCounts(0, 0, 0, 0, 0, 0);
     String ids = CaptureSpread.uuidArray(fileIds);
