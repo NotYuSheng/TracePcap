@@ -35,6 +35,7 @@ import { API_ENDPOINTS } from '@/services/api/endpoints';
 import './NetworkDetailPage.css';
 import { NetworkTimeline } from './components/NetworkTimeline';
 import { HelpPopover } from './components/HelpPopover';
+import { NetworkArtifacts } from './components/NetworkArtifacts';
 
 export const NetworkDetailPage = () => {
   const { networkId } = useParams<{ networkId: string }>();
@@ -146,6 +147,12 @@ export const NetworkDetailPage = () => {
       label: 'Devices, addresses and apps',
       short: 'Inventory',
       icon: 'bi-pc-display',
+    },
+    {
+      key: 'artifacts',
+      label: "Artifacts: what the network's captures revealed",
+      short: 'Artifacts',
+      icon: 'bi-collection',
     },
   ];
   // Older links name sections that were folded together; send them to the tab that holds them.
@@ -418,6 +425,9 @@ export const NetworkDetailPage = () => {
               />
             )}
 
+            {section === 'artifacts' && networkId && (
+              <NetworkArtifacts networkId={networkId} snapshotCount={snapshots.length} />
+            )}
             {section === 'inventory' && (
               <Card className="network-inventory">
                 <div className="network-inventory-tabs" role="tablist" aria-label="Inventory">

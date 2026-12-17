@@ -6,6 +6,7 @@ import com.tracepcap.analysis.spi.ConversationArtifactLookup;
 import com.tracepcap.common.dto.PagedResponse;
 import com.tracepcap.hostlog.service.HostLogArtifacts;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,6 +124,57 @@ class ArtifactQueriesIntegrationTest {
     assertThat(pastTheEnd.getData()).isEmpty();
     assertThat(pastTheEnd.getTotal()).as("a page past the end still says how many there are").isEqualTo(2);
     assertThat(pastTheEnd.getTotalPages()).isEqualTo(2);
+  }
+
+  @Test
+  void acrossANetworksSnapshots_eachArtifactSaysWhereItWasSeen_andWhatIsNew() {
+    // Three weekly captures of one network, oldest first.
+    UUID w1 = file(), w2 = file(), w3 = file();
+    conv(w1, "10.0.0.5", "93.184.216.34", false, "example.com", "TLSv1.3", "CN=example.com", "CN=Acme CA", null,
+        new String[] {"curl/8.0"});
+    conv(w2, "10.0.0.5", "93.184.216.34", false, "example.com", "TLSv1.3", "CN=example.com", "CN=Acme CA", null, null);
+    conv(w2, "10.0.0.6", "198.51.100.7", false, "only-week2.test", null, null, null, null, null);
+    conv(w3, "10.0.0.5", "93.184.216.34", true, "Example.com", "TLSv1.3", "CN=example.com", "CN=Acme CA", null, null);
+    conv(w3, "10.0.0.8", "203.0.113.9", false, "new-in-week3.test", "TLSv1.2", "CN=new", "CN=new", null,
+        new String[] {"python-requests/2.31"});
+    conv(file(), "10.9.9.9", "203.0.113.1", false, "not-this-network.test", null, null, null, null, null);
+    List<UUID> chain = List.of(w1, w2, w3);
+
+    var sites = conversations.websitesAcross(chain, null, false, 1, 50);
+    assertThat(sites.getTotal()).isEqualTo(3);
+    assertThat(sites.getData()).extracting(w -> w.website().name())
+        .as("newest first").containsExactly("new-in-week3.test", "only-week2.test", "example.com");
+    var example = sites.getData().get(2);
+    assertThat(example.spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 2, 3));
+    assertThat(example.website().conversations()).isEqualTo(3);
+    assertThat(sites.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(1, 1, 1));
+
+    var fresh = conversations.websitesAcross(chain, null, true, 1, 50);
+    assertThat(fresh.getData()).extracting(w -> w.website().name()).containsExactly("new-in-week3.test");
+    assertThat(fresh.getTotal()).isEqualTo(1);
+    assertThat(conversations.websitesAcross(chain, "EXAMPLE", false, 1, 50).getData())
+        .extracting(w -> w.website().name()).containsExactly("example.com");
+
+    var certs = conversations.certificatesAcross(chain, null, false, 1, 50);
+    assertThat(certs.getData()).extracting(c -> c.certificate().subject()).containsExactly("CN=new", "CN=example.com");
+    assertThat(certs.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 2, 3));
+    assertThat(conversations.certificatesAcross(chain, null, true, 1, 50).getTotal()).isEqualTo(1);
+
+    var agents = conversations.userAgentsAcross(chain, null, false, 1, 50);
+    assertThat(agents.getData()).extracting(a -> a.userAgent().userAgent())
+        .containsExactly("python-requests/2.31", "curl/8.0");
+    assertThat(agents.getData().get(1).spread()).isEqualTo(new ConversationArtifactLookup.Spread(0, 0, 1));
+
+    assertThat(conversations.countsAcross(chain))
+        .isEqualTo(new ConversationArtifactLookup.NetworkCounts(3, 1, 2, 1, 2, 1));
+
+    var pastTheEnd = conversations.websitesAcross(chain, null, true, 4, 1);
+    assertThat(pastTheEnd.getData()).isEmpty();
+    assertThat(pastTheEnd.getTotal()).as("the count query binds the same parameters").isEqualTo(1);
+
+    assertThat(conversations.websitesAcross(List.of(), null, false, 1, 50).getTotal()).isZero();
+    assertThat(conversations.countsAcross(List.of()))
+        .isEqualTo(new ConversationArtifactLookup.NetworkCounts(0, 0, 0, 0, 0, 0));
   }
 
   @Test

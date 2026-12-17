@@ -1,26 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
-import { Badge } from '@govtechsg/sgds-react';
+import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import type { AnalysisOutletContext } from '@/pages/Analysis/AnalysisPage';
 import { ExtractedFilesPage } from '@/pages/ExtractedFiles';
-import { ArtifactSection, type ArtifactColumn } from '@/features/artifacts/ArtifactSection';
+import { ArtifactSection } from '@/features/artifacts/ArtifactSection';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
-import { SecretCell } from '@/features/artifacts/SecretCell';
+import { artifactColumns } from '@/features/artifacts/artifactColumns';
 import {
   artifactsService,
-  type ArtifactRow,
   type ArtifactSectionKey,
   type ArtifactSummary,
 } from '@/features/artifacts/artifactsService';
-import {
-  formatBytes,
-  formatClock,
-  formatDate,
-  formatDateTime,
-  formatIpPort,
-  formatNumber,
-  toMs,
-} from '@/utils/formatters';
+import { formatNumber } from '@/utils/formatters';
 import './ArtifactsPage.css';
 
 type SectionKey = 'files' | ArtifactSectionKey;
@@ -191,233 +181,6 @@ const FILES_PANE = {
   measuredTitle: FILES.measuredTitle,
 };
 
-/** A handful of addresses, each opening its conversations; "+N" when there are more. */
-function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; fileId: string }) {
-  if (ips.length === 0) return <span className="text-muted">—</span>;
-  const more = (total ?? ips.length) - ips.length;
-  return (
-    <span className="d-inline-flex flex-wrap gap-1">
-      {ips.map(ip => (
-        <Link
-          key={ip}
-          to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(ip)}`}
-          className="font-monospace artifact-ip"
-          title={`Conversations of ${ip}`}
-        >
-          {ip}
-        </Link>
-      ))}
-      {more > 0 && <span className="text-muted">+{formatNumber(more)}</span>}
-    </span>
-  );
-}
-
-/** For a hash: how to crack it (its hashcat mode) and that it's salted. */
-function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
-  return (
-    <span className="d-inline-flex flex-wrap gap-1">
-      {row.hashcatMode != null && (
-        <Badge bg="info" text="dark">
-          hashcat {row.hashcatMode}
-        </Badge>
-      )}
-      {row.salted && (
-        <Badge bg="light" text="dark">
-          Salted
-        </Badge>
-      )}
-    </span>
-  );
-}
-
-/** Whether the server took the login: a working password in the clear is the finding. */
-function OutcomeBadge({ outcome }: { outcome?: string }) {
-  if (outcome === 'ACCEPTED')
-    return (
-      <Badge bg="danger" title="The server accepted it: a working password, sent in the clear">
-        Accepted
-      </Badge>
-    );
-  if (outcome === 'REFUSED') return <Badge bg="secondary">Refused</Badge>;
-  return (
-    <Badge bg="light" text="dark" title="The capture has no answer from the server">
-      No answer
-    </Badge>
-  );
-}
-
-/** A time as its date over its clock, each on one line, so the column stays narrow. */
-function When({ at }: { at?: string }) {
-  if (!at) return <span className="text-muted">—</span>;
-  return (
-    <span className="text-nowrap" title={formatDateTime(at)}>
-      {formatDate(at)}
-      <span className="d-block small text-muted">{formatClock(at, { zone: true })}</span>
-    </span>
-  );
-}
-
-const list = (xs?: string[]) => (xs && xs.length > 0 ? xs.join(', ') : '—');
-
-/**
- * @param captureEnd when the capture ends (ms): a certificate is "Expired" if it had expired by
- *   then, not merely by today, so an old capture doesn't flag certificates valid at the time.
- */
-function columns(fileId: string, captureEnd: number | null) {
-  const websites: ArtifactColumn<'websites'>[] = [
-    {
-      header: 'Name',
-      cell: r => (
-        <span className="artifact-name">
-          {r.encrypted && <i className="bi bi-lock-fill text-muted me-1" aria-label="Encrypted (TLS)" />}
-          {r.name}
-        </span>
-      ),
-    },
-    { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
-    { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
-    { header: 'Bytes', numeric: true, cell: r => formatBytes(r.bytes ?? 0) },
-    { header: 'App', cell: r => list(r.apps) },
-    { header: 'First seen', cell: r => <When at={r.firstSeen} /> },
-  ];
-  const dns: ArtifactColumn<'dns-names'>[] = [
-    { header: 'Name', cell: r => <span className="artifact-name">{r.name}</span> },
-    { header: 'Types', cell: r => list(r.types) },
-    { header: 'Lookups', numeric: true, cell: r => formatNumber(r.lookups ?? 0) },
-    {
-      header: 'Answer',
-      cell: r =>
-        r.answered ? (
-          <span className="font-monospace text-break">{list(r.resolvedTo)}</span>
-        ) : (
-          <Badge bg="warning" text="dark">{list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}</Badge>
-        ),
-    },
-    { header: 'DNS servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
-  ];
-  const web: ArtifactColumn<'web-requests'>[] = [
-    { header: 'Server', cell: r => <Addresses ips={r.server ? [r.server] : []} fileId={fileId} /> },
-    { header: 'Method', cell: r => r.method ?? '—' },
-    { header: 'Path', cell: r => <span className="font-monospace text-break">{r.path}</span> },
-    { header: 'Requests', numeric: true, cell: r => formatNumber(r.requests ?? 0) },
-    { header: 'Status', numeric: true, cell: r => r.topStatus ?? '—' },
-    {
-      header: 'Errors',
-      numeric: true,
-      cell: r => {
-        const errors = (r.clientErrors ?? 0) + (r.serverErrors ?? 0);
-        return errors > 0 ? <span className="text-danger">{formatNumber(errors)}</span> : '0';
-      },
-    },
-    { header: 'Content type', cell: r => r.contentType ?? '—' },
-    { header: 'Server software', cell: r => r.serverSoftware ?? '—' },
-  ];
-  const certs: ArtifactColumn<'certificates'>[] = [
-    {
-      header: 'Subject',
-      cell: r => (
-        <span className="text-break">
-          {r.subject ?? '—'}
-          {r.selfSigned && (
-            <Badge bg="warning" text="dark" className="ms-1">
-              Self-signed
-            </Badge>
-          )}
-        </span>
-      ),
-    },
-    { header: 'Issuer', cell: r => <span className="text-break">{r.issuer ?? '—'}</span> },
-    {
-      header: 'Valid',
-      cell: r => {
-        const end = toMs(r.notAfter);
-        const expired = end != null && end < (captureEnd ?? Date.now());
-        return (
-          <span>
-            {r.notBefore ? formatDate(r.notBefore) : '?'} – {r.notAfter ? formatDate(r.notAfter) : '?'}
-            {expired && (
-              <Badge bg="danger" className="ms-1" title="Already expired when this traffic was captured">
-                Expired
-              </Badge>
-            )}
-          </span>
-        );
-      },
-    },
-    { header: 'Names', cell: r => <span className="text-break">{list(r.sans)}</span> },
-    {
-      header: 'Key',
-      cell: r => [r.keyType, r.keyBits ? `${r.keyBits}-bit` : null].filter(Boolean).join(' ') || '—',
-    },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
-    { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
-  ];
-  const agents: ArtifactColumn<'user-agents'>[] = [
-    { header: 'User agent', cell: r => <span className="font-monospace text-break">{r.userAgent}</span> },
-    { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
-    { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
-  ];
-  const creds: ArtifactColumn<'credentials'>[] = [
-    {
-      header: 'Protocol',
-      cell: r => (
-        <span className="text-nowrap">
-          <Badge bg={r.secretKind === 'hash' ? 'dark' : 'secondary'}>{r.protocol}</Badge>{' '}
-          <span className="small text-muted">{r.mechanism}</span>
-        </span>
-      ),
-    },
-    {
-      header: 'User',
-      cell: r => (
-        <span className="text-break">
-          <span className="font-monospace">{r.username || <em className="text-muted">(none)</em>}</span>
-          {r.anonymous && (
-            <Badge bg="light" text="dark" className="ms-1" title="An anonymous login: its password is usually an email address">
-              Anonymous
-            </Badge>
-          )}
-        </span>
-      ),
-    },
-    {
-      header: 'Secret',
-      cell: r => (
-        <SecretCell
-          key={r.id}
-          fileId={fileId}
-          credentialId={r.id ?? 0}
-          masked={r.maskedSecret ?? ''}
-          username={r.username ?? ''}
-          kind={r.secretKind}
-        />
-      ),
-    },
-    { header: 'Worked / crack', cell: r => (r.secretKind === 'hash' ? <HashBadges row={r} /> : <OutcomeBadge outcome={r.outcome} />) },
-    { header: 'Client', cell: r => <Addresses ips={r.clientIp ? [r.clientIp] : []} fileId={fileId} /> },
-    {
-      header: 'Server',
-      cell: r => (
-        <span>
-          {r.serverIp && (
-            <Link
-              to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(r.serverIp)}`}
-              className="font-monospace artifact-ip text-nowrap"
-              title={`Conversations of ${r.serverIp}`}
-            >
-              {formatIpPort(r.serverIp, r.serverPort)}
-            </Link>
-          )}
-          {r.target && <div className="small text-muted text-break">{r.target}</div>}
-        </span>
-      ),
-    },
-    { header: 'Sent', numeric: true, cell: r => formatNumber(r.count ?? 0) },
-    { header: 'First seen', cell: r => <When at={r.firstSeen} /> },
-  ];
-  return { websites, dns, web, certs, agents, creds };
-}
 
 function SectionBody({
   section,
@@ -428,7 +191,7 @@ function SectionBody({
   fileId: string;
   captureEnd: number | null;
 }): ReactNode {
-  const c = columns(fileId, captureEnd);
+  const c = artifactColumns(fileId, captureEnd);
   switch (section) {
     case 'files':
       return <ExtractedFilesPage pane={FILES_PANE} />;

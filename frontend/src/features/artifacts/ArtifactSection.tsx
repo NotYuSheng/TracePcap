@@ -10,12 +10,22 @@ import {
   type ArtifactSectionKey,
 } from './artifactsService';
 
-/** One column of a section's table. */
-export interface ArtifactColumn<K extends ArtifactSectionKey> {
+/** One column of a table of rows. */
+export interface TableColumn<Row> {
   header: string;
-  cell: (row: ArtifactRow<K>) => ReactNode;
+  cell: (row: Row) => ReactNode;
   /** Right-aligned numbers. */
   numeric?: boolean;
+}
+
+/** One column of a capture section's table. */
+export type ArtifactColumn<K extends ArtifactSectionKey> = TableColumn<ArtifactRow<K>>;
+
+/** One page of rows, as the paged artifact endpoints return it. */
+export interface RowPage<Row> {
+  data?: Row[];
+  total?: number;
+  totalPages?: number;
 }
 
 interface Props<K extends ArtifactSectionKey> {
@@ -51,20 +61,73 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
   noun,
   rowKey,
 }: Props<K>) {
+  return (
+    <ArtifactTable<ArtifactRow<K>>
+      testId={`artifact-section-${section}`}
+      sourceKey={`${fileId}|${section}`}
+      fetchPage={p => artifactsService.section(fileId, section, p) as Promise<RowPage<ArtifactRow<K>>>}
+      columns={columns}
+      searchLabel={searchLabel}
+      emptyText={emptyText}
+      noun={noun}
+      rowKey={rowKey}
+    />
+  );
+}
+
+interface TableProps<Row> {
+  /** For tests: the section's test id. */
+  testId: string;
+  /**
+   * What the rows come from (a capture's section, a network's section and filter): a change starts
+   * the table fresh on page 1.
+   */
+  sourceKey: string;
+  fetchPage: (p: { q?: string; page: number; pageSize: number }) => Promise<RowPage<Row>>;
+  columns: TableColumn<Row>[];
+  searchLabel: string;
+  emptyText: string;
+  noun: [string, string];
+  rowKey?: (row: Row) => string | number;
+  /** Controls placed in the toolbar, after the search box (a filter toggle). */
+  toolbarExtra?: ReactNode;
+}
+
+/**
+ * A searchable, paginated table of artifact rows, fetched a page at a time: the body of an
+ * Artifacts pane, for a capture's section or a network's (#1536).
+ */
+export function ArtifactTable<Row>({
+  testId,
+  sourceKey,
+  fetchPage,
+  columns,
+  searchLabel,
+  emptyText,
+  noun,
+  rowKey,
+  toolbarExtra,
+}: TableProps<Row>) {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
+  // A new source (another section, the "new only" filter) starts again on page 1.
+  const [source, setSource] = useState(sourceKey);
+  if (source !== sourceKey) {
+    setSource(sourceKey);
+    setPage(1);
+  }
   // What the last finished request returned, and for which request: the section is loading
   // while that isn't the one on screen, so nothing is set synchronously in the effect.
   const [loaded, setLoaded] = useState<{
     key: string;
-    rows: ArtifactRow<K>[];
+    rows: Row[];
     total: number;
     totalPages: number;
     error: string | null;
   } | null>(null);
-  const key = `${fileId}|${section}|${debounced}|${page}|${pageSize}`;
+  const key = `${sourceKey}|${debounced}|${page}|${pageSize}`;
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -76,13 +139,12 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
 
   useEffect(() => {
     let cancelled = false;
-    artifactsService
-      .section(fileId, section, { q: debounced, page, pageSize })
+    fetchPage({ q: debounced || undefined, page, pageSize })
       .then(res => {
         if (!cancelled)
           setLoaded({
             key,
-            rows: (res.data ?? []) as ArtifactRow<K>[],
+            rows: res.data ?? [],
             total: res.total ?? 0,
             totalPages: res.totalPages ?? 0,
             error: null,
@@ -101,7 +163,9 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
     return () => {
       cancelled = true;
     };
-  }, [fileId, section, debounced, page, pageSize, key]);
+    // fetchPage is a fresh closure each render; the key holds everything it depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   const loading = loaded?.key !== key;
   const rows = loaded?.rows ?? [];
@@ -111,7 +175,7 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
   const searching = debounced !== '';
 
   return (
-    <div data-testid={`artifact-section-${section}`}>
+    <div data-testid={testId}>
       <div className="artifacts-toolbar">
         <div className="input-group input-group-sm tp-compact-search artifacts-search">
           <span className="input-group-text">
@@ -125,6 +189,7 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
             onChange={e => setQuery(e.target.value)}
           />
         </div>
+        {toolbarExtra}
         <span className="small text-muted ms-auto" aria-live="polite">
           {loading
             ? ''

@@ -40,6 +40,38 @@ public interface ConversationArtifactLookup {
 
   PagedResponse<UserAgent> userAgents(UUID fileId, String query, int page, int pageSize);
 
+  /**
+   * Where an artifact was seen across a monitored network's captures (#1536), as positions in the
+   * capture list given (oldest first): the first and last capture it appeared in, and in how many.
+   */
+  record Spread(int first, int last, int seenIn) {}
+
+  record NetworkWebsite(Website website, Spread spread) {}
+
+  record NetworkCertificate(Certificate certificate, Spread spread) {}
+
+  record NetworkUserAgent(UserAgent userAgent, Spread spread) {}
+
+  /**
+   * The same artifacts across several captures at once, in one query each: a network's snapshots,
+   * oldest first. Each row says where it was seen; {@code newInLatest} keeps only rows whose first
+   * capture is the last one given. Newest first, then most seen.
+   */
+  PagedResponse<NetworkWebsite> websitesAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize);
+
+  PagedResponse<NetworkCertificate> certificatesAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize);
+
+  PagedResponse<NetworkUserAgent> userAgentsAcross(
+      List<UUID> fileIds, String query, boolean newInLatest, int page, int pageSize);
+
+  /** How many of each there are across the captures, and how many first appear in the last one. */
+  record NetworkCounts(long websites, long newWebsites, long certificates, long newCertificates,
+      long userAgents, long newUserAgents) {}
+
+  NetworkCounts countsAcross(List<UUID> fileIds);
+
   /** How many of each there are, for the page's section list. */
   record Counts(long websites, long certificates, long userAgents) {}
 

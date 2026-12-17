@@ -2127,6 +2127,77 @@ export interface paths {
         patch: operations["update_2"];
         trace?: never;
     };
+    "/api/v1/monitor/networks/{networkId}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many websites, certificates and user agents the network's snapshots revealed, and how many are new in the latest */
+        get: operations["networkArtifactSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server certificates seen across the network's snapshots, newest first */
+        get: operations["networkCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/user-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The HTTP user agents seen across the network's snapshots, newest first */
+        get: operations["networkUserAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The websites the network's clients reached, across its snapshots, newest first
+         * @description Each row says which snapshot it first and last appeared in, and in how many. newOnly keeps those first seen in the latest snapshot.
+         */
+        get: operations["networkWebsites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks/{networkId}/attack-techniques": {
         parameters: {
             query?: never;
@@ -3612,6 +3683,26 @@ export interface components {
             question?: string;
             subjects?: components["schemas"]["EntityRefDto"][];
         };
+        ArtifactSeen: {
+            first?: components["schemas"]["ArtifactSnapshot"];
+            last?: components["schemas"]["ArtifactSnapshot"];
+            newInLatest?: boolean;
+            /** Format: int32 */
+            seenIn?: number;
+            /** Format: int32 */
+            snapshotCount?: number;
+        };
+        ArtifactSnapshot: {
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: uuid */
+            fileId?: string;
+            fileName?: string;
+            /** Format: int32 */
+            order?: number;
+            /** Format: uuid */
+            snapshotId?: string;
+        };
         ArtifactSummary: {
             /** Format: int64 */
             certificates?: number;
@@ -5082,6 +5173,27 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        NetworkArtifactSummary: {
+            /** Format: int64 */
+            certificates?: number;
+            latest?: components["schemas"]["ArtifactSnapshot"];
+            /** Format: int64 */
+            newCertificates?: number;
+            /** Format: int64 */
+            newUserAgents?: number;
+            /** Format: int64 */
+            newWebsites?: number;
+            /** Format: int32 */
+            snapshots?: number;
+            /** Format: int64 */
+            userAgents?: number;
+            /** Format: int64 */
+            websites?: number;
+        };
+        NetworkCertificate: {
+            certificate?: components["schemas"]["Certificate"];
+            seen?: components["schemas"]["ArtifactSeen"];
+        };
         NetworkDeviceCountsDto: {
             /** Format: int64 */
             all?: number;
@@ -5236,6 +5348,14 @@ export interface components {
             subnetOverrides?: components["schemas"]["SnapshotSubnetOverrideDto"][];
             /** Format: int64 */
             totalBytes?: number;
+        };
+        NetworkUserAgent: {
+            seen?: components["schemas"]["ArtifactSeen"];
+            userAgent?: components["schemas"]["UserAgent"];
+        };
+        NetworkWebsite: {
+            seen?: components["schemas"]["ArtifactSeen"];
+            website?: components["schemas"]["Website"];
         };
         NodeRoleDto: {
             confirmedBy?: string;
@@ -5456,8 +5576,41 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseNetworkCertificate: {
+            data?: components["schemas"]["NetworkCertificate"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseNetworkDeviceDto: {
             data?: components["schemas"]["NetworkDeviceDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkUserAgent: {
+            data?: components["schemas"]["NetworkUserAgent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkWebsite: {
+            data?: components["schemas"]["NetworkWebsite"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -9674,6 +9827,109 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NetworkAnnotationDto"];
+                };
+            };
+        };
+    };
+    networkArtifactSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkArtifactSummary"];
+                };
+            };
+        };
+    };
+    networkCertificates: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkCertificate"];
+                };
+            };
+        };
+    };
+    networkUserAgents: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkUserAgent"];
+                };
+            };
+        };
+    };
+    networkWebsites: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkWebsite"];
                 };
             };
         };
