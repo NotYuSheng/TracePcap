@@ -60,6 +60,14 @@ export const MonitorInfoCard = () => {
               <code>OS_CHANGED</code>. Only confident guesses count, and only the family, not the version.
             </li>
             <li>
+              <strong>Network infrastructure</strong> — a VLAN whose <strong>spanning-tree root</strong> bridge
+              isn&apos;t the one the previous capture showed is raised as WARNING <code>STP_ROOT_CHANGED</code>:
+              a switch added with a lower priority, a misconfiguration, or a host claiming the root to see
+              traffic. A host sending <strong>OSPF or EIGRP hellos</strong> that the previous capture&apos;s
+              hellos didn&apos;t include (by router ID or address) is WARNING <code>NEW_ROUTER</code>. Both
+              compare only what both captures saw, so a capture taken somewhere else raises nothing.
+            </li>
+            <li>
               <strong>New ATT&amp;CK techniques</strong> — a MITRE ATT&amp;CK technique no earlier capture
               of the network showed is raised as WARNING <code>ATTACK_TECHNIQUE_NEW</code>. The
               network&apos;s <strong>ATT&amp;CK</strong> tab shows each tactic across the captures.

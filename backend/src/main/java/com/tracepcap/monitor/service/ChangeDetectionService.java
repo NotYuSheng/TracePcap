@@ -70,6 +70,10 @@ public class ChangeDetectionService {
   private final SubnetOverrideCarryForwardService subnetOverrideCarryForwardService;
   /** Each host's OS from its TCP handshakes (#1487); null in tests that don't need it. */
   private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  /** The capture's spanning-tree bridges (#1463); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.LinkAnnouncementLookup linkAnnouncements;
+  /** The capture's routing hellos (#1463); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.ServiceAnnouncementLookup serviceAnnouncements;
 
   /**
    * Compare two consecutive snapshots and persist NetworkChangeEventEntity records. fromSnapshot
@@ -84,6 +88,7 @@ public class ChangeDetectionService {
     List<NetworkChangeEventEntity> events = new ArrayList<>();
     events.addAll(detectMacChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectOsChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
+    events.addAll(detectInfrastructureChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIpMacDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIspAsnChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectProtocolAppDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
@@ -365,6 +370,77 @@ public class ChangeDetectionService {
           Severity.WARNING));
     }
     return events;
+  }
+
+  // ── Signal 1c: the network's own infrastructure (#1463) ─────────────────────
+
+  /**
+   * A new spanning-tree root, or a router the network hadn't shown before. The root bridge is the
+   * switch every other one defers to; it changing between captures is a misconfiguration, a switch
+   * added with a lower priority, or a host claiming the root to see traffic. Compared only for a
+   * VLAN both captures saw BPDUs for, so a capture taken elsewhere (no BPDUs) raises nothing. A
+   * router is new when neither its OSPF router ID nor its address sent hellos in the previous
+   * capture, and only when that capture saw routing hellos at all, for the same reason.
+   */
+  private List<NetworkChangeEventEntity> detectInfrastructureChanges(
+      UUID fromFileId, UUID toFileId, NetworkSnapshotEntity fromSnapshot, NetworkSnapshotEntity toSnapshot) {
+    if (fromFileId == null) return List.of();
+    List<NetworkChangeEventEntity> events = new ArrayList<>();
+    UUID networkId = toSnapshot.getNetwork().getId();
+    if (linkAnnouncements != null) {
+      for (RootChange c : rootChanges(linkAnnouncements.spanningTreeRoots(fromFileId),
+          linkAnnouncements.spanningTreeRoots(toFileId))) {
+        events.add(buildEvent(networkId, fromSnapshot, toSnapshot,
+            ChangeType.STP_ROOT_CHANGED, EntityType.INFRASTRUCTURE,
+            c.vlan() == null ? "spanning tree" : "VLAN " + c.vlan(),
+            Map.of("root", c.from()), Map.of("root", c.to()), Severity.WARNING));
+      }
+    }
+    if (serviceAnnouncements != null) {
+      for (var r : newRouters(serviceAnnouncements.routers(fromFileId), serviceAnnouncements.routers(toFileId))) {
+        events.add(buildEvent(networkId, fromSnapshot, toSnapshot,
+            ChangeType.NEW_ROUTER, EntityType.INFRASTRUCTURE, r.ip(), null,
+            r.routerId() == null
+                ? Map.of("protocol", r.protocol(), "ip", r.ip())
+                : Map.of("protocol", r.protocol(), "ip", r.ip(), "routerId", r.routerId()),
+            Severity.WARNING));
+      }
+    }
+    return events;
+  }
+
+  /** A VLAN's spanning-tree root, before and after. */
+  record RootChange(Integer vlan, String from, String to) {}
+
+  static List<RootChange> rootChanges(
+      List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.SpanningTreeRoot> before,
+      List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.SpanningTreeRoot> after) {
+    Map<Integer, String> was = new HashMap<>();
+    before.forEach(r -> was.put(r.vlan(), r.root()));
+    List<RootChange> out = new ArrayList<>();
+    for (var r : after) {
+      String old = was.get(r.vlan());
+      if (old != null && !old.equals(r.root())) out.add(new RootChange(r.vlan(), old, r.root()));
+    }
+    return out;
+  }
+
+  static List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> newRouters(
+      List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> before,
+      List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> after) {
+    if (before.isEmpty()) return List.of(); // no hellos last time: nothing to compare against
+    java.util.Set<String> ids = new java.util.HashSet<>();
+    java.util.Set<String> ips = new java.util.HashSet<>();
+    before.forEach(r -> {
+      if (r.routerId() != null) ids.add(r.routerId());
+      ips.add(r.ip());
+    });
+    java.util.Map<String, com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> fresh = new java.util.LinkedHashMap<>();
+    for (var r : after) {
+      boolean known = (r.routerId() != null && ids.contains(r.routerId())) || ips.contains(r.ip());
+      if (!known) fresh.putIfAbsent(r.ip(), r); // one event per address, whichever protocols
+    }
+    return List.copyOf(fresh.values());
   }
 
   /** A device whose OS family changed: its MAC, and its OS and address before and after. */

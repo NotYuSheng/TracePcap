@@ -83,10 +83,12 @@ export type ChangeType =
   | 'BASELINE_MISSING'
   | 'BASELINE_MISMATCH'
   | 'ATTACK_TECHNIQUE_NEW'
-  | 'OS_CHANGED';
+  | 'OS_CHANGED'
+  | 'STP_ROOT_CHANGED'
+  | 'NEW_ROUTER';
 
 export type EntityType =
-  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE';
+  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE';
 
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 

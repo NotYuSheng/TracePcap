@@ -100,7 +100,11 @@ public class NetworkChangeEventEntity {
     /** An ATT&CK technique no earlier snapshot of the network showed (#1482). */
     ATTACK_TECHNIQUE_NEW,
     /** A device (same MAC) whose TCP handshakes now fingerprint as another OS family (#1487). */
-    OS_CHANGED
+    OS_CHANGED,
+    /** A VLAN's spanning-tree root bridge isn't the one the previous capture showed (#1463). */
+    STP_ROOT_CHANGED,
+    /** A host sending OSPF or EIGRP hellos that the previous capture's hellos didn't include (#1463). */
+    NEW_ROUTER
   }
 
   public enum EntityType {
@@ -112,7 +116,9 @@ public class NetworkChangeEventEntity {
     SECURITY,
     NODE_ROLE,
     /** A MITRE ATT&CK technique, keyed by its id (#1482). */
-    ATTACK_TECHNIQUE
+    ATTACK_TECHNIQUE,
+    /** The network's own infrastructure: its spanning-tree root, its routers (#1463). */
+    INFRASTRUCTURE
   }
 
   public enum Severity {

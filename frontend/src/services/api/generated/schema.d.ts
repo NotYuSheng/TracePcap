@@ -5086,6 +5086,7 @@ export interface components {
             /** Format: int32 */
             seenCount?: number;
             software?: string;
+            stpRoot?: string;
             systemName?: string;
         };
         LlmTestRequest: {

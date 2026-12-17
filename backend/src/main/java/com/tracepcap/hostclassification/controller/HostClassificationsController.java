@@ -98,6 +98,7 @@ public class HostClassificationsController {
                         .firstSeen(a.firstSeen())
                         .lastSeen(a.lastSeen())
                         .seenCount(a.seenCount())
+                        .stpRoot(a.stpRoot())
                         .build())
             .toList());
   }

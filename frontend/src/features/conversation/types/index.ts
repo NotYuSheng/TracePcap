@@ -91,7 +91,7 @@ export interface ServiceAnnouncement {
 }
 
 export interface LinkAnnouncement {
-  protocol: 'LLDP' | 'CDP' | string;
+  protocol: 'LLDP' | 'CDP' | 'STP' | string;
   /** management-address: the device gave this address. mac: this address's traffic came from the MAC that sent it. */
   matchedBy?: 'management-address' | 'mac' | string | null;
   mac: string;
@@ -111,6 +111,8 @@ export interface LinkAnnouncement {
   firstSeen?: string | number[] | null;
   lastSeen?: string | number[] | null;
   seenCount: number;
+  /** For STP (#1463): the root bridge its BPDUs name, priority/extension/MAC. */
+  stpRoot?: string | null;
 }
 
 /** One Windows account seen on a host (#812). Mirrors WindowsLogonResponse. */

@@ -12,6 +12,9 @@ public interface HostServiceAnnouncementRepository extends JpaRepository<HostSer
 
   List<HostServiceAnnouncementEntity> findByFileIdAndIpOrderByProtocolAsc(UUID fileId, String ip);
 
+  /** A capture's announcements over the given protocols: its routing hellos (#1463). */
+  List<HostServiceAnnouncementEntity> findByFileIdAndProtocolIn(UUID fileId, List<String> protocols);
+
   @Modifying
   @Query("DELETE FROM HostServiceAnnouncementEntity e WHERE e.fileId = :fileId")
   void deleteByFileId(@Param("fileId") UUID fileId);
