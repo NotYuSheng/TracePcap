@@ -48,6 +48,13 @@ export const API_ENDPOINTS = {
   /** A network's devices across its snapshots, by MAC (#918 slice 4). */
   NETWORK_DEVICES: (networkId: string) => `/monitor/networks/${networkId}/devices`,
   NETWORK_DEVICE_COUNTS: (networkId: string) => `/monitor/networks/${networkId}/device-counts`,
+  // A monitored network's artifacts across its snapshots (#1536).
+  NETWORK_ARTIFACTS: (networkId: string) => `/monitor/networks/${networkId}/artifacts`,
+  NETWORK_ARTIFACT_WEBSITES: (networkId: string) => `/monitor/networks/${networkId}/artifacts/websites`,
+  NETWORK_ARTIFACT_CERTIFICATES: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/certificates`,
+  NETWORK_ARTIFACT_USER_AGENTS: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/user-agents`,
   NETWORK_DEVICE_LINK_SUGGESTIONS: (networkId: string) => `/monitor/networks/${networkId}/device-link-suggestions`,
   NETWORK_DEVICE_LINKS: (networkId: string) => `/monitor/networks/${networkId}/device-links`,
   NETWORK_DEVICE_LINK: (networkId: string, linkId: number) => `/monitor/networks/${networkId}/device-links/${linkId}`,

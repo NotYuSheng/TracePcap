@@ -328,6 +328,52 @@
         },
         "type": "object"
       },
+      "ArtifactSeen": {
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "last": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "newInLatest": {
+            "type": "boolean"
+          },
+          "seenIn": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshotCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ArtifactSnapshot": {
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "order": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ArtifactSummary": {
         "properties": {
           "certificates": {
@@ -4485,6 +4531,53 @@
         },
         "type": "object"
       },
+      "NetworkArtifactSummary": {
+        "properties": {
+          "certificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "newCertificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newUserAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newWebsites": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "snapshots": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "userAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "websites": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkCertificate": {
+        "properties": {
+          "certificate": {
+            "$ref": "#/components/schemas/Certificate"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          }
+        },
+        "type": "object"
+      },
       "NetworkDeviceCountsDto": {
         "properties": {
           "all": {
@@ -4915,6 +5008,28 @@
           "totalBytes": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkUserAgent": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "userAgent": {
+            "$ref": "#/components/schemas/UserAgent"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkWebsite": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "website": {
+            "$ref": "#/components/schemas/Website"
           }
         },
         "type": "object"
@@ -5500,11 +5615,92 @@
         },
         "type": "object"
       },
+      "PagedResponseNetworkCertificate": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkCertificate"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseNetworkDeviceDto": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/NetworkDeviceDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkUserAgent": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkUserAgent"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkWebsite": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkWebsite"
             },
             "type": "array"
           },
@@ -14284,6 +14480,255 @@
         ]
       }
     },
+    "/api/v1/monitor/networks/{networkId}/artifacts": {
+      "get": {
+        "operationId": "networkArtifactSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkArtifactSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How many websites, certificates and user agents the network's snapshots revealed, and how many are new in the latest",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/certificates": {
+      "get": {
+        "operationId": "networkCertificates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The server certificates seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/user-agents": {
+      "get": {
+        "operationId": "networkUserAgents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkUserAgent"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The HTTP user agents seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/websites": {
+      "get": {
+        "description": "Each row says which snapshot it first and last appeared in, and in how many. newOnly keeps those first seen in the latest snapshot.",
+        "operationId": "networkWebsites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkWebsite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The websites the network's clients reached, across its snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
     "/api/v1/monitor/networks/{networkId}/attack-techniques": {
       "get": {
         "operationId": "list_9",
@@ -17870,6 +18315,10 @@
     {
       "description": "AI-generated insights for a monitored network",
       "name": "Network Insights"
+    },
+    {
+      "description": "A monitored network's artifacts across its snapshots",
+      "name": "Network Artifacts"
     },
     {
       "description": "Test the LLM server Story and Insights use",
