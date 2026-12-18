@@ -121,6 +121,10 @@ public class FileEntity {
   @Column(name = "extraction_started_at")
   private LocalDateTime extractionStartedAt;
 
+  /** The backend instance extracting (#1391): recovery fails it only once that instance is gone. */
+  @Column(name = "extraction_owner")
+  private java.util.UUID extractionOwner;
+
   /** Why extraction failed, when {@link #extractionStatus} is FAILED. */
   @Column(name = "extraction_error", columnDefinition = "text")
   private String extractionError;

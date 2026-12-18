@@ -47,10 +47,30 @@ public class AnalysisRecordService {
     java.time.LocalDateTime bootedAt =
         com.tracepcap.common.time.ServerTime.ofEpochMilli(
             java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime());
+    java.util.Set<java.util.UUID> alive = instances != null ? instances.alive() : java.util.Set.of();
     int n =
         fileRepository.failRunningExtractions(
-            "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt);
+            "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt,
+            alive.isEmpty() ? java.util.Set.of(new java.util.UUID(0, 0)) : alive);
     if (n > 0) log.warn("{} file extraction(s) were interrupted by a restart", n);
+  }
+
+  /**
+   * Another instance can stop while this one runs on (#1391): its extractions are found here, on
+   * one instance, rather than only when something restarts.
+   */
+  @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 120_000, initialDelay = 120_000)
+  public void failOrphanedExtractions() {
+    if (clusterLock != null) clusterLock.runAlone("orphaned-extractions", this::failInterruptedExtractions);
+  }
+
+  private com.tracepcap.common.db.InstanceRegistry instances;
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setInstances(com.tracepcap.common.db.InstanceRegistry instances, com.tracepcap.common.db.ClusterLock clusterLock) {
+    this.instances = instances;
+    this.clusterLock = clusterLock;
   }
 
   /**
