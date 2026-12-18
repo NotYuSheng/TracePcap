@@ -82,17 +82,17 @@ class NetworkBundleIntegrationTest {
     UUID global = rule("GLOBAL", null, "Global rule");
     jdbc.update("INSERT INTO rule_suppressions (network_id, rule_id, created_at, created_by) VALUES (?, ?, now(), 'ana')", net, local);
     jdbc.update("INSERT INTO rule_suppressions (network_id, rule_id, created_at, created_by) VALUES (?, ?, now(), 'ana')", net, global);
-    jdbc.update("INSERT INTO rule_suppressions (network_id, rule_id, created_at, created_by) VALUES (?, ?, now(), 'ana')", net,
-        rule("GLOBAL", null, "Gone on the target"));
+    UUID gone = rule("GLOBAL", null, "Gone on the target");
+    jdbc.update("INSERT INTO rule_suppressions (network_id, rule_id, created_at, created_by) VALUES (?, ?, now(), 'ana')", net, gone);
 
     ObjectNode bundle = bundles.export(net);
     assertThat(bundle.path("format").asText()).isEqualTo(NetworkBundleService.FORMAT);
     // A column this deployment doesn't have (a newer version's) is ignored.
     ((ObjectNode) bundle.path("tables").path("subnet_definitions").get(0)).put("colour_from_the_future", "teal");
-    // The third suppression's rule isn't on "the target".
-    String goneRule = bundle.path("tables").path("rule_suppressions").get(2).path("rule_id").asText();
-    jdbc.update("DELETE FROM rule_suppressions WHERE rule_id = ?", UUID.fromString(goneRule));
-    jdbc.update("DELETE FROM detection_rules WHERE id = ?", UUID.fromString(goneRule));
+    // One suppressed rule isn't on "the target". (By id: the bundle's row order isn't defined.)
+    String goneRule = gone.toString();
+    jdbc.update("DELETE FROM rule_suppressions WHERE rule_id = ?", gone);
+    jdbc.update("DELETE FROM detection_rules WHERE id = ?", gone);
 
     var result = bundles.importBundle(bundle);
     UUID copy = result.networkId();
