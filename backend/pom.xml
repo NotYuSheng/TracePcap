@@ -46,6 +46,12 @@
     </properties>
 
     <dependencies>
+    <!-- Rendered sessions (#1490): captured HTML is parsed and sanitised before it's shown. -->
+    <dependency>
+      <groupId>org.jsoup</groupId>
+      <artifactId>jsoup</artifactId>
+      <version>1.17.2</version>
+    </dependency>
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

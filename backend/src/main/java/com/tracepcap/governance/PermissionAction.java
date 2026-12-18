@@ -23,6 +23,9 @@ public enum PermissionAction {
       "The capture itself, filtered PCAPs, CSVs and extracted files leave the app."),
   REVEAL_CREDENTIALS(Group.INVESTIGATE, BuiltInRole.ANALYST, "Reveal captured passwords",
       "See a password the capture sent in the clear. Every reveal is written to the audit log."),
+  VIEW_RENDERED_SESSIONS(Group.INVESTIGATE, BuiltInRole.ANALYST, "See pages and emails as rendered",
+      "Web pages and emails rebuilt from the capture, shown without scripts or network access."
+          + " Every view is written to the audit log."),
 
   // Curate findings
   LABEL_HOSTS(Group.CURATE, BuiltInRole.ANALYST, "Label hosts and add notes",
