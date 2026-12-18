@@ -1,5 +1,5 @@
 import { usePermission } from '@/features/me/useMe';
-import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
+import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, type MapEditsCarriedFrom, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
 import { NetworkMapGroupsModal } from '@/features/network/components/NetworkMapGroupsModal';
 import { useStore } from '@/store';
 import { buildGroupTree, layoutGroups, leafGroups } from '@/features/network/services/networkGroups';
@@ -187,15 +187,22 @@ export const NetworkDiagramView = ({
   const [mapHistory, setMapHistory] = useState<NetworkMapEdits[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [confirmMapReset, setConfirmMapReset] = useState(false);
+  // In a monitored network, the arrangement of an earlier snapshot, until this capture has its own.
+  const [mapCarriedFrom, setMapCarriedFrom] = useState<MapEditsCarriedFrom | null>(null);
   // The Groups dialog, and the group it opened on (from a click on a box's name).
   const [groupsDialog, setGroupsDialog] = useState<{ focus?: string } | null>(null);
   useEffect(() => {
     let live = true;
     setMapEdits(EMPTY_MAP_EDITS);
     setMapHistory([]);
+    setMapCarriedFrom(null);
     networkMapEditsService
-      .get(fileId)
-      .then(e => live && setMapEdits(e))
+      .load(fileId)
+      .then(r => {
+        if (!live) return;
+        setMapEdits(r.edits);
+        setMapCarriedFrom(r.carriedFrom);
+      })
       .catch(() => live && setMapEdits(EMPTY_MAP_EDITS));
     return () => {
       live = false;
@@ -207,7 +214,10 @@ export const NetworkDiagramView = ({
     setMapHistory(h => [...h.slice(-49), previous]);
     setMapEdits(next);
     setMapError(null);
+    const carried = mapCarriedFrom;
+    setMapCarriedFrom(null);
     networkMapEditsService.save(fileId, next).catch(() => {
+      setMapCarriedFrom(carried);
       setMapEdits(previous);
       setMapHistory(h => h.slice(0, -1));
       setMapError("The network map change couldn't be saved, so it was undone.");
@@ -239,7 +249,10 @@ export const NetworkDiagramView = ({
     const previous = mapEdits;
     setMapEdits(EMPTY_MAP_EDITS);
     setMapHistory([]);
+    const carried = mapCarriedFrom;
+    setMapCarriedFrom(null);
     networkMapEditsService.reset(fileId).catch(() => {
+      setMapCarriedFrom(carried);
       setMapEdits(previous);
       setMapError("The network map couldn't be reset.");
     });
@@ -891,6 +904,12 @@ export const NetworkDiagramView = ({
             {mapError && (
               <Alert variant="danger" className="m-2 mb-0" dismissible onClose={() => setMapError(null)}>
                 {mapError}
+              </Alert>
+            )}
+            {mapCarriedFrom && layoutType === 'grouped' && (
+              <Alert variant="info" className="m-2 mb-0 small">
+                This map is arranged as in snapshot {mapCarriedFrom.snapshot} ({mapCarriedFrom.fileName}); devices new
+                since then are grouped automatically. Your first change saves the arrangement for this capture.
               </Alert>
             )}
             {focus && (

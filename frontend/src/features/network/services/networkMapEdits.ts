@@ -25,9 +25,26 @@ export function groupingEdits(e: NetworkMapEdits) {
   return { placements: e.placements, userGroups: e.groups, names: e.names, notes: e.notes };
 }
 
+/**
+ * Where a capture's arrangement came from when it has none of its own (#649): an earlier snapshot
+ * of its monitored network. The first save makes it this capture's own.
+ */
+export interface MapEditsCarriedFrom {
+  fileId: string;
+  fileName: string;
+  snapshot: number;
+}
+
 export const networkMapEditsService = {
   get: async (fileId: string): Promise<NetworkMapEdits> =>
-    normalizeMapEdits((await apiClient.get<{ edits: NetworkMapEdits }>(API_ENDPOINTS.FILE_NETWORK_MAP_EDITS(fileId))).data.edits),
+    (await networkMapEditsService.load(fileId)).edits,
+  /** The edits, and the snapshot they were carried from (null when they're this capture's own). */
+  load: async (fileId: string): Promise<{ edits: NetworkMapEdits; carriedFrom: MapEditsCarriedFrom | null }> => {
+    const { data } = await apiClient.get<{ edits: NetworkMapEdits; carriedFrom?: MapEditsCarriedFrom | null }>(
+      API_ENDPOINTS.FILE_NETWORK_MAP_EDITS(fileId),
+    );
+    return { edits: normalizeMapEdits(data.edits), carriedFrom: data.carriedFrom ?? null };
+  },
   save: async (fileId: string, edits: NetworkMapEdits): Promise<NetworkMapEdits> =>
     normalizeMapEdits((await apiClient.put<{ edits: NetworkMapEdits }>(API_ENDPOINTS.FILE_NETWORK_MAP_EDITS(fileId), edits)).data.edits),
   reset: async (fileId: string): Promise<void> => {

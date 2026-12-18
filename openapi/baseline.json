@@ -818,6 +818,22 @@
         },
         "type": "object"
       },
+      "CarriedFrom": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "snapshot": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CarriedName": {
         "properties": {
           "capturedAt": {
@@ -5416,6 +5432,9 @@
       },
       "NetworkMapEditsResponse": {
         "properties": {
+          "carriedFrom": {
+            "$ref": "#/components/schemas/CarriedFrom"
+          },
           "edits": {
             "$ref": "#/components/schemas/NetworkMapEdits"
           },

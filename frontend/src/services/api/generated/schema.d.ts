@@ -4198,6 +4198,13 @@ export interface components {
             tcpWithoutHandshake?: number;
             verdict?: string;
         };
+        CarriedFrom: {
+            /** Format: uuid */
+            fileId?: string;
+            fileName?: string;
+            /** Format: int32 */
+            snapshot?: number;
+        };
         CarriedName: {
             /** Format: date-time */
             capturedAt?: string;
@@ -5836,6 +5843,7 @@ export interface components {
             };
         };
         NetworkMapEditsResponse: {
+            carriedFrom?: components["schemas"]["CarriedFrom"];
             edits?: components["schemas"]["NetworkMapEdits"];
             /** Format: date-time */
             updatedAt?: string;
