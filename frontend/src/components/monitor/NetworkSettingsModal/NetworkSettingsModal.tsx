@@ -5,6 +5,7 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { DEFAULT_NETWORK_SETTINGS, describeRule } from '@/features/monitor/utils/presence';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { usePermission } from '@/features/me/useMe';
 
 interface NetworkSettingsModalProps {
@@ -41,7 +42,11 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
 
   const n = Number(threshold);
   const valid = Number.isInteger(n) && n >= 1 && n <= MAX_THRESHOLD;
-  const draft: NetworkSettings = { inactivityMode: mode, inactivityThreshold: valid ? n : 1 };
+  const draft: NetworkSettings = {
+    inactivityMode: mode,
+    inactivityThreshold: valid ? n : 1,
+    editVersion: current.editVersion,
+  };
   const isDefault =
     mode === DEFAULT_NETWORK_SETTINGS.inactivityMode && n === DEFAULT_NETWORK_SETTINGS.inactivityThreshold;
 
@@ -56,9 +61,10 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
     } catch (err) {
       const apiMsg = (err as { response?: { status?: number; data?: { message?: string } } })?.response;
       setError(
-        apiMsg?.status === 403 && apiMsg.data?.message
-          ? apiMsg.data.message
-          : 'Failed to save settings. Please try again.'
+        staleEditMessage(err) ??
+          (apiMsg?.status === 403 && apiMsg.data?.message
+            ? apiMsg.data.message
+            : 'Failed to save settings. Please try again.')
       );
     } finally {
       setSaving(false);

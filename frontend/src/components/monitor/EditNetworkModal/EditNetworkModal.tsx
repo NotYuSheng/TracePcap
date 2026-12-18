@@ -2,6 +2,7 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect } from 'react';
 import { Button, Form } from '@govtechsg/sgds-react';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { Alert } from '@components/common/Alert';
 
 interface EditNetworkModalProps {
@@ -40,8 +41,8 @@ export const EditNetworkModal = ({
     try {
       await onSave(name.trim(), description.trim());
       onHide();
-    } catch {
-      setError('Failed to save changes. Please try again.');
+    } catch (err) {
+      setError(staleEditMessage(err) ?? 'Failed to save changes. Please try again.');
     } finally {
       setSaving(false);
     }

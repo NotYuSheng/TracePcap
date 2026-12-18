@@ -17,6 +17,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NetworkSettingsDto {
+  /** Bumped by each person's save; send it back when saving to be told of a conflicting edit (#444). */
+  private Long editVersion;
+
 
   public enum InactivityMode {
     /** Gone once missing from the last {@code inactivityThreshold} captures. */

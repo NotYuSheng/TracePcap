@@ -45,16 +45,27 @@ public class ChangeEventController {
   }
 
   @PatchMapping("/{eventId}")
-  @Operation(summary = "Update a change event's reviewed flag or notes")
+  @org.springframework.transaction.annotation.Transactional
+  @Operation(
+      summary = "Update a change event's reviewed flag or notes",
+      description = "With notes, send the editVersion you loaded: if someone else saved the notes since, 409 STALE_EDIT.")
   public ResponseEntity<ChangeEventDto> patchEvent(
       @PathVariable UUID networkId,
       @PathVariable UUID eventId,
       @RequestBody Map<String, Object> body) {
     permissionService.require(PermissionAction.NETWORK_CAPTURES);
 
-    return changeEventRepository.findById(eventId)
+    return changeEventRepository.findForEdit(eventId)
         .filter(e -> e.getNetwork().getId().equals(networkId))
         .map(e -> {
+          // Notes are prose someone wrote: a stale save would lose another's. The reviewed tick is
+          // idempotent, so it neither checks nor bumps (#444).
+          if (body.containsKey("notes")) {
+            Object v = body.get("editVersion");
+            com.tracepcap.common.exception.StaleEditException.check(
+                e.getEditVersion(), v instanceof Number n ? n.longValue() : null, "change's notes");
+            e.setEditVersion(e.getEditVersion() + 1);
+          }
           if (body.containsKey("reviewed")) {
             e.setReviewed(Boolean.TRUE.equals(body.get("reviewed")));
           }
@@ -70,6 +81,7 @@ public class ChangeEventController {
   private ChangeEventDto toDto(com.tracepcap.monitor.entity.NetworkChangeEventEntity e) {
     return ChangeEventDto.builder()
         .id(e.getId())
+        .editVersion(e.getEditVersion())
         .networkId(e.getNetwork().getId())
         .fromSnapshotId(e.getFromSnapshot() != null ? e.getFromSnapshot().getId() : null)
         .toSnapshotId(e.getToSnapshot().getId())

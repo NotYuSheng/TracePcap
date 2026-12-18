@@ -2087,7 +2087,10 @@ export interface paths {
         delete: operations["deleteNetwork"];
         options?: never;
         head?: never;
-        /** Update a network's metadata */
+        /**
+         * Update a network's metadata
+         * @description Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT.
+         */
         patch: operations["updateNetwork"];
         trace?: never;
     };
@@ -2377,7 +2380,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a change event's reviewed flag or notes */
+        /**
+         * Update a change event's reviewed flag or notes
+         * @description With notes, send the editVersion you loaded: if someone else saved the notes since, 409 STALE_EDIT.
+         */
         patch: operations["patchEvent"];
         trace?: never;
     };
@@ -2720,7 +2726,7 @@ export interface paths {
         get: operations["getSettings_1"];
         /**
          * Replace a network's settings (inactivity rule)
-         * @description inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.
+         * @description Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT. inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.
          */
         put: operations["updateSettings"];
         post?: never;
@@ -2762,7 +2768,10 @@ export interface paths {
         delete: operations["removeSnapshot"];
         options?: never;
         head?: never;
-        /** Update a snapshot's metadata */
+        /**
+         * Update a snapshot's metadata
+         * @description Send the editVersion you loaded: if someone else saved this snapshot since, 409 STALE_EDIT.
+         */
         patch: operations["patchSnapshot"];
         trace?: never;
     };
@@ -4006,6 +4015,8 @@ export interface components {
             changeType?: string;
             /** Format: date-time */
             detectedAt?: string;
+            /** Format: int64 */
+            editVersion?: number;
             entityKey?: string;
             entityType?: string;
             /** Format: uuid */
@@ -5399,6 +5410,8 @@ export interface components {
             /** Format: int64 */
             criticalChanges?: number;
             description?: string;
+            /** Format: int64 */
+            editVersion?: number;
             hasInsights?: boolean;
             /** Format: uuid */
             id?: string;
@@ -5491,6 +5504,8 @@ export interface components {
             unanswered?: components["schemas"]["UnansweredClient"][];
         };
         NetworkSettingsDto: {
+            /** Format: int64 */
+            editVersion?: number;
             /** @enum {string} */
             inactivityMode: "SNAPSHOTS" | "DAYS";
             /** Format: int32 */
@@ -5504,6 +5519,8 @@ export interface components {
             context?: string;
             /** Format: int64 */
             criticalCount?: number;
+            /** Format: int64 */
+            editVersion?: number;
             /** Format: date-time */
             endTime?: string;
             /** Format: uuid */
@@ -5903,6 +5920,8 @@ export interface components {
         };
         PatchSnapshotRequest: {
             context?: string;
+            /** Format: int64 */
+            editVersion?: number;
             notes?: string;
             subnetOverrides?: components["schemas"]["SubnetOverrideInput"][];
         };
@@ -6631,6 +6650,8 @@ export interface components {
         };
         UpdateNetworkRequest: {
             description?: string;
+            /** Format: int64 */
+            editVersion?: number;
             name: string;
         };
         UpdateRoleRequest: {

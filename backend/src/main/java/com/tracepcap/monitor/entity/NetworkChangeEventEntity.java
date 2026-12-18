@@ -79,6 +79,10 @@ public class NetworkChangeEventEntity {
   @Column(columnDefinition = "text")
   private String notes;
 
+  /** Bumped by each person's save, not background work: a stale save is refused (#444). */
+  @Column(name = "edit_version", nullable = false)
+  private long editVersion;
+
   public enum ChangeType {
     MAC_ADDED,
     MAC_REMOVED,
