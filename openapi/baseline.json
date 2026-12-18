@@ -4627,6 +4627,9 @@
         },
         "type": "object"
       },
+      "JsonNode": {
+        "type": "object"
+      },
       "Layer": {
         "properties": {
           "description": {
@@ -5100,6 +5103,31 @@
           "websites": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkBundleImportDto": {
+        "properties": {
+          "imported": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "networkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -11591,7 +11619,7 @@
     "/api/v1/detection-rules/export": {
       "get": {
         "description": "For backups and for moving rules between installs. Import reads the same format.",
-        "operationId": "export",
+        "operationId": "export_1",
         "responses": {
           "200": {
             "content": {
@@ -15578,6 +15606,38 @@
         ]
       }
     },
+    "/api/v1/monitor/network-imports": {
+      "post": {
+        "description": "Always a new network with new ids; nothing existing is changed. Needs NETWORK_CREATE. Audited.",
+        "operationId": "importBundle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkBundleImportDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Import a network bundle as a new network",
+        "tags": [
+          "Monitor Network Bundles"
+        ]
+      }
+    },
     "/api/v1/monitor/networks": {
       "get": {
         "operationId": "getAllNetworks",
@@ -16609,6 +16669,39 @@
         "summary": "Delete a baseline definition",
         "tags": [
           "Monitor Baseline Definitions"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/bundle": {
+      "get": {
+        "description": "Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included. Audited.",
+        "operationId": "export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Export a network as a portable bundle",
+        "tags": [
+          "Monitor Network Bundles"
         ]
       }
     },
@@ -20166,6 +20259,10 @@
     {
       "description": "User-assigned roles for network entities (hosts/subnets)",
       "name": "Node Roles"
+    },
+    {
+      "description": "Move one monitored network to another deployment",
+      "name": "Monitor Network Bundles"
     },
     {
       "description": "Who has signed in and the roles their last sign-in carried. Read-only: people and role assignments live in Keycloak",

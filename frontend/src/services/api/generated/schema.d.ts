@@ -743,7 +743,7 @@ export interface paths {
          * Download every global rule as a YAML file
          * @description For backups and for moving rules between installs. Import reads the same format.
          */
-        get: operations["export"];
+        get: operations["export_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2245,6 +2245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/network-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a network bundle as a new network
+         * @description Always a new network with new ids; nothing existing is changed. Needs NETWORK_CREATE. Audited.
+         */
+        post: operations["importBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks": {
         parameters: {
             query?: never;
@@ -2536,6 +2556,26 @@ export interface paths {
         post?: never;
         /** Delete a baseline definition */
         delete: operations["deleteDefinition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a network as a portable bundle
+         * @description Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included. Audited.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5558,6 +5598,7 @@ export interface components {
             overridesDefault?: boolean;
             scope?: string;
         };
+        JsonNode: Record<string, never>;
         Layer: {
             description?: string;
             domain?: string;
@@ -5727,6 +5768,15 @@ export interface components {
             webRequests?: number;
             /** Format: int64 */
             websites?: number;
+        };
+        NetworkBundleImportDto: {
+            imported?: {
+                [key: string]: number;
+            };
+            name?: string;
+            /** Format: uuid */
+            networkId?: string;
+            skipped?: string[];
         };
         NetworkCertificate: {
             certificate?: components["schemas"]["Certificate"];
@@ -8335,7 +8385,7 @@ export interface operations {
             };
         };
     };
-    export: {
+    export_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -10658,6 +10708,30 @@ export interface operations {
             };
         };
     };
+    importBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JsonNode"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkBundleImportDto"];
+                };
+            };
+        };
+    };
     getAllNetworks: {
         parameters: {
             query?: never;
@@ -11191,6 +11265,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
             };
         };
     };

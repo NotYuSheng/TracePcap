@@ -250,6 +250,9 @@ export const MONITOR_ENDPOINTS = {
   NETWORKS: '/monitor/networks',
   NETWORK: (id: string) => `/monitor/networks/${id}`,
   NETWORK_SETTINGS: (id: string) => `/monitor/networks/${id}/settings`,
+  /** One network as a portable bundle (#482). */
+  NETWORK_BUNDLE: (id: string) => `/monitor/networks/${id}/bundle`,
+  NETWORK_IMPORTS: '/monitor/network-imports',
   SNAPSHOTS: (networkId: string) => `/monitor/networks/${networkId}/snapshots`,
   /** The hosts that moved the most in a snapshot, each against its usual (#429). */
   TOP_TALKERS: (networkId: string, snapshotId: string) =>
