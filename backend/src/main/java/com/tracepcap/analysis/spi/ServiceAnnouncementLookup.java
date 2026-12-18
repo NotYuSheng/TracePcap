@@ -28,6 +28,12 @@ public interface ServiceAnnouncementLookup {
 
   List<ServiceAnnouncement> announcementsFor(UUID fileId, String ip);
 
+  /** One host's announcement over one protocol. */
+  record HostAnnouncement(String ip, ServiceAnnouncement announcement) {}
+
+  /** A capture's announcements over one protocol, every host's: its SNMP agents (#1462). */
+  List<HostAnnouncement> announcementsByProtocol(UUID fileId, String protocol);
+
   /**
    * A router announcing itself with OSPF or EIGRP hellos (#1463).
    *

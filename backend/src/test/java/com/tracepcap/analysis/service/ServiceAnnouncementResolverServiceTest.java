@@ -219,4 +219,52 @@ class ServiceAnnouncementResolverServiceTest {
     ServiceAnnouncementResolverService.accept(r, byHost);
     assertThat(byHost).isEmpty();
   }
+
+  private static String hex(String s) {
+    return java.util.HexFormat.of().formatHex(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+
+  /**
+   * A system-group answer holds sysObjectID and sysUpTime beside sysDescr and sysName (#1462).
+   * tshark lists only the string values, so the names have to be lined up without the others:
+   * before, nothing in such an answer was read.
+   */
+  @Test
+  void aSystemGroupAnswer_readsItsStrings_andSysObjectIdNamesTheVendor() {
+    String R = ServiceAnnouncementResolverService.AGGREGATOR;
+    String[] f = row("10.0.0.254", "161", "50161");
+    f[16] = "2";
+    f[17] = String.join(R, "1.3.6.1.2.1.1.1.0", "1.3.6.1.2.1.1.2.0", "1.3.6.1.2.1.1.3.0", "1.3.6.1.2.1.1.5.0");
+    f[18] = String.join(R, hex("Cisco IOS Software, C2960 Software, Version 15.0(2)SE11"), hex("core-sw-1"));
+    f[19] = "public";
+    f[20] = "10.0.0.9";
+    f[26] = "1.3.6.1.4.1.9.1.1208";
+    var byHost = new java.util.LinkedHashMap<String, ServiceAnnouncementResolverService.Builder>();
+    ServiceAnnouncementResolverService.accept(f, byHost);
+    var a = ServiceAnnouncementResolverService.finish(byHost).get(0);
+    assertThat(a.details()).containsEntry("sysdescr", "Cisco IOS Software, C2960 Software, Version 15.0(2)SE11")
+        .containsEntry("sysname", "core-sw-1")
+        .containsEntry("sysobjectid", "1.3.6.1.4.1.9.1.1208")
+        .containsEntry("vendor", "Cisco");
+  }
+
+  @Test
+  void aSysObjectIdOutsideTheEnterpriseTree_orOfAnUnknownVendor_namesNone() {
+    assertThat(ServiceAnnouncementResolverService.snmpVendor("1.3.6.1.4.1.14988.1")).isEqualTo("MikroTik");
+    assertThat(ServiceAnnouncementResolverService.snmpVendor("1.3.6.1.4.1.999999.1")).isNull();
+    assertThat(ServiceAnnouncementResolverService.snmpVendor("1.3.6.1.2.1.1")).isNull();
+    assertThat(ServiceAnnouncementResolverService.snmpVendor(null)).isNull();
+  }
+
+  /** The real tshark pass over snmp-communities.pcap (see its .gen.py). */
+  @Test
+  void readsTheSnmpFixture() throws Exception {
+    assumeTrue(new ProcessBuilder("tshark", "-v").start().waitFor() == 0, "tshark not installed");
+    var all = new ServiceAnnouncementResolverService().resolve(new File("src/test/resources/fixtures/snmp-communities.pcap"));
+    var sw = all.stream().filter(a -> a.ip().equals("10.0.0.254") && a.protocol().equals("SNMP")).findFirst().orElseThrow();
+    assertThat(sw.details()).containsEntry("sysname", "core-sw-1").containsEntry("vendor", "Cisco")
+        .containsEntry("set-requests", "1");
+    assertThat(sw.details().get("community")).startsWith("a default community");
+    assertThat(all).as("the printer never answered: no entry").noneMatch(a -> a.ip().equals("10.0.0.60"));
+  }
 }
