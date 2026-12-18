@@ -9,6 +9,8 @@ export interface NetworkDevice {
   /** Every MAC it was seen with: more than one when linked as one device. */
   macs: string[];
   name?: string | null;
+  /** Set when the name was carried from an earlier snapshot by MAC (#1464), not seen in the latest. */
+  carriedName?: CarriedName | null;
   deviceType?: string | null;
   vendor?: string | null;
   macKind: 'HARDWARE' | 'PRIVATE' | 'VIRTUAL_MACHINE' | 'CONTAINER';
@@ -19,6 +21,17 @@ export interface NetworkDevice {
   lastKey?: string | null;
   flags: { kind: string; severity: 'high' | 'medium' | 'info'; text: string }[];
   links: DeviceLink[];
+}
+
+/** A self-announced name carried forward by MAC (#1464): where it came from, and what could make it wrong. */
+export interface CarriedName {
+  source?: string | null;
+  snapshot: number;
+  fileId?: string | null;
+  capturedAt?: string | null;
+  mac: string;
+  randomisedMac: boolean;
+  sharedMac: boolean;
 }
 
 /** An analyst's decision that two MACs are one device (same) or not (not_same). */
@@ -56,13 +69,14 @@ export type DeviceShow = 'all' | 'irregular' | 'private';
 export const networkDeviceService = {
   list: async (
     networkId: string,
-    opts: { q?: string; show?: DeviceShow; page: number; pageSize: number },
+    opts: { q?: string; show?: DeviceShow; observedNamesOnly?: boolean; page: number; pageSize: number },
   ): Promise<PaginatedResponse<NetworkDevice>> =>
     (
       await apiClient.get<PaginatedResponse<NetworkDevice>>(API_ENDPOINTS.NETWORK_DEVICES(networkId), {
         params: {
           q: opts.q || undefined,
           show: opts.show && opts.show !== 'all' ? opts.show : undefined,
+          observedNamesOnly: opts.observedNamesOnly || undefined,
           page: opts.page,
           pageSize: opts.pageSize,
         },
