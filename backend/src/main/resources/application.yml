@@ -113,10 +113,20 @@ management:
   endpoint:
     health:
       show-details: when-authorized
-  metrics:
-    export:
-      prometheus:
+      # /actuator/health/liveness and /readiness (#377), for Docker and Kubernetes probes. Readiness
+      # includes the database: an instance that can't reach it shouldn't be sent requests.
+      probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: tracepcap
 
 # Logging Configuration
 logging:
@@ -127,7 +137,8 @@ logging:
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    # The level and the logger, so log tools can tell an ERROR from a message that says "error" (#483).
+    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%logger{0}] - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
 # OpenAPI/Swagger Configuration

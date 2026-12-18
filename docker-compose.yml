@@ -324,6 +324,21 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    # Ready once Spring is up and the database answers (#377): /actuator/health/readiness. The image
+    # has no curl or wget, so bash's /dev/tcp asks; start_period covers the Flyway migrations.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
     networks:
       - tracepcap-network
 
@@ -369,6 +384,12 @@ services:
       - "${NGINX_PORT:-80}:80"
     depends_on:
       - backend
+    # nginx's own /health (#377): it serves, whatever the backend is doing.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - tracepcap-network
 

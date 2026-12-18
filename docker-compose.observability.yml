@@ -1,0 +1,84 @@
+# Observability overlay (#483, #377): metrics and logs for an operator, offline and opt-in.
+#
+#   GRAFANA_ADMIN_PASSWORD=… docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+#
+# - Prometheus scrapes the backend's /actuator/prometheus (JVM, HTTP, database pool, and TracePcap's
+#   own: the analysis queue, captures by status, bytes stored, AI jobs).
+# - Loki keeps every container's logs; Promtail ships them from Docker.
+# - Grafana shows both, with the TracePcap dashboard provisioned. It binds to localhost unless
+#   GRAFANA_BIND says otherwise, and won't start without an admin password.
+#
+# Nothing here calls out: Grafana's update checks, analytics and plugin checks are off. For an
+# offline bundle, scripts/pull-and-save-images.sh offers to include these images.
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: tracepcap-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-30d}
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - tracepcap-network
+
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: tracepcap-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./observability/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    networks:
+      - tracepcap-network
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    container_name: tracepcap-promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/promtail.yml
+    volumes:
+      - ./observability/promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      # Read-only: Promtail lists the containers and reads their logs; it changes nothing.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - tracepcap-network
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: tracepcap-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD to start Grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Offline: no update, plugin or telemetry calls.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tracepcap.json
+    ports:
+      - "${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - tracepcap-network
+
+volumes:
+  prometheus_data:
+  loki_data:
+  grafana_data:

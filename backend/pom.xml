@@ -81,6 +81,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Serves /actuator/prometheus (#377): without it the endpoint was configured and 404'd. -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
 
         <!-- Security: OIDC/Keycloak resource server (JWT validation).
              Activated only when tracepcap.auth.enabled=true; with auth disabled
