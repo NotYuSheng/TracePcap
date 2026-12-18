@@ -34,6 +34,29 @@ public class ClusterLock {
   private final DataSource dataSource;
 
   /**
+   * Runs {@code job} once no other instance is running the work named {@code name}, waiting its
+   * turn (#1391): the model's one-job-at-a-time across instances. The lock is the database's, so an
+   * instance that dies holding it releases it with its connection.
+   */
+  public <T> T runExclusively(String name, java.util.concurrent.Callable<T> job) throws Exception {
+    try (Connection c = dataSource.getConnection()) {
+      long key = key(name);
+      try (var st = c.prepareStatement("SELECT pg_advisory_lock(?)")) {
+        st.setLong(1, key);
+        st.execute();
+      }
+      try {
+        return job.call();
+      } finally {
+        try (var st = c.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+          st.setLong(1, key);
+          st.execute();
+        }
+      }
+    }
+  }
+
+  /**
    * Runs {@code job} unless another instance is running the job named {@code name}; whether it ran.
    */
   public boolean runAlone(String name, Runnable job) {

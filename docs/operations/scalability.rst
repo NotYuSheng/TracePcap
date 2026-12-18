@@ -251,7 +251,9 @@ The broker isn't published outside the stack's network, keeps its queue on the
 ``rabbitmq_data`` volume, and allows an hour per job (above the longest analysis),
 so a slow analysis isn't taken for a dead worker.
 
-Still per instance, for now: live analysis progress, the AI job queue, and the
-capture chat. A poll that reaches another instance sees the capture's status but
-not its progress bar.
+Live state is shared too: analysis progress, chat turns and AI jobs are written
+through to a short-lived ``shared_state`` table, so a poll that reaches another
+instance than the one doing the work still finds them. The model runs one AI job at
+a time across every instance, under a database lock; a job waits its turn, and a
+waiting job can be cancelled from any instance.
 
