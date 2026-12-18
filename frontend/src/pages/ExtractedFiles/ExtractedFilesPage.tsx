@@ -6,6 +6,7 @@ import {
   getExtractionWarnings,
   getDownloadUrl,
   getPreviewUrl,
+  renderableKind,
   type ExtractedFile,
   type ExtractionWarnings,
 } from '@features/extractedFiles/services/extractedFilesService';
@@ -17,6 +18,7 @@ import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSect
 import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
+import { RenderedViewDrawer } from '@components/extractedFiles/RenderedViewDrawer/RenderedViewDrawer';
 import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { formatBytes } from '@/utils/formatters';
@@ -232,6 +234,8 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   const [error, setError] = useState<string | null>(null);
   const [pendingDownload, setPendingDownload] = useState<ExtractedFile | null>(null);
   const exportPackets = usePermission('EXPORT_PACKETS');
+  const viewRendered = usePermission('VIEW_RENDERED_SESSIONS');
+  const [renderedFile, setRenderedFile] = useState<ExtractedFile | null>(null);
   const [previewFile, setPreviewFile] = useState<ExtractedFile | null>(null);
   const [sortBy, setSortBy] = useState<SortField | ''>('');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -676,6 +680,22 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                                 Preview
                               </Button>
                             )}
+                            {renderableKind(file) && (
+                              <>
+                                <Button
+                                  variant="outline-secondary"
+                                  size="sm"
+                                  className="text-nowrap"
+                                  onClick={() => setRenderedFile(file)}
+                                  disabled={!viewRendered.allowed}
+                                  aria-label={`Show ${renderableKind(file) === 'email' ? 'the email' : 'the page'} as it was shown`}
+                                >
+                                  <i className="bi bi-window me-1" aria-hidden="true"></i>
+                                  As shown
+                                </Button>
+                                <PermissionLock action="VIEW_RENDERED_SESSIONS" className="align-self-center" />
+                              </>
+                            )}
                             <Button
                               variant="outline-primary"
                               size="sm"
@@ -890,6 +910,9 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           </Button>
         </Modal.Footer>
       </Modal>
+      {fileId && (
+        <RenderedViewDrawer fileId={fileId} file={renderedFile} onHide={() => setRenderedFile(null)} />
+      )}
     </div>
   );
 };

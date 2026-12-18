@@ -156,6 +156,9 @@ export const API_ENDPOINTS = {
   EXTRACTED_FILES_WARNINGS: (fileId: string) => `/files/${fileId}/extractions/warnings`,
   EXTRACTED_FILE_DOWNLOAD: (fileId: string, extractionId: string) =>
     `/files/${fileId}/extractions/${extractionId}/download`,
+  /** A captured page or email as it was shown, sanitised (#1490). */
+  EXTRACTED_FILE_RENDERED_VIEW: (fileId: string, extractionId: string) =>
+    `/files/${fileId}/extractions/${extractionId}/rendered-view`,
   EXTRACTED_FILE_PREVIEW: (fileId: string, extractionId: string) =>
     `/files/${fileId}/extractions/${extractionId}/preview`,
 

@@ -1404,6 +1404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/extractions/{extractionId}/rendered-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A captured web page or email as it was shown: no scripts, nothing loaded from outside */
+        get: operations["getRenderedView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/favourite": {
         parameters: {
             query?: never;
@@ -3933,6 +3950,15 @@ export interface components {
             /** Format: double */
             pct?: number;
         };
+        /** @description An email's attachments, each with its extracted file when there is one */
+        Attachment: {
+            /** Format: uuid */
+            extractionId?: string;
+            mimeType?: string;
+            name?: string;
+            /** Format: int64 */
+            size?: number;
+        };
         AttackFlowResponse: {
             hosts?: components["schemas"]["AttackHostFlowResponse"][];
         };
@@ -5018,6 +5044,11 @@ export interface components {
             headline?: string;
             subjects?: components["schemas"]["EntityRefDto"][];
         };
+        /** @description An email's headers: From, To, Cc, Date, Subject */
+        Header: {
+            name?: string;
+            value?: string;
+        };
         Highlight: {
             description?: string;
             id?: string;
@@ -6044,7 +6075,7 @@ export interface components {
         };
         PermissionDto: {
             /** @enum {string} */
-            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
+            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
             allowed?: boolean;
             description?: string;
             fixed?: boolean;
@@ -6146,6 +6177,28 @@ export interface components {
             source?: string;
             to?: components["schemas"]["EntityRefDto"];
         };
+        RenderedViewDto: {
+            /** @description An email's attachments, each with its extracted file when there is one */
+            attachments?: components["schemas"]["Attachment"][];
+            /** Format: uuid */
+            extractionId?: string;
+            /** @description An email's headers: From, To, Cc, Date, Subject */
+            headers?: components["schemas"]["Header"][];
+            /** @description Sanitised HTML: no scripts, no links out, every resource inline; show it sandboxed */
+            html?: string;
+            /**
+             * Format: int32
+             * @description Images, stylesheets and fonts found in the same capture and inlined
+             */
+            inlined?: number;
+            /** @description page or email */
+            kind?: string;
+            /** @description Resources the page asked for that the capture didn't carry, or a mail's remote images */
+            missing?: string[];
+            sourceUrl?: string;
+            /** @description The page's URL, or the email's subject */
+            title?: string;
+        };
         ReplayPacket: {
             /** Format: uuid */
             conversationId?: string;
@@ -6206,7 +6259,7 @@ export interface components {
             label?: string;
             /** Format: date-time */
             lastSignInAt?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         RoleSuggestionDto: {
             roleDescription?: string;
@@ -6771,7 +6824,7 @@ export interface components {
             defaultRole?: boolean;
             description?: string;
             label?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         UpsertNodeRoleRequest: {
             confirmedByHuman?: boolean;
@@ -9185,6 +9238,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
+    getRenderedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                extractionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RenderedViewDto"];
                 };
             };
         };

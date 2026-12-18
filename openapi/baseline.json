@@ -495,6 +495,26 @@
         },
         "type": "object"
       },
+      "Attachment": {
+        "description": "An email's attachments, each with its extracted file when there is one",
+        "properties": {
+          "extractionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AttackFlowResponse": {
         "properties": {
           "hosts": {
@@ -3511,6 +3531,18 @@
         },
         "type": "object"
       },
+      "Header": {
+        "description": "An email's headers: From, To, Cc, Date, Subject",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Highlight": {
         "properties": {
           "description": {
@@ -6343,6 +6375,7 @@
               "ASK_AI",
               "EXPORT_PACKETS",
               "REVEAL_CREDENTIALS",
+              "VIEW_RENDERED_SESSIONS",
               "LABEL_HOSTS",
               "OVERRIDE_ANSWERS",
               "HOST_OCCUPANCY",
@@ -6651,6 +6684,57 @@
         },
         "type": "object"
       },
+      "RenderedViewDto": {
+        "properties": {
+          "attachments": {
+            "description": "An email's attachments, each with its extracted file when there is one",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array"
+          },
+          "extractionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "headers": {
+            "description": "An email's headers: From, To, Cc, Date, Subject",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            },
+            "type": "array"
+          },
+          "html": {
+            "description": "Sanitised HTML: no scripts, no links out, every resource inline; show it sandboxed",
+            "type": "string"
+          },
+          "inlined": {
+            "description": "Images, stylesheets and fonts found in the same capture and inlined",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "page or email",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Resources the page asked for that the capture didn't carry, or a mail's remote images",
+            "items": {
+              "description": "Resources the page asked for that the capture didn't carry, or a mail's remote images",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "title": {
+            "description": "The page's URL, or the email's subject",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReplayPacket": {
         "properties": {
           "conversationId": {
@@ -6841,6 +6925,7 @@
                 "ASK_AI",
                 "EXPORT_PACKETS",
                 "REVEAL_CREDENTIALS",
+                "VIEW_RENDERED_SESSIONS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -8483,6 +8568,7 @@
                 "ASK_AI",
                 "EXPORT_PACKETS",
                 "REVEAL_CREDENTIALS",
+                "VIEW_RENDERED_SESSIONS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -13319,6 +13405,47 @@
           }
         },
         "summary": "Preview an extracted file inline (browser-renderable types only)",
+        "tags": [
+          "Extracted Files"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/extractions/{extractionId}/rendered-view": {
+      "get": {
+        "operationId": "getRenderedView",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "extractionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderedViewDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A captured web page or email as it was shown: no scripts, nothing loaded from outside",
         "tags": [
           "Extracted Files"
         ]
