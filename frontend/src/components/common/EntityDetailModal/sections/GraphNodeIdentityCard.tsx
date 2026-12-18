@@ -23,6 +23,8 @@ interface Props {
   role?: ReactNode;
   onShowEvidence: () => void;
   onShowConversations: () => void;
+  /** More actions under "Show its conversations". */
+  extraActions?: ReactNode;
   /** On narrow screens the card stacks on top, so it carries the dialog's close button. */
   onClose: () => void;
 }
@@ -41,6 +43,7 @@ export function GraphNodeIdentityCard({
   onShowEvidence,
   onShowConversations,
   onClose,
+  extraActions,
 }: Props) {
   const d = node.data;
   const [confirmed, setConfirmed] = useState<string | null>(
@@ -235,6 +238,7 @@ export function GraphNodeIdentityCard({
             Show its conversations
           </Button>
         )}
+        {extraActions}
       </div>
     </aside>
   );

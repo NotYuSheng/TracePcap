@@ -1,3 +1,4 @@
+import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { AnalysisRail, type RailItem } from './AnalysisRail';
 import { FavouriteStar } from '@/features/captureKeep/FavouriteStar';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
@@ -72,6 +73,9 @@ export interface NetworkDiagramFilterState {
   setActiveCountries: Dispatch<SetStateAction<string[]>>;
   activeGhostFilters: string[];
   setActiveGhostFilters: Dispatch<SetStateAction<string[]>>;
+  /** Hosts around a focus, or the routes between two (#647); null shows the whole graph. */
+  focus: GraphFocus | null;
+  setFocus: Dispatch<SetStateAction<GraphFocus | null>>;
 }
 
 export interface StoryGenerationState {
