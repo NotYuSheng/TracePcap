@@ -1,4 +1,4 @@
-package com.tracepcap.story.service.detector;
+package com.tracepcap.knowledge.contributor;
 
 import com.tracepcap.analysis.spi.ConversationLookup.ConversationFacts;
 import com.tracepcap.analysis.spi.ConversationLookup.FlowIdentity;
@@ -67,11 +67,14 @@ public final class BeaconAnalysis {
       String appName,
       int flows,
       double meanMs,
-      double cv) {}
+      double cv,
+      BeaconScore.Score score,
+      List<java.util.UUID> conversations) {}
 
   /** One conversation, oriented client → server. */
   private record Oriented(
-      String client, String server, Integer port, String proto, LocalDateTime start, String app) {}
+      String client, String server, Integer port, String proto, LocalDateTime start, String app, long bytes,
+      java.util.UUID id) {}
 
   private record Pair(String client, String server, Integer port) {}
 
@@ -107,7 +110,7 @@ public final class BeaconAnalysis {
               return new Candidate(
                   c.client(), c.server(), c.serverPort(), c.scope(),
                   protocolsByPair.get(e.getKey()), appByPair.get(e.getKey()),
-                  c.flows(), c.meanMs(), c.cv());
+                  c.flows(), c.meanMs(), c.cv(), c.score(), c.conversations());
             })
         .sorted(Comparator.comparing(Candidate::scope).thenComparingDouble(Candidate::cv))
         .collect(Collectors.toList());
@@ -143,7 +146,9 @@ public final class BeaconAnalysis {
         serverIsDst ? f.dstPort() : f.srcPort(),
         f.protocol() == null ? "" : f.protocol(),
         f.startTime(),
-        identified ? app.trim() : null);
+        identified ? app.trim() : null,
+        f.totalBytes(),
+        c.id());
   }
 
   /** The periodicity of one protocol view, or null if it is not periodic or not worth reporting. */
@@ -177,9 +182,17 @@ public final class BeaconAnalysis {
       if (app != null || ServicePorts.isInfrastructure(pair.port())) return null;
       scope = Scope.INTERNAL;
     }
+    // How beacon-like, RITA's way (#375): timing and sizes, for whoever needs more than the CV.
+    double[] starts = new double[flows.size()];
+    long[] bytes = new long[flows.size()];
+    for (int i = 0; i < flows.size(); i++) {
+      starts[i] = com.tracepcap.common.time.ServerTime.toEpochMilli(flows.get(i).start()) / 1000.0;
+      bytes[i] = flows.get(i).bytes();
+    }
     return new Candidate(
         pair.client(), pair.server(), pair.port(), scope,
-        Set.of(view.proto()), app, flows.size(), mean, cv);
+        Set.of(view.proto()), app, flows.size(), mean, cv, BeaconScore.of(starts, bytes),
+        flows.stream().map(Oriented::id).toList());
   }
 
   /** Of two views of the same client→server:port, keep the more regular (then the better-observed). */
