@@ -37,8 +37,11 @@ import org.springframework.transaction.annotation.Transactional;
  * bundle lacks takes its default. Import always makes a new network with new ids; nothing on the
  * target is overwritten.
  *
- * <p>Captures, and what hangs off them (snapshots, their change-event reviews and labels), aren't
- * in this bundle yet.
+ * <p>Captures are optional (off by default). With them, the bundle also lists the network's
+ * snapshots: each capture's name, hash and size, and what was recorded on it (its context and
+ * notes, baseline flag, change-event reviews, notes, subnet overrides and role labels). The captures
+ * travel beside the JSON in a tar ({@link #exportWithCaptures}); on import the browser uploads each
+ * one, and once they're analysed it names each snapshot's new {@code fileId} in the bundle.
  */
 @Slf4j
 @Service
@@ -68,6 +71,8 @@ public class NetworkBundleService {
 
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
+  private final SnapshotService snapshots;
+  private final com.tracepcap.file.service.FileService files;
   private final PermissionService permissionService;
   private final AuditLogService auditLog;
   private final CurrentActor currentActor;
@@ -77,6 +82,36 @@ public class NetworkBundleService {
   @Transactional(readOnly = true)
   public ObjectNode export(UUID networkId) {
     permissionService.require(PermissionAction.SEE_CAPTURES);
+    return build(networkId, false);
+  }
+
+  /**
+   * The bundle with its captures (#482): a tar of {@code network.json} and {@code captures/…},
+   * streamed. Hands out packets, so it also needs EXPORT_PACKETS.
+   */
+  @Transactional(readOnly = true)
+  public ObjectNode prepareWithCaptures(UUID networkId) {
+    permissionService.require(PermissionAction.SEE_CAPTURES);
+    permissionService.require(PermissionAction.EXPORT_PACKETS);
+    return build(networkId, true);
+  }
+
+  /** Writes {@link #prepareWithCaptures}'s bundle and its captures to {@code out}. */
+  public void writeTar(ObjectNode bundle, java.io.OutputStream out) throws java.io.IOException {
+    TarWriter tar = new TarWriter(out);
+    tar.add("network.json", json.writerWithDefaultPrettyPrinter().writeValueAsBytes(bundle));
+    for (JsonNode snap : bundle.path("snapshots")) {
+      UUID fileId = UUID.fromString(snap.path("sourceFileId").asText());
+      try (java.io.InputStream in = files.downloadFile(fileId)) {
+        if (!tar.add(snap.path("capture").asText(), snap.path("fileSize").asLong(), in)) {
+          log.error("Capture {} wasn't the size on record; its copy in the bundle is padded or cut", fileId);
+        }
+      }
+    }
+    tar.finish();
+  }
+
+  private ObjectNode build(UUID networkId, boolean withSnapshots) {
     List<String> network = jdbc.queryForList(
         "SELECT CAST(to_jsonb(n) AS text) FROM networks n WHERE id = ?", String.class, networkId);
     if (network.isEmpty()) throw new ResourceNotFoundException("Network not found: " + networkId);
@@ -101,9 +136,62 @@ public class NetworkBundleService {
         rows.add(r);
       }
     }
-    auditLog.recordRequest("network.export", AUDIT_TARGET, networkId.toString(),
-        Map.of("name", net.path("name").asText(), "rows", counts(tables)));
+    if (withSnapshots) bundle.set("snapshots", snapshotsOf(networkId));
+    auditLog.recordRequest(withSnapshots ? "network.export-with-captures" : "network.export", AUDIT_TARGET,
+        networkId.toString(), Map.of("name", net.path("name").asText(), "rows", counts(tables),
+            "captures", bundle.path("snapshots").size()));
     return bundle;
+  }
+
+  /** Each snapshot, oldest first, with what was recorded on it. */
+  private ArrayNode snapshotsOf(UUID networkId) {
+    ArrayNode out = json.createArrayNode();
+    var rows = jdbc.queryForList(
+        "SELECT s.id, s.snapshot_order, s.is_baseline, s.context, s.notes, f.id AS file_id, f.file_name,"
+            + " f.file_hash, f.file_size FROM network_snapshots s JOIN files f ON f.id = s.file_id"
+            + " WHERE s.network_id = ? ORDER BY s.snapshot_order", networkId);
+    for (var row : rows) {
+      UUID snap = (UUID) row.get("id");
+      UUID file = (UUID) row.get("file_id");
+      int order = ((Number) row.get("snapshot_order")).intValue();
+      ObjectNode o = out.addObject();
+      o.put("order", order);
+      o.put("sourceFileId", file.toString());
+      o.put("fileName", (String) row.get("file_name"));
+      o.put("fileHash", (String) row.get("file_hash"));
+      o.put("fileSize", ((Number) row.get("file_size")).longValue());
+      o.put("capture", captureEntry(order, (String) row.get("file_name")));
+      o.put("isBaseline", Boolean.TRUE.equals(row.get("is_baseline")));
+      o.put("context", (String) row.get("context"));
+      o.put("notes", (String) row.get("notes"));
+      o.set("reviews", rowsOf(
+          "SELECT change_type, entity_type, entity_key, reviewed, notes FROM network_change_events"
+              + " WHERE to_snapshot_id = ? AND (reviewed OR notes IS NOT NULL) AND resolved_by_link IS NULL", snap));
+      o.set("annotations", rowsOf(
+          "SELECT body, created_at, updated_at FROM network_annotations WHERE snapshot_id = ? ORDER BY created_at", snap));
+      o.set("subnetOverrides", rowsOf(
+          "SELECT cidr, label, description FROM snapshot_subnet_overrides WHERE snapshot_id = ? AND NOT inherited", snap));
+      ArrayNode roles = rowsOf("SELECT * FROM node_roles WHERE file_id = ?", file);
+      roles.forEach(rn -> { ((ObjectNode) rn).remove("id"); ((ObjectNode) rn).remove("file_id"); });
+      o.set("roles", roles);
+    }
+    return out;
+  }
+
+  /** Where a capture sits in the tar: in snapshot order, its name made safe and short. */
+  static String captureEntry(int order, String fileName) {
+    String safe = (fileName == null ? "capture" : fileName).replaceAll("[^A-Za-z0-9._-]+", "_");
+    if (safe.length() > 80) safe = safe.substring(safe.length() - 80);
+    return String.format("captures/%03d-%s", order + 1, safe);
+  }
+
+  private ArrayNode rowsOf(String sql, Object arg) {
+    ArrayNode out = json.createArrayNode();
+    for (String row : jdbc.queryForList(
+        "SELECT CAST(to_jsonb(t) AS text) FROM (" + sql + ") t", String.class, arg)) {
+      out.add(read(row));
+    }
+    return out;
   }
 
   // ── Import ──────────────────────────────────────────────────────────────────
@@ -123,6 +211,12 @@ public class NetworkBundleService {
     JsonNode source = bundle.path("network");
     String name = source.path("name").asText("").trim();
     if (name.isEmpty()) throw new IllegalArgumentException("The bundle's network has no name.");
+    List<JsonNode> snaps = new ArrayList<>();
+    bundle.path("snapshots").forEach(snaps::add);
+    if (!snaps.isEmpty()) {
+      permissionService.require(PermissionAction.NETWORK_CAPTURES);
+      checkCaptures(snaps);
+    }
 
     UUID networkId = UUID.randomUUID();
     ObjectNode net = source.deepCopy();
@@ -170,24 +264,110 @@ public class NetworkBundleService {
     }
 
     if (!tables.isObject()) skipped.add("The bundle had no network data besides its definition");
+    if (!snaps.isEmpty()) importSnapshots(networkId, snaps, imported);
     auditLog.record("network.import", AUDIT_TARGET, networkId.toString(), null,
         Map.of("name", net.path("name").asText(), "from", bundle.path("exportedAt").asText(""), "rows", imported));
     log.info("Imported network {} ({}) by {}: {}", net.path("name").asText(), networkId, currentActor.username(), imported);
     return new NetworkBundleImportDto(networkId, net.path("name").asText(), imported, skipped);
   }
 
+  /** Before anything is made: every snapshot names an analysed capture here, each once. */
+  private void checkCaptures(List<JsonNode> snaps) {
+    Set<String> seen = new HashSet<>();
+    for (JsonNode s : snaps) {
+      String id = s.path("fileId").asText("");
+      String what = "\"" + s.path("fileName").asText("a capture") + "\"";
+      if (id.isEmpty()) {
+        throw new IllegalArgumentException("Upload " + what + " first: the bundle doesn't say which capture it is here.");
+      }
+      if (!seen.add(id)) throw new IllegalArgumentException(what + " is named for two snapshots.");
+      List<String> status = jdbc.queryForList("SELECT status FROM files WHERE id = ?", String.class, UUID.fromString(id));
+      if (status.isEmpty()) throw new IllegalArgumentException(what + " isn't on this TracePcap.");
+      if (!"COMPLETED".equalsIgnoreCase(status.get(0))) {
+        throw new IllegalArgumentException(what + " hasn't finished analysing (" + status.get(0).toLowerCase() + "). Import once it has.");
+      }
+    }
+  }
+
+  /** Adds each capture as a snapshot, oldest first, then puts back what was recorded on it. */
+  private void importSnapshots(UUID networkId, List<JsonNode> snaps, Map<String, Integer> imported) {
+    snaps.sort(java.util.Comparator.comparingInt(s -> s.path("order").asInt()));
+    for (JsonNode s : snaps) {
+      List<com.tracepcap.monitor.dto.SubnetOverrideInput> overrides = new ArrayList<>();
+      for (JsonNode o : s.path("subnetOverrides")) {
+        var in = new com.tracepcap.monitor.dto.SubnetOverrideInput();
+        in.setCidr(o.path("cidr").asText());
+        in.setLabel(o.path("label").isNull() ? null : o.path("label").asText(null));
+        in.setDescription(o.path("description").isNull() ? null : o.path("description").asText(null));
+        overrides.add(in);
+      }
+      snapshots.addSnapshot(networkId, UUID.fromString(s.path("fileId").asText()), overrides);
+    }
+    int reviews = 0, notes = 0, roles = 0;
+    for (JsonNode s : snaps) {
+      UUID file = UUID.fromString(s.path("fileId").asText());
+      UUID snap = jdbc.queryForObject(
+          "SELECT id FROM network_snapshots WHERE network_id = ? AND file_id = ?", UUID.class, networkId, file);
+      jdbc.update("UPDATE network_snapshots SET is_baseline = ?, context = ?, notes = ? WHERE id = ?",
+          s.path("isBaseline").asBoolean(false), text(s, "context"), text(s, "notes"), snap);
+      for (JsonNode rv : s.path("reviews")) {
+        reviews += jdbc.update(
+            "UPDATE network_change_events SET reviewed = ?, notes = ? WHERE to_snapshot_id = ?"
+                + " AND change_type = ? AND entity_type = ? AND entity_key = ? AND resolved_by_link IS NULL",
+            rv.path("reviewed").asBoolean(false), text(rv, "notes"), snap,
+            rv.path("change_type").asText(), rv.path("entity_type").asText(), rv.path("entity_key").asText());
+      }
+      for (JsonNode a : s.path("annotations")) {
+        ObjectNode row = ((ObjectNode) a).deepCopy();
+        row.put("id", UUID.randomUUID().toString());
+        row.put("network_id", networkId.toString());
+        row.put("snapshot_id", snap.toString());
+        insert("network_annotations", row);
+        notes++;
+      }
+      for (JsonNode role : s.path("roles")) {
+        ObjectNode row = ((ObjectNode) role).deepCopy();
+        row.put("file_id", file.toString());
+        // The bundle's label wins over one carried onto this capture as it was added.
+        insert("node_roles", row, "(file_id, entity_type, entity_key)");
+        roles++;
+      }
+    }
+    imported.put("snapshots", snaps.size());
+    imported.put("change_event_reviews", reviews);
+    imported.put("snapshot_notes", notes);
+    imported.put("role_labels", roles);
+  }
+
+  private static String text(JsonNode n, String field) {
+    JsonNode v = n.path(field);
+    return v.isMissingNode() || v.isNull() ? null : v.asText();
+  }
+
+  private void insert(String table, ObjectNode row) {
+    insert(table, row, null);
+  }
+
   /**
    * Inserts one row from its JSON, over the columns this table has that the row names: others in
-   * the bundle are dropped, and columns it lacks take their defaults.
+   * the bundle are dropped, and columns it lacks take their defaults. With {@code conflictKey}, a
+   * row already there under that key takes the bundle's values instead.
    */
-  private void insert(String table, ObjectNode row) {
+  private void insert(String table, ObjectNode row, String conflictKey) {
     Set<String> keys = new HashSet<>();
     row.fieldNames().forEachRemaining(keys::add);
     List<String> cols = columns(table).stream().filter(keys::contains).toList();
     if (cols.isEmpty()) return;
     String list = String.join(", ", cols.stream().map(c -> "\"" + c + "\"").toList());
+    String upsert = "";
+    if (conflictKey != null) {
+      String keyCols = conflictKey.replaceAll("[()\\s]", "");
+      Set<String> keyset = Set.of(keyCols.split(","));
+      upsert = " ON CONFLICT " + conflictKey + " DO UPDATE SET " + String.join(", ", cols.stream()
+          .filter(c -> !keyset.contains(c)).map(c -> "\"" + c + "\" = EXCLUDED.\"" + c + "\"").toList());
+    }
     jdbc.update("INSERT INTO " + table + " (" + list + ") SELECT " + list
-        + " FROM jsonb_populate_record(NULL::" + table + ", CAST(? AS jsonb))", row.toString());
+        + " FROM jsonb_populate_record(NULL::" + table + ", CAST(? AS jsonb))" + upsert, row.toString());
   }
 
   private final Map<String, List<String>> columnCache = new java.util.concurrent.ConcurrentHashMap<>();

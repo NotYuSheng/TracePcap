@@ -12,6 +12,10 @@ const KINDS: Record<string, [string, string]> = {
   device_links: ['device link', 'device links'],
   network_external_events: ['timeline event', 'timeline events'],
   network_annotations: ['note', 'notes'],
+  snapshots: ['capture', 'captures'],
+  change_event_reviews: ['reviewed change', 'reviewed changes'],
+  snapshot_notes: ['capture note', 'capture notes'],
+  role_labels: ['role label', 'role labels'],
 };
 
 /** "12 subnet labels, 1 device link": what an import brought in, for a confirmation. */

@@ -15608,7 +15608,7 @@
     },
     "/api/v1/monitor/network-imports": {
       "post": {
-        "description": "Always a new network with new ids; nothing existing is changed. Needs NETWORK_CREATE. Audited.",
+        "description": "Always a new network with new ids; nothing existing is changed. A bundle with snapshots names each one's capture here (fileId), uploaded and analysed first; that also needs NETWORK_CAPTURES. Needs NETWORK_CREATE. Audited.",
         "operationId": "importBundle",
         "requestBody": {
           "content": {
@@ -16674,7 +16674,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/bundle": {
       "get": {
-        "description": "Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included. Audited.",
+        "description": "Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included: see bundle-archive. Audited.",
         "operationId": "export",
         "parameters": [
           {
@@ -16700,6 +16700,39 @@
           }
         },
         "summary": "Export a network as a portable bundle",
+        "tags": [
+          "Monitor Network Bundles"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/bundle-archive": {
+      "get": {
+        "description": "A tar of the bundle (network.json, with each snapshot's reviews, notes, subnet overrides and role labels) and the captures under captures/. Needs EXPORT_PACKETS as well. Audited.",
+        "operationId": "exportWithCaptures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Export a network with its captures",
         "tags": [
           "Monitor Network Bundles"
         ]

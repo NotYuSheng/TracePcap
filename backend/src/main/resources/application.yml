@@ -1,4 +1,9 @@
 spring:
+  mvc:
+    async:
+      # Streamed downloads (a network bundle with its captures, extracted files) run as async
+      # requests; the servlet container's 30 s default would cut a large one off mid-stream (#482).
+      request-timeout: 2h
   # Only used with tracepcap.queue.mode=rabbitmq (#1391).
   rabbitmq:
     host: ${RABBITMQ_HOST:rabbitmq}
