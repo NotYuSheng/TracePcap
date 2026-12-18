@@ -33,6 +33,11 @@ public class NetworkDeviceDto {
   /** The analyst's label on it in the latest snapshot that has one. */
   String label;
   List<Address> addresses;
+  /**
+   * Every name it was seen under, oldest first (#648): a device renamed, or one whose MACs an
+   * analyst linked, has several. Its current one is {@link #name}.
+   */
+  List<Hostname> hostnames;
   /** The files (snapshots) it was seen in, in snapshot order. */
   List<UUID> seenInFileIds;
   /** Where to open it: the latest snapshot it was seen in, and its key there (ip, or ip@start). */
@@ -41,6 +46,19 @@ public class NetworkDeviceDto {
   List<Flag> flags;
   /** The analyst's same / not-the-same decisions about its MACs. */
   List<Link> links;
+
+  /**
+   * A name it was seen under, from the first to the last snapshot it had it in (1 = the first);
+   * {@code source} is how it got it then (dhcp, dns, mdns, …).
+   */
+  @Value
+  @Builder
+  public static class Hostname {
+    String name;
+    String source;
+    int firstSnapshot;
+    int lastSnapshot;
+  }
 
   /** An address it used, from the first to the last snapshot it used it in (1 = the first snapshot). */
   @Value

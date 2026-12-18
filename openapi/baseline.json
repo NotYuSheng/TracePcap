@@ -4102,6 +4102,25 @@
         },
         "type": "object"
       },
+      "Hostname": {
+        "properties": {
+          "firstSnapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastSnapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HttpEndpointDto": {
         "properties": {
           "clientErrorCount": {
@@ -5188,6 +5207,12 @@
           "flags": {
             "items": {
               "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array"
+          },
+          "hostnames": {
+            "items": {
+              "$ref": "#/components/schemas/Hostname"
             },
             "type": "array"
           },

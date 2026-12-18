@@ -424,6 +424,7 @@ public class NetworkDeviceService {
   private static boolean matches(NetworkDeviceDto d, String needle) {
     if (contains(d.getName(), needle) || contains(d.getVendor(), needle) || contains(d.getLabel(), needle)) return true;
     if (d.getMacs().stream().anyMatch(m -> contains(m, needle))) return true;
+    if (d.getHostnames() != null && d.getHostnames().stream().anyMatch(h -> contains(h.getName(), needle))) return true;
     return d.getAddresses().stream().anyMatch(a -> contains(a.getIp(), needle));
   }
 
@@ -450,6 +451,9 @@ public class NetworkDeviceService {
     int firstSnapshot = Integer.MAX_VALUE;
     int lastSnapshot;
     final Map<String, int[]> addresses = new LinkedHashMap<>();
+    /** Each name it was seen under (#648): first and last snapshot, and the latest source. */
+    final Map<String, int[]> names = new LinkedHashMap<>();
+    final Map<String, String> nameSources = new HashMap<>();
     final Set<UUID> seen = new LinkedHashSet<>();
     final Set<String> warnings = new LinkedHashSet<>();
     final List<Sighting> sightings = new ArrayList<>();
@@ -487,6 +491,10 @@ public class NetworkDeviceService {
       // carried one beats the bare address, unless the MAC is a router's or a gateway's.
       boolean observed = h.hostname() != null && !h.hostname().isBlank();
       if (observed) {
+        int[] seenAs = names.computeIfAbsent(h.hostname(), k -> new int[] {n, n});
+        seenAs[0] = Math.min(seenAs[0], n);
+        seenAs[1] = Math.max(seenAs[1], n);
+        if (h.hostnameSource() != null) nameSources.put(h.hostname(), h.hostnameSource());
         name = h.hostname();
         carried = false;
         namedIn = n;
@@ -521,6 +529,8 @@ public class NetworkDeviceService {
     group.sort(Comparator.comparingInt((Acc a) -> a.lastSnapshot));
     Acc latest = group.get(group.size() - 1);
     Map<String, int[]> addresses = new LinkedHashMap<>();
+    Map<String, int[]> names = new LinkedHashMap<>();
+    Map<String, String> nameSources = new HashMap<>();
     Set<UUID> seen = new LinkedHashSet<>();
     Set<String> warnings = new LinkedHashSet<>();
     List<String> macs = new ArrayList<>();
@@ -532,6 +542,12 @@ public class NetworkDeviceService {
         m[0] = Math.min(m[0], r[0]);
         m[1] = Math.max(m[1], r[1]);
       });
+      a.names.forEach((nm, r) -> {
+        int[] m = names.computeIfAbsent(nm, k -> new int[] {r[0], r[1]});
+        m[0] = Math.min(m[0], r[0]);
+        m[1] = Math.max(m[1], r[1]);
+      });
+      nameSources.putAll(a.nameSources);
       seen.addAll(a.seen);
       warnings.addAll(a.warnings);
       if (a.label != null) label = a.label;
@@ -556,6 +572,11 @@ public class NetworkDeviceService {
     addresses.forEach((ip, r) ->
         addrs.add(NetworkDeviceDto.Address.builder().ip(ip).firstSnapshot(r[0]).lastSnapshot(r[1]).build()));
     addrs.sort(Comparator.comparingInt(NetworkDeviceDto.Address::getFirstSnapshot));
+    List<NetworkDeviceDto.Hostname> hostnames = new ArrayList<>();
+    names.forEach((nm, r) -> hostnames.add(NetworkDeviceDto.Hostname.builder()
+        .name(nm).source(nameSources.get(nm)).firstSnapshot(r[0]).lastSnapshot(r[1]).build()));
+    hostnames.sort(Comparator.comparingInt(NetworkDeviceDto.Hostname::getFirstSnapshot)
+        .thenComparing(NetworkDeviceDto.Hostname::getName, String.CASE_INSENSITIVE_ORDER));
     return NetworkDeviceDto.builder()
         .mac(latest.mac)
         .macs(macs)
@@ -576,6 +597,7 @@ public class NetworkDeviceService {
         .macKind(kind.name())
         .label(label)
         .addresses(addrs)
+        .hostnames(hostnames)
         .seenInFileIds(new ArrayList<>(seen))
         .lastFileId(latest.lastFileId)
         .lastKey(latest.lastKey)

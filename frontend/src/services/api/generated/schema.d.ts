@@ -5438,6 +5438,14 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
         };
+        Hostname: {
+            /** Format: int32 */
+            firstSnapshot?: number;
+            /** Format: int32 */
+            lastSnapshot?: number;
+            name?: string;
+            source?: string;
+        };
         HttpEndpointDto: {
             /** Format: int32 */
             clientErrorCount?: number;
@@ -5819,6 +5827,7 @@ export interface components {
             carriedName?: components["schemas"]["CarriedName"];
             deviceType?: string;
             flags?: components["schemas"]["Flag"][];
+            hostnames?: components["schemas"]["Hostname"][];
             label?: string;
             /** Format: uuid */
             lastFileId?: string;
