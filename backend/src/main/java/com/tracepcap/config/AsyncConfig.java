@@ -119,4 +119,18 @@ public class AsyncConfig {
     executor.initialize();
     return executor;
   }
+
+  /**
+   * Anonymised exports (#1485): each rewrites a whole capture, so one at a time; a few may wait.
+   */
+  @Bean(name = "anonymiseExecutor")
+  public Executor anonymiseExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(20);
+    executor.setThreadNamePrefix("anonymise-");
+    executor.initialize();
+    return executor;
+  }
 }

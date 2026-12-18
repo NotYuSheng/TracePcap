@@ -290,6 +290,68 @@
         },
         "type": "object"
       },
+      "AnonymisedExportDto": {
+        "properties": {
+          "addressCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keepPayload": {
+            "description": "Protocols whose payload was kept: dns, http",
+            "items": {
+              "description": "Protocols whose payload was kept: dns, http",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "keepVendorPrefix": {
+            "type": "boolean"
+          },
+          "key": {
+            "description": "The key, hex, shown once: give it again to anonymise the same way",
+            "type": "string"
+          },
+          "macCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nameCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "packetCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "PENDING, RUNNING, DONE or FAILED",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AnswerResponse": {
         "properties": {
           "attributes": {
@@ -2018,6 +2080,27 @@
           },
           "snapshotId": {
             "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateAnonymisedExportRequest": {
+        "properties": {
+          "keepPayload": {
+            "description": "Keep these protocols' payloads (dns, http); every other payload is cut",
+            "items": {
+              "description": "Keep these protocols' payloads (dns, http); every other payload is cut",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "keepVendorPrefix": {
+            "description": "Keep the vendor half of each MAC",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "A key from an earlier export (64 hex characters), to get the same mapping",
             "type": "string"
           }
         },
@@ -9055,6 +9138,111 @@
         ]
       }
     },
+    "/api/v1/anonymised-exports/{id}": {
+      "delete": {
+        "operationId": "deleteAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Delete an anonymised export, its file and its mapping",
+        "tags": [
+          "Anonymised exports"
+        ]
+      },
+      "get": {
+        "operationId": "getAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymisedExportDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One anonymised export: whether it's done, and what it replaced",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/download": {
+      "get": {
+        "operationId": "downloadAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Download an anonymised export's pcap",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/mapping": {
+      "get": {
+        "operationId": "downloadAnonymisedExportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "What each address, MAC and name became (CSV): it re-identifies the export, so keep it",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
     "/api/v1/audit-log": {
       "get": {
         "description": "search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.",
@@ -12076,6 +12264,81 @@
         "summary": "Set or replace the human override; re-runs adjudication (actor from token)",
         "tags": [
           "Adjudication Overrides"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/anonymised-exports": {
+      "get": {
+        "operationId": "listAnonymisedExports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnonymisedExportDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A capture's anonymised exports, newest first",
+        "tags": [
+          "Anonymised exports"
+        ]
+      },
+      "post": {
+        "operationId": "createAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnonymisedExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymisedExportDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start an anonymised export of a capture; the answer carries its key, once",
+        "tags": [
+          "Anonymised exports"
         ]
       }
     },
@@ -19158,6 +19421,10 @@
     {
       "description": "AI-generated insights for a single snapshot",
       "name": "Snapshot Insights"
+    },
+    {
+      "description": "A capture with addresses and MACs replaced and payloads cut, to share",
+      "name": "Anonymised exports"
     },
     {
       "description": "Capture snapshots attached to a monitored network",
