@@ -275,6 +275,26 @@ Upload limits are derived from a single memory budget. Set ``APP_MEMORY_MB`` in
 
    APP_MEMORY_MB=4096  # ~1 GB max upload
 
+Running as a Non-Root User
+--------------------------
+
+Under Docker the backend and nginx start as root, then drop privileges: the backend
+runs Java as ``spring``, and nginx's workers run as ``nginx``. Platforms that never
+allow root, such as OpenShift's ``restricted`` policy, run them as a random UID in
+group 0 instead, and both images support that:
+
+- The directories they write (the backend's config, logs and Suricata cache;
+  nginx's generated config, caches and logs) belong to group 0 and are
+  group-writable, and ``HOME`` is ``/tmp``.
+- The backend's entrypoint skips its ``chown`` and ``gosu`` steps when it isn't
+  root, and runs as itself.
+- A non-root nginx can't bind to port 80: set ``NGINX_LISTEN_PORT`` (for example
+  ``8080``). nginx then logs that its ``user`` directive is ignored, which is
+  expected.
+
+The `tracepcap-helm <https://github.com/NotYuSheng/tracepcap-helm>`_ chart sets this
+up for OpenShift.
+
 Container Resource Limits
 -------------------------
 
