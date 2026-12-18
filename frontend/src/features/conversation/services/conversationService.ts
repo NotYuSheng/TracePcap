@@ -69,6 +69,8 @@ interface ConversationApiResponse {
   totalBytes: number;
   bytesSrcToDst?: number | null;
   bytesDstToSrc?: number | null;
+  packetsSrcToDst?: number | null;
+  packetsDstToSrc?: number | null;
   idsAlerts?: Array<Omit<IdsAlert, 'time'> & { time?: string | number[] | null }> | null;
   idsAlertCount?: number | null;
   anomalies?: Array<Omit<ProtocolAnomaly, 'time'> & { time?: string | number[] | null }> | null;
@@ -171,6 +173,8 @@ function transformConversation(
     bytesSrcToDst: apiData.bytesSrcToDst ?? null,
     idsAlertCount: apiData.idsAlertCount ?? null,
     bytesDstToSrc: apiData.bytesDstToSrc ?? null,
+    packetsSrcToDst: apiData.packetsSrcToDst ?? null,
+    packetsDstToSrc: apiData.packetsDstToSrc ?? null,
     anomalies: (apiData.anomalies ?? []).map((a) => ({
       ...a,
       time: a.time != null ? parseDateTime(a.time) : undefined,

@@ -450,6 +450,9 @@ export const ConversationPage = () => {
                 <option value=":asc">In capture order</option>
                 <option value="startTime:desc">Newest first</option>
                 <option value="bytes:desc">Most bytes</option>
+                {/* Which way (#427): a big upload is possible exfiltration, a big download isn't. */}
+                <option value="bytesSrcToDst:desc">Most sent by the source</option>
+                <option value="bytesDstToSrc:desc">Most sent by the destination</option>
                 <option value="packets:desc">Most packets</option>
                 <option value="duration:desc">Longest</option>
                 <option value="srcIp:asc">Source address</option>

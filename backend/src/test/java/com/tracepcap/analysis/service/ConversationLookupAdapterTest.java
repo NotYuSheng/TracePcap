@@ -128,4 +128,20 @@ class ConversationLookupAdapterTest {
     assertThat(counts.riskTypes()).containsEntry("Malicious Fingerprint", 7L);
     assertThat(counts.countries()).isEmpty();
   }
+
+  @Test
+  void sortsByStoredDurationAndEachDirection_emptyLast() {
+    var sort = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Sort.class);
+    when(repository.findAll(org.mockito.ArgumentMatchers.<org.springframework.data.jpa.domain.Specification<ConversationEntity>>any(),
+        sort.capture())).thenReturn(List.of());
+    for (String[] c : new String[][] {{"duration", "durationMs"}, {"bytesSrcToDst", "bytesSrcToDst"},
+        {"bytesDstToSrc", "bytesDstToSrc"}}) {
+      adapter.conversationFacts(FILE,
+          com.tracepcap.analysis.dto.ConversationFilterParams.builder().sortBy(c[0]).sortDir("desc").build());
+      var order = sort.getValue().getOrderFor(c[1]);
+      assertThat(order).as(c[0]).isNotNull();
+      assertThat(order.isDescending()).isTrue();
+      assertThat(order.getNullHandling()).isEqualTo(org.springframework.data.domain.Sort.NullHandling.NULLS_LAST);
+    }
+  }
 }

@@ -618,11 +618,15 @@ export const ConversationDetail = ({
                         the same as a total, and only one of them is possible exfiltration. */}
                     <dt>Sent</dt>
                     <dd data-testid="bytes-src-to-dst">
-                      {formatBytes(conversation.bytesSrcToDst)} <small className="text-muted">by {source.ip}</small>
+                      {formatBytes(conversation.bytesSrcToDst)}
+                      {conversation.packetsSrcToDst != null && <> in {plural(conversation.packetsSrcToDst, 'packet')}</>}{' '}
+                      <small className="text-muted">by {source.ip}</small>
                     </dd>
                     <dt>Received</dt>
                     <dd data-testid="bytes-dst-to-src">
-                      {formatBytes(conversation.bytesDstToSrc)} <small className="text-muted">from {destination.ip}</small>
+                      {formatBytes(conversation.bytesDstToSrc)}
+                      {conversation.packetsDstToSrc != null && <> in {plural(conversation.packetsDstToSrc, 'packet')}</>}{' '}
+                      <small className="text-muted">from {destination.ip}</small>
                     </dd>
                   </>
                 )}

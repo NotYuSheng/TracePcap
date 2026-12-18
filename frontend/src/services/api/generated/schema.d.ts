@@ -4221,6 +4221,10 @@ export interface components {
             /** Format: int64 */
             packetCount?: number;
             packets?: components["schemas"]["PacketResponse"][];
+            /** Format: int64 */
+            packetsDstToSrc?: number;
+            /** Format: int64 */
+            packetsSrcToDst?: number;
             protocol?: string;
             srcGeo?: components["schemas"]["GeoInfo"];
             srcIp?: string;
@@ -4338,6 +4342,10 @@ export interface components {
             ja4Client?: string;
             /** Format: int64 */
             packetCount?: number;
+            /** Format: int64 */
+            packetsDstToSrc?: number;
+            /** Format: int64 */
+            packetsSrcToDst?: number;
             protocol?: string;
             srcAccount?: components["schemas"]["AccountAtTime"];
             srcGeo?: components["schemas"]["GeoInfo"];
