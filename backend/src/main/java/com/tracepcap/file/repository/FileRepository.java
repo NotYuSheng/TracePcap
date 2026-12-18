@@ -29,13 +29,18 @@ public interface FileRepository
   /**
    * Extractions a restart cut short (#1372): they run in memory, so one started before this
    * process did isn't still going. One started since (a capture finishing as the app comes up) is
-   * left alone. Like the Re-apply jobs, this assumes one backend instance.
+   * left alone. With several instances (#1391), only those whose instance is gone: a live peer's
+   * extraction is still going. One with no owner (started before owners were recorded) goes by
+   * the boot time, as before.
    */
   @Modifying
   @Transactional
   @Query("UPDATE FileEntity f SET f.extractionStatus = 'FAILED', f.extractionError = :error"
-      + " WHERE f.extractionStatus = 'RUNNING' AND (f.extractionStartedAt IS NULL OR f.extractionStartedAt < :bootedAt)")
-  int failRunningExtractions(@Param("error") String error, @Param("bootedAt") LocalDateTime bootedAt);
+      + " WHERE f.extractionStatus = 'RUNNING' AND ("
+      + " (f.extractionOwner IS NULL AND (f.extractionStartedAt IS NULL OR f.extractionStartedAt < :bootedAt))"
+      + " OR (f.extractionOwner IS NOT NULL AND f.extractionOwner NOT IN :alive))")
+  int failRunningExtractions(@Param("error") String error, @Param("bootedAt") LocalDateTime bootedAt,
+      @Param("alive") java.util.Collection<java.util.UUID> alive);
 
   /** Whether files are still being extracted from this capture (#1372). */
   @Query("SELECT count(f) > 0 FROM FileEntity f WHERE f.id = :id AND f.extractionStatus = 'RUNNING'")

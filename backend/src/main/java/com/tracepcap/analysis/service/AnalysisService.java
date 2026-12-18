@@ -171,6 +171,14 @@ public class AnalysisService {
   private final FileExtractionStage fileExtractionStage;
   private final AnalysisRecordService analysisRecordService;
   private final AnalysisProgressService analysisProgressService;
+
+  /** This instance, recorded on the extraction it runs (#1391); absent in tests. */
+  private com.tracepcap.common.db.InstanceRegistry instances;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setInstances(com.tracepcap.common.db.InstanceRegistry instances) {
+    this.instances = instances;
+  }
   private final ExtractionRunService extractionRunService;
   private final HostnameAdjudicator hostnameAdjudicator;
   private final LinkAnnouncementResolverService linkAnnouncementResolverService;
@@ -1120,6 +1128,7 @@ public class AnalysisService {
     file.setExtractionStatus(file.isEnableFileExtraction() ? FileEntity.EXTRACTION_RUNNING : null);
     file.setExtractionError(null);
     file.setExtractionStartedAt(file.isEnableFileExtraction() ? java.time.LocalDateTime.now() : null);
+    file.setExtractionOwner(file.isEnableFileExtraction() && instances != null ? instances.id() : null);
     file.setPacketCount(
         parseResult.getPacketCount() != null ? parseResult.getPacketCount().intValue() : null);
     file.setTotalBytes(parseResult.getTotalBytes());
