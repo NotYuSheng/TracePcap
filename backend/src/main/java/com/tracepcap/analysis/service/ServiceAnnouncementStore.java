@@ -40,10 +40,22 @@ public class ServiceAnnouncementStore implements ServiceAnnouncementLookup {
   @Transactional(readOnly = true)
   public List<ServiceAnnouncement> announcementsFor(UUID fileId, String ip) {
     return repository.findByFileIdAndIpOrderByProtocolAsc(fileId, ip).stream()
-        .map(e -> new ServiceAnnouncement(e.getProtocol(), e.getKind(), e.getModel(), e.getName(),
-            e.getServices() == null || e.getServices().isBlank() ? List.of() : Arrays.asList(e.getServices().split(",")),
-            e.getDetails() == null ? Map.of() : e.getDetails(), e.getSeen()))
+        .map(ServiceAnnouncementStore::toAnnouncement)
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<HostAnnouncement> announcementsByProtocol(UUID fileId, String protocol) {
+    return repository.findByFileIdAndProtocolIn(fileId, List.of(protocol)).stream()
+        .map(e -> new HostAnnouncement(e.getIp(), toAnnouncement(e)))
+        .toList();
+  }
+
+  private static ServiceAnnouncement toAnnouncement(HostServiceAnnouncementEntity e) {
+    return new ServiceAnnouncement(e.getProtocol(), e.getKind(), e.getModel(), e.getName(),
+        e.getServices() == null || e.getServices().isBlank() ? List.of() : Arrays.asList(e.getServices().split(",")),
+        e.getDetails() == null ? Map.of() : e.getDetails(), e.getSeen());
   }
 
   private static String cut(String s, int max) {

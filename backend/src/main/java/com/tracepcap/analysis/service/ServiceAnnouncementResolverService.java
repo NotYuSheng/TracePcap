@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
  *   <li><b>WS-Discovery</b> (UDP 3702): its types ({@code pub:Computer}, ONVIF's {@code
  *       NetworkVideoTransmitter}) and scopes, where an ONVIF camera names its make and model;
  *   <li><b>NetBIOS browser</b> (UDP 138): a Windows host's name, version and roles;
- *   <li><b>SNMP v1/v2c</b>: an agent's sysDescr, sysName and sysLocation, with notes of the clear-text
+ *   <li><b>SNMP v1/v2c</b>: an agent's sysDescr, sysName, sysLocation and sysObjectID (its vendor), with notes of the clear-text
  *       community and SetRequests sent to it.
  * </ul>
  *
@@ -55,7 +55,9 @@ public class ServiceAnnouncementResolverService {
     // SNMP (#1462), 16-20: the PDU type, the varbinds' OIDs and string values, the community
     "snmp.data", "snmp.name", "snmp.value.octets", "snmp.community", "ip.dst",
     // Routing hellos (#1463), 21-25: OSPF's message type, router ID and area; EIGRP's opcode and AS
-    "ospf.msg", "ospf.srcrouter", "ospf.area_id", "eigrp.opcode", "eigrp.as"
+    "ospf.msg", "ospf.srcrouter", "ospf.area_id", "eigrp.opcode", "eigrp.as",
+    // SNMP (#1462), 26: the varbinds' OID-typed values (sysObjectID, the vendor's device OID)
+    "snmp.value.oid"
   };
 
   // TXT values hold commas and semicolons, so fields and repeats split on control characters.
@@ -282,6 +284,39 @@ public class ServiceAnnouncementResolverService {
   static final Map<String, String> SNMP_OIDS = Map.of(
       "1.3.6.1.2.1.1.1.0", "sysdescr", "1.3.6.1.2.1.1.5.0", "sysname", "1.3.6.1.2.1.1.6.0", "syslocation");
 
+  /** sysObjectID: the vendor's OID for the device model (1.3.6.1.4.1.&lt;enterprise&gt;.…). */
+  static final String SYS_OBJECT_ID = "1.3.6.1.2.1.1.2.0";
+
+  /**
+   * The system group's values that aren't strings (sysObjectID, sysUpTime, sysServices,
+   * sysORLastChange): tshark lists only string values in {@code snmp.value.octets}, so these are
+   * left out when lining the names up with the values. A response to "get the system group" holds
+   * them beside sysDescr and sysName, and without this nothing in it would be read.
+   */
+  static final java.util.Set<String> NON_STRING_SYSTEM_OIDS =
+      java.util.Set.of(SYS_OBJECT_ID, "1.3.6.1.2.1.1.3.0", "1.3.6.1.2.1.1.7.0", "1.3.6.1.2.1.1.8.0");
+
+  /** IANA enterprise numbers of common network vendors, for a sysObjectID's maker. */
+  static final Map<String, String> SNMP_ENTERPRISES = Map.ofEntries(
+      Map.entry("9", "Cisco"), Map.entry("11", "HP"), Map.entry("2636", "Juniper"), Map.entry("311", "Microsoft"),
+      Map.entry("8072", "Net-SNMP"), Map.entry("2011", "Huawei"), Map.entry("25506", "H3C"),
+      Map.entry("12356", "Fortinet"), Map.entry("25461", "Palo Alto Networks"), Map.entry("14988", "MikroTik"),
+      Map.entry("41112", "Ubiquiti"), Map.entry("6876", "VMware"), Map.entry("674", "Dell"),
+      Map.entry("30065", "Arista"), Map.entry("4526", "Netgear"), Map.entry("171", "D-Link"),
+      Map.entry("11863", "TP-Link"), Map.entry("3375", "F5"), Map.entry("2620", "Check Point"),
+      Map.entry("1916", "Extreme Networks"), Map.entry("14823", "Aruba"), Map.entry("6574", "Synology"),
+      Map.entry("24681", "QNAP"), Map.entry("1248", "Epson"), Map.entry("1602", "Canon"), Map.entry("2435", "Brother"),
+      Map.entry("1347", "Kyocera"), Map.entry("367", "Ricoh"), Map.entry("318", "APC"), Map.entry("10418", "Avocent"));
+
+  /** The vendor a sysObjectID names, or null: 1.3.6.1.4.1.9.1.1208 is Cisco's (enterprise 9). */
+  static String snmpVendor(String sysObjectId) {
+    String prefix = "1.3.6.1.4.1.";
+    if (sysObjectId == null || !sysObjectId.startsWith(prefix)) return null;
+    String rest = sysObjectId.substring(prefix.length());
+    int dot = rest.indexOf('.');
+    return SNMP_ENTERPRISES.get(dot < 0 ? rest : rest.substring(0, dot));
+  }
+
   /**
    * An SNMP agent's GetResponse or Trap: its sysDescr, sysName and sysLocation (#1462). A request
    * counts against the agent it's sent to: that v1/v2c communities travel in the clear, and a
@@ -314,6 +349,21 @@ public class ServiceAnnouncementResolverService {
     // Every varbind's OID and string value, empties kept, so they stay in line.
     List<String> oids = splitKeepingEmpty(f[17]);
     List<String> values = splitKeepingEmpty(f[18]);
+    List<String> oidValues = splitKeepingEmpty(f.length > 26 ? f[26] : null);
+    // sysObjectID is the one OID-typed value read: placeable only when it's the only one.
+    if (oids.contains(SYS_OBJECT_ID) && oidValues.size() == 1) {
+      String id = clean(oidValues.get(0));
+      if (id != null && !id.isEmpty()) {
+        b.details.putIfAbsent("sysobjectid", cut(id, 120));
+        String vendor = snmpVendor(id);
+        if (vendor != null) b.details.putIfAbsent("vendor", vendor);
+      }
+    }
+    // Only string values are listed: line them up with the names of the string-valued varbinds.
+    if (oids.size() != values.size()) {
+      List<String> strings = oids.stream().filter(o -> !NON_STRING_SYSTEM_OIDS.contains(o)).toList();
+      if (strings.size() == values.size()) oids = strings;
+    }
     if (oids.size() == values.size()) {
       for (int i = 0; i < oids.size(); i++) snmpValue(b, oids.get(i), values.get(i));
     } else if (values.size() == 1) {

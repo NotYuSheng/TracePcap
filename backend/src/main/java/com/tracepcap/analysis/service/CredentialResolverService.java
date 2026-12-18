@@ -37,6 +37,8 @@ public class CredentialResolverService {
       + " || smtp.req.command || smtp.auth.username || smtp.auth.password || smtp.auth.username_password"
       + " || smtp.response.code";
 
+  private final SnmpCommunityResolver snmp = new SnmpCommunityResolver();
+
   static final String[] FIELDS = {
     "frame.number", "frame.time_epoch", "tcp.stream", "ip.src", "tcp.srcport", "ip.dst", "tcp.dstport",
     // 7-8 HTTP: the decoded Basic "user:pass", the response status; 22 the Host it was sent to
@@ -71,7 +73,7 @@ public class CredentialResolverService {
   /**
    * One credential sent in the clear.
    *
-   * @param protocol HTTP, FTP, POP3, IMAP or SMTP
+   * @param protocol HTTP, FTP, POP3, IMAP, SMTP or SNMP (a v1/v2c community, its user "(community)")
    * @param mechanism how it was sent: "Basic", "USER/PASS", "LOGIN", "AUTH LOGIN", "AUTH PLAIN"
    * @param target what it was for, when known (the HTTP Host)
    * @param outcome {@link #ACCEPTED}, {@link #REFUSED}, or {@link #UNKNOWN} when the capture has no answer
@@ -128,7 +130,11 @@ public class CredentialResolverService {
     } finally {
       if (out != null && !out.delete()) out.deleteOnExit();
     }
-    List<Credential> result = state.finish();
+    List<Credential> result = new java.util.ArrayList<>(state.finish());
+    // SNMP v1/v2c communities (#1462): their own pass, as SNMP is request and answer over UDP. A
+    // failed SNMP pass costs only the communities, not the logins found above.
+    List<Credential> communities = snmp.resolve(pcap);
+    if (communities != null) result.addAll(communities);
     log.info("Credentials: {} sent in the clear", result.size());
     return result;
   }
