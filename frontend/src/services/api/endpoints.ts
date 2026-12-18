@@ -9,6 +9,11 @@ export const API_ENDPOINTS = {
   FILE_VERSIONS: (fileId: string) => `/files/${fileId}/versions`,
   FILE_DELETE: (fileId: string) => `/files/${fileId}`,
   FILE_DOWNLOAD: (fileId: string) => `/files/${fileId}/download`,
+  /** Anonymised exports of a capture (#1485). */
+  ANONYMISED_EXPORTS: (fileId: string) => `/files/${fileId}/anonymised-exports`,
+  ANONYMISED_EXPORT: (id: string) => `/anonymised-exports/${id}`,
+  ANONYMISED_EXPORT_DOWNLOAD: (id: string) => `/anonymised-exports/${id}/download`,
+  ANONYMISED_EXPORT_MAPPING: (id: string) => `/anonymised-exports/${id}/mapping`,
   FILES_MERGE: '/files/merge',
 
   // Analysis

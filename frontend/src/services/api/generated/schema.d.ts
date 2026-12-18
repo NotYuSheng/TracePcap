@@ -115,6 +115,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anonymised-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One anonymised export: whether it's done, and what it replaced */
+        get: operations["getAnonymisedExport"];
+        put?: never;
+        post?: never;
+        /** Delete an anonymised export, its file and its mapping */
+        delete: operations["deleteAnonymisedExport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anonymised-exports/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an anonymised export's pcap */
+        get: operations["downloadAnonymisedExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anonymised-exports/{id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each address, MAC and name became (CSV): it re-identifies the export, so keep it */
+        get: operations["downloadAnonymisedExportMapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-log": {
         parameters: {
             query?: never;
@@ -950,6 +1002,24 @@ export interface paths {
         post?: never;
         /** Clear the human override, letting the machine vote decide again */
         delete: operations["delete_6"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/anonymised-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A capture's anonymised exports, newest first */
+        get: operations["listAnonymisedExports"];
+        put?: never;
+        /** Start an anonymised export of a capture; the answer carries its key, once */
+        post: operations["createAnonymisedExport"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3778,6 +3848,33 @@ export interface components {
             severity?: string;
             title?: string;
         };
+        AnonymisedExportDto: {
+            /** Format: int32 */
+            addressCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            error?: string;
+            /** Format: uuid */
+            fileId?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description Protocols whose payload was kept: dns, http */
+            keepPayload?: string[];
+            keepVendorPrefix?: boolean;
+            /** @description The key, hex, shown once: give it again to anonymise the same way */
+            key?: string;
+            /** Format: int32 */
+            macCount?: number;
+            /** Format: int32 */
+            nameCount?: number;
+            /** Format: int64 */
+            packetCount?: number;
+            /** @description PENDING, RUNNING, DONE or FAILED */
+            status?: string;
+        };
         AnswerResponse: {
             attributes?: {
                 [key: string]: Record<string, never>;
@@ -4414,6 +4511,14 @@ export interface components {
             body?: string;
             /** Format: uuid */
             snapshotId?: string;
+        };
+        CreateAnonymisedExportRequest: {
+            /** @description Keep these protocols' payloads (dns, http); every other payload is cut */
+            keepPayload?: string[];
+            /** @description Keep the vendor half of each MAC */
+            keepVendorPrefix?: boolean;
+            /** @description A key from an earlier export (64 hex characters), to get the same mapping */
+            key?: string;
         };
         CreateBaselineDefinitionRequest: {
             entityKey: string;
@@ -6954,6 +7059,88 @@ export interface operations {
             };
         };
     };
+    getAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"];
+                };
+            };
+        };
+    };
+    deleteAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_19: {
         parameters: {
             query?: {
@@ -8425,6 +8612,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listAnonymisedExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"][];
+                };
+            };
+        };
+    };
+    createAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnonymisedExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"];
+                };
             };
         };
     };

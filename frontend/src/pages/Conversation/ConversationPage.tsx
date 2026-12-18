@@ -17,6 +17,7 @@ import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import { Pagination } from '@components/common/Pagination';
 import { formatIpPort } from '@/utils/formatters';
+import { AnonymisedExportDrawer } from '@components/conversation/AnonymisedExportDrawer/AnonymisedExportDrawer';
 
 /** Produces a consistent export filename: tracepcap_<base>[_<ipSuffix>]_<timestamp>.<ext> */
 function makeExportFilename(base: string, ext: string, ipSuffix?: string): string {
@@ -38,6 +39,7 @@ export const ConversationPage = () => {
   const exportPackets = usePermission('EXPORT_PACKETS');
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [showAnonymised, setShowAnonymised] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -390,6 +392,14 @@ export const ConversationPage = () => {
                     <i className="bi bi-download me-1"></i>
                     Export PCAP
                   </a>
+                  <Button
+                    size="sm"
+                    variant="outline-secondary"
+                    onClick={() => setShowAnonymised(true)}
+                  >
+                    <i className="bi bi-incognito me-1" aria-hidden="true"></i>
+                    Anonymised…
+                  </Button>
                 </>
               ) : (
                 <>
@@ -559,6 +569,11 @@ export const ConversationPage = () => {
           onClose={() => setTracerConversationId(null)}
         />
       )}
+      <AnonymisedExportDrawer
+        fileId={fileId}
+        show={showAnonymised}
+        onHide={() => setShowAnonymised(false)}
+      />
     </div>
   );
 };
