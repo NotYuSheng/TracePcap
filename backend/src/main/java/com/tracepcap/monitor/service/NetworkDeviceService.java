@@ -81,6 +81,7 @@ public class NetworkDeviceService {
   private final PermissionService permissionService;
   private final AuditLogService auditLog;
   private final CurrentActor currentActor;
+  private final DeviceChurnResolver churn;
 
   // ── Read ────────────────────────────────────────────────────────────────────
 
@@ -220,6 +221,8 @@ public class NetworkDeviceService {
                 .build());
     auditLog.record("network-device.link." + req.getDecision(), AUDIT_TARGET,
         networkId + "/" + pair[0] + "+" + pair[1], null, audit(saved));
+    // Its MAC hand-over isn't a device leaving and another arriving (#648).
+    churn.resolve(saved);
     return toDto(saved);
   }
 
@@ -231,6 +234,7 @@ public class NetworkDeviceService {
         links.findById(linkId)
             .filter(x -> x.getNetworkId().equals(networkId))
             .orElseThrow(() -> new ResourceNotFoundException("Device link not found: " + linkId));
+    churn.reopen(l.getId());
     links.delete(l);
     auditLog.record("network-device.link.undo", AUDIT_TARGET,
         networkId + "/" + l.getMacA() + "+" + l.getMacB(), audit(l), null);
