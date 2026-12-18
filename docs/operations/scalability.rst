@@ -257,3 +257,9 @@ instance than the one doing the work still finds them. The model runs one AI job
 a time across every instance, under a database lock; a job waits its turn, and a
 waiting job can be cancelled from any instance.
 
+Each instance registers itself and heartbeats every 20 seconds. Work that outlives
+a request (file extraction, rule follow-up jobs, upload stories) records the
+instance doing it, and recovery, at start-up and every few minutes on one instance,
+touches only work whose instance has been silent for 90 seconds, never a live
+peer's.
+
