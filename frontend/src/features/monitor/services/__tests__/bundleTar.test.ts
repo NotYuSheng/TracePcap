@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readTar } from '../bundleTar';
 
 /** One ustar entry, as the backend's TarWriter writes it. */
-function entry(name: string, body: string): Uint8Array {
+function entry(name: string, body: string): Uint8Array<ArrayBuffer> {
   const data = new TextEncoder().encode(body);
   const header = new Uint8Array(512);
   header.set(new TextEncoder().encode(name), 0);
