@@ -1048,6 +1048,10 @@ public class AnalysisService {
     } catch (Throwable t) {
       log.error("[{}] File extraction failed", run.fileId, t);
       recordExtractionFailure(run.fileId);
+    } finally {
+      // Extraction reports its stage after the analysis cleared its progress, which put the entry
+      // back; without this it stayed, read by every instance as "still analysing" (#1391).
+      analysisProgressService.clear(run.fileId);
     }
     try {
       // AFTER_COMMIT listeners (identity adjudication, the auto story) need a transaction to

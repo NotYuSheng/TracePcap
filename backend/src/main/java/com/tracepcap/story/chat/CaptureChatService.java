@@ -89,14 +89,41 @@ public class CaptureChatService {
     evictOld();
     State s = new State(UUID.randomUUID(), fileId);
     turns.put(s.id, s);
+    publish(s);
     pool.submit(() -> run(s, request));
     return s.dto();
   }
 
   public ChatTurnDto get(UUID fileId, UUID turnId) {
     State s = turns.get(turnId);
+    if (s == null && shared != null) {
+      // Running, or answered, on another instance (#1391).
+      var there = shared.get(SHARED_KIND, turnId.toString(), SharedTurn.class);
+      if (there.isPresent() && there.get().fileId().equals(fileId)) return there.get().turn();
+    }
     if (s == null || !s.fileId.equals(fileId)) throw new ResourceNotFoundException("No chat turn " + turnId);
     return s.dto();
+  }
+
+  // ── Across instances (#1391): each turn is written through, so a poll on another instance finds it.
+
+  static final String SHARED_KIND = "chat-turn";
+
+  /** A turn as another instance sees it: which capture it's about, and where it's got to. */
+  record SharedTurn(UUID fileId, ChatTurnDto turn) {}
+
+  private com.tracepcap.common.db.SharedState shared;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setShared(com.tracepcap.common.db.SharedState shared) {
+    this.shared = shared;
+  }
+
+  private void publish(State s) {
+    if (shared != null) {
+      shared.put(SHARED_KIND, s.id.toString(), new SharedTurn(s.fileId, s.dto()),
+          java.time.Duration.ofMillis(KEEP_MS));
+    }
   }
 
   // ── The loop ───────────────────────────────────────────────────────────────────────────────
@@ -120,6 +147,7 @@ public class CaptureChatService {
             public void step(int index, ChatTurnDto.ChatStepDto step) {
               if (index < s.steps.size()) s.steps.set(index, step);
               else s.steps.add(step);
+              publish(s);
             }
 
             @Override
@@ -170,12 +198,14 @@ public class CaptureChatService {
     s.followUps = a.followUps();
     s.modelNote = llm.modelMismatch();
     s.status = "DONE";
+    publish(s);
   }
 
   private void fail(State s, String message, String code) {
     s.error = message;
     s.errorCode = code;
     s.status = "FAILED";
+    publish(s);
   }
 
   record Parsed(String answer, List<String> followUps) {}
