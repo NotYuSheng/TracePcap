@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Badge, Button } from '@govtechsg/sgds-react';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import type { GraphNode } from '@/features/network/types';
 import type { DeviceType } from '@/types';
-import { deviceTypeIcon, deviceTypeLabel, nodeIdentityKey } from '@/utils/deviceType';
+import { deviceTypeColor, deviceTypeIcon, deviceTypeLabel, nodeIdentityKey } from '@/utils/deviceType';
+import { orderedServiceRoles, serviceRoleDetail, serviceRoleIcon, serviceRoleLabel } from '@/utils/serviceRoles';
 import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { HostnameSourceBadge } from '@components/common/HostnameSourceBadge/HostnameSourceBadge';
 import { LoggedInUserSourceBadge } from '@components/common/LoggedInUserSourceBadge/LoggedInUserSourceBadge';
@@ -88,7 +89,15 @@ export function GraphNodeIdentityCard({
   return (
     <aside className="node-card" aria-label="What this host is">
       <div className="node-card-head">
-        <div className="node-card-icon" aria-hidden="true">
+        {/* The identity's own colour, as its node on the graph and its legend entry (#499). */}
+        <div
+          className="node-card-icon"
+          aria-hidden="true"
+          style={{
+            color: deviceTypeColor(kind),
+            background: `color-mix(in srgb, ${deviceTypeColor(kind)} 14%, transparent)`,
+          }}
+        >
           <i className={`bi ${deviceTypeIcon(kind)}`} />
         </div>
         <div className="min-w-0">
@@ -101,6 +110,19 @@ export function GraphNodeIdentityCard({
               {state}
             </span>
           </div>
+          {orderedServiceRoles(d.serviceRoles).length > 0 && (
+            // What it serves: badges, as on the node's rim; never a second answer to what it is.
+            <div className="d-flex flex-wrap align-items-center gap-1 mt-1 small" data-testid="node-card-services">
+              <span className="text-muted">Serves</span>
+              {orderedServiceRoles(d.serviceRoles).map(role => (
+                <Badge key={role} bg="light" text="dark" className="border fw-normal">
+                  <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
+                  {serviceRoleLabel(role)}
+                  <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
+                </Badge>
+              ))}
+            </div>
+          )}
           {badges && <div className="d-flex flex-wrap gap-1 mt-1">{badges}</div>}
         </div>
         <button

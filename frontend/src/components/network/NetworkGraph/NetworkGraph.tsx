@@ -18,12 +18,13 @@ import { drawGroupBoxes } from './groupBoxes';
 import { drawRoutes } from './routeDrawing';
 import { bendEdges, routeOrthogonal, type EdgeEnds, type Pt } from '@/features/network/services/edgeRouting';
 import { groupingEdits, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
-import { getProtocolColor, NODE_TYPE_CONFIG, buildProtocolLegend, buildAppLegend, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
+import { getProtocolColor, buildProtocolLegend, buildAppLegend, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
 import { getAppColor } from '@/utils/appColors';
 import { makeVolumeEdgeColor } from '@/utils/volumeColor';
-import { deviceTypeIcon, deviceTypeLabel, DEVICE_TYPES } from '@/utils/deviceType';
+import { deviceTypeColor, deviceTypeIcon, deviceTypeLabel, DEVICE_TYPES, nodeIdentityKey } from '@/utils/deviceType';
+import { orderedServiceRoles, serviceRoleIcon, serviceRoleLabel, SERVICE_ROLES } from '@/utils/serviceRoles';
 import { useStore } from '@/store';
-import { GENERIC_NODE_TYPES, getNodeIcon } from './nodeIcons';
+import { getNodeIcon, SERVICE_ROLE_ICONS } from './nodeIcons';
 import { buildNodeLines } from './nodeLines';
 import './NetworkGraph.css';
 
@@ -146,8 +147,9 @@ const LIGHT_BG = '#f6f8fa';
  * WebGL circle draws the accent color underneath). This function overdraws:
  *   1. White filled circle (covers the WebGL accent circle)
  *   2. Accent-colored border ring
- *   3. Accent-colored Bootstrap Icon centered inside
- *   4. Text label below
+ *   3. Accent-colored Bootstrap Icon centered inside: the Identity verdict's (#499)
+ *   4. A small badge for the first service it runs (DNS, web…), if any
+ *   5. Text label below
  */
 
 function drawNodeLabel(
@@ -156,7 +158,8 @@ function drawNodeLabel(
   labelColor: string,
   nodeFill: string,
   ntMap: Map<string, string>,
-  dtMap: Map<string, string>,
+  idMap: Map<string, string>,
+  svcMap: Map<string, string>,
   linesMap: Map<string, string[]>,
   hlMap?: Map<string, NodeHighlight>,
   contestedMap?: Map<string, boolean>,
@@ -167,7 +170,8 @@ function drawNodeLabel(
   // to another address, or two devices that shared one, both named by the same hostname).
   const id = data.key ?? label ?? '';
   const nodeType = ntMap.get(id) ?? 'unknown';
-  const deviceType = dtMap.get(id) ?? '';
+  const identityKey = idMap.get(id) ?? 'UNKNOWN';
+  const service = svcMap.get(id);
   // Change highlights (Monitor) name nodes by their label (IP or MAC).
   const highlight = label ? hlMap?.get(label) : undefined;
   const contested = contestedMap?.get(id) ?? false;
@@ -208,13 +212,31 @@ function drawNodeLabel(
     ctx.setLineDash([]);
   }
 
-  // Bootstrap Icon — reflects the same logic as getNodeColor/getNodeIcon
-  const cp = getNodeIcon(nodeType, deviceType);
+  // Bootstrap Icon: the Identity verdict's, as getNodeColor's colour is (#499)
+  const cp = getNodeIcon(identityKey, nodeType === 'cluster');
   ctx.font = `${size * 0.9}px "bootstrap-icons"`;
   ctx.fillStyle = accentColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(cp, x, y);
+
+  // A service it runs, as a badge on the rim: what it serves, not what it is.
+  const glyph = service ? SERVICE_ROLE_ICONS[service] : undefined;
+  if (glyph) {
+    const r = Math.max(4, size * 0.42);
+    const bx = x + size * 0.72;
+    const by = y - size * 0.72;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = nodeFill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, size * 0.06);
+    ctx.strokeStyle = labelColor;
+    ctx.stroke();
+    ctx.font = `${r * 1.15}px "bootstrap-icons"`;
+    ctx.fillStyle = labelColor;
+    ctx.fillText(glyph, bx, by);
+  }
 
   // Text label(s) below — one line per configured field.
   // An empty label means the node is dimmed (hover) and should draw no text.
@@ -247,17 +269,13 @@ function drawNodeLabel(
 }
 
 /**
- * The node's colour, from its adjudicated nodeType.
- *
- * <p>This used to adjudicate: nodeType-wins-else-deviceType-else-fallback, resolving two competing
- * classifications by display precedence — in the browser, with no confidence and no contested
- * state (#521, #499). But nodeType is now a projection of the backend's host-identity adjudication
- * (see networkService's applyIdentities), so it already *is* the one answer. There is nothing left
- * to resolve; the colour just follows it.
+ * The node's colour: its Identity verdict's, from the one identity palette the legend, the details
+ * and the filters use too (#499). It used to come from nodeType, a second palette in which the same
+ * concept ("Web Server") had another colour; the services a host runs are badges now, not colours.
  */
 function getNodeColor(node: GraphNode): string {
-  const { nodeType } = node.data;
-  return NODE_TYPE_CONFIG[nodeType as keyof typeof NODE_TYPE_CONFIG]?.color ?? '#95a5a6';
+  if (node.data.isCluster) return '#95a5a6';
+  return deviceTypeColor(nodeIdentityKey(node.data));
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +418,8 @@ function buildGraph(
       color,
       label: n.label,
       nodeType,
-      deviceType: n.data.deviceType ?? '',
+      identityKey: nodeIdentityKey(n.data),
+      serviceRoles: orderedServiceRoles(n.data.serviceRoles),
       identityContested: !!n.data.identityContested,
       isCluster: !!n.data.isCluster,
       clusterId: n.data.clusterId,
@@ -574,7 +593,8 @@ export const NetworkGraph = memo(function NetworkGraph({
   }, []);
   const graphRef = useRef<Graph | null>(null);
   const nodeTypeByLabel = useRef<Map<string, string>>(new Map());
-  const deviceTypeByLabel = useRef<Map<string, string>>(new Map());
+  const identityByLabel = useRef<Map<string, string>>(new Map());
+  const serviceByLabel = useRef<Map<string, string>>(new Map());
   const contestedByLabel = useRef<Map<string, boolean>>(new Map());
   // Per-node text lines (keyed by the node's label), derived from the user's label config.
   const nodeLinesByLabel = useRef<Map<string, string[]>>(new Map());
@@ -730,7 +750,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       const matchEdges = new Set<string>();
       if (legendFocus.kind === 'node') {
         graph.forEachNode((id, a) => {
-          if (legendNodeMatches(legendFocus.key, a['nodeType'] as string | undefined, a['deviceType'] as string | undefined)) matchNodes.add(id);
+          if (legendNodeMatches(legendFocus.key, a)) matchNodes.add(id);
         });
         graph.forEachEdge((id, _a, src, tgt) => {
           if (matchNodes.has(src) || matchNodes.has(tgt)) matchEdges.add(id);
@@ -851,14 +871,14 @@ export const NetworkGraph = memo(function NetworkGraph({
         const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
         ctx.save();
         if (faint) ctx.globalAlpha = 0.3;
-        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, deviceTypeByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current, labelFitRef.current);
+        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, identityByLabel.current, serviceByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current, labelFitRef.current);
         ctx.restore();
       },
       defaultDrawNodeHover: (ctx, data) => {
         const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
         ctx.save();
         if (faint) ctx.globalAlpha = 0.3;
-        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, deviceTypeByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current);
+        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, identityByLabel.current, serviceByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current);
         ctx.restore();
       },
       nodeReducer: (node, data) => {
@@ -1131,11 +1151,14 @@ export const NetworkGraph = memo(function NetworkGraph({
         labelFitRef.current = null;
       }
       nodeTypeByLabel.current.clear();
-      deviceTypeByLabel.current.clear();
+      identityByLabel.current.clear();
+      serviceByLabel.current.clear();
       contestedByLabel.current.clear();
       graph.forEachNode((node, attrs) => {
         nodeTypeByLabel.current.set(node, attrs['nodeType'] as string ?? 'unknown');
-        deviceTypeByLabel.current.set(node, attrs['deviceType'] as string ?? '');
+        identityByLabel.current.set(node, attrs['identityKey'] as string ?? 'UNKNOWN');
+        const service = (attrs['serviceRoles'] as string[] | undefined)?.[0];
+        if (service) serviceByLabel.current.set(node, service);
         if (attrs['identityContested']) contestedByLabel.current.set(node, true);
       });
     });
@@ -1497,42 +1520,27 @@ export const NetworkGraph = memo(function NetworkGraph({
         role="group"
         aria-label="Legend: click an entry to highlight it"
       >
-        {/* Specific service nodeTypes present in this graph */}
-        {Object.entries(NODE_TYPE_CONFIG)
-          .filter(([type]) => !GENERIC_NODE_TYPES.has(type) && type !== 'cluster' &&
-            nodes.some(n => !n.data.isCluster && (n.data.nodeType ?? 'unknown') === type))
-          .map(([type, cfg]) => (
-            <LegendButton key={type} focus={legendFocus} value={{ kind: 'node', key: `type:${type}` }} onPick={setLegendFocus}>
-              <i className={`bi ${cfg.icon} ng-legend-icon`} style={{ color: cfg.color }} aria-hidden="true" />
-              <span className="ng-legend-label">{cfg.label}</span>
+        {/* Identities present: the colour and icon each node draws (#499) */}
+        {[...DEVICE_TYPES, 'VIRTUAL_ADDRESS']
+          .filter(key => nodes.some(n => !n.data.isCluster && nodeIdentityKey(n.data) === key))
+          .map(key => (
+            <LegendButton key={key} focus={legendFocus} value={{ kind: 'node', key: `id:${key}` }} onPick={setLegendFocus}>
+              <i className={`bi ${deviceTypeIcon(key)} ng-legend-icon`} style={{ color: deviceTypeColor(key) }} aria-hidden="true" />
+              <span className="ng-legend-label">{deviceTypeLabel(key)}</span>
             </LegendButton>
           ))}
-        {/* Device types present among generic (client/unknown) nodes */}
-        {DEVICE_TYPES
-          .filter(dt => dt !== 'UNKNOWN' &&
-            nodes.some(n => GENERIC_NODE_TYPES.has(n.data.nodeType ?? 'unknown') && n.data.deviceType === dt))
-          .map(dt => (
-            <LegendButton key={dt} focus={legendFocus} value={{ kind: 'node', key: `device:${dt}` }} onPick={setLegendFocus}>
-              {/*
-                Swatch matches what the node actually renders. Generic nodes (client/unknown) now
-                take their colour from NODE_TYPE_CONFIG[nodeType], not from deviceTypeColor — so
-                using the device colour here would advertise a colour no node shows (#521 review).
-                The device icon still distinguishes IoT from Mobile; the colour follows the node.
-              */}
-              <i
-                className={`bi ${deviceTypeIcon(dt)} ng-legend-icon`}
-                style={{ color: NODE_TYPE_CONFIG['client'].color }}
-                aria-hidden="true"
-              />
-              <span className="ng-legend-label">{deviceTypeLabel(dt)}</span>
-            </LegendButton>
-          ))}
-        {/* Fallback: show Unknown only if generic nodes exist with no specific deviceType */}
-        {nodes.some(n => GENERIC_NODE_TYPES.has(n.data.nodeType ?? 'unknown') && (!n.data.deviceType || n.data.deviceType === 'UNKNOWN')) && (
-          <LegendButton focus={legendFocus} value={{ kind: 'node', key: 'unknown' }} onPick={setLegendFocus}>
-            <i className="bi bi-question-circle ng-legend-icon" style={{ color: NODE_TYPE_CONFIG['unknown'].color }} aria-hidden="true" />
-            <span className="ng-legend-label">Unknown</span>
-          </LegendButton>
+        {/* Services present: the badge on a node's rim */}
+        {SERVICE_ROLES.some(role => nodes.some(n => n.data.serviceRoles?.includes(role))) && (
+          <>
+            <div className="ng-legend-divider" />
+            <div className="ng-legend-heading">Services</div>
+            {SERVICE_ROLES.filter(role => nodes.some(n => n.data.serviceRoles?.includes(role))).map(role => (
+              <LegendButton key={role} focus={legendFocus} value={{ kind: 'node', key: `svc:${role}` }} onPick={setLegendFocus}>
+                <i className={`bi ${serviceRoleIcon(role)} ng-legend-icon`} style={{ color: 'var(--tp-text-muted)' }} aria-hidden="true" />
+                <span className="ng-legend-label">{serviceRoleLabel(role)}</span>
+              </LegendButton>
+            ))}
+          </>
         )}
 
         {/* ── Edge-protocol colours — line swatches, driven by PROTOCOL_COLORS ── */}
@@ -1648,16 +1656,15 @@ function applyEdgeRouting(graph: Graph, layout: GroupedLayout, routing: EdgeRout
   });
 }
 
-/** What a legend click picks out: a node type (`type:<nodeType>`, `device:<deviceType>`, `unknown`) or an edge colour. */
+/** What a legend click picks out: an identity (`id:<key>`), a service (`svc:<role>`) or an edge colour. */
 type LegendFocus = { kind: 'node'; key: string } | { kind: 'edge'; color: string };
 
-/** Mirrors how the legend lists node types: specific service types, else generic nodes by device type. */
-function legendNodeMatches(key: string, nodeType: string | undefined, deviceType: string | undefined): boolean {
-  const nt = nodeType ?? 'unknown';
-  if (key.startsWith('type:')) return nt === key.slice(5);
-  const generic = GENERIC_NODE_TYPES.has(nt);
-  if (key.startsWith('device:')) return generic && deviceType === key.slice(7);
-  return generic && (!deviceType || deviceType === 'UNKNOWN');
+/** Mirrors the legend: an identity (`id:<key>`) or a service a node runs (`svc:<role>`). */
+function legendNodeMatches(key: string, attrs: Record<string, unknown>): boolean {
+  if (attrs['isCluster']) return false;
+  if (key.startsWith('id:')) return attrs['identityKey'] === key.slice(3);
+  if (key.startsWith('svc:')) return ((attrs['serviceRoles'] as string[] | undefined) ?? []).includes(key.slice(4));
+  return false;
 }
 
 function sameFocus(a: LegendFocus | null, b: LegendFocus): boolean {

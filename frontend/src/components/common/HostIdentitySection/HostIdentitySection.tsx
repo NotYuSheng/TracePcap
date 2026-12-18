@@ -1,3 +1,4 @@
+import { Badge } from '@govtechsg/sgds-react';
 import { formatDateTime } from '@/utils/formatters/time';
 
 import { Alert } from '@components/common/Alert';
@@ -13,6 +14,7 @@ import {
 } from '@/features/network/classificationAxes';
 import type { NodeData, NodeType } from '@/features/network/types';
 import { DEVICE_TYPES, deviceTypeLabel } from '@/utils/deviceType';
+import { orderedServiceRoles, serviceRoleDetail, serviceRoleIcon, serviceRoleLabel } from '@/utils/serviceRoles';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { DeviceType, HostIdentityEvidence, OsGuess } from '@/types';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -349,6 +351,19 @@ export function HostIdentitySection({
         }}
         onChanged={handleChanged}
       />
+      {/* What it serves (#499): badges beside the verdict, never a competing answer to "what is it". */}
+      {orderedServiceRoles(evidence.serviceRoles).length > 0 && (
+        <div className="d-flex flex-wrap align-items-center gap-1 small mb-3" data-testid="host-services">
+          <span className="text-muted me-1">Serves</span>
+          {orderedServiceRoles(evidence.serviceRoles).map(role => (
+            <Badge key={role} bg="light" text="dark" className="border fw-normal">
+              <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
+              {serviceRoleLabel(role)}
+              <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
+            </Badge>
+          ))}
+        </div>
+      )}
 
       {/* Its operating system (#1487): a passive guess from its TCP handshakes, with an override. */}
       <AdjudicationPanel
