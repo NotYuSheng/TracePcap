@@ -33,7 +33,8 @@ class NetworkMapEditsServiceTest {
   private final PermissionService permissions = mock(PermissionService.class);
   private final AuditLogService audit = mock(AuditLogService.class);
   private final CurrentActor actor = mock(CurrentActor.class);
-  private final NetworkMapEditsService service = new NetworkMapEditsService(repo, files, permissions, audit, actor);
+  private final org.springframework.jdbc.core.JdbcTemplate jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+  private final NetworkMapEditsService service = new NetworkMapEditsService(repo, files, permissions, audit, actor, jdbc);
 
   @BeforeEach
   void setUp() {
