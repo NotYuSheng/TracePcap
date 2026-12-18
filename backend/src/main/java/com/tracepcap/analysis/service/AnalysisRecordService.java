@@ -67,6 +67,23 @@ public class AnalysisRecordService {
    * REQUIRES_NEW so the update persists even when called from a catch block where the outer
    * transaction is being rolled back.
    */
+  /**
+   * Clears the IN_PROGRESS record an interrupted analysis left (#1391): its work rolled back with
+   * it, but the record would make a retry skip. A finished analysis is left alone. Whether one was
+   * cleared.
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public boolean resetInterrupted(UUID fileId) {
+    return analysisResultRepository
+        .findByFileId(fileId)
+        .filter(a -> a.getStatus() == AnalysisResultEntity.AnalysisStatus.IN_PROGRESS)
+        .map(a -> {
+          analysisResultRepository.delete(a);
+          return true;
+        })
+        .orElse(false);
+  }
+
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void markFailed(UUID analysisId, UUID fileId, String errorMessage) {
     analysisResultRepository
