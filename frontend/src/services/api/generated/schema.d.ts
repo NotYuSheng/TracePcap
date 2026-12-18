@@ -1636,6 +1636,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hunt-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a hunt against a capture; answers at once, never stored */
+        post: operations["runHunt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/indicators": {
         parameters: {
             query?: never;
@@ -2055,6 +2072,59 @@ export interface paths {
          */
         post: operations["generateFilter"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hunt-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a hunt can start from: each source's fields and measures */
+        get: operations["listHuntSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hunts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved hunts, by name */
+        get: operations["listSavedHunts"];
+        put?: never;
+        /** Save a hunt to run against any capture */
+        post: operations["createSavedHunt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hunts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename or change a saved hunt (who saved it, or an admin) */
+        put: operations["updateSavedHunt"];
+        post?: never;
+        /** Delete a saved hunt (who saved it, or an admin) */
+        delete: operations["deleteSavedHunt"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4263,6 +4333,12 @@ export interface components {
             /** Format: int64 */
             totalPackets?: number;
         };
+        Column: {
+            key?: string;
+            kind?: string;
+            label?: string;
+            role?: string;
+        };
         CompareReportRequest: {
             activeFilters?: string[];
             fileIds?: string[];
@@ -4890,6 +4966,11 @@ export interface components {
             rejected?: number;
             srcIp?: string;
         };
+        FieldDto: {
+            key?: string;
+            kind?: string;
+            label?: string;
+        };
         FileMetadataDto: {
             derivedFrom?: string;
             /** Format: int64 */
@@ -4946,6 +5027,11 @@ export interface components {
             storageLocation?: string;
             /** Format: date-time */
             uploadedAt?: string;
+        };
+        Filter: {
+            field?: string;
+            op?: string;
+            value?: string;
         };
         FilterDto: {
             expression?: string;
@@ -5234,6 +5320,38 @@ export interface components {
                 [key: string]: string;
             };
         };
+        HuntDefinition: {
+            filters?: components["schemas"]["Filter"][];
+            /** @description Up to three field keys to group by; none gives one row of totals */
+            groupBy?: string[];
+            /**
+             * Format: int32
+             * @description At most this many rows, 1 to 1000; 100 when empty
+             */
+            limit?: number;
+            /** @description One to four measure keys */
+            measures?: string[];
+            /** @description A group-by field or measure key to sort by; the first measure when empty */
+            sortBy?: string;
+            /** @description asc or desc (the default) */
+            sortDir?: string;
+            /** @description A source key: conversations, userAgents, dns, http, alerts */
+            source?: string;
+        };
+        HuntResultDto: {
+            columns?: components["schemas"]["Column"][];
+            /** @description Each row's values, in the columns' order */
+            rows?: Record<string, never>[][];
+            /** @description More rows matched than the limit */
+            truncated?: boolean;
+        };
+        HuntSourceDto: {
+            description?: string;
+            fields?: components["schemas"]["FieldDto"][];
+            key?: string;
+            label?: string;
+            measures?: components["schemas"]["MeasureDto"][];
+        };
         Hypothesis: {
             confidence?: string;
             hypothesis?: string;
@@ -5421,6 +5539,10 @@ export interface components {
             permissions?: components["schemas"]["PermissionDto"][];
             roles?: string[];
             username?: string;
+        };
+        MeasureDto: {
+            key?: string;
+            label?: string;
         };
         MediaInfo: {
             codec?: string;
@@ -6225,6 +6347,10 @@ export interface components {
             sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
             timeZone?: string;
         };
+        Request: {
+            definition: components["schemas"]["HuntDefinition"];
+            name: string;
+        };
         ReusedAddress: {
             ip?: string;
             occupancies?: components["schemas"]["Occupancy"][];
@@ -6362,6 +6488,17 @@ export interface components {
             srcIp?: string;
             /** Format: int32 */
             srcPort?: number;
+        };
+        SavedHuntDto: {
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            definition?: components["schemas"]["HuntDefinition"];
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         Segment: {
             cidr?: string;
@@ -9539,6 +9676,32 @@ export interface operations {
             };
         };
     };
+    runHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HuntDefinition"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HuntResultDto"];
+                };
+            };
+        };
+    };
     list_15: {
         parameters: {
             query?: never;
@@ -10100,6 +10263,116 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FilterGenerationResponse"];
                 };
+            };
+        };
+    };
+    listHuntSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HuntSourceDto"][];
+                };
+            };
+        };
+    };
+    listSavedHunts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"][];
+                };
+            };
+        };
+    };
+    createSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"];
+                };
+            };
+        };
+    };
+    updateSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"];
+                };
+            };
+        };
+    };
+    deleteSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

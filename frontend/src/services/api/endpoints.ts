@@ -9,6 +9,11 @@ export const API_ENDPOINTS = {
   FILE_VERSIONS: (fileId: string) => `/files/${fileId}/versions`,
   FILE_DELETE: (fileId: string) => `/files/${fileId}`,
   FILE_DOWNLOAD: (fileId: string) => `/files/${fileId}/download`,
+  /** Hunts (#1491): the catalogue, running one against a capture, and saved hunts. */
+  HUNT_SOURCES: '/hunt-sources',
+  HUNT_RESULTS: (fileId: string) => `/files/${fileId}/hunt-results`,
+  SAVED_HUNTS: '/hunts',
+  SAVED_HUNT: (id: string) => `/hunts/${id}`,
   /** Anonymised exports of a capture (#1485). */
   ANONYMISED_EXPORTS: (fileId: string) => `/files/${fileId}/anonymised-exports`,
   ANONYMISED_EXPORT: (id: string) => `/anonymised-exports/${id}`,
