@@ -80,6 +80,12 @@ case "${NGINX_RESOLVER_IPV6}" in
   *) echo "FATAL: NGINX_RESOLVER_IPV6 must be on or off, got '${NGINX_RESOLVER_IPV6}'" >&2; exit 1 ;;
 esac
 
+# The port it listens on (#383): 80, or above 1024 when it runs as a non-root user.
+NGINX_LISTEN_PORT=${NGINX_LISTEN_PORT:-80}
+case "${NGINX_LISTEN_PORT}" in
+  ''|*[!0-9]*) echo "FATAL: NGINX_LISTEN_PORT must be a port number, got '${NGINX_LISTEN_PORT}'" >&2; exit 1 ;;
+esac
+export NGINX_LISTEN_PORT
 export NGINX_MAX_BODY_SIZE
 export NGINX_PROXY_TIMEOUT
 export NGINX_BACKEND_URL
@@ -99,7 +105,7 @@ echo "  Nginx body limit = ${NGINX_MAX_BODY_SIZE}"
 echo "  Proxy timeout    = ${NGINX_PROXY_TIMEOUT} s"
 echo "  Backend upstream = ${NGINX_BACKEND_URL} (resolver ${NGINX_RESOLVER}, ipv6=${NGINX_RESOLVER_IPV6})"
 
-envsubst '${NGINX_MAX_BODY_SIZE} ${NGINX_PROXY_TIMEOUT} ${NGINX_RESOLVER} ${NGINX_RESOLVER_IPV6} ${NGINX_BACKEND_URL} ${NGINX_KEYCLOAK_URL}' \
+envsubst '${NGINX_LISTEN_PORT} ${NGINX_MAX_BODY_SIZE} ${NGINX_PROXY_TIMEOUT} ${NGINX_RESOLVER} ${NGINX_RESOLVER_IPV6} ${NGINX_BACKEND_URL} ${NGINX_KEYCLOAK_URL}' \
   < /etc/nginx/templates/nginx.conf.template \
   > /etc/nginx/conf.d/default.conf
 

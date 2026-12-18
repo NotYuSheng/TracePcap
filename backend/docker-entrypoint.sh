@@ -121,19 +121,33 @@ export LOG_DIR="${LOG_DIR:-/app/logs}"
 if [ "${LOG_FILE:-false}" = "true" ]; then
   export LOG_FILE_PATH="${LOG_DIR}/application.log"
 fi
-if ! mkdir -p "${LOG_DIR}"; then
-  echo "FATAL: cannot create log directory ${LOG_DIR}" >&2
-  exit 1
-fi
-if ! chown spring:spring "${LOG_DIR}"; then
-  echo "FATAL: cannot chown log directory ${LOG_DIR} to spring:spring (immutable/read-only mount, or owned by another user?)" >&2
-  exit 1
-fi
-# Prove the spring user can actually create a file in the dir the prod profile will log into,
-# then clean up the probe. Catches read-only/immutable mounts that survive mkdir + chown.
-if ! gosu spring sh -c "touch \"${LOG_DIR}/.write-probe\" && rm -f \"${LOG_DIR}/.write-probe\""; then
-  echo "FATAL: spring user cannot write into log directory ${LOG_DIR}" >&2
-  exit 1
+# Started as root (Docker), it prepares the log directory and drops to `spring`. Started as any other
+# user (OpenShift's restricted policy runs a random non-root UID in group 0), it can't and needn't:
+# the image makes its writable directories group-0 writable, so it runs as itself.
+if [ "$(id -u)" = "0" ]; then
+  RUN_AS="gosu spring"
+  if ! mkdir -p "${LOG_DIR}"; then
+    echo "FATAL: cannot create log directory ${LOG_DIR}" >&2
+    exit 1
+  fi
+  if ! chown spring:spring "${LOG_DIR}"; then
+    echo "FATAL: cannot chown log directory ${LOG_DIR} to spring:spring (immutable/read-only mount, or owned by another user?)" >&2
+    exit 1
+  fi
+  # Prove the spring user can actually create a file in the dir the prod profile will log into,
+  # then clean up the probe. Catches read-only/immutable mounts that survive mkdir + chown.
+  if ! gosu spring sh -c "touch \"${LOG_DIR}/.write-probe\" && rm -f \"${LOG_DIR}/.write-probe\""; then
+    echo "FATAL: spring user cannot write into log directory ${LOG_DIR}" >&2
+    exit 1
+  fi
+else
+  RUN_AS=""
+  if ! mkdir -p "${LOG_DIR}" 2>/dev/null || ! touch "${LOG_DIR}/.write-probe" 2>/dev/null; then
+    # Only a log file needs it; without LOG_FILE the app logs to stdout and this is a note.
+    echo "NOTE: ${LOG_DIR} isn't writable by uid $(id -u); fine unless LOG_FILE=true" >&2
+  else
+    rm -f "${LOG_DIR}/.write-probe"
+  fi
 fi
 
 echo "TracePcap backend starting:"
@@ -167,7 +181,7 @@ echo "  Max JSON string      = ${JACKSON_MAX_STRING_MB} MB (report topology diag
 JVM_MEM_OPTS="${JVM_MEM_OPTS} -XX:+ExitOnOutOfMemoryError"
 
 # shellcheck disable=SC2086 # JVM_MEM_OPTS is intentionally word-split into separate flags
-exec gosu spring java \
+exec ${RUN_AS} java \
   ${JVM_MEM_OPTS} \
   -DMAX_UPLOAD_SIZE_BYTES=${MAX_UPLOAD_BYTES} \
   -DANALYSIS_TIMEOUT_SECONDS=${TIMEOUT} \

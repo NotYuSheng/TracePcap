@@ -78,6 +78,13 @@ COPY nginx/nginx.conf.template /etc/nginx/templates/nginx.conf.template
 COPY nginx/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
+# Any non-root user can run it too (OpenShift's restricted policy: a random UID in group 0) (#383):
+# the generated config, caches, logs and pid file live where group 0 can write. As root (Docker) it
+# runs as before.
+RUN sed -i 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf && \
+    chgrp -R 0 /etc/nginx/conf.d /var/cache/nginx /var/log/nginx && \
+    chmod -R g=u /etc/nginx/conf.d /var/cache/nginx /var/log/nginx
+
 # Expose port 80
 EXPOSE 80
 

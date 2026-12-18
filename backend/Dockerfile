@@ -210,6 +210,15 @@ RUN mkdir -p /app/config /app/config-defaults && chown spring:spring /app/config
 # reuses them instead of recompiling; it must be writable by the runtime user.
 RUN mkdir -p /opt/suricata-cache/sgh && chown -R spring:spring /opt/suricata-cache
 
+# Any non-root user can run it (OpenShift's restricted policy gives a random UID in group 0): the
+# directories it writes are group 0 and group-writable, as the owner's (#383). Under Docker it
+# still starts as root and drops to `spring`, who owns them as before. HOME, for the JVM and the
+# tools it runs, is /tmp: a random UID has no home of its own.
+RUN mkdir -p /app/logs && chown spring:spring /app/logs && \
+    chgrp -R 0 /app/config /app/config-defaults /app/logs /opt/suricata-cache && \
+    chmod -R g=u /app/config /app/config-defaults /app/logs /opt/suricata-cache
+ENV HOME=/tmp
+
 # Copy entrypoint script and make executable while still root
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
