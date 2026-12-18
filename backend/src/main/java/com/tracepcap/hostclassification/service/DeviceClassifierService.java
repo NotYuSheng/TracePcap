@@ -189,7 +189,8 @@ public class DeviceClassifierService implements HostClassifier {
       HostContext ctx =
           new HostContext(
               ip, profile, ttl, mac, manufacturer, ouiHint, null, roles, windowsIdentityClaims,
-              ruleHints.getOrDefault(ip, List.of()));
+              ruleHints.getOrDefault(ip, List.of()),
+              request.announcedVotes().getOrDefault(ip, List.of()));
       ScoreBoard board = new ScoreBoard();
       for (DeviceClassificationSignal signal : signals) {
         try {

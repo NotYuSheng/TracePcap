@@ -34,6 +34,7 @@ public class CaseKnowledgeController {
   private final CategoryCoverage categoryCoverage;
   private final CaptureContextService captureContext;
   private final com.tracepcap.knowledge.service.HoneypotRoleService honeypotRoles;
+  private final com.tracepcap.knowledge.service.AttackFlow attackFlow;
 
   @GetMapping("/{fileId}/knowledge")
   @Operation(summary = "Assembled knowledge board (entities, relationships, findings) for a file")
@@ -56,13 +57,15 @@ public class CaseKnowledgeController {
               + " the goals still unknown, and the techniques that contributed (#819). Also every"
               + " investigation category's status on this capture: answered, ruled out, open or"
               + " not observable, with why and the traffic worth a look; where the capture was taken;"
-              + " and which hosts read as honeypots.")
+              + " which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic,"
+              + " in time order (#1478).")
   public ResponseEntity<InvestigationReportResponse> getInvestigation(@PathVariable UUID fileId) {
     var report = investigationOrchestrator.investigate(fileId);
     var context = captureContext.forFile(fileId);
     var honeypots = honeypotRoles.forFile(fileId);
     return ResponseEntity.ok(InvestigationReportResponse.from(
-        report, categoryCoverage.coverage(fileId, report, context, honeypots), context, honeypots));
+        report, categoryCoverage.coverage(fileId, report, context, honeypots), context, honeypots,
+        attackFlow.forFile(fileId, report)));
   }
 
   @GetMapping("/{fileId}/honeypots/{ip}")

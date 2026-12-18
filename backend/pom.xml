@@ -46,6 +46,12 @@
     </properties>
 
     <dependencies>
+    <!-- Rendered sessions (#1490): captured HTML is parsed and sanitised before it's shown. -->
+    <dependency>
+      <groupId>org.jsoup</groupId>
+      <artifactId>jsoup</artifactId>
+      <version>1.17.2</version>
+    </dependency>
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -74,6 +80,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- The shared analysis queue when several instances run (#1391): RabbitMQ, opt-in. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <!-- Serves /actuator/prometheus (#377): without it the endpoint was configured and 404'd. -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- Security: OIDC/Keycloak resource server (JWT validation).
@@ -165,6 +181,11 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Email attachments (#1483): parsing the .eml files tshark exports. Version from Spring Boot. -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>angus-mail</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId>

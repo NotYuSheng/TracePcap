@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class ReportController {
 
   private final PermissionService permissionService;
+  private final com.tracepcap.governance.AuditLogService auditLog;
 
   private final ReportService reportService;
   private final CompareReportService compareReportService;
@@ -35,6 +36,13 @@ public class ReportController {
     log.info("POST /api/files/{}/report", fileId);
 
     ReportRequest req = request != null ? request : new ReportRequest();
+    // Pages and emails as shown are gated like viewing them in the app (#1490), and audited.
+    if (req.effectiveSections().contains(ReportRequest.Section.RENDERED)) {
+      permissionService.require(PermissionAction.VIEW_RENDERED_SESSIONS);
+      // Its own transaction: this request has none, and the entry must stand whatever the PDF does.
+      auditLog.recordRequest("file.report.rendered", "file", fileId.toString(),
+          java.util.Map.of("summary", "Report with pages and emails as shown"));
+    }
     StreamingResponseBody body = out -> reportService.generateReport(fileId, req, out);
 
     return ResponseEntity.ok()
@@ -46,6 +54,22 @@ public class ReportController {
                 .toString())
         .contentType(MediaType.APPLICATION_PDF)
         .body(body);
+  }
+
+  @GetMapping("/{fileId}/attack-navigator-layer")
+  @Operation(
+      summary = "Download the capture's ATT&CK techniques as an ATT&CK Navigator layer",
+      description = "A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on"
+          + " this capture (#1480). Each technique's score is the evidence behind it and its comment"
+          + " says where each tag came from; tactic-only tags are listed in the description.")
+  public ResponseEntity<com.tracepcap.knowledge.service.NavigatorLayer.Layer> downloadNavigatorLayer(
+      @PathVariable UUID fileId) {
+    permissionService.require(PermissionAction.DOWNLOAD_REPORT);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.builder("attachment")
+            .filename("tracepcap-attack-layer-" + fileId + ".json").build().toString())
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(reportService.navigatorLayer(fileId));
   }
 
   @PostMapping("/compare/report")

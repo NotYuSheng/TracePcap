@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import type { CategoryStatus, Finding, Story } from '@/types';
 import { StoryBriefing } from '../StoryBriefing';
 import { eventClock } from '../eventClock';
@@ -19,14 +20,17 @@ const renderBriefing = (
   extra: Partial<React.ComponentProps<typeof StoryBriefing>> = {}
 ) =>
   render(
-    <StoryBriefing
-      story={{ ...base, ...story }}
-      categories={null}
-      head={<div>head</div>}
-      checks={<div>checks</div>}
-      onAsk={onAsk}
-      {...extra}
-    />
+    // The briefing links to other tabs (the ATT&CK tab, #1479), so it sits in a router as in the app.
+    <MemoryRouter>
+      <StoryBriefing
+        story={{ ...base, ...story }}
+        categories={null}
+        head={<div>head</div>}
+        checks={<div>checks</div>}
+        onAsk={onAsk}
+        {...extra}
+      />
+    </MemoryRouter>
   );
 
 const finding = (over: Partial<Finding>): Finding => ({

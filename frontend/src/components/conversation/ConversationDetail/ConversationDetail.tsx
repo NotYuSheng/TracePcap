@@ -11,6 +11,7 @@ import { anomalyWords, groupAnomalies } from './anomalyWords';
 import { getExtractionsByConversation } from '@features/extractedFiles/services/extractedFilesService';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import { formatBytes, formatTimestamp, formatIpPort, plural } from '@/utils/formatters';
+import { ConversationActivity } from '@components/conversation/ConversationActivity/ConversationActivity';
 import {
   getAppColor,
   getTextColor,
@@ -25,6 +26,7 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { HexViewer } from '../HexViewer/HexViewer';
 import { SessionTab } from '../SessionTab/SessionTab';
 import { HostDetailModal } from '@components/common/EntityDetailModal';
+import { AttackTags } from '@components/attack/AttackSourceBadge';
 import { isPrivateIp } from '@/utils/ipClassification';
 import type { DeviceType } from '@/types';
 import './ConversationDetail.css';
@@ -358,6 +360,11 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
               )}
               {g.from == null && g.count > 1 && <span> · {g.count}×</span>}
             </div>
+            {(a.attack?.length ?? 0) > 0 && (
+              <div className="mt-1" style={{ fontSize: '0.75rem' }}>
+                <AttackTags tags={a.attack} />
+              </div>
+            )}
             {a.httpUrl && (
               <div style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }} data-testid="ids-alert-request">
                 <code>
@@ -513,7 +520,7 @@ export const ConversationDetail = ({
             <Button
               size="sm"
               variant="outline-warning"
-              onClick={() => navigate(`/analysis/${fileId}/extracted-files`)}
+              onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               title="Files extracted from this conversation's stream"
             >
               <i className="bi bi-file-earmark-arrow-down me-1"></i>
@@ -612,11 +619,15 @@ export const ConversationDetail = ({
                         the same as a total, and only one of them is possible exfiltration. */}
                     <dt>Sent</dt>
                     <dd data-testid="bytes-src-to-dst">
-                      {formatBytes(conversation.bytesSrcToDst)} <small className="text-muted">by {source.ip}</small>
+                      {formatBytes(conversation.bytesSrcToDst)}
+                      {conversation.packetsSrcToDst != null && <> in {plural(conversation.packetsSrcToDst, 'packet')}</>}{' '}
+                      <small className="text-muted">by {source.ip}</small>
                     </dd>
                     <dt>Received</dt>
                     <dd data-testid="bytes-dst-to-src">
-                      {formatBytes(conversation.bytesDstToSrc)} <small className="text-muted">from {destination.ip}</small>
+                      {formatBytes(conversation.bytesDstToSrc)}
+                      {conversation.packetsDstToSrc != null && <> in {plural(conversation.packetsDstToSrc, 'packet')}</>}{' '}
+                      <small className="text-muted">from {destination.ip}</small>
                     </dd>
                   </>
                 )}
@@ -630,6 +641,14 @@ export const ConversationDetail = ({
                   </>
                 )}
               </dl>
+              {/* How its traffic was spread over its time (#430): one row, its packets bucketed. */}
+              {conversation.endTime - conversation.startTime >= 5000 && (
+                <ConversationActivity
+                  conversationId={conversation.id}
+                  source={source.ip}
+                  destination={destination.ip}
+                />
+              )}
             </MetaGroup>
 
             {((conversation.idsAlerts?.length ?? 0) > 0 || (conversation.idsAlertCount ?? 0) > 0) && (

@@ -32,6 +32,12 @@ runs:
           nginx.cache-from=type=gha,scope=nginx-${{ runner.arch }}
           nginx.cache-to=type=gha,mode=max,ignore-error=true,scope=nginx-${{ runner.arch }}
 
+    # The registry images (Postgres, the Chainguard MinIO and MinIO client images) pulled first, with
+    # retries: Chainguard's storage fails a pull now and then, which failed whole jobs (#956).
+    - name: Pull the service images
+      shell: bash
+      run: scripts/retry.sh 5 docker compose pull --ignore-buildable --quiet
+
     - name: Start the stack
       shell: bash
       run: docker compose up -d --no-build

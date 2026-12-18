@@ -20,6 +20,7 @@ import java.util.Set;
  * @param serviceRoles roles this host was detected serving (never null; possibly empty)
  * @param windowsIdentityClaims Windows sign-in claims observed from this host (never null; possibly
  *     empty) — Kerberos AS-REQ / LDAP-DN evidence that it is a domain-joined Windows workstation
+ * @param announced what the host said it is over LLDP/CDP (#1459; never null, possibly empty)
  */
 public record HostContext(
     String ip,
@@ -31,7 +32,24 @@ public record HostContext(
     String hostname,
     Set<String> serviceRoles,
     List<WindowsIdentityResolverService.Claim> windowsIdentityClaims,
-    List<com.tracepcap.analysis.spi.ClassificationHint> ruleHints) {
+    List<com.tracepcap.analysis.spi.ClassificationHint> ruleHints,
+    List<com.tracepcap.analysis.spi.ClassificationHint> announced) {
+
+  /** Without LLDP/CDP votes (#1459). */
+  public HostContext(
+      String ip,
+      HostProfile profile,
+      Integer ttl,
+      String mac,
+      String manufacturer,
+      String ouiHint,
+      String hostname,
+      Set<String> serviceRoles,
+      List<WindowsIdentityResolverService.Claim> windowsIdentityClaims,
+      List<com.tracepcap.analysis.spi.ClassificationHint> ruleHints) {
+    this(ip, profile, ttl, mac, manufacturer, ouiHint, hostname, serviceRoles, windowsIdentityClaims,
+        ruleHints, List.of());
+  }
 
   /** Enforces the documented non-null contract and makes the collections immutable. */
   public HostContext {
@@ -39,6 +57,7 @@ public record HostContext(
     windowsIdentityClaims =
         (windowsIdentityClaims == null) ? List.of() : List.copyOf(windowsIdentityClaims);
     ruleHints = (ruleHints == null) ? List.of() : List.copyOf(ruleHints);
+    announced = (announced == null) ? List.of() : List.copyOf(announced);
   }
 
   /** Without detection-rule hints (#926). */

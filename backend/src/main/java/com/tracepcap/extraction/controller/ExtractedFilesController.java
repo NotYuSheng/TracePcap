@@ -43,6 +43,7 @@ public class ExtractedFilesController {
   private final FileRepository fileRepository;
   private final StorageService storageService;
   private final ExtractionLimits extractionLimits;
+  private final com.tracepcap.extraction.render.RenderedViewService renderedViewService;
 
   @GetMapping
   @Operation(summary = "List all files extracted from a PCAP capture")
@@ -172,6 +173,22 @@ public class ExtractedFilesController {
         .body(body);
   }
 
+
+  /**
+   * A captured web page or email as it was shown (#1490): sanitised and self-contained, for a
+   * sandboxed frame. Permission-gated, and every view is audited, like revealing a password.
+   */
+  @com.tracepcap.governance.AuditedAccess
+  @GetMapping("/{extractionId}/rendered-view")
+  @Operation(summary = "A captured web page or email as it was shown: no scripts, nothing loaded from outside")
+  public com.tracepcap.extraction.render.RenderedViewDto getRenderedView(
+      @PathVariable UUID fileId, @PathVariable UUID extractionId) {
+    permissionService.require(PermissionAction.VIEW_RENDERED_SESSIONS);
+    var view = renderedViewService.render(fileId, extractionId);
+    com.tracepcap.governance.AuditContext.describe(extractionId.toString(), view.title());
+    return view;
+  }
+
   @AuditedAccess
   @GetMapping("/{extractionId}/download")
   @Operation(summary = "Download an extracted file")
@@ -224,7 +241,11 @@ public class ExtractedFilesController {
         .extractionMethod(e.getExtractionMethod())
         .skippedReason(e.getSkippedReason())
         .sourceUrl(e.getSourceUrl())
+        .sourceDetail(e.getSourceDetail())
+        .parentId(e.getParentId())
         .createdAt(e.getCreatedAt())
+        .scanVerdict(e.getScanVerdict())
+        .scanDetail(e.getScanDetail())
         .build();
   }
 }

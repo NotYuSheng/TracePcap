@@ -55,6 +55,34 @@ export const MonitorInfoCard = () => {
               Protocol names are normalised to uppercase so "Telnet" and "TELNET" are treated as the same.
             </li>
             <li>
+              <strong>OS changes</strong> — a device (same MAC) whose TCP handshakes now fingerprint
+              as another OS family, such as Windows before and Linux now, is raised as WARNING{' '}
+              <code>OS_CHANGED</code>. Only confident guesses count, and only the family, not the version.
+            </li>
+            <li>
+              <strong>Network infrastructure</strong> — a VLAN whose <strong>spanning-tree root</strong> bridge
+              isn&apos;t the one the previous capture showed is raised as WARNING <code>STP_ROOT_CHANGED</code>:
+              a switch added with a lower priority, a misconfiguration, or a host claiming the root to see
+              traffic. A host sending <strong>OSPF or EIGRP hellos</strong> that the previous capture&apos;s
+              hellos didn&apos;t include (by router ID or address) is WARNING <code>NEW_ROUTER</code>. Both
+              compare only what both captures saw, so a capture taken somewhere else raises nothing.
+            </li>
+            <li>
+              <strong>New artifacts</strong> — what a capture revealed that no earlier capture of the network
+              did. Worth a look on their own: a file a scan flagged as malicious, or a login that worked
+              sent in the clear, is CRITICAL <code>ARTIFACT_NEW</code>; a refused login or a password hash,
+              a name nobody answered, a certificate that changed on a known server (or is self-signed or
+              expired), a scripting user agent, or a web path that mostly fails is WARNING. Everything
+              else new is counted in one INFO <code>ARTIFACTS_NEW</code> per kind (&ldquo;14 new
+              websites&rdquo;), so a busy week doesn&apos;t bury the timeline. The network&apos;s
+              <strong>Artifacts</strong> tab lists them all, with &ldquo;New in the latest capture&rdquo;.
+            </li>
+            <li>
+              <strong>New ATT&amp;CK techniques</strong> — a MITRE ATT&amp;CK technique no earlier capture
+              of the network showed is raised as WARNING <code>ATTACK_TECHNIQUE_NEW</code>. The
+              network&apos;s <strong>ATT&amp;CK</strong> tab shows each tactic across the captures.
+            </li>
+            <li>
               <strong>VPN drift</strong> — conversations tagged with VPN-related risk flags are tracked.
               A VPN appearing for the first time is INFO; one disappearing unexpectedly is also flagged.
             </li>

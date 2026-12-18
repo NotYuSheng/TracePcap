@@ -21,7 +21,9 @@ public record InvestigationReportResponse(
     CaptureContextResponse context,
     // Hosts read against the honeypot signatures: every one with a signal, analyst evidence or an
     // override, honeypots first. Null when not computed.
-    HoneypotsResponse honeypots) {
+    HoneypotsResponse honeypots,
+    // Each host's part in an attack, in time order (#1478). Null when not computed.
+    AttackFlowResponse attackFlow) {
 
   /** The honeypot role, host by host. */
   public record HoneypotsResponse(
@@ -144,14 +146,50 @@ public record InvestigationReportResponse(
       String status,
       boolean unchecked,
       String reason,
-      List<CategoryLeadResponse> leads) {
+      List<CategoryLeadResponse> leads,
+      List<TechniqueResponse> techniques,
+      List<DismissedResponse> dismissed) {
 
     public static CategoryStatusResponse from(
         com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus s) {
       var c = s.category();
       return new CategoryStatusResponse(c.key(), c.axis().name(), c.label(), c.attackId(),
           s.status().name(), s.unchecked(), s.reason(),
-          s.leads().stream().map(l -> new CategoryLeadResponse(l.label(), l.shows(), l.query())).toList());
+          s.leads().stream().map(l -> new CategoryLeadResponse(l.label(), l.shows(), l.query())).toList(),
+          s.techniques().stream().map(TechniqueResponse::from).toList(),
+          s.dismissed().stream().map(d -> new DismissedResponse(d.tacticId(), d.techniqueId(), d.reason(), d.actor()))
+              .toList());
+    }
+  }
+
+  /**
+   * A tag an analyst dismissed on this capture (#1481), with why and who; undo by clearing the
+   * {@code attack-technique} override at {@code tacticId:techniqueId} ({@code -} for none).
+   */
+  public record DismissedResponse(String tacticId, String techniqueId, String reason, String actor) {}
+
+  /**
+   * One ATT&CK technique on this capture, or a tactic-only tag (#1477), with where the tag came
+   * from: {@code CHECK} (a TracePcap check), {@code RULE} (the IDS rule's own metadata) or {@code
+   * RULE_CLASS} (the rule's class, tactic only).
+   *
+   * @param count the answers or alerts behind it
+   * @param signatures for alert tags, the rules that fired, most first
+   */
+  public record TechniqueResponse(
+      String tacticId,
+      String techniqueId,
+      String techniqueName,
+      String source,
+      String basis,
+      int count,
+      String evidence,
+      List<String> signatures) {
+
+    static TechniqueResponse from(com.tracepcap.knowledge.service.AttackTagging.TechniqueEvidence e) {
+      var tag = e.tag();
+      return new TechniqueResponse(tag.tacticId(), tag.techniqueId(), tag.techniqueName(),
+          tag.source().name(), tag.basis(), e.count(), e.evidence(), e.signatures());
     }
   }
 
@@ -172,6 +210,15 @@ public record InvestigationReportResponse(
       List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> categories,
       CaptureContextService.CaptureContext context,
       HoneypotRoleService.HoneypotReport honeypots) {
+    return from(report, categories, context, honeypots, null);
+  }
+
+  public static InvestigationReportResponse from(
+      InvestigationReport report,
+      List<com.tracepcap.knowledge.service.CategoryCoverage.CategoryStatus> categories,
+      CaptureContextService.CaptureContext context,
+      HoneypotRoleService.HoneypotReport honeypots,
+      List<com.tracepcap.knowledge.service.AttackFlow.HostFlow> attackFlow) {
     return new InvestigationReportResponse(
         report.outcomes().stream().map(GoalOutcomeDto::from).toList(),
         report.additional().stream().map(AnswerResponse::from).toList(),
@@ -182,7 +229,8 @@ public record InvestigationReportResponse(
             .toList(),
         categories.stream().map(CategoryStatusResponse::from).toList(),
         CaptureContextResponse.from(context),
-        HoneypotsResponse.from(honeypots));
+        HoneypotsResponse.from(honeypots),
+        attackFlow == null ? null : AttackFlowResponse.from(attackFlow));
   }
 
   public record GoalOutcomeDto(

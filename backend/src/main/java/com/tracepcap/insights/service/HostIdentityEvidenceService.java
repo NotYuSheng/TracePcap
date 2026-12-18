@@ -38,6 +38,7 @@ public class HostIdentityEvidenceService {
   private final HostClassificationLookup hostClassificationLookup;
   private final ConversationLookup conversationLookup;
   private final GeoOrgLookup geoOrgLookup;
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
 
   /**
    * The identity + evidence for one host, or empty when the file has no such host. Lazily backfills
@@ -116,6 +117,7 @@ public class HostIdentityEvidenceService {
             .manufacturer(facts.manufacturer())
             .ttl(facts.ttl())
             .ttls(facts.ttls())
+            .osGuesses(osFingerprints.guessesFor(fileId, ip))
             .addressKind(facts.addressKind())
             .identityWarning(facts.identityWarning())
             .reclassified(reclassified(facts.reclassified()))

@@ -408,8 +408,10 @@ public class PcapParserService {
             // findings ("sent 6 MB" was written for a 6 MB file the host received).
             if (fSrcIp.equals(conv.getSrcIp()) && java.util.Objects.equals(fSrcPort, conv.getSrcPort())) {
               conv.setBytesSrcToDst(conv.getBytesSrcToDst() + packetSize);
+              conv.setPacketsSrcToDst(conv.getPacketsSrcToDst() + 1);
             } else {
               conv.setBytesDstToSrc(conv.getBytesDstToSrc() + packetSize);
+              conv.setPacketsDstToSrc(conv.getPacketsDstToSrc() + 1);
             }
             // Each side's MAC (#462): the first eth.src seen from it. A local host's own MAC, or for
             // traffic from outside the site's router MAC, which says which network it was on.
@@ -849,6 +851,9 @@ public class PcapParserService {
     /** Bytes sent by {@link #srcIp} (to dstIp), and by dstIp (to srcIp). */
     private long bytesSrcToDst;
     private long bytesDstToSrc;
+    /** Packets sent each way, likewise (#427). */
+    private long packetsSrcToDst;
+    private long packetsDstToSrc;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
 

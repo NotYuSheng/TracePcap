@@ -1,3 +1,4 @@
+import { ServiceAnnouncementSection } from '@components/common/ServiceAnnouncementSection';
 import { formatClock } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
 import { Modal } from '@govtechsg/sgds-react';
@@ -11,6 +12,7 @@ import { RoleSection } from './sections/RoleSection';
 import { Alert } from '@components/common/Alert';
 import { HostIdentitySection } from '@components/common/HostIdentitySection';
 import { HoneypotRoleSection } from '@components/common/HostIdentitySection/HoneypotRoleSection';
+import { LinkAnnouncementSection } from '@components/common/LinkAnnouncementSection';
 import { EntityStatsSection } from './sections/EntityStatsSection';
 import { SnapshotHistoryTable } from './sections/SnapshotHistoryTable';
 import { CaptureHistoryTable } from './sections/CaptureHistoryTable';
@@ -45,6 +47,7 @@ export function EntityDetailModal({
   graphEdges,
   changeHighlight,
   onNavigate,
+  graphActions,
 }: EntityDetailModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('details');
   const [nestedIp, setNestedIp] = useState<string | null>(null);
@@ -194,6 +197,7 @@ export function EntityDetailModal({
               onClose={onClose}
               badges={(badge || statusBadge) && <>{badge}{statusBadge}</>}
               role={showRole && <RoleSection fileId={fileId} role={role} />}
+              extraActions={graphActions}
               onShowEvidence={() => setActiveTab('identity')}
               onShowConversations={() => {
                 if (onViewConversations) {
@@ -268,6 +272,8 @@ export function EntityDetailModal({
                       onSelectDevice={(idx, key) => setDevice({ idx, key })}
                     />
                     {/* Beside, not inside: the identity's reload spinner mustn't unmount its form. */}
+                    <LinkAnnouncementSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
+                    <ServiceAnnouncementSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
                     <HoneypotRoleSection fileId={fileId} ip={entityType === 'IP' ? entityKey : node.data.ip} />
                   </>
                 )}
@@ -392,6 +398,8 @@ export function EntityDetailModal({
                       fromGraphNode={!!nodeDevice}
                       onSelectDevice={(idx, key) => setDevice({ idx, key })}
                     />
+                    <LinkAnnouncementSection fileId={fileId} ip={entityKey} />
+                    <ServiceAnnouncementSection fileId={fileId} ip={entityKey} />
                     <HoneypotRoleSection fileId={fileId} ip={entityKey} />
                   </>
                 )}

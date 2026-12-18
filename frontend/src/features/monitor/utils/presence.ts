@@ -4,7 +4,12 @@ import type { CSSProperties } from 'react';
 import type { AbsentEntity, NetworkSettings, NetworkSnapshot } from '../types/monitor.types';
 
 /** Today's behaviour, and what every network has until configured (#488). */
-export const DEFAULT_NETWORK_SETTINGS: NetworkSettings = { inactivityMode: 'SNAPSHOTS', inactivityThreshold: 1 };
+export const DEFAULT_NETWORK_SETTINGS: NetworkSettings = {
+  inactivityMode: 'SNAPSHOTS',
+  inactivityThreshold: 1,
+  volumeSpikeRatio: 5,
+  volumeSpikeMinBytes: 1_048_576,
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

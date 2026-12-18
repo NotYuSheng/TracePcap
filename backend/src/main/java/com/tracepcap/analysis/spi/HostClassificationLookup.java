@@ -23,6 +23,19 @@ import java.util.UUID;
  */
 public interface HostClassificationLookup {
 
+  /**
+   * The hostname sources where the device named itself (#1464): DHCP, mDNS, LLMNR, NBNS and NTLM.
+   * Such a name belongs to the network card that sent it, so it can follow the device by MAC.
+   * Reverse DNS, certificate and SNI names describe an address or a service and don't.
+   */
+  java.util.Set<String> SELF_ANNOUNCED_NAME_SOURCES = java.util.Set.of(
+      com.tracepcap.analysis.service.HostnameResolverService.SOURCE_DHCP,
+      com.tracepcap.analysis.service.HostnameResolverService.SOURCE_MDNS,
+      com.tracepcap.analysis.service.HostnameResolverService.SOURCE_LLMNR,
+      com.tracepcap.analysis.service.HostnameResolverService.SOURCE_NBNS,
+      com.tracepcap.analysis.service.HostnameResolverService.SOURCE_NTLM);
+
+
   record ClassifiedHost(
       String ip,
       String deviceType,

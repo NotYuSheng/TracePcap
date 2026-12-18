@@ -39,14 +39,17 @@ public class NetworkDeviceController {
           "One row per MAC: the addresses it used, the snapshots it was seen in, its label and any"
               + " irregularities (duplicate MAC, virtual machine or container MAC, private MAC)."
               + " show = irregular or private narrows the list; q searches name, MAC, address,"
-              + " vendor and label. Most recently seen first.")
+              + " vendor and label. Most recently seen first. A device that named itself in an earlier"
+              + " snapshot but not the latest keeps that name, with carriedName saying so;"
+              + " observedNamesOnly shows those under their address instead.")
   public PagedResponse<NetworkDeviceDto> list(
       @PathVariable UUID networkId,
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String show,
+      @RequestParam(defaultValue = "false") boolean observedNamesOnly,
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "25") int pageSize) {
-    return service.list(networkId, q, show, page, pageSize);
+    return service.list(networkId, q, show, observedNamesOnly, page, pageSize);
   }
 
   @GetMapping("/{networkId}/device-counts")

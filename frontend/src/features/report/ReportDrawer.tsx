@@ -9,6 +9,7 @@ import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { AnalysisData } from '@/types';
 import type { NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
 import { captureNetworkMap } from './captureNetworkMap';
+import { usePermission } from '@/features/me/useMe';
 import {
   BRIEFING,
   ROWS,
@@ -55,6 +56,7 @@ export function ReportDrawer({
   const [extraction, setExtraction] = useState<boolean | null>(null);
   const [kind, setKind] = useState<ReportKind>('briefing');
   const [chosen, setChosen] = useState<Set<ReportSection>>(new Set(BRIEFING));
+  const viewRendered = usePermission('VIEW_RENDERED_SESSIONS');
   const [mapMode, setMapMode] = useState<'asLeft' | 'whole'>('whole');
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,9 +81,11 @@ export function ReportDrawer({
   const unavailable = new Set<ReportSection>();
   if (!hasStory) unavailable.add('STORY');
   if (extraction === false) unavailable.add('EXTRACTED_FILES');
+  if (extraction === false || !viewRendered.allowed) unavailable.add('RENDERED');
   const why: Partial<Record<ReportSection, string>> = {
     STORY: 'Not written yet',
     EXTRACTED_FILES: 'Extraction was off',
+    RENDERED: !viewRendered.allowed ? 'Needs “See pages and emails as rendered”' : 'Extraction was off',
   };
 
   // Opening starts from the briefing, the map as left when the Network tab was used.

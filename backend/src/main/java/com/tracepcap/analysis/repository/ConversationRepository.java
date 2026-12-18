@@ -3,6 +3,7 @@ package com.tracepcap.analysis.repository;
 import com.tracepcap.analysis.dto.ConversationFilterParams;
 import com.tracepcap.analysis.entity.ConversationEntity;
 import com.tracepcap.analysis.entity.HostClassificationEntity;
+import com.tracepcap.analysis.entity.IdsAlertEntity;
 import com.tracepcap.analysis.entity.IpGeoInfoEntity;
 import com.tracepcap.analysis.entity.PacketEntity;
 import jakarta.persistence.criteria.Predicate;
@@ -47,6 +48,14 @@ public interface ConversationRepository
           + " ORDER BY c.packetCount DESC")
   List<ConversationEntity> findByFileIdAndIp(
       @Param("fileId") UUID fileId, @Param("ip") String ip);
+
+  /** The same, at most a page of them: a C2 on a scan capture can have 200k conversations. */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId"
+          + " AND (c.srcIp = :ip OR c.dstIp = :ip)"
+          + " ORDER BY c.packetCount DESC")
+  List<ConversationEntity> findByFileIdAndIp(
+      @Param("fileId") UUID fileId, @Param("ip") String ip, org.springframework.data.domain.Pageable page);
 
   /** Start and end of every conversation the IP took part in, earliest first (#918 item 3). */
   @Query(
@@ -304,6 +313,25 @@ public interface ConversationRepository
       "SELECT COALESCE(SUM(c.totalBytes), 0) FROM ConversationEntity c"
           + " WHERE c.file.id = :fileId")
   long sumTotalBytesByFileId(@Param("fileId") UUID fileId);
+
+  /**
+   * A page of a file's TLS conversations (#1486), keyset by id: any with a certificate, a version, or
+   * a client fingerprint, so a TLS 1.3 or resumed session without a certificate counts too.
+   */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId"
+          + " AND (c.tlsIssuer IS NOT NULL OR c.tlsVersion IS NOT NULL OR c.ja3Client IS NOT NULL OR c.ja4Client IS NOT NULL)"
+          + " ORDER BY c.id")
+  List<ConversationEntity> findTlsFirstPage(
+      @Param("fileId") UUID fileId, org.springframework.data.domain.Limit limit);
+
+  /** The page after {@code after}. */
+  @Query(
+      "SELECT c FROM ConversationEntity c WHERE c.file.id = :fileId AND c.id > :after"
+          + " AND (c.tlsIssuer IS NOT NULL OR c.tlsVersion IS NOT NULL OR c.ja3Client IS NOT NULL OR c.ja4Client IS NOT NULL)"
+          + " ORDER BY c.id")
+  List<ConversationEntity> findTlsPageAfter(
+      @Param("fileId") UUID fileId, @Param("after") UUID after, org.springframework.data.domain.Limit limit);
 
   /** All conversations for a file that have TLS certificate data (for anomaly aggregation). */
   @Query(
@@ -784,6 +812,31 @@ public interface ConversationRepository
                             0))
                 .collect(java.util.stream.Collectors.toList());
         predicates.add(cb.or(alertPreds.toArray(new Predicate[0])));
+      }
+
+      // ATT&CK filter (#1480): the alert labels and rules it resolved to. A conversation matches on
+      // a label, or on a recorded alert from one of the rules (a long label loses its sid when cut).
+      // Nothing resolved matches nothing.
+      if (params.getAttackSignatures() != null || params.getAttackSids() != null
+          || params.getAttackDetectionRules() != null) {
+        List<Predicate> any = new ArrayList<>();
+        if (params.getAttackDetectionRules() != null) {
+          params.getAttackDetectionRules().forEach(rule -> any.add(cb.greaterThan(
+              cb.function("array_position", Integer.class, root.get("customSignatures"), cb.literal(rule)), 0)));
+        }
+        if (params.getAttackSignatures() != null) {
+          params.getAttackSignatures().forEach(sig -> any.add(cb.greaterThan(
+              cb.function("array_position", Integer.class, root.get("suricataAlerts"), cb.literal(sig)), 0)));
+        }
+        if (params.getAttackSids() != null && !params.getAttackSids().isEmpty()) {
+          Subquery<UUID> recorded = query.subquery(UUID.class);
+          var alert = recorded.from(IdsAlertEntity.class);
+          recorded.select(alert.get("conversationId"))
+              .where(cb.and(cb.equal(alert.get("conversationId"), root.get("id")),
+                  alert.get("sid").in(params.getAttackSids())));
+          any.add(cb.exists(recorded));
+        }
+        predicates.add(any.isEmpty() ? cb.disjunction() : cb.or(any.toArray(new Predicate[0])));
       }
 
       // File type multi-value — EXISTS subquery against packets table

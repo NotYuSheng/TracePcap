@@ -460,7 +460,7 @@ Click a packet row to expand the **Hex Viewer**, which renders the stored
 
 If File Extraction was enabled at upload time and files were extracted from
 this conversation's stream, a button shows the count and links to the
-Extracted Files tab filtered to this conversation.
+**Artifacts → Files** section filtered to this conversation.
 
 Device Classification Popup (Conversation Detail)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

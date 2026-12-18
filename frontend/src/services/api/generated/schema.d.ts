@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_17"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -115,6 +115,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anonymised-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One anonymised export: whether it's done, and what it replaced */
+        get: operations["getAnonymisedExport"];
+        put?: never;
+        post?: never;
+        /** Delete an anonymised export, its file and its mapping */
+        delete: operations["deleteAnonymisedExport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anonymised-exports/{id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The export's conversations as CSV, under its own mapping, so they agree with its pcap */
+        get: operations["downloadAnonymisedExportConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anonymised-exports/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an anonymised export's pcap */
+        get: operations["downloadAnonymisedExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anonymised-exports/{id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each address, MAC and name became (CSV): it re-identifies the export, so keep it */
+        get: operations["downloadAnonymisedExportMapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-log": {
         parameters: {
             query?: never;
@@ -126,7 +195,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_16"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -312,6 +381,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/detail/{conversationId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation's traffic over its own time, bucketed, bytes each way */
+        get: operations["getConversationActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/detail/{conversationId}/export-pcap": {
         parameters: {
             query?: never;
@@ -355,6 +441,23 @@ export interface paths {
         };
         /** Get conversations with filtering, sorting, and pagination */
         get: operations["getConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{fileId}/attack-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480) */
+        get: operations["getAttackOptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -575,7 +678,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_15"];
+        get: operations["list_18"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -619,7 +722,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_14"];
+        get: operations["list_17"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -640,7 +743,7 @@ export interface paths {
          * Download every global rule as a YAML file
          * @description For backups and for moving rules between installs. Import reads the same format.
          */
-        get: operations["export"];
+        get: operations["export_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -938,6 +1041,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/anonymised-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A capture's anonymised exports, newest first */
+        get: operations["listAnonymisedExports"];
+        put?: never;
+        /** Start an anonymised export of a capture; the answer carries its key, once */
+        post: operations["createAnonymisedExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/answers": {
         parameters: {
             query?: never;
@@ -947,6 +1068,162 @@ export interface paths {
         };
         /** Deterministic answers to the standard investigation questions for a file */
         get: operations["getAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of each artifact a capture revealed */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every server certificate seen in the capture, and the servers that sent it */
+        get: operations["certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every credential the capture sent in the clear, those that worked first; secrets masked */
+        get: operations["credentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/credentials/{credentialId}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal one captured password; needs Reveal captured passwords, and is audited */
+        post: operations["revealCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/dns-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every name looked up in the capture, across every DNS server, most-asked first */
+        get: operations["dnsNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/user-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every HTTP user agent seen in the capture, and the clients that sent it */
+        get: operations["userAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/web-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every web path a server in the capture served, most-requested first */
+        get: operations["webRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/artifacts/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The websites (server names) the capture's clients reached, most-visited first */
+        get: operations["websites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/attack-navigator-layer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's ATT&CK techniques as an ATT&CK Navigator layer
+         * @description A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on this capture (#1480). Each technique's score is the evidence behind it and its comment says where each tag came from; tactic-only tags are listed in the description.
+         */
+        get: operations["downloadNavigatorLayer"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1023,7 +1300,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_13"];
+        get: operations["list_16"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1161,6 +1438,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/extractions/{extractionId}/rendered-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A captured web page or email as it was shown: no scripts, nothing loaded from outside */
+        get: operations["getRenderedView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/favourite": {
         parameters: {
             query?: never;
@@ -1262,6 +1556,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hosts/{ip}/link-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a network device announced about itself over LLDP/CDP */
+        get: operations["getLinkAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/hosts/{ip}/occupancies": {
         parameters: {
             query?: never;
@@ -1322,6 +1633,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hosts/{ip}/service-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF and EIGRP
+         * @description One entry per protocol (#1458, #343, #1460): the kind of device its services say it is (Printer, Camera, Media device, ...), the model and name it gives, the services it announced, and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.
+         */
+        get: operations["getServiceAnnouncements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/hosts/{ip}/windows-logons": {
         parameters: {
             query?: never;
@@ -1339,6 +1670,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/hunt-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a hunt against a capture; answers at once, never stored */
+        post: operations["runHunt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The capture's indicators of compromise
+         * @description Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).
+         */
+        get: operations["list_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the capture's indicators as CSV, for a block list */
+        get: operations["csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the capture's indicators as a JSON file */
+        get: operations["json"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/stix-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's indicators as a STIX 2.1 bundle
+         * @description An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.
+         */
+        get: operations["stix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/investigation": {
         parameters: {
             query?: never;
@@ -1348,7 +1770,7 @@ export interface paths {
         };
         /**
          * Autonomous investigation report for a file
-         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; and which hosts read as honeypots.
+         * @description Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic, in time order (#1478).
          */
         get: operations["getInvestigation"];
         put?: never;
@@ -1452,7 +1874,7 @@ export interface paths {
             cookie?: never;
         };
         /** The networks this capture is a snapshot of */
-        get: operations["list_12"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1492,7 +1914,7 @@ export interface paths {
          * Every address that more than one device held
          * @description Each address with its devices in time order, and each device's own classification from the traffic in its stretch. Addresses one device held throughout aren't listed.
          */
-        get: operations["list_11"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1612,6 +2034,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/tls-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The capture's TLS problems, by server
+         * @description Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA/DSA keys under 2048 bits or EC under 256, and MD5/SHA-1 signatures (#1486). 404 for an unknown capture. No chain is checked against a root store: only the leaf certificate is kept.
+         */
+        get: operations["list_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/versions": {
         parameters: {
             query?: never;
@@ -1669,6 +2111,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hunt-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a hunt can start from: each source's fields and measures */
+        get: operations["listHuntSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hunts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved hunts, by name */
+        get: operations["listSavedHunts"];
+        put?: never;
+        /** Save a hunt to run against any capture */
+        post: operations["createSavedHunt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hunts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename or change a saved hunt (who saved it, or an admin) */
+        put: operations["updateSavedHunt"];
+        post?: never;
+        /** Delete a saved hunt (who saved it, or an admin) */
+        delete: operations["deleteSavedHunt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/investigation-categories": {
         parameters: {
             query?: never;
@@ -1697,7 +2192,7 @@ export interface paths {
             cookie?: never;
         };
         /** List IP organization rules */
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         /**
          * Set an IP organization rule in the shared default
@@ -1750,6 +2245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/network-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a network bundle as a new network
+         * @description Always a new network with new ids; nothing existing is changed. A bundle with snapshots names each one's capture here (fileId), uploaded and analysed first; that also needs NETWORK_CAPTURES. Needs NETWORK_CREATE. Audited.
+         */
+        post: operations["importBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks": {
         parameters: {
             query?: never;
@@ -1783,7 +2298,10 @@ export interface paths {
         delete: operations["deleteNetwork"];
         options?: never;
         head?: never;
-        /** Update a network's metadata */
+        /**
+         * Update a network's metadata
+         * @description Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT.
+         */
         patch: operations["updateNetwork"];
         trace?: never;
     };
@@ -1795,7 +2313,7 @@ export interface paths {
             cookie?: never;
         };
         /** List annotations for a network */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         /** Create an annotation */
         post: operations["create_3"];
@@ -1821,6 +2339,191 @@ export interface paths {
         head?: never;
         /** Update an annotation's body */
         patch: operations["update_2"];
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of each artifact the network's snapshots revealed, and how many are new in the latest */
+        get: operations["networkArtifactSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server certificates seen across the network's snapshots, newest first */
+        get: operations["networkCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The logins the network's captures sent in the clear, and password hashes, across its snapshots
+         * @description One row per protocol, server, user and kind, never a secret: distinctSecrets says how many different ones were sent. Working logins first.
+         */
+        get: operations["networkCredentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal every secret one login sent across the network's snapshots
+         * @description Needs the REVEAL_CREDENTIALS permission. Each credential read is audited, as revealing it in its capture is.
+         */
+        post: operations["revealNetworkCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/dns-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every name looked up across the network's snapshots, newest first
+         * @description With newOnly, the names first looked up in the latest snapshot: a new unanswered name is often malware trying generated domains.
+         */
+        get: operations["networkDnsNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The files the network's captures carried, one row per contents (SHA-256), malicious first
+         * @description A file downloaded again is one row seen in several snapshots; newOnly keeps hashes first seen in the latest.
+         */
+        get: operations["networkFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/user-agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The HTTP user agents seen across the network's snapshots, newest first */
+        get: operations["networkUserAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/web-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every path the network's web servers served, across its snapshots, newest first */
+        get: operations["networkWebRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/artifacts/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The websites the network's clients reached, across its snapshots, newest first
+         * @description Each row says which snapshot it first and last appeared in, and in how many. newOnly keeps those first seen in the latest snapshot.
+         */
+        get: operations["networkWebsites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/attack-techniques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each snapshot's ATT&CK techniques, in snapshot order, marking the ones new to the network */
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/monitor/networks/{networkId}/baseline/definitions": {
@@ -1858,6 +2561,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/networks/{networkId}/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a network as a portable bundle
+         * @description Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included: see bundle-archive. Audited.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/bundle-archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a network with its captures
+         * @description A tar of the bundle (network.json, with each snapshot's reviews, notes, subnet overrides and role labels) and the captures under captures/. Needs EXPORT_PACKETS as well. Audited.
+         */
+        get: operations["exportWithCaptures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks/{networkId}/changes": {
         parameters: {
             query?: never;
@@ -1888,7 +2631,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a change event's reviewed flag or notes */
+        /**
+         * Update a change event's reviewed flag or notes
+         * @description With notes, send the editVersion you loaded: if someone else saved the notes since, 409 STALE_EDIT.
+         */
         patch: operations["patchEvent"];
         trace?: never;
     };
@@ -2078,7 +2824,7 @@ export interface paths {
         };
         /**
          * A network's devices across its snapshots
-         * @description One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first.
+         * @description One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first. A device that named itself in an earlier snapshot but not the latest keeps that name, with carriedName saying so; observedNamesOnly shows those under their address instead.
          */
         get: operations["list_7"];
         put?: never;
@@ -2231,7 +2977,7 @@ export interface paths {
         get: operations["getSettings_1"];
         /**
          * Replace a network's settings (inactivity rule)
-         * @description inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.
+         * @description Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT. inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.
          */
         put: operations["updateSettings"];
         post?: never;
@@ -2273,7 +3019,10 @@ export interface paths {
         delete: operations["removeSnapshot"];
         options?: never;
         head?: never;
-        /** Update a snapshot's metadata */
+        /**
+         * Update a snapshot's metadata
+         * @description Send the editVersion you loaded: if someone else saved this snapshot since, 409 STALE_EDIT.
+         */
         patch: operations["patchSnapshot"];
         trace?: never;
     };
@@ -2323,6 +3072,23 @@ export interface paths {
         };
         /** Get the latest generated insight for a snapshot */
         get: operations["getLatest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/top-talkers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The hosts that moved the most in a snapshot, each against its usual (#429) */
+        get: operations["listTopTalkers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3280,6 +4046,35 @@ export interface components {
             severity?: string;
             title?: string;
         };
+        AnonymisedExportDto: {
+            /** Format: int32 */
+            addressCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            error?: string;
+            /** Format: uuid */
+            fileId?: string;
+            /** @description The filters it was cut to, as a query string; absent for the whole capture */
+            filterQuery?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description Protocols whose payload was kept: dns, http */
+            keepPayload?: string[];
+            keepVendorPrefix?: boolean;
+            /** @description The key, hex, shown once: give it again to anonymise the same way */
+            key?: string;
+            /** Format: int32 */
+            macCount?: number;
+            /** Format: int32 */
+            nameCount?: number;
+            /** Format: int64 */
+            packetCount?: number;
+            /** @description PENDING, RUNNING, DONE or FAILED */
+            status?: string;
+        };
         AnswerResponse: {
             attributes?: {
                 [key: string]: Record<string, never>;
@@ -3291,6 +4086,42 @@ export interface components {
             question?: string;
             subjects?: components["schemas"]["EntityRefDto"][];
         };
+        ArtifactSeen: {
+            first?: components["schemas"]["ArtifactSnapshot"];
+            last?: components["schemas"]["ArtifactSnapshot"];
+            newInLatest?: boolean;
+            /** Format: int32 */
+            seenIn?: number;
+            /** Format: int32 */
+            snapshotCount?: number;
+        };
+        ArtifactSnapshot: {
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: uuid */
+            fileId?: string;
+            fileName?: string;
+            /** Format: int32 */
+            order?: number;
+            /** Format: uuid */
+            snapshotId?: string;
+        };
+        ArtifactSummary: {
+            /** Format: int64 */
+            certificates?: number;
+            /** Format: int64 */
+            credentials?: number;
+            /** Format: int64 */
+            dnsNames?: number;
+            /** Format: int64 */
+            files?: number;
+            /** Format: int64 */
+            userAgents?: number;
+            /** Format: int64 */
+            webRequests?: number;
+            /** Format: int64 */
+            websites?: number;
+        };
         AsnEntry: {
             asn?: string;
             /** Format: int64 */
@@ -3301,6 +4132,48 @@ export interface components {
             org?: string;
             /** Format: double */
             pct?: number;
+        };
+        /** @description An email's attachments, each with its extracted file when there is one */
+        Attachment: {
+            /** Format: uuid */
+            extractionId?: string;
+            mimeType?: string;
+            name?: string;
+            /** Format: int64 */
+            size?: number;
+        };
+        AttackFlowResponse: {
+            hosts?: components["schemas"]["AttackHostFlowResponse"][];
+        };
+        AttackHostFlowResponse: {
+            ip?: string;
+            steps?: components["schemas"]["AttackStepResponse"][];
+            tactics?: string[];
+        };
+        AttackStepResponse: {
+            basis?: string;
+            /** Format: int64 */
+            count?: number;
+            /** Format: date-time */
+            first?: string;
+            /** Format: date-time */
+            last?: string;
+            peer?: string;
+            source?: string;
+            tacticId?: string;
+            tacticName?: string;
+            techniqueId?: string;
+            techniqueName?: string;
+            what?: string;
+        };
+        AttackTag: {
+            basis?: string;
+            /** @enum {string} */
+            source?: "RULE" | "CHECK" | "RULE_CLASS" | "ANALYST" | "DETECTION_RULE";
+            tacticId?: string;
+            tacticName?: string;
+            techniqueId?: string;
+            techniqueName?: string;
         };
         AuditLogDto: {
             action?: string;
@@ -3340,6 +4213,17 @@ export interface components {
             protocol?: string;
             srcIp?: string;
         };
+        /** @description Every bucket from start to end, empty ones included */
+        Bucket: {
+            /** Format: date-time */
+            at?: string;
+            /** Format: int64 */
+            packets?: number;
+            /** Format: int64 */
+            received?: number;
+            /** Format: int64 */
+            sent?: number;
+        };
         CaptureContextResponse: {
             completeness?: components["schemas"]["CompletenessResponse"];
             timeSpan?: components["schemas"]["TimeSpanResponse"];
@@ -3374,6 +4258,25 @@ export interface components {
             tcpWithoutHandshake?: number;
             verdict?: string;
         };
+        CarriedFrom: {
+            /** Format: uuid */
+            fileId?: string;
+            fileName?: string;
+            /** Format: int32 */
+            snapshot?: number;
+        };
+        CarriedName: {
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: uuid */
+            fileId?: string;
+            mac?: string;
+            randomisedMac?: boolean;
+            sharedMac?: boolean;
+            /** Format: int32 */
+            snapshot?: number;
+            source?: string;
+        };
         CaseKnowledgeResponse: {
             entities?: components["schemas"]["EntityDto"][];
             findings?: components["schemas"]["FindingDto"][];
@@ -3404,17 +4307,40 @@ export interface components {
         CategoryStatusResponse: {
             attackId?: string;
             axis?: string;
+            dismissed?: components["schemas"]["DismissedResponse"][];
             key?: string;
             label?: string;
             leads?: components["schemas"]["CategoryLeadResponse"][];
             reason?: string;
             status?: string;
+            techniques?: components["schemas"]["TechniqueResponse"][];
             unchecked?: boolean;
+        };
+        Certificate: {
+            /** Format: int64 */
+            conversations?: number;
+            issuer?: string;
+            /** Format: int32 */
+            keyBits?: number;
+            keyType?: string;
+            /** Format: date-time */
+            notAfter?: string;
+            /** Format: date-time */
+            notBefore?: string;
+            sans?: string[];
+            selfSigned?: boolean;
+            /** Format: int64 */
+            serverCount?: number;
+            servers?: string[];
+            signatureAlgorithm?: string;
+            subject?: string;
         };
         ChangeEventDto: {
             changeType?: string;
             /** Format: date-time */
             detectedAt?: string;
+            /** Format: int64 */
+            editVersion?: number;
             entityKey?: string;
             entityType?: string;
             /** Format: uuid */
@@ -3538,6 +4464,12 @@ export interface components {
             /** Format: int64 */
             totalPackets?: number;
         };
+        Column: {
+            key?: string;
+            kind?: string;
+            label?: string;
+            role?: string;
+        };
         CompareReportRequest: {
             activeFilters?: string[];
             fileIds?: string[];
@@ -3581,6 +4513,29 @@ export interface components {
             reason?: string;
             rule?: string;
         };
+        ConversationActivityDto: {
+            /**
+             * Format: int64
+             * @description Each bucket's width, in milliseconds
+             */
+            bucketMs?: number;
+            /** @description Every bucket from start to end, empty ones included */
+            buckets?: components["schemas"]["Bucket"][];
+            /** Format: date-time */
+            end?: string;
+            /**
+             * Format: int64
+             * @description Packets the conversation counted; more than stored means the series is partial
+             */
+            packetCount?: number;
+            /**
+             * Format: int64
+             * @description Packets the series is drawn from
+             */
+            packetsStored?: number;
+            /** Format: date-time */
+            start?: string;
+        };
         ConversationDetailResponse: {
             anomalies?: components["schemas"]["ProtocolAnomaly"][];
             appName?: string;
@@ -3619,6 +4574,10 @@ export interface components {
             /** Format: int64 */
             packetCount?: number;
             packets?: components["schemas"]["PacketResponse"][];
+            /** Format: int64 */
+            packetsDstToSrc?: number;
+            /** Format: int64 */
+            packetsSrcToDst?: number;
             protocol?: string;
             srcGeo?: components["schemas"]["GeoInfo"];
             srcIp?: string;
@@ -3736,6 +4695,10 @@ export interface components {
             ja4Client?: string;
             /** Format: int64 */
             packetCount?: number;
+            /** Format: int64 */
+            packetsDstToSrc?: number;
+            /** Format: int64 */
+            packetsSrcToDst?: number;
             protocol?: string;
             srcAccount?: components["schemas"]["AccountAtTime"];
             srcGeo?: components["schemas"]["GeoInfo"];
@@ -3805,6 +4768,16 @@ export interface components {
             /** Format: uuid */
             snapshotId?: string;
         };
+        CreateAnonymisedExportRequest: {
+            /** @description The conversations page's filters as its query string; empty for the whole capture */
+            filterQuery?: string;
+            /** @description Keep these protocols' payloads (dns, http); every other payload is cut */
+            keepPayload?: string[];
+            /** @description Keep the vendor half of each MAC */
+            keepVendorPrefix?: boolean;
+            /** @description A key from an earlier export (64 hex characters), to get the same mapping */
+            key?: string;
+        };
         CreateBaselineDefinitionRequest: {
             entityKey: string;
             entityValue?: string;
@@ -3826,6 +4799,57 @@ export interface components {
             description?: string;
             key: string;
             label: string;
+        };
+        Credential: {
+            anonymous?: boolean;
+            clientIp?: string;
+            /** Format: int32 */
+            clientPort?: number;
+            /** Format: int32 */
+            count?: number;
+            /** Format: int64 */
+            firstFrame?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            hashType?: string;
+            /** Format: int32 */
+            hashcatMode?: number;
+            /** Format: int64 */
+            id?: number;
+            maskedSecret?: string;
+            mechanism?: string;
+            outcome?: string;
+            protocol?: string;
+            salted?: boolean;
+            secretKind?: string;
+            serverIp?: string;
+            /** Format: int32 */
+            serverPort?: number;
+            target?: string;
+            username?: string;
+        };
+        CredentialGroup: {
+            anonymous?: boolean;
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            distinctSecrets?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            hashType?: string;
+            /** Format: int32 */
+            hashcatMode?: number;
+            mechanisms?: string[];
+            outcome?: string;
+            protocol?: string;
+            secretKind?: string;
+            /** Format: int64 */
+            sent?: number;
+            serverIp?: string;
+            /** Format: int32 */
+            serverPort?: number;
+            username?: string;
         };
         CustomPrivateRangeDto: {
             cidr?: string;
@@ -3859,6 +4883,8 @@ export interface components {
             packetCount?: number;
         };
         DetectionRuleDto: {
+            attackTacticId?: string;
+            attackTechniqueId?: string;
             /** Format: date-time */
             createdAt?: string;
             createdBy?: string;
@@ -3890,6 +4916,8 @@ export interface components {
             version?: number;
         };
         DetectionRuleRequest: {
+            attackTacticId?: string;
+            attackTechniqueId?: string;
             description?: string;
             deviceType?: string;
             /** Format: int32 */
@@ -3936,6 +4964,24 @@ export interface components {
             toHostname?: string;
             toIp?: string;
             toKey?: string;
+        };
+        DismissedResponse: {
+            actor?: string;
+            reason?: string;
+            tacticId?: string;
+            techniqueId?: string;
+        };
+        DnsName: {
+            answered?: boolean;
+            /** Format: int64 */
+            lookups?: number;
+            name?: string;
+            resolvedTo?: string[];
+            responseCodes?: string[];
+            /** Format: int64 */
+            serverCount?: number;
+            servers?: string[];
+            types?: string[];
         };
         DnsQueryEntryDto: {
             /** Format: int64 */
@@ -4042,8 +5088,13 @@ export interface components {
             /** Format: uuid */
             id?: string;
             mimeType?: string;
+            /** Format: uuid */
+            parentId?: string;
+            scanDetail?: string;
+            scanVerdict?: string;
             sha256?: string;
             skippedReason?: string;
+            sourceDetail?: string;
             sourceUrl?: string;
         };
         ExtractionWarningsResponse: {
@@ -4070,6 +5121,11 @@ export interface components {
             /** Format: int64 */
             rejected?: number;
             srcIp?: string;
+        };
+        FieldDto: {
+            key?: string;
+            kind?: string;
+            label?: string;
         };
         FileMetadataDto: {
             derivedFrom?: string;
@@ -4104,6 +5160,20 @@ export interface components {
             uploadedBy?: string;
             version?: boolean;
         };
+        FileSummary: {
+            /** Format: int64 */
+            copies?: number;
+            malicious?: boolean;
+            mimeType?: string;
+            /** Format: int64 */
+            nameCount?: number;
+            names?: string[];
+            scanDetail?: string;
+            sha256?: string;
+            /** Format: int64 */
+            size?: number;
+            sourceUrl?: string;
+        };
         FileUploadResponse: {
             fileId?: string;
             fileName?: string;
@@ -4113,6 +5183,11 @@ export interface components {
             storageLocation?: string;
             /** Format: date-time */
             uploadedAt?: string;
+        };
+        Filter: {
+            field?: string;
+            op?: string;
+            value?: string;
         };
         FilterDto: {
             expression?: string;
@@ -4210,6 +5285,11 @@ export interface components {
             grade?: string;
             headline?: string;
             subjects?: components["schemas"]["EntityRefDto"][];
+        };
+        /** @description An email's headers: From, To, Cc, Date, Subject */
+        Header: {
+            name?: string;
+            value?: string;
         };
         Highlight: {
             description?: string;
@@ -4313,6 +5393,7 @@ export interface components {
             manufacturer?: string;
             ndpiApps?: string[];
             org?: string;
+            osGuesses?: components["schemas"]["OsGuess"][];
             /** Format: int32 */
             peerCount?: number;
             primaryLabel?: string;
@@ -4357,6 +5438,14 @@ export interface components {
             /** Format: int64 */
             totalBytes?: number;
         };
+        Hostname: {
+            /** Format: int32 */
+            firstSnapshot?: number;
+            /** Format: int32 */
+            lastSnapshot?: number;
+            name?: string;
+            source?: string;
+        };
         HttpEndpointDto: {
             /** Format: int32 */
             clientErrorCount?: number;
@@ -4395,6 +5484,38 @@ export interface components {
                 [key: string]: string;
             };
         };
+        HuntDefinition: {
+            filters?: components["schemas"]["Filter"][];
+            /** @description Up to three field keys to group by; none gives one row of totals */
+            groupBy?: string[];
+            /**
+             * Format: int32
+             * @description At most this many rows, 1 to 1000; 100 when empty
+             */
+            limit?: number;
+            /** @description One to four measure keys */
+            measures?: string[];
+            /** @description A group-by field or measure key to sort by; the first measure when empty */
+            sortBy?: string;
+            /** @description asc or desc (the default) */
+            sortDir?: string;
+            /** @description A source key: conversations, userAgents, dns, http, alerts */
+            source?: string;
+        };
+        HuntResultDto: {
+            columns?: components["schemas"]["Column"][];
+            /** @description Each row's values, in the columns' order */
+            rows?: Record<string, never>[][];
+            /** @description More rows matched than the limit */
+            truncated?: boolean;
+        };
+        HuntSourceDto: {
+            description?: string;
+            fields?: components["schemas"]["FieldDto"][];
+            key?: string;
+            label?: string;
+            measures?: components["schemas"]["MeasureDto"][];
+        };
         Hypothesis: {
             confidence?: string;
             hypothesis?: string;
@@ -4402,6 +5523,7 @@ export interface components {
             queryRef?: string;
         };
         IdsAlert: {
+            attack?: components["schemas"]["AttackTag"][];
             attackTarget?: string;
             category?: string;
             confidence?: string;
@@ -4427,6 +5549,20 @@ export interface components {
             srcPort?: number;
             /** Format: date-time */
             time?: string;
+        };
+        Indicator: {
+            /** Format: int32 */
+            confidence?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            malware?: string[];
+            sources?: string[];
+            techniques?: string[];
+            /** @enum {string} */
+            type?: "IPV4_ADDR" | "IPV6_ADDR" | "DOMAIN_NAME" | "URL" | "FILE_SHA256" | "JA3" | "JA4" | "HASSH";
+            value?: string;
         };
         InvestigationCategoryResponse: {
             attackId?: string;
@@ -4461,6 +5597,7 @@ export interface components {
         };
         InvestigationReportResponse: {
             additional?: components["schemas"]["AnswerResponse"][];
+            attackFlow?: components["schemas"]["AttackFlowResponse"];
             categories?: components["schemas"]["CategoryStatusResponse"][];
             considered?: components["schemas"]["ConsideredResponse"][];
             context?: components["schemas"]["CaptureContextResponse"];
@@ -4489,6 +5626,20 @@ export interface components {
             overridesDefault?: boolean;
             scope?: string;
         };
+        JsonNode: Record<string, never>;
+        Layer: {
+            description?: string;
+            domain?: string;
+            gradient?: {
+                [key: string]: Record<string, never>;
+            };
+            hideDisabled?: boolean;
+            name?: string;
+            techniques?: components["schemas"]["Technique"][];
+            versions?: {
+                [key: string]: string;
+            };
+        };
         Link: {
             actor?: string;
             /** Format: date-time */
@@ -4499,6 +5650,28 @@ export interface components {
             macA?: string;
             macB?: string;
             reason?: string;
+        };
+        LinkAnnouncementResponse: {
+            capabilities?: string[];
+            description?: string;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            mac?: string;
+            managementAddresses?: string[];
+            matchedBy?: string;
+            /** Format: int32 */
+            nativeVlan?: number;
+            platform?: string;
+            portDescription?: string;
+            portId?: string;
+            protocol?: string;
+            /** Format: int32 */
+            seenCount?: number;
+            software?: string;
+            stpRoot?: string;
+            systemName?: string;
         };
         LlmTestRequest: {
             apiKey?: string;
@@ -4532,6 +5705,10 @@ export interface components {
             roles?: string[];
             username?: string;
         };
+        MeasureDto: {
+            key?: string;
+            label?: string;
+        };
         MediaInfo: {
             codec?: string;
             containerFormat?: string;
@@ -4561,6 +5738,7 @@ export interface components {
             id?: string;
         };
         NarrativeSection: {
+            attack?: string[];
             content?: string;
             keyFacts?: string[];
             lede?: string;
@@ -4584,6 +5762,58 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        NetworkArtifactSummary: {
+            /** Format: int64 */
+            certificates?: number;
+            /** Format: int64 */
+            credentials?: number;
+            /** Format: int64 */
+            dnsNames?: number;
+            /** Format: int64 */
+            files?: number;
+            latest?: components["schemas"]["ArtifactSnapshot"];
+            /** Format: int64 */
+            maliciousFiles?: number;
+            /** Format: int64 */
+            newCertificates?: number;
+            /** Format: int64 */
+            newCredentials?: number;
+            /** Format: int64 */
+            newDnsNames?: number;
+            /** Format: int64 */
+            newFiles?: number;
+            /** Format: int64 */
+            newUserAgents?: number;
+            /** Format: int64 */
+            newWebRequests?: number;
+            /** Format: int64 */
+            newWebsites?: number;
+            /** Format: int32 */
+            snapshots?: number;
+            /** Format: int64 */
+            userAgents?: number;
+            /** Format: int64 */
+            webRequests?: number;
+            /** Format: int64 */
+            websites?: number;
+        };
+        NetworkBundleImportDto: {
+            imported?: {
+                [key: string]: number;
+            };
+            name?: string;
+            /** Format: uuid */
+            networkId?: string;
+            skipped?: string[];
+        };
+        NetworkCertificate: {
+            certificate?: components["schemas"]["Certificate"];
+            seen?: components["schemas"]["ArtifactSeen"];
+        };
+        NetworkCredential: {
+            credential?: components["schemas"]["CredentialGroup"];
+            seen?: components["schemas"]["ArtifactSeen"];
+        };
         NetworkDeviceCountsDto: {
             /** Format: int64 */
             all?: number;
@@ -4594,8 +5824,10 @@ export interface components {
         };
         NetworkDeviceDto: {
             addresses?: components["schemas"]["Address"][];
+            carriedName?: components["schemas"]["CarriedName"];
             deviceType?: string;
             flags?: components["schemas"]["Flag"][];
+            hostnames?: components["schemas"]["Hostname"][];
             label?: string;
             /** Format: uuid */
             lastFileId?: string;
@@ -4608,6 +5840,10 @@ export interface components {
             seenInFileIds?: string[];
             vendor?: string;
         };
+        NetworkDnsName: {
+            dnsName?: components["schemas"]["DnsName"];
+            seen?: components["schemas"]["ArtifactSeen"];
+        };
         NetworkDto: {
             captures?: components["schemas"]["CaptureMark"][];
             /** Format: date-time */
@@ -4615,6 +5851,8 @@ export interface components {
             /** Format: int64 */
             criticalChanges?: number;
             description?: string;
+            /** Format: int64 */
+            editVersion?: number;
             hasInsights?: boolean;
             /** Format: uuid */
             id?: string;
@@ -4645,6 +5883,10 @@ export interface components {
             /** Format: uuid */
             networkId?: string;
             title?: string;
+        };
+        NetworkFile: {
+            file?: components["schemas"]["FileSummary"];
+            seen?: components["schemas"]["ArtifactSeen"];
         };
         NetworkInsightDto: {
             agentHypotheses?: components["schemas"]["AgentHypothesis"][];
@@ -4680,6 +5922,7 @@ export interface components {
             };
         };
         NetworkMapEditsResponse: {
+            carriedFrom?: components["schemas"]["CarriedFrom"];
             edits?: components["schemas"]["NetworkMapEdits"];
             /** Format: date-time */
             updatedAt?: string;
@@ -4703,10 +5946,16 @@ export interface components {
             unanswered?: components["schemas"]["UnansweredClient"][];
         };
         NetworkSettingsDto: {
+            /** Format: int64 */
+            editVersion?: number;
             /** @enum {string} */
             inactivityMode: "SNAPSHOTS" | "DAYS";
             /** Format: int32 */
             inactivityThreshold: number;
+            /** Format: int64 */
+            volumeSpikeMinBytes?: number;
+            /** Format: double */
+            volumeSpikeRatio?: number;
         };
         NetworkSnapshotDto: {
             /** Format: date-time */
@@ -4716,6 +5965,8 @@ export interface components {
             context?: string;
             /** Format: int64 */
             criticalCount?: number;
+            /** Format: int64 */
+            editVersion?: number;
             /** Format: date-time */
             endTime?: string;
             /** Format: uuid */
@@ -4738,6 +5989,18 @@ export interface components {
             subnetOverrides?: components["schemas"]["SnapshotSubnetOverrideDto"][];
             /** Format: int64 */
             totalBytes?: number;
+        };
+        NetworkUserAgent: {
+            seen?: components["schemas"]["ArtifactSeen"];
+            userAgent?: components["schemas"]["UserAgent"];
+        };
+        NetworkWebRequest: {
+            seen?: components["schemas"]["ArtifactSeen"];
+            webRequest?: components["schemas"]["WebRequest"];
+        };
+        NetworkWebsite: {
+            seen?: components["schemas"]["ArtifactSeen"];
+            website?: components["schemas"]["Website"];
         };
         NodeRoleDto: {
             confirmedBy?: string;
@@ -4804,6 +6067,32 @@ export interface components {
             /** Format: date-time */
             at: string;
             reason: string;
+        };
+        Option: {
+            /** Format: int64 */
+            alerts?: number;
+            id?: string;
+            kind?: string;
+            name?: string;
+            /** Format: int64 */
+            ruleMatches?: number;
+            tacticId?: string;
+        };
+        OsGuess: {
+            /** Format: int32 */
+            confidence?: number;
+            flavor?: string;
+            fuzzy?: boolean;
+            generic?: boolean;
+            ip?: string;
+            matched?: string;
+            name?: string;
+            osClass?: string;
+            /** Format: int32 */
+            packets?: number;
+            side?: string;
+            signature?: string;
+            source?: string;
         };
         Overlap: {
             cidr?: string;
@@ -4877,8 +6166,41 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseCertificate: {
+            data?: components["schemas"]["Certificate"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseConversationResponse: {
             data?: components["schemas"]["ConversationResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseCredential: {
+            data?: components["schemas"]["Credential"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseDnsName: {
+            data?: components["schemas"]["DnsName"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -4899,8 +6221,85 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseNetworkCertificate: {
+            data?: components["schemas"]["NetworkCertificate"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkCredential: {
+            data?: components["schemas"]["NetworkCredential"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseNetworkDeviceDto: {
             data?: components["schemas"]["NetworkDeviceDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkDnsName: {
+            data?: components["schemas"]["NetworkDnsName"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkFile: {
+            data?: components["schemas"]["NetworkFile"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkUserAgent: {
+            data?: components["schemas"]["NetworkUserAgent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkWebRequest: {
+            data?: components["schemas"]["NetworkWebRequest"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseNetworkWebsite: {
+            data?: components["schemas"]["NetworkWebsite"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -4921,6 +6320,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseUserAgent: {
+            data?: components["schemas"]["UserAgent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PagedResponseUserDto: {
             data?: components["schemas"]["UserDto"][];
             /** Format: int32 */
@@ -4932,8 +6342,32 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PagedResponseWebRequest: {
+            data?: components["schemas"]["WebRequest"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResponseWebsite: {
+            data?: components["schemas"]["Website"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PatchSnapshotRequest: {
             context?: string;
+            /** Format: int64 */
+            editVersion?: number;
             notes?: string;
             subnetOverrides?: components["schemas"]["SubnetOverrideInput"][];
         };
@@ -4943,7 +6377,7 @@ export interface components {
         };
         PermissionDto: {
             /** @enum {string} */
-            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
+            action?: "SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES";
             allowed?: boolean;
             description?: string;
             fixed?: boolean;
@@ -5045,6 +6479,28 @@ export interface components {
             source?: string;
             to?: components["schemas"]["EntityRefDto"];
         };
+        RenderedViewDto: {
+            /** @description An email's attachments, each with its extracted file when there is one */
+            attachments?: components["schemas"]["Attachment"][];
+            /** Format: uuid */
+            extractionId?: string;
+            /** @description An email's headers: From, To, Cc, Date, Subject */
+            headers?: components["schemas"]["Header"][];
+            /** @description Sanitised HTML: no scripts, no links out, every resource inline; show it sandboxed */
+            html?: string;
+            /**
+             * Format: int32
+             * @description Images, stylesheets and fonts found in the same capture and inlined
+             */
+            inlined?: number;
+            /** @description page or email */
+            kind?: string;
+            /** @description Resources the page asked for that the capture didn't carry, or a mail's remote images */
+            missing?: string[];
+            sourceUrl?: string;
+            /** @description The page's URL, or the email's subject */
+            title?: string;
+        };
         ReplayPacket: {
             /** Format: uuid */
             conversationId?: string;
@@ -5068,12 +6524,37 @@ export interface components {
             mapImage?: string;
             /** Format: uuid */
             networkId?: string;
-            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
+            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX" | "RENDERED")[];
             timeZone?: string;
+        };
+        Request: {
+            definition: components["schemas"]["HuntDefinition"];
+            name: string;
         };
         ReusedAddress: {
             ip?: string;
             occupancies?: components["schemas"]["Occupancy"][];
+        };
+        RevealLoginRequest: {
+            protocol: string;
+            secretKind: string;
+            serverIp: string;
+            /** Format: int32 */
+            serverPort?: number;
+            username: string;
+        };
+        RevealedLogin: {
+            secrets?: components["schemas"]["RevealedSecretInCapture"][];
+        };
+        RevealedSecret: {
+            secret?: string;
+        };
+        RevealedSecretInCapture: {
+            outcome?: string;
+            secret?: string;
+            /** Format: int32 */
+            sent?: number;
+            snapshot?: components["schemas"]["ArtifactSnapshot"];
         };
         RoleDto: {
             builtIn?: boolean;
@@ -5084,7 +6565,7 @@ export interface components {
             label?: string;
             /** Format: date-time */
             lastSignInAt?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         RoleSuggestionDto: {
             roleDescription?: string;
@@ -5188,6 +6669,17 @@ export interface components {
             /** Format: int32 */
             srcPort?: number;
         };
+        SavedHuntDto: {
+            /** Format: date-time */
+            createdAt?: string;
+            createdBy?: string;
+            definition?: components["schemas"]["HuntDefinition"];
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         Segment: {
             cidr?: string;
             clients?: components["schemas"]["Client"][];
@@ -5203,6 +6695,30 @@ export interface components {
             unanswered?: components["schemas"]["UnansweredClient"][];
             /** Format: int32 */
             vlanId?: number;
+        };
+        ServerProblems: {
+            /** Format: int32 */
+            conversations?: number;
+            /** Format: date-time */
+            firstSeen?: string;
+            labels?: string[];
+            /** Format: int32 */
+            port?: number;
+            problems?: components["schemas"]["TlsProblem"][];
+            server?: string;
+            serverName?: string;
+        };
+        ServiceAnnouncement: {
+            details?: {
+                [key: string]: string;
+            };
+            kind?: string;
+            model?: string;
+            name?: string;
+            protocol?: string;
+            /** Format: int32 */
+            seen?: number;
+            services?: string[];
         };
         ServiceServerSummaryDto: {
             /** Format: double */
@@ -5255,6 +6771,14 @@ export interface components {
             id?: number;
             inherited?: boolean;
             label?: string;
+        };
+        SnapshotTechniquesDto: {
+            /** Format: uuid */
+            snapshotId?: string;
+            /** Format: int32 */
+            snapshotOrder?: number;
+            state?: string;
+            techniques?: components["schemas"]["TechniqueDto"][];
         };
         StartReapplyRequest: {
             /** Format: uuid */
@@ -5445,6 +6969,31 @@ export interface components {
             type?: string;
             value?: string;
         };
+        Technique: {
+            comment?: string;
+            enabled?: boolean;
+            /** Format: int32 */
+            score?: number;
+            tactic?: string;
+            techniqueID?: string;
+        };
+        TechniqueDto: {
+            firstSeen?: boolean;
+            tacticIds?: string[];
+            techniqueId?: string;
+            techniqueName?: string;
+        };
+        TechniqueResponse: {
+            basis?: string;
+            /** Format: int32 */
+            count?: number;
+            evidence?: string;
+            signatures?: string[];
+            source?: string;
+            tacticId?: string;
+            techniqueId?: string;
+            techniqueName?: string;
+        };
         TimeSpanResponse: {
             /** Format: int64 */
             durationMs?: number;
@@ -5494,6 +7043,11 @@ export interface components {
             weakKey?: boolean;
             weakSignature?: boolean;
         };
+        TlsFindingsResponse: {
+            servers?: components["schemas"]["ServerProblems"][];
+            /** Format: int32 */
+            tlsConversations?: number;
+        };
         TlsInfo: {
             issuer?: string;
             ja3s?: string;
@@ -5504,6 +7058,11 @@ export interface components {
             sniNames?: string[];
             subject?: string;
         };
+        TlsProblem: {
+            detail?: string;
+            /** @enum {string} */
+            kind?: "EXPIRED" | "NOT_YET_VALID" | "NAME_MISMATCH" | "SELF_SIGNED" | "OLD_PROTOCOL" | "WEAK_CIPHER" | "WEAK_KEY" | "WEAK_SIGNATURE";
+        };
         TopHostsResponse: {
             hosts?: components["schemas"]["HostSummaryDto"][];
         };
@@ -5511,6 +7070,39 @@ export interface components {
             /** Format: int64 */
             bytes?: number;
             ip?: string;
+        };
+        TopTalkerDto: {
+            /** Format: int64 */
+            flows?: number;
+            ip?: string;
+            /** @description Inside the network, by its ranges */
+            local?: boolean;
+            /** Format: int64 */
+            received?: number;
+            /** Format: int64 */
+            sent?: number;
+            /**
+             * Format: double
+             * @description Sent against its usual; null without one
+             */
+            sentRatio?: number;
+            /** Format: int64 */
+            total?: number;
+            /**
+             * Format: double
+             * @description Total against its usual; null without one
+             */
+            totalRatio?: number;
+            /**
+             * Format: int64
+             * @description Its usual sent bytes: the median of the earlier captures it's in; null with fewer than 2
+             */
+            usualSent?: number;
+            /**
+             * Format: int64
+             * @description Its usual total bytes, likewise
+             */
+            usualTotal?: number;
         };
         TracerExplainResponse: {
             conversationId?: string;
@@ -5574,13 +7166,15 @@ export interface components {
         };
         UpdateNetworkRequest: {
             description?: string;
+            /** Format: int64 */
+            editVersion?: number;
             name: string;
         };
         UpdateRoleRequest: {
             defaultRole?: boolean;
             description?: string;
             label?: string;
-            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
+            permissions?: ("SEE_CAPTURES" | "DOWNLOAD_REPORT" | "READ_AUDIT_LOG" | "UPLOAD_CAPTURES" | "ASK_AI" | "EXPORT_PACKETS" | "REVEAL_CREDENTIALS" | "VIEW_RENDERED_SESSIONS" | "LABEL_HOSTS" | "OVERRIDE_ANSWERS" | "HOST_OCCUPANCY" | "NETWORK_MAP" | "DETECTION_RULES_CAPTURE" | "DETECTION_RULES_NETWORK" | "DETECTION_RULES_GLOBAL" | "NETWORK_CAPTURES" | "NETWORK_CREATE" | "NETWORK_SETTINGS" | "NETWORK_DELETE" | "KEEP_CAPTURES" | "DELETE_OWN_CAPTURES" | "DELETE_ANY_CAPTURES" | "RETENTION" | "ADDRESS_DEFAULTS" | "ANALYSIS_POLICY" | "LLM_CONNECTION" | "CANCEL_OTHERS_AI_JOBS" | "MANAGE_ROLES")[];
         };
         UpsertNodeRoleRequest: {
             confirmedByHuman?: boolean;
@@ -5606,6 +7200,14 @@ export interface components {
             networkId?: string;
             segmentKey?: string;
             segmentLabel?: string;
+        };
+        UserAgent: {
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            conversations?: number;
+            userAgent?: string;
         };
         UserDto: {
             defaultRole?: boolean;
@@ -5646,6 +7248,23 @@ export interface components {
             question?: string;
             reason?: string;
         };
+        WebRequest: {
+            /** Format: int64 */
+            clientErrors?: number;
+            contentType?: string;
+            method?: string;
+            /** Format: int64 */
+            ok?: number;
+            path?: string;
+            /** Format: int64 */
+            requests?: number;
+            server?: string;
+            /** Format: int64 */
+            serverErrors?: number;
+            serverSoftware?: string;
+            /** Format: int32 */
+            topStatus?: number;
+        };
         WebServerDetailResponse: {
             api?: boolean;
             /** Format: int64 */
@@ -5665,6 +7284,25 @@ export interface components {
             tls?: components["schemas"]["TlsInfo"];
             /** Format: int64 */
             totalRequests?: number;
+        };
+        Website: {
+            apps?: string[];
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: int64 */
+            clientCount?: number;
+            clients?: string[];
+            /** Format: int64 */
+            conversations?: number;
+            encrypted?: boolean;
+            /** Format: date-time */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            name?: string;
+            /** Format: int64 */
+            serverCount?: number;
+            servers?: string[];
         };
         WindowsLogonResponse: {
             candidateOnly?: boolean;
@@ -5690,7 +7328,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_17: {
+    list_20: {
         parameters: {
             query?: {
                 kind?: string;
@@ -5824,7 +7462,109 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    getAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"];
+                };
+            };
+        };
+    };
+    deleteAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExportConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_19: {
         parameters: {
             query?: {
                 page?: number;
@@ -6086,6 +7826,30 @@ export interface operations {
             };
         };
     };
+    getConversationActivity: {
+        parameters: {
+            query?: {
+                buckets?: number;
+            };
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationActivityDto"];
+                };
+            };
+        };
+    };
     exportConversationAsPcap: {
         parameters: {
             query?: never;
@@ -6157,6 +7921,8 @@ export interface operations {
                 customSignatures?: string;
                 /** @description Comma-separated list of Suricata IDS alerts to include */
                 suricataAlerts?: string;
+                /** @description Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts are tagged with any of them. A parent technique takes its sub-techniques */
+                attack?: string;
                 /** @description Filter conversations whose payload contains this pattern (ASCII or hex, e.g. 'GET /admin', '0x474554', '47 45 54') */
                 payloadContains?: string;
                 /** @description Field to sort by: srcIp, dstIp, packets, bytes, duration, startTime */
@@ -6195,6 +7961,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PagedResponseConversationResponse"];
+                };
+            };
+        };
+    };
+    getAttackOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Option"][];
                 };
             };
         };
@@ -6352,6 +8140,7 @@ export interface operations {
                 riskTypes?: string;
                 customSignatures?: string;
                 suricataAlerts?: string;
+                attack?: string;
                 payloadContains?: string;
                 sortBy?: string;
                 sortDir?: string;
@@ -6396,6 +8185,7 @@ export interface operations {
                 riskTypes?: string;
                 customSignatures?: string;
                 suricataAlerts?: string;
+                attack?: string;
                 payloadContains?: string;
                 sortBy?: string;
                 sortDir?: string;
@@ -6512,7 +8302,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -6576,7 +8366,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_17: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -6624,7 +8414,7 @@ export interface operations {
             };
         };
     };
-    export: {
+    export_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7272,6 +9062,54 @@ export interface operations {
             };
         };
     };
+    listAnonymisedExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"][];
+                };
+            };
+        };
+    };
+    createAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnonymisedExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnonymisedExportDto"];
+                };
+            };
+        };
+    };
     getAnswers: {
         parameters: {
             query?: never;
@@ -7290,6 +9128,229 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AnswerResponse"][];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArtifactSummary"];
+                };
+            };
+        };
+    };
+    certificates: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseCertificate"];
+                };
+            };
+        };
+    };
+    credentials: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseCredential"];
+                };
+            };
+        };
+    };
+    revealCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                credentialId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedSecret"];
+                };
+            };
+        };
+    };
+    dnsNames: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseDnsName"];
+                };
+            };
+        };
+    };
+    userAgents: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseUserAgent"];
+                };
+            };
+        };
+    };
+    webRequests: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseWebRequest"];
+                };
+            };
+        };
+    };
+    websites: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseWebsite"];
+                };
+            };
+        };
+    };
+    downloadNavigatorLayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Layer"];
                 };
             };
         };
@@ -7365,7 +9426,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -7575,6 +9636,29 @@ export interface operations {
             };
         };
     };
+    getRenderedView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                extractionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RenderedViewDto"];
+                };
+            };
+        };
+    };
     addFavourite: {
         parameters: {
             query?: never;
@@ -7708,6 +9792,29 @@ export interface operations {
             };
         };
     };
+    getLinkAnnouncements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkAnnouncementResponse"][];
+                };
+            };
+        };
+    };
     occupancies: {
         parameters: {
             query?: never;
@@ -7780,6 +9887,29 @@ export interface operations {
             };
         };
     };
+    getServiceAnnouncements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                ip: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServiceAnnouncement"][];
+                };
+            };
+        };
+    };
     getWindowsLogons: {
         parameters: {
             query?: never;
@@ -7799,6 +9929,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WindowsLogonResponse"][];
+                };
+            };
+        };
+    };
+    runHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HuntDefinition"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HuntResultDto"];
+                };
+            };
+        };
+    };
+    list_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
+    csv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    json: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
+    stix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: Record<string, never>;
+                    };
                 };
             };
         };
@@ -7964,7 +10210,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -8008,7 +10254,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -8178,6 +10424,28 @@ export interface operations {
             };
         };
     };
+    list_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TlsFindingsResponse"];
+                };
+            };
+        };
+    };
     versions: {
         parameters: {
             query?: never;
@@ -8255,6 +10523,116 @@ export interface operations {
             };
         };
     };
+    listHuntSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HuntSourceDto"][];
+                };
+            };
+        };
+    };
+    listSavedHunts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"][];
+                };
+            };
+        };
+    };
+    createSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"];
+                };
+            };
+        };
+    };
+    updateSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SavedHuntDto"];
+                };
+            };
+        };
+    };
+    deleteSavedHunt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listInvestigationCategories: {
         parameters: {
             query?: never;
@@ -8275,7 +10653,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -8355,6 +10733,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    importBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JsonNode"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkBundleImportDto"];
                 };
             };
         };
@@ -8471,7 +10873,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8567,6 +10969,265 @@ export interface operations {
             };
         };
     };
+    networkArtifactSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkArtifactSummary"];
+                };
+            };
+        };
+    };
+    networkCertificates: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkCertificate"];
+                };
+            };
+        };
+    };
+    networkCredentials: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkCredential"];
+                };
+            };
+        };
+    };
+    revealNetworkCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevealedLogin"];
+                };
+            };
+        };
+    };
+    networkDnsNames: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkDnsName"];
+                };
+            };
+        };
+    };
+    networkFiles: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkFile"];
+                };
+            };
+        };
+    };
+    networkUserAgents: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkUserAgent"];
+                };
+            };
+        };
+    };
+    networkWebRequests: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkWebRequest"];
+                };
+            };
+        };
+    };
+    networkWebsites: {
+        parameters: {
+            query?: {
+                q?: string;
+                newOnly?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedResponseNetworkWebsite"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnapshotTechniquesDto"][];
+                };
+            };
+        };
+    };
     listDefinitions: {
         parameters: {
             query?: never;
@@ -8633,6 +11294,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    exportWithCaptures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
             };
         };
     };
@@ -8969,6 +11674,7 @@ export interface operations {
             query?: {
                 q?: string;
                 show?: string;
+                observedNamesOnly?: boolean;
                 page?: number;
                 pageSize?: number;
             };
@@ -9447,6 +12153,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NetworkInsightDto"];
+                };
+            };
+        };
+    };
+    listTopTalkers: {
+        parameters: {
+            query?: {
+                by?: "TOTAL" | "SENT" | "FLOWS";
+                limit?: number;
+                localOnly?: boolean;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopTalkerDto"][];
                 };
             };
         };

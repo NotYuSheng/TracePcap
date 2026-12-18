@@ -28,6 +28,12 @@ public interface NetworkChangeEventRepository
 
   void deleteByNetworkId(UUID networkId);
 
+  /** Every event of the snapshot but one kind: ATT&CK events are reconciled, not re-made (#1482). */
+  void deleteByToSnapshotIdAndChangeTypeNot(UUID toSnapshotId, ChangeType changeType);
+
+  /** Every event of the network but one kind. */
+  void deleteByNetworkIdAndChangeTypeNot(UUID networkId, ChangeType changeType);
+
   @Query(
       "SELECT e FROM NetworkChangeEventEntity e"
           + " WHERE e.network.id = :networkId"
@@ -107,4 +113,10 @@ public interface NetworkChangeEventRepository
     for (Object[] row : countCriticalRawByToSnapshotIds(ids)) result.put((UUID) row[0], (Long) row[1]);
     return result;
   }
+
+  /** The row, locked until the transaction ends: an edit checks and bumps its edit_version under it (#444). */
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("SELECT e FROM NetworkChangeEventEntity e WHERE e.id = :id")
+  java.util.Optional<com.tracepcap.monitor.entity.NetworkChangeEventEntity> findForEdit(
+      @org.springframework.data.repository.query.Param("id") java.util.UUID id);
 }

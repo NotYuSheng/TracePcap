@@ -1,3 +1,4 @@
+import { TlsHygieneCard } from '@/features/tlsHygiene/TlsHygieneCard';
 import { formatClock } from '@/utils/formatters/time';
 
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
@@ -10,8 +11,9 @@ import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import type { AnalysisData, TimelineDataPoint } from '@/types';
 import { useHostGroups, groupSize } from '@/features/network/hooks/useHostGroups';
-import { SourceTag } from '@components/analysis/Overview/SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import { WorthALookCard } from '@components/analysis/Overview/WorthALookCard';
+import { AttackOverviewCard } from '@components/attack/AttackOverviewCard';
 import { MixBar, type MixRow } from '@components/analysis/Overview/MixBar';
 import '@components/analysis/Overview/Overview.css';
 import { getProtocolColor } from '@/features/network/constants';
@@ -505,7 +507,7 @@ export const AnalysisOverview = () => {
               <button
                 type="button"
                 className="btn btn-link btn-sm p-0 mt-2"
-                onClick={() => navigate(`/analysis/${fileId}/extracted-files`)}
+                onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               >
                 {extractedFilesCount} file{extractedFilesCount === 1 ? '' : 's'} found in the
                 traffic
@@ -521,6 +523,10 @@ export const AnalysisOverview = () => {
           {fileId && (
             <WorthALookCard fileId={fileId} categories={categories} />
           )}
+
+          {/* The 14 ATT&CK tactics at a glance, linking to the ATT&CK tab (#1478). */}
+          {fileId && <AttackOverviewCard fileId={fileId} categories={categories} />}
+          {fileId && <TlsHygieneCard fileId={fileId} />}
 
           {(
             <section className="ov-card" aria-labelledby="ov-apps">

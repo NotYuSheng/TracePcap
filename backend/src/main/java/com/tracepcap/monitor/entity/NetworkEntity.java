@@ -35,6 +35,10 @@ public class NetworkEntity {
   @Column(columnDefinition = "TEXT")
   private String description;
 
+  /** Bumped by each person's save, not background work: a stale save is refused (#444). */
+  @Column(name = "edit_version", nullable = false)
+  private long editVersion;
+
   /** SNAPSHOTS | DAYS: see NetworkSettingsDto (#488). Default SNAPSHOTS, 1 = today's behaviour. */
   @Builder.Default
   @Column(name = "inactivity_mode", nullable = false, length = 10)
@@ -43,6 +47,16 @@ public class NetworkEntity {
   @Builder.Default
   @Column(name = "inactivity_threshold", nullable = false)
   private int inactivityThreshold = 1;
+
+  /** A host's traffic this many times its usual is a VOLUME_SPIKE (#429). */
+  @Builder.Default
+  @Column(name = "volume_spike_ratio", nullable = false)
+  private double volumeSpikeRatio = 5;
+
+  /** …when it also moved at least this many bytes. */
+  @Builder.Default
+  @Column(name = "volume_spike_min_bytes", nullable = false)
+  private long volumeSpikeMinBytes = 1_048_576;
 
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)

@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 // 16:9 at 2x the README's ~640px render width, so the GIF downscale stays sharp.
 const DEMO_SIZE = { width: 1280, height: 720 };
+// The hero is filmed on a desktop-sized page and scaled down to the GIF's width: at 1280x720 the
+// host drawer (up to 1040px wide) covered 80% of the frame and read as a zoomed-in view.
+const HERO_SIZE = { width: 1600, height: 900 };
 
 // The demo recording is opt-in: `npm run demo:record` sets DEMO=1. Registering
 // the project only then keeps a plain `playwright test` from paying its ~40s of
@@ -58,15 +61,15 @@ export default defineConfig({
             },
           },
           {
-            // The README's short hero GIF (network diagram only, no LLM).
+            // The README's hero GIF: the network diagram, then the other main screens (no LLM on camera).
             name: 'hero' as const,
             testMatch: /hero\.spec\.ts/,
             timeout: 5 * 60_000,
             use: {
               ...devices['Desktop Chrome'],
               launchOptions: { args: ['--no-sandbox'] },
-              viewport: DEMO_SIZE,
-              video: { mode: 'on' as const, size: DEMO_SIZE },
+              viewport: HERO_SIZE,
+              video: { mode: 'on' as const, size: HERO_SIZE },
             },
           },
         ]

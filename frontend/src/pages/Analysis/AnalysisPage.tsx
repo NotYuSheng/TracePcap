@@ -1,3 +1,4 @@
+import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { AnalysisRail, type RailItem } from './AnalysisRail';
 import { FavouriteStar } from '@/features/captureKeep/FavouriteStar';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
@@ -29,6 +30,7 @@ import { useNow } from '@/features/aiJobs/useNow';
 import type { AiJob } from '@/features/aiJobs/aiJobs.types';
 import type { Story } from '@/types';
 import { ReportDrawer } from '@/features/report/ReportDrawer';
+import { IndicatorsDrawer } from '@/features/indicators/IndicatorsDrawer';
 import type { DeviceLink, GraphNode, GraphEdge } from '@/features/network/types';
 import type { AnalysisData } from '@/types';
 import { formatSpan } from '@/utils/formatters';
@@ -71,6 +73,9 @@ export interface NetworkDiagramFilterState {
   setActiveCountries: Dispatch<SetStateAction<string[]>>;
   activeGhostFilters: string[];
   setActiveGhostFilters: Dispatch<SetStateAction<string[]>>;
+  /** Hosts around a focus, or the routes between two (#647); null shows the whole graph. */
+  focus: GraphFocus | null;
+  setFocus: Dispatch<SetStateAction<GraphFocus | null>>;
 }
 
 export interface StoryGenerationState {
@@ -129,6 +134,7 @@ const RAIL_ITEMS: RailItem[] = [
     icon: 'bi-arrow-left-right',
   },
   { key: 'story', label: 'Story', short: 'Story', icon: 'bi-journal-text' },
+  { key: 'attack', label: 'MITRE ATT&CK', short: 'ATT&CK', icon: 'bi-grid-3x3-gap' },
   {
     key: 'network-diagram',
     label: 'Network Visualization',
@@ -136,11 +142,12 @@ const RAIL_ITEMS: RailItem[] = [
     icon: 'bi-diagram-3',
   },
   {
-    key: 'extracted-files',
-    label: 'Extracted Files',
-    short: 'Files',
-    icon: 'bi-file-earmark-arrow-down',
+    key: 'artifacts',
+    label: 'Artifacts',
+    short: 'Artifacts',
+    icon: 'bi-collection',
   },
+  { key: 'hunt', label: 'Hunt: count and pivot', short: 'Hunt', icon: 'bi-funnel' },
   {
     key: 'file',
     label: 'Capture, rules and report',
@@ -170,6 +177,7 @@ export const AnalysisPage = () => {
   // Story's chat gets a column of its own beside the capture bar and the story, the window's full
   // height. Rendered only on the Story tab; null elsewhere.
   const [showReport, setShowReport] = useState(false);
+  const [showIndicators, setShowIndicators] = useState(false);
   const report = usePermission('DOWNLOAD_REPORT');
 
   // ── Story generation state (lifted here so it survives tab switches) ──────
@@ -390,8 +398,10 @@ export const AnalysisPage = () => {
     const path = location.pathname;
     if (path.includes('/conversations')) setActiveTab('conversations');
     else if (path.includes('/story')) setActiveTab('story');
+    else if (path.endsWith('/attack')) setActiveTab('attack');
     else if (path.includes('/network-diagram')) setActiveTab('network-diagram');
-    else if (path.includes('/extracted-files')) setActiveTab('extracted-files');
+    else if (path.includes('/artifacts') || path.includes('/extracted-files')) setActiveTab('artifacts');
+    else if (path.endsWith('/hunt')) setActiveTab('hunt');
     else if (path.endsWith('/file')) setActiveTab('file');
     else setActiveTab('overview');
   }, [location.pathname]);
@@ -453,8 +463,8 @@ export const AnalysisPage = () => {
                 <Card.Body>
                   <h2 className="h6 mb-1">Detection rules and report</h2>
                   <p className="small text-muted mb-3">
-                    Which custom detection rules apply to this capture, and a PDF of the whole
-                    analysis.
+                    Which custom detection rules apply to this capture, a PDF of the whole
+                    analysis, and its indicators of compromise as STIX 2.1, CSV or JSON.
                   </p>
                   <div className="d-flex flex-wrap align-items-start gap-3">
                     <NetworkContextPicker fileId={fileId!} />
@@ -464,6 +474,10 @@ export const AnalysisPage = () => {
                           <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
                           Download report
                         </Button>
+                        <Button variant="outline-primary" size="sm" className="ms-2" onClick={() => setShowIndicators(true)}>
+                          <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+                          Export indicators
+                        </Button>
                         <PermissionLock action="DOWNLOAD_REPORT" />
                       </div>
                     </div>
@@ -471,6 +485,12 @@ export const AnalysisPage = () => {
                 </Card.Body>
               </Card>
             )}
+            <IndicatorsDrawer
+              show={showIndicators}
+              onHide={() => setShowIndicators(false)}
+              fileId={fileId!}
+              canDownload={report.allowed}
+            />
             <ReportDrawer
               show={showReport}
               onHide={() => setShowReport(false)}

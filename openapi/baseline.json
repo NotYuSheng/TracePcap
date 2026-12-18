@@ -290,6 +290,72 @@
         },
         "type": "object"
       },
+      "AnonymisedExportDto": {
+        "properties": {
+          "addressCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "filterQuery": {
+            "description": "The filters it was cut to, as a query string; absent for the whole capture",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keepPayload": {
+            "description": "Protocols whose payload was kept: dns, http",
+            "items": {
+              "description": "Protocols whose payload was kept: dns, http",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "keepVendorPrefix": {
+            "type": "boolean"
+          },
+          "key": {
+            "description": "The key, hex, shown once: give it again to anonymise the same way",
+            "type": "string"
+          },
+          "macCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nameCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "packetCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "description": "PENDING, RUNNING, DONE or FAILED",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AnswerResponse": {
         "properties": {
           "attributes": {
@@ -328,6 +394,85 @@
         },
         "type": "object"
       },
+      "ArtifactSeen": {
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "last": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "newInLatest": {
+            "type": "boolean"
+          },
+          "seenIn": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshotCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ArtifactSnapshot": {
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "order": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ArtifactSummary": {
+        "properties": {
+          "certificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "credentials": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dnsNames": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "userAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "webRequests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "websites": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AsnEntry": {
         "properties": {
           "asn": {
@@ -350,6 +495,128 @@
           "pct": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Attachment": {
+        "description": "An email's attachments, each with its extracted file when there is one",
+        "properties": {
+          "extractionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AttackFlowResponse": {
+        "properties": {
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/AttackHostFlowResponse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AttackHostFlowResponse": {
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AttackStepResponse"
+            },
+            "type": "array"
+          },
+          "tactics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AttackStepResponse": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "first": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "last": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "peer": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "tacticName": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AttackTag": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "RULE",
+              "CHECK",
+              "RULE_CLASS",
+              "ANALYST",
+              "DETECTION_RULE"
+            ],
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "tacticName": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -447,6 +714,28 @@
         },
         "type": "object"
       },
+      "Bucket": {
+        "description": "Every bucket from start to end, empty ones included",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "packets": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "received": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CaptureContextResponse": {
         "properties": {
           "completeness": {
@@ -524,6 +813,51 @@
             "type": "integer"
           },
           "verdict": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CarriedFrom": {
+        "properties": {
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "snapshot": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CarriedName": {
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mac": {
+            "type": "string"
+          },
+          "randomisedMac": {
+            "type": "boolean"
+          },
+          "sharedMac": {
+            "type": "boolean"
+          },
+          "snapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
             "type": "string"
           }
         },
@@ -623,6 +957,12 @@
           "axis": {
             "type": "string"
           },
+          "dismissed": {
+            "items": {
+              "$ref": "#/components/schemas/DismissedResponse"
+            },
+            "type": "array"
+          },
           "key": {
             "type": "string"
           },
@@ -641,8 +981,66 @@
           "status": {
             "type": "string"
           },
+          "techniques": {
+            "items": {
+              "$ref": "#/components/schemas/TechniqueResponse"
+            },
+            "type": "array"
+          },
           "unchecked": {
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Certificate": {
+        "properties": {
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "keyBits": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "keyType": {
+            "type": "string"
+          },
+          "notAfter": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "notBefore": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sans": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "selfSigned": {
+            "type": "boolean"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signatureAlgorithm": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -655,6 +1053,10 @@
           "detectedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
           },
           "entityKey": {
             "type": "string"
@@ -1000,6 +1402,23 @@
         },
         "type": "object"
       },
+      "Column": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CompareReportRequest": {
         "properties": {
           "activeFilters": {
@@ -1135,6 +1554,41 @@
         },
         "type": "object"
       },
+      "ConversationActivityDto": {
+        "properties": {
+          "bucketMs": {
+            "description": "Each bucket's width, in milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "Every bucket from start to end, empty ones included",
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "type": "array"
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "packetCount": {
+            "description": "Packets the conversation counted; more than stored means the series is partial",
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsStored": {
+            "description": "Packets the series is drawn from",
+            "format": "int64",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ConversationDetailResponse": {
         "properties": {
           "anomalies": {
@@ -1245,6 +1699,14 @@
               "$ref": "#/components/schemas/PacketResponse"
             },
             "type": "array"
+          },
+          "packetsDstToSrc": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsSrcToDst": {
+            "format": "int64",
+            "type": "integer"
           },
           "protocol": {
             "type": "string"
@@ -1550,6 +2012,14 @@
             "format": "int64",
             "type": "integer"
           },
+          "packetsDstToSrc": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsSrcToDst": {
+            "format": "int64",
+            "type": "integer"
+          },
           "protocol": {
             "type": "string"
           },
@@ -1729,6 +2199,31 @@
         },
         "type": "object"
       },
+      "CreateAnonymisedExportRequest": {
+        "properties": {
+          "filterQuery": {
+            "description": "The conversations page's filters as its query string; empty for the whole capture",
+            "type": "string"
+          },
+          "keepPayload": {
+            "description": "Keep these protocols' payloads (dns, http); every other payload is cut",
+            "items": {
+              "description": "Keep these protocols' payloads (dns, http); every other payload is cut",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "keepVendorPrefix": {
+            "description": "Keep the vendor half of each MAC",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "A key from an earlier export (64 hex characters), to get the same mapping",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreateBaselineDefinitionRequest": {
         "properties": {
           "entityKey": {
@@ -1811,6 +2306,137 @@
         ],
         "type": "object"
       },
+      "Credential": {
+        "properties": {
+          "anonymous": {
+            "type": "boolean"
+          },
+          "clientIp": {
+            "type": "string"
+          },
+          "clientPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstFrame": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hashType": {
+            "type": "string"
+          },
+          "hashcatMode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedSecret": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "salted": {
+            "type": "boolean"
+          },
+          "secretKind": {
+            "type": "string"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CredentialGroup": {
+        "properties": {
+          "anonymous": {
+            "type": "boolean"
+          },
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "distinctSecrets": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hashType": {
+            "type": "string"
+          },
+          "hashcatMode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mechanisms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "secretKind": {
+            "type": "string"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CustomPrivateRangeDto": {
         "properties": {
           "cidr": {
@@ -1884,6 +2510,12 @@
       },
       "DetectionRuleDto": {
         "properties": {
+          "attackTacticId": {
+            "type": "string"
+          },
+          "attackTechniqueId": {
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -1966,6 +2598,12 @@
       },
       "DetectionRuleRequest": {
         "properties": {
+          "attackTacticId": {
+            "type": "string"
+          },
+          "attackTechniqueId": {
+            "type": "string"
+          },
           "description": {
             "maxLength": 2000,
             "minLength": 0,
@@ -2123,6 +2761,66 @@
           },
           "toKey": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DismissedResponse": {
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DnsName": {
+        "properties": {
+          "answered": {
+            "type": "boolean"
+          },
+          "lookups": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resolvedTo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "responseCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -2400,10 +3098,23 @@
           "mimeType": {
             "type": "string"
           },
+          "parentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "scanDetail": {
+            "type": "string"
+          },
+          "scanVerdict": {
+            "type": "string"
+          },
           "sha256": {
             "type": "string"
           },
           "skippedReason": {
+            "type": "string"
+          },
+          "sourceDetail": {
             "type": "string"
           },
           "sourceUrl": {
@@ -2477,6 +3188,20 @@
             "type": "integer"
           },
           "srcIp": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldDto": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
             "type": "string"
           }
         },
@@ -2564,6 +3289,44 @@
         },
         "type": "object"
       },
+      "FileSummary": {
+        "properties": {
+          "copies": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "malicious": {
+            "type": "boolean"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "nameCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scanDetail": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FileUploadResponse": {
         "properties": {
           "fileId": {
@@ -2584,6 +3347,20 @@
           },
           "uploadedAt": {
             "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Filter": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          },
+          "value": {
             "type": "string"
           }
         },
@@ -2876,6 +3653,18 @@
               "$ref": "#/components/schemas/EntityRefDto"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Header": {
+        "description": "An email's headers: From, To, Cc, Date, Subject",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3177,6 +3966,12 @@
           "org": {
             "type": "string"
           },
+          "osGuesses": {
+            "items": {
+              "$ref": "#/components/schemas/OsGuess"
+            },
+            "type": "array"
+          },
           "peerCount": {
             "format": "int32",
             "type": "integer"
@@ -3307,6 +4102,25 @@
         },
         "type": "object"
       },
+      "Hostname": {
+        "properties": {
+          "firstSnapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastSnapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "HttpEndpointDto": {
         "properties": {
           "clientErrorCount": {
@@ -3397,6 +4211,103 @@
         },
         "type": "object"
       },
+      "HuntDefinition": {
+        "properties": {
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            },
+            "type": "array"
+          },
+          "groupBy": {
+            "description": "Up to three field keys to group by; none gives one row of totals",
+            "items": {
+              "description": "Up to three field keys to group by; none gives one row of totals",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "description": "At most this many rows, 1 to 1000; 100 when empty",
+            "format": "int32",
+            "type": "integer"
+          },
+          "measures": {
+            "description": "One to four measure keys",
+            "items": {
+              "description": "One to four measure keys",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sortBy": {
+            "description": "A group-by field or measure key to sort by; the first measure when empty",
+            "type": "string"
+          },
+          "sortDir": {
+            "description": "asc or desc (the default)",
+            "type": "string"
+          },
+          "source": {
+            "description": "A source key: conversations, userAgents, dns, http, alerts",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "HuntResultDto": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "type": "array"
+          },
+          "rows": {
+            "description": "Each row's values, in the columns' order",
+            "items": {
+              "description": "Each row's values, in the columns' order",
+              "items": {
+                "description": "Each row's values, in the columns' order",
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "description": "More rows matched than the limit",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "HuntSourceDto": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDto"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Hypothesis": {
         "properties": {
           "confidence": {
@@ -3416,6 +4327,12 @@
       },
       "IdsAlert": {
         "properties": {
+          "attack": {
+            "items": {
+              "$ref": "#/components/schemas/AttackTag"
+            },
+            "type": "array"
+          },
           "attackTarget": {
             "type": "string"
           },
@@ -3475,6 +4392,57 @@
           },
           "time": {
             "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Indicator": {
+        "properties": {
+          "confidence": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "malware": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "techniques": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "IPV4_ADDR",
+              "IPV6_ADDR",
+              "DOMAIN_NAME",
+              "URL",
+              "FILE_SHA256",
+              "JA3",
+              "JA4",
+              "HASSH"
+            ],
+            "type": "string"
+          },
+          "value": {
             "type": "string"
           }
         },
@@ -3577,6 +4545,9 @@
             },
             "type": "array"
           },
+          "attackFlow": {
+            "$ref": "#/components/schemas/AttackFlowResponse"
+          },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CategoryStatusResponse"
@@ -3675,6 +4646,44 @@
         },
         "type": "object"
       },
+      "JsonNode": {
+        "type": "object"
+      },
+      "Layer": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "gradient": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "hideDisabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "techniques": {
+            "items": {
+              "$ref": "#/components/schemas/Technique"
+            },
+            "type": "array"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "Link": {
         "properties": {
           "actor": {
@@ -3698,6 +4707,69 @@
             "type": "string"
           },
           "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LinkAnnouncementResponse": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mac": {
+            "type": "string"
+          },
+          "managementAddresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "matchedBy": {
+            "type": "string"
+          },
+          "nativeVlan": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "portDescription": {
+            "type": "string"
+          },
+          "portId": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "seenCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "software": {
+            "type": "string"
+          },
+          "stpRoot": {
+            "type": "string"
+          },
+          "systemName": {
             "type": "string"
           }
         },
@@ -3815,6 +4887,17 @@
         },
         "type": "object"
       },
+      "MeasureDto": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MediaInfo": {
         "properties": {
           "codec": {
@@ -3899,6 +4982,12 @@
       },
       "NarrativeSection": {
         "properties": {
+          "attack": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "content": {
             "type": "string"
           },
@@ -3965,6 +5054,125 @@
         },
         "type": "object"
       },
+      "NetworkArtifactSummary": {
+        "properties": {
+          "certificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "credentials": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dnsNames": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
+          },
+          "maliciousFiles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newCertificates": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newCredentials": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newDnsNames": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newFiles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newUserAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newWebRequests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "newWebsites": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "snapshots": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "userAgents": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "webRequests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "websites": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkBundleImportDto": {
+        "properties": {
+          "imported": {
+            "additionalProperties": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "networkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkCertificate": {
+        "properties": {
+          "certificate": {
+            "$ref": "#/components/schemas/Certificate"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkCredential": {
+        "properties": {
+          "credential": {
+            "$ref": "#/components/schemas/CredentialGroup"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          }
+        },
+        "type": "object"
+      },
       "NetworkDeviceCountsDto": {
         "properties": {
           "all": {
@@ -3990,12 +5198,21 @@
             },
             "type": "array"
           },
+          "carriedName": {
+            "$ref": "#/components/schemas/CarriedName"
+          },
           "deviceType": {
             "type": "string"
           },
           "flags": {
             "items": {
               "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array"
+          },
+          "hostnames": {
+            "items": {
+              "$ref": "#/components/schemas/Hostname"
             },
             "type": "array"
           },
@@ -4043,6 +5260,17 @@
         },
         "type": "object"
       },
+      "NetworkDnsName": {
+        "properties": {
+          "dnsName": {
+            "$ref": "#/components/schemas/DnsName"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          }
+        },
+        "type": "object"
+      },
       "NetworkDto": {
         "properties": {
           "captures": {
@@ -4061,6 +5289,10 @@
           },
           "description": {
             "type": "string"
+          },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
           },
           "hasInsights": {
             "type": "boolean"
@@ -4131,6 +5363,17 @@
           },
           "title": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkFile": {
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/FileSummary"
+          },
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
           }
         },
         "type": "object"
@@ -4242,6 +5485,9 @@
       },
       "NetworkMapEditsResponse": {
         "properties": {
+          "carriedFrom": {
+            "$ref": "#/components/schemas/CarriedFrom"
+          },
           "edits": {
             "$ref": "#/components/schemas/NetworkMapEdits"
           },
@@ -4308,6 +5554,10 @@
       },
       "NetworkSettingsDto": {
         "properties": {
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "inactivityMode": {
             "enum": [
               "SNAPSHOTS",
@@ -4320,6 +5570,19 @@
             "maximum": 3650,
             "minimum": 1,
             "type": "integer"
+          },
+          "volumeSpikeMinBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "volumeSpikeRatio": {
+            "exclusiveMaximum": false,
+            "exclusiveMinimum": false,
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 1.5,
+            "type": "number"
           }
         },
         "required": [
@@ -4342,6 +5605,10 @@
             "type": "string"
           },
           "criticalCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "editVersion": {
             "format": "int64",
             "type": "integer"
           },
@@ -4395,6 +5662,39 @@
           "totalBytes": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkUserAgent": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "userAgent": {
+            "$ref": "#/components/schemas/UserAgent"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkWebRequest": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "webRequest": {
+            "$ref": "#/components/schemas/WebRequest"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkWebsite": {
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/ArtifactSeen"
+          },
+          "website": {
+            "$ref": "#/components/schemas/Website"
           }
         },
         "type": "object"
@@ -4578,6 +5878,74 @@
           "at",
           "reason"
         ],
+        "type": "object"
+      },
+      "Option": {
+        "properties": {
+          "alerts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleMatches": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tacticId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OsGuess": {
+        "properties": {
+          "confidence": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "flavor": {
+            "type": "string"
+          },
+          "fuzzy": {
+            "type": "boolean"
+          },
+          "generic": {
+            "type": "boolean"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "osClass": {
+            "type": "string"
+          },
+          "packets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "side": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Overlap": {
@@ -4777,11 +6145,92 @@
         },
         "type": "object"
       },
+      "PagedResponseCertificate": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Certificate"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseConversationResponse": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/ConversationResponse"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseCredential": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Credential"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseDnsName": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DnsName"
             },
             "type": "array"
           },
@@ -4831,11 +6280,200 @@
         },
         "type": "object"
       },
+      "PagedResponseNetworkCertificate": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkCertificate"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkCredential": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkCredential"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseNetworkDeviceDto": {
         "properties": {
           "data": {
             "items": {
               "$ref": "#/components/schemas/NetworkDeviceDto"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkDnsName": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkDnsName"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkFile": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkFile"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkUserAgent": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkUserAgent"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkWebRequest": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkWebRequest"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseNetworkWebsite": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkWebsite"
             },
             "type": "array"
           },
@@ -4885,6 +6523,33 @@
         },
         "type": "object"
       },
+      "PagedResponseUserAgent": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/UserAgent"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PagedResponseUserDto": {
         "properties": {
           "data": {
@@ -4912,10 +6577,68 @@
         },
         "type": "object"
       },
+      "PagedResponseWebRequest": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/WebRequest"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PagedResponseWebsite": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Website"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PatchSnapshotRequest": {
         "properties": {
           "context": {
             "type": "string"
+          },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
           },
           "notes": {
             "type": "string"
@@ -4954,6 +6677,8 @@
               "UPLOAD_CAPTURES",
               "ASK_AI",
               "EXPORT_PACKETS",
+              "REVEAL_CREDENTIALS",
+              "VIEW_RENDERED_SESSIONS",
               "LABEL_HOSTS",
               "OVERRIDE_ANSWERS",
               "HOST_OCCUPANCY",
@@ -5262,6 +6987,57 @@
         },
         "type": "object"
       },
+      "RenderedViewDto": {
+        "properties": {
+          "attachments": {
+            "description": "An email's attachments, each with its extracted file when there is one",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            },
+            "type": "array"
+          },
+          "extractionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "headers": {
+            "description": "An email's headers: From, To, Cc, Date, Subject",
+            "items": {
+              "$ref": "#/components/schemas/Header"
+            },
+            "type": "array"
+          },
+          "html": {
+            "description": "Sanitised HTML: no scripts, no links out, every resource inline; show it sandboxed",
+            "type": "string"
+          },
+          "inlined": {
+            "description": "Images, stylesheets and fonts found in the same capture and inlined",
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "page or email",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Resources the page asked for that the capture didn't carry, or a mail's remote images",
+            "items": {
+              "description": "Resources the page asked for that the capture didn't carry, or a mail's remote images",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "title": {
+            "description": "The page's URL, or the email's subject",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReplayPacket": {
         "properties": {
           "conversationId": {
@@ -5322,10 +7098,12 @@
                 "HOSTS",
                 "MAP",
                 "STORY",
+                "ATTACK",
                 "TRAFFIC",
                 "CONVERSATIONS",
                 "EXTRACTED_FILES",
-                "APPENDIX"
+                "APPENDIX",
+                "RENDERED"
               ],
               "type": "string"
             },
@@ -5335,6 +7113,23 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Request": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/HuntDefinition"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition",
+          "name"
+        ],
         "type": "object"
       },
       "ReusedAddress": {
@@ -5347,6 +7142,72 @@
               "$ref": "#/components/schemas/Occupancy"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RevealLoginRequest": {
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "secretKind": {
+            "type": "string"
+          },
+          "serverIp": {
+            "type": "string"
+          },
+          "serverPort": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "secretKind",
+          "serverIp",
+          "username"
+        ],
+        "type": "object"
+      },
+      "RevealedLogin": {
+        "properties": {
+          "secrets": {
+            "items": {
+              "$ref": "#/components/schemas/RevealedSecretInCapture"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RevealedSecret": {
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RevealedSecretInCapture": {
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "sent": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ArtifactSnapshot"
           }
         },
         "type": "object"
@@ -5384,6 +7245,8 @@
                 "UPLOAD_CAPTURES",
                 "ASK_AI",
                 "EXPORT_PACKETS",
+                "REVEAL_CREDENTIALS",
+                "VIEW_RENDERED_SESSIONS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -5688,6 +7551,32 @@
         },
         "type": "object"
       },
+      "SavedHuntDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/HuntDefinition"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Segment": {
         "properties": {
           "cidr": {
@@ -5754,6 +7643,74 @@
           "vlanId": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ServerProblems": {
+        "properties": {
+          "conversations": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "port": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/TlsProblem"
+            },
+            "type": "array"
+          },
+          "server": {
+            "type": "string"
+          },
+          "serverName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ServiceAnnouncement": {
+        "properties": {
+          "details": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "seen": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5898,6 +7855,28 @@
           },
           "label": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SnapshotTechniquesDto": {
+        "properties": {
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "snapshotOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "techniques": {
+            "items": {
+              "$ref": "#/components/schemas/TechniqueDto"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -6453,6 +8432,80 @@
         },
         "type": "object"
       },
+      "Technique": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "score": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tactic": {
+            "type": "string"
+          },
+          "techniqueID": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TechniqueDto": {
+        "properties": {
+          "firstSeen": {
+            "type": "boolean"
+          },
+          "tacticIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TechniqueResponse": {
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "signatures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tacticId": {
+            "type": "string"
+          },
+          "techniqueId": {
+            "type": "string"
+          },
+          "techniqueName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TimeSpanResponse": {
         "properties": {
           "durationMs": {
@@ -6567,6 +8620,21 @@
         },
         "type": "object"
       },
+      "TlsFindingsResponse": {
+        "properties": {
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/ServerProblems"
+            },
+            "type": "array"
+          },
+          "tlsConversations": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "TlsInfo": {
         "properties": {
           "issuer": {
@@ -6595,6 +8663,27 @@
         },
         "type": "object"
       },
+      "TlsProblem": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "EXPIRED",
+              "NOT_YET_VALID",
+              "NAME_MISMATCH",
+              "SELF_SIGNED",
+              "OLD_PROTOCOL",
+              "WEAK_CIPHER",
+              "WEAK_KEY",
+              "WEAK_SIGNATURE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "TopHostsResponse": {
         "properties": {
           "hosts": {
@@ -6614,6 +8703,54 @@
           },
           "ip": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TopTalkerDto": {
+        "properties": {
+          "flows": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "local": {
+            "description": "Inside the network, by its ranges",
+            "type": "boolean"
+          },
+          "received": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentRatio": {
+            "description": "Sent against its usual; null without one",
+            "format": "double",
+            "type": "number"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalRatio": {
+            "description": "Total against its usual; null without one",
+            "format": "double",
+            "type": "number"
+          },
+          "usualSent": {
+            "description": "Its usual sent bytes: the median of the earlier captures it's in; null with fewer than 2",
+            "format": "int64",
+            "type": "integer"
+          },
+          "usualTotal": {
+            "description": "Its usual total bytes, likewise",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -6786,6 +8923,10 @@
           "description": {
             "type": "string"
           },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "name": {
             "maxLength": 255,
             "minLength": 0,
@@ -6821,6 +8962,8 @@
                 "UPLOAD_CAPTURES",
                 "ASK_AI",
                 "EXPORT_PACKETS",
+                "REVEAL_CREDENTIALS",
+                "VIEW_RENDERED_SESSIONS",
                 "LABEL_HOSTS",
                 "OVERRIDE_ANSWERS",
                 "HOST_OCCUPANCY",
@@ -6913,6 +9056,28 @@
             "type": "string"
           },
           "segmentLabel": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UserAgent": {
+        "properties": {
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "userAgent": {
             "type": "string"
           }
         },
@@ -7046,6 +9211,46 @@
         },
         "type": "object"
       },
+      "WebRequest": {
+        "properties": {
+          "clientErrors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "ok": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "requests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "server": {
+            "type": "string"
+          },
+          "serverErrors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serverSoftware": {
+            "type": "string"
+          },
+          "topStatus": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "WebServerDetailResponse": {
         "properties": {
           "api": {
@@ -7101,6 +9306,59 @@
         },
         "type": "object"
       },
+      "Website": {
+        "properties": {
+          "apps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clientCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "conversations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "encrypted": {
+            "type": "boolean"
+          },
+          "firstSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastSeen": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serverCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "WindowsLogonResponse": {
         "properties": {
           "candidateOnly": {
@@ -7150,7 +9408,7 @@
     "/api/v1/ai-jobs": {
       "get": {
         "description": "Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.",
-        "operationId": "list_17",
+        "operationId": "list_20",
         "parameters": [
           {
             "in": "query",
@@ -7361,10 +9619,140 @@
         ]
       }
     },
+    "/api/v1/anonymised-exports/{id}": {
+      "delete": {
+        "operationId": "deleteAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Delete an anonymised export, its file and its mapping",
+        "tags": [
+          "Anonymised exports"
+        ]
+      },
+      "get": {
+        "operationId": "getAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymisedExportDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One anonymised export: whether it's done, and what it replaced",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/conversations": {
+      "get": {
+        "operationId": "downloadAnonymisedExportConversations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "The export's conversations as CSV, under its own mapping, so they agree with its pcap",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/download": {
+      "get": {
+        "operationId": "downloadAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Download an anonymised export's pcap",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/mapping": {
+      "get": {
+        "operationId": "downloadAnonymisedExportMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "What each address, MAC and name became (CSV): it re-identifies the export, so keep it",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
     "/api/v1/audit-log": {
       "get": {
         "description": "search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.",
-        "operationId": "list_16",
+        "operationId": "list_19",
         "parameters": [
           {
             "in": "query",
@@ -7917,6 +10305,48 @@
         ]
       }
     },
+    "/api/v1/conversations/detail/{conversationId}/activity": {
+      "get": {
+        "operationId": "getConversationActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "buckets",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationActivityDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A conversation's traffic over its own time, bucketed, bytes each way",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/conversations/detail/{conversationId}/export-pcap": {
       "get": {
         "operationId": "exportConversationAsPcap",
@@ -8110,6 +10540,15 @@
             }
           },
           {
+            "description": "Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts are tagged with any of them. A parent technique takes its sub-techniques",
+            "in": "query",
+            "name": "attack",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Filter conversations whose payload contains this pattern (ASCII or hex, e.g. 'GET /admin', '0x474554', '47 45 54')",
             "in": "query",
             "name": "payloadContains",
@@ -8223,6 +10662,41 @@
           }
         },
         "summary": "Get conversations with filtering, sorting, and pagination",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{fileId}/attack-options": {
+      "get": {
+        "operationId": "getAttackOptions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Option"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)",
         "tags": [
           "Conversations"
         ]
@@ -8566,6 +11040,14 @@
           },
           {
             "in": "query",
+            "name": "attack",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "payloadContains",
             "required": false,
             "schema": {
@@ -8762,6 +11244,14 @@
           {
             "in": "query",
             "name": "suricataAlerts",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attack",
             "required": false,
             "schema": {
               "type": "string"
@@ -8998,7 +11488,7 @@
     },
     "/api/v1/custom-private-ranges": {
       "get": {
-        "operationId": "list_15",
+        "operationId": "list_18",
         "responses": {
           "200": {
             "content": {
@@ -9079,7 +11569,7 @@
     "/api/v1/detection-rules": {
       "get": {
         "description": "With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.",
-        "operationId": "list_14",
+        "operationId": "list_17",
         "parameters": [
           {
             "in": "query",
@@ -9154,7 +11644,7 @@
     "/api/v1/detection-rules/export": {
       "get": {
         "description": "For backups and for moving rules between installs. Import reads the same format.",
-        "operationId": "export",
+        "operationId": "export_1",
         "responses": {
           "200": {
             "content": {
@@ -10325,6 +12815,81 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/anonymised-exports": {
+      "get": {
+        "operationId": "listAnonymisedExports",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnonymisedExportDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A capture's anonymised exports, newest first",
+        "tags": [
+          "Anonymised exports"
+        ]
+      },
+      "post": {
+        "operationId": "createAnonymisedExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnonymisedExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymisedExportDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start an anonymised export of a capture; the answer carries its key, once",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/answers": {
       "get": {
         "operationId": "getAnswers",
@@ -10357,6 +12922,490 @@
         "summary": "Deterministic answers to the standard investigation questions for a file",
         "tags": [
           "Knowledge"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts": {
+      "get": {
+        "operationId": "summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How many of each artifact a capture revealed",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/certificates": {
+      "get": {
+        "operationId": "certificates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every server certificate seen in the capture, and the servers that sent it",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/credentials": {
+      "get": {
+        "operationId": "credentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseCredential"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every credential the capture sent in the clear, those that worked first; secrets masked",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/credentials/{credentialId}/reveal": {
+      "post": {
+        "operationId": "revealCredential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "credentialId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedSecret"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reveal one captured password; needs Reveal captured passwords, and is audited",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/dns-names": {
+      "get": {
+        "operationId": "dnsNames",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseDnsName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every name looked up in the capture, across every DNS server, most-asked first",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/user-agents": {
+      "get": {
+        "operationId": "userAgents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseUserAgent"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every HTTP user agent seen in the capture, and the clients that sent it",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/web-requests": {
+      "get": {
+        "operationId": "webRequests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseWebRequest"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every web path a server in the capture served, most-requested first",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/artifacts/websites": {
+      "get": {
+        "operationId": "websites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseWebsite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The websites (server names) the capture's clients reached, most-visited first",
+        "tags": [
+          "Artifacts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/attack-navigator-layer": {
+      "get": {
+        "description": "A Navigator layer file (format 4.5, Enterprise) of the techniques TracePcap tagged on this capture (#1480). Each technique's score is the evidence behind it and its comment says where each tag came from; tactic-only tags are listed in the description.",
+        "operationId": "downloadNavigatorLayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Layer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's ATT&CK techniques as an ATT&CK Navigator layer",
+        "tags": [
+          "Reports"
         ]
       }
     },
@@ -10480,7 +13529,7 @@
     },
     "/api/v1/files/{fileId}/detection-rules": {
       "get": {
-        "operationId": "list_13",
+        "operationId": "list_16",
         "parameters": [
           {
             "in": "path",
@@ -10823,6 +13872,47 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/extractions/{extractionId}/rendered-view": {
+      "get": {
+        "operationId": "getRenderedView",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "extractionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderedViewDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A captured web page or email as it was shown: no scripts, nothing loaded from outside",
+        "tags": [
+          "Extracted Files"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/favourite": {
       "delete": {
         "description": "Idempotent.",
@@ -11038,6 +14128,49 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/hosts/{ip}/link-announcements": {
+      "get": {
+        "operationId": "getLinkAnnouncements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ip",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkAnnouncementResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a network device announced about itself over LLDP/CDP",
+        "tags": [
+          "Host Classifications"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/hosts/{ip}/occupancies": {
       "get": {
         "description": "Occupancies come from ARP ownership claims and DHCP leases, corrected by analysts' split and merge decisions. One occupancy means one device for the whole capture. Includes suggested split points.",
@@ -11173,6 +14306,50 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/hosts/{ip}/service-announcements": {
+      "get": {
+        "description": "One entry per protocol (#1458, #343, #1460): the kind of device its services say it is (Printer, Camera, Media device, ...), the model and name it gives, the services it announced, and its TXT keys, SSDP headers or ONVIF scopes. Reported by the device, unchecked.",
+        "operationId": "getServiceAnnouncements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ip",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAnnouncement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a device announced it is over mDNS / DNS-SD, SSDP, WS-Discovery, NetBIOS, SNMP, OSPF and EIGRP",
+        "tags": [
+          "Host Classifications"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/hosts/{ip}/windows-logons": {
       "get": {
         "operationId": "getWindowsLogons",
@@ -11216,9 +14393,190 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/hunt-results": {
+      "post": {
+        "operationId": "runHunt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HuntDefinition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HuntResultDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Run a hunt against a capture; answers at once, never stored",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators": {
+      "get": {
+        "description": "Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).",
+        "operationId": "list_15",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indicator"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The capture's indicators of compromise",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/csv": {
+      "get": {
+        "operationId": "csv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as CSV, for a block list",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/json": {
+      "get": {
+        "operationId": "json",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indicator"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as a JSON file",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/stix-bundle": {
+      "get": {
+        "description": "An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.",
+        "operationId": "stix",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "object"
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as a STIX 2.1 bundle",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/investigation": {
       "get": {
-        "description": "Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; and which hosts read as honeypots.",
+        "description": "Every standing goal (victim, user, malware, C2) as answered-or-open, with confidence, the goals still unknown, and the techniques that contributed (#819). Also every investigation category's status on this capture: answered, ruled out, open or not observable, with why and the traffic worth a look; where the capture was taken; which hosts read as honeypots; and each host's part in an attack, by ATT&CK tactic, in time order (#1478).",
         "operationId": "getInvestigation",
         "parameters": [
           {
@@ -11468,7 +14826,7 @@
     },
     "/api/v1/files/{fileId}/networks": {
       "get": {
-        "operationId": "list_12",
+        "operationId": "list_14",
         "parameters": [
           {
             "in": "path",
@@ -11541,7 +14899,7 @@
     "/api/v1/files/{fileId}/occupancies": {
       "get": {
         "description": "Each address with its devices in time order, and each device's own classification from the traffic in its stretch. Addresses one device held throughout aren't listed.",
-        "operationId": "list_11",
+        "operationId": "list_13",
         "parameters": [
           {
             "in": "path",
@@ -11832,6 +15190,39 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/tls-findings": {
+      "get": {
+        "description": "Expired or not-yet-valid certificates (at the capture's time), a name that doesn't match the SNI, self-signed certificates, SSL or TLS before 1.2, weak cipher suites (from nDPI), RSA/DSA keys under 2048 bits or EC under 256, and MD5/SHA-1 signatures (#1486). 404 for an unknown capture. No chain is checked against a root store: only the leaf certificate is kept.",
+        "operationId": "list_12",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TlsFindingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The capture's TLS problems, by server",
+        "tags": [
+          "TLS hygiene"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/versions": {
       "get": {
         "operationId": "versions",
@@ -11971,6 +15362,148 @@
         ]
       }
     },
+    "/api/v1/hunt-sources": {
+      "get": {
+        "operationId": "listHuntSources",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HuntSourceDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a hunt can start from: each source's fields and measures",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
+    "/api/v1/hunts": {
+      "get": {
+        "operationId": "listSavedHunts",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedHuntDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Saved hunts, by name",
+        "tags": [
+          "Hunts"
+        ]
+      },
+      "post": {
+        "operationId": "createSavedHunt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedHuntDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a hunt to run against any capture",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
+    "/api/v1/hunts/{id}": {
+      "delete": {
+        "operationId": "deleteSavedHunt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Delete a saved hunt (who saved it, or an admin)",
+        "tags": [
+          "Hunts"
+        ]
+      },
+      "put": {
+        "operationId": "updateSavedHunt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedHuntDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Rename or change a saved hunt (who saved it, or an admin)",
+        "tags": [
+          "Hunts"
+        ]
+      }
+    },
     "/api/v1/investigation-categories": {
       "get": {
         "description": "Context, entities, then the 14 ATT&CK tactics, in that order. A category no question covers yet is listed with none. Each carries how much of it a capture can show and the traffic its questions read.",
@@ -11998,7 +15531,7 @@
     },
     "/api/v1/ip-org-rules": {
       "get": {
-        "operationId": "list_10",
+        "operationId": "list_11",
         "responses": {
           "200": {
             "content": {
@@ -12095,6 +15628,38 @@
         "summary": "Who I am and what I may change",
         "tags": [
           "Me"
+        ]
+      }
+    },
+    "/api/v1/monitor/network-imports": {
+      "post": {
+        "description": "Always a new network with new ids; nothing existing is changed. A bundle with snapshots names each one's capture here (fileId), uploaded and analysed first; that also needs NETWORK_CAPTURES. Needs NETWORK_CREATE. Audited.",
+        "operationId": "importBundle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkBundleImportDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Import a network bundle as a new network",
+        "tags": [
+          "Monitor Network Bundles"
         ]
       }
     },
@@ -12206,6 +15771,7 @@
         ]
       },
       "patch": {
+        "description": "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT.",
         "operationId": "updateNetwork",
         "parameters": [
           {
@@ -12248,7 +15814,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/annotations": {
       "get": {
-        "operationId": "list_9",
+        "operationId": "list_10",
         "parameters": [
           {
             "in": "path",
@@ -12404,6 +15970,624 @@
         ]
       }
     },
+    "/api/v1/monitor/networks/{networkId}/artifacts": {
+      "get": {
+        "operationId": "networkArtifactSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkArtifactSummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How many of each artifact the network's snapshots revealed, and how many are new in the latest",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/certificates": {
+      "get": {
+        "operationId": "networkCertificates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The server certificates seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials": {
+      "get": {
+        "description": "One row per protocol, server, user and kind, never a secret: distinctSecrets says how many different ones were sent. Working logins first.",
+        "operationId": "networkCredentials",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkCredential"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The logins the network's captures sent in the clear, and password hashes, across its snapshots",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/credentials/reveal": {
+      "post": {
+        "description": "Needs the REVEAL_CREDENTIALS permission. Each credential read is audited, as revealing it in its capture is.",
+        "operationId": "revealNetworkCredential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevealLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealedLogin"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reveal every secret one login sent across the network's snapshots",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/dns-names": {
+      "get": {
+        "description": "With newOnly, the names first looked up in the latest snapshot: a new unanswered name is often malware trying generated domains.",
+        "operationId": "networkDnsNames",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkDnsName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every name looked up across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/files": {
+      "get": {
+        "description": "A file downloaded again is one row seen in several snapshots; newOnly keeps hashes first seen in the latest.",
+        "operationId": "networkFiles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkFile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The files the network's captures carried, one row per contents (SHA-256), malicious first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/user-agents": {
+      "get": {
+        "operationId": "networkUserAgents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkUserAgent"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The HTTP user agents seen across the network's snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/web-requests": {
+      "get": {
+        "operationId": "networkWebRequests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkWebRequest"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every path the network's web servers served, across its snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/artifacts/websites": {
+      "get": {
+        "description": "Each row says which snapshot it first and last appeared in, and in how many. newOnly keeps those first seen in the latest snapshot.",
+        "operationId": "networkWebsites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseNetworkWebsite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The websites the network's clients reached, across its snapshots, newest first",
+        "tags": [
+          "Network Artifacts"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/attack-techniques": {
+      "get": {
+        "operationId": "list_9",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SnapshotTechniquesDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each snapshot's ATT&CK techniques, in snapshot order, marking the ones new to the network",
+        "tags": [
+          "Monitor ATT&CK"
+        ]
+      }
+    },
     "/api/v1/monitor/networks/{networkId}/baseline/definitions": {
       "get": {
         "operationId": "listDefinitions",
@@ -12513,6 +16697,72 @@
         ]
       }
     },
+    "/api/v1/monitor/networks/{networkId}/bundle": {
+      "get": {
+        "description": "Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included: see bundle-archive. Audited.",
+        "operationId": "export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Export a network as a portable bundle",
+        "tags": [
+          "Monitor Network Bundles"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/bundle-archive": {
+      "get": {
+        "description": "A tar of the bundle (network.json, with each snapshot's reviews, notes, subnet overrides and role labels) and the captures under captures/. Needs EXPORT_PACKETS as well. Audited.",
+        "operationId": "exportWithCaptures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Export a network with its captures",
+        "tags": [
+          "Monitor Network Bundles"
+        ]
+      }
+    },
     "/api/v1/monitor/networks/{networkId}/changes": {
       "get": {
         "operationId": "listChanges",
@@ -12566,6 +16816,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/changes/{eventId}": {
       "patch": {
+        "description": "With notes, send the editVersion you loaded: if someone else saved the notes since, 409 STALE_EDIT.",
         "operationId": "patchEvent",
         "parameters": [
           {
@@ -13065,7 +17316,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/devices": {
       "get": {
-        "description": "One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first.",
+        "description": "One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first. A device that named itself in an earlier snapshot but not the latest keeps that name, with carriedName saying so; observedNamesOnly shows those under their address instead.",
         "operationId": "list_7",
         "parameters": [
           {
@@ -13091,6 +17342,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observedNamesOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -13548,7 +17808,7 @@
         ]
       },
       "put": {
-        "description": "inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.",
+        "description": "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT. inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.",
         "operationId": "updateSettings",
         "parameters": [
           {
@@ -13698,6 +17958,7 @@
         ]
       },
       "patch": {
+        "description": "Send the editVersion you loaded: if someone else saved this snapshot since, 409 STALE_EDIT.",
         "operationId": "patchSnapshot",
         "parameters": [
           {
@@ -13886,6 +18147,83 @@
         "summary": "Get the latest generated insight for a snapshot",
         "tags": [
           "Snapshot Insights"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/top-talkers": {
+      "get": {
+        "operationId": "listTopTalkers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshotId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "TOTAL",
+              "enum": [
+                "TOTAL",
+                "SENT",
+                "FLOWS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "localOnly",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TopTalkerDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The hosts that moved the most in a snapshot, each against its usual (#429)",
+        "tags": [
+          "Monitor Snapshots"
         ]
       }
     },
@@ -15885,6 +20223,10 @@
       "name": "Reports"
     },
     {
+      "description": "A capture's indicators of compromise, as JSON, CSV or a STIX 2.1 bundle",
+      "name": "Indicators"
+    },
+    {
       "description": "How complete a capture is, and how fully it was inspected",
       "name": "Capture quality"
     },
@@ -15907,6 +20249,10 @@
     {
       "description": "The assembled knowledge board for a file — entities, relationships, and findings",
       "name": "Knowledge"
+    },
+    {
+      "description": "A capture's TLS problems by server",
+      "name": "TLS hygiene"
     },
     {
       "description": "Free-text annotations on a monitored network",
@@ -15949,6 +20295,10 @@
       "name": "Network Insights"
     },
     {
+      "description": "A monitored network's artifacts across its snapshots",
+      "name": "Network Artifacts"
+    },
+    {
       "description": "Test the LLM server Story and Insights use",
       "name": "LLM Connection"
     },
@@ -15969,8 +20319,16 @@
       "name": "Node Roles"
     },
     {
+      "description": "Move one monitored network to another deployment",
+      "name": "Monitor Network Bundles"
+    },
+    {
       "description": "Who has signed in and the roles their last sign-in carried. Read-only: people and role assignments live in Keycloak",
       "name": "Users"
+    },
+    {
+      "description": "Everything a capture revealed, in one place, section by section",
+      "name": "Artifacts"
     },
     {
       "description": "Detection rules that belong to one capture",
@@ -16017,6 +20375,10 @@
       "name": "Snapshot Insights"
     },
     {
+      "description": "A capture with addresses and MACs replaced and payloads cut, to share",
+      "name": "Anonymised exports"
+    },
+    {
       "description": "Capture snapshots attached to a monitored network",
       "name": "Monitor Snapshots"
     },
@@ -16033,6 +20395,10 @@
       "name": "System Settings"
     },
     {
+      "description": "Aggregate a capture's facts: filter, group, count, sort; save a hunt to rerun",
+      "name": "Hunts"
+    },
+    {
       "description": "APIs for AI-powered network traffic story generation",
       "name": "Story Generation"
     },
@@ -16047,6 +20413,10 @@
     {
       "description": "Devices across a monitored network's snapshots",
       "name": "Network Devices"
+    },
+    {
+      "description": "MITRE ATT&CK techniques across a network's snapshots",
+      "name": "Monitor ATT&CK"
     },
     {
       "description": "Personal preferences (theme, node labels, table columns)",

@@ -169,7 +169,7 @@ export const insightsService = {
   patchSnapshot: (
     networkId: string,
     snapshotId: string,
-    patch: { context?: string; notes?: string; subnetOverrides?: SubnetOverrideInput[] | null },
+    patch: { context?: string; notes?: string; subnetOverrides?: SubnetOverrideInput[] | null; editVersion?: number },
   ): Promise<NetworkSnapshot> =>
     apiClient
       .patch<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_PATCH(networkId, snapshotId), patch)

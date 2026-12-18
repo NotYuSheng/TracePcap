@@ -1,7 +1,6 @@
 package com.tracepcap.story.service;
 
 import com.tracepcap.analysis.spi.ConversationLookup.ConversationFacts;
-import java.time.LocalDateTime;
 import java.util.Set;
 
 /** Shared TLS anomaly detection logic used by StoryService and StoryAggregatesService. */
@@ -33,19 +32,14 @@ public final class TlsAnomalyUtil {
     return KNOWN_CA_KEYWORDS.stream().anyMatch(lower::contains);
   }
 
+  /** Expired before the traffic was recorded (#1486: the capture's time, not today's). */
   public static boolean isExpired(ConversationFacts conv) {
-    return conv.tls().tlsNotAfter() != null && conv.tls().tlsNotAfter().isBefore(LocalDateTime.now());
+    return com.tracepcap.knowledge.service.TlsHygiene.expired(conv);
   }
 
-  /**
-   * Self-signed. When the certificate itself was seen (#1235) this is verified: issuer equals
-   * subject and it checks out with its own key. Otherwise the subject and issuer text are compared.
-   */
+  /** Self-signed; see {@link com.tracepcap.knowledge.service.TlsHygiene#selfSigned}. */
   public static boolean isSelfSigned(ConversationFacts conv) {
-    if (conv.tls().cert() != null) return conv.tls().cert().selfSigned();
-    return conv.tls().tlsSubject() != null
-        && conv.tls().tlsIssuer() != null
-        && conv.tls().tlsSubject().equalsIgnoreCase(conv.tls().tlsIssuer());
+    return com.tracepcap.knowledge.service.TlsHygiene.selfSigned(conv);
   }
 
   public static boolean isUnknownCa(ConversationFacts conv) {
@@ -67,8 +61,7 @@ public final class TlsAnomalyUtil {
    * misconfiguration, interception, or a server pretending to be something it isn't.
    */
   public static boolean isNameMismatch(ConversationFacts conv) {
-    return conv.tls().cert() != null
-        && Boolean.FALSE.equals(conv.tls().cert().covers(conv.tls().hostname()));
+    return com.tracepcap.knowledge.service.TlsHygiene.nameMismatch(conv);
   }
 
   public static boolean isNoteworthy(ConversationFacts conv) {

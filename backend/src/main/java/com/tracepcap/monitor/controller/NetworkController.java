@@ -47,7 +47,9 @@ public class NetworkController {
   }
 
   @PatchMapping("/{networkId}")
-  @Operation(summary = "Update a network's metadata")
+  @Operation(
+      summary = "Update a network's metadata",
+      description = "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT.")
   public NetworkDto updateNetwork(
       @PathVariable UUID networkId, @Valid @RequestBody UpdateNetworkRequest request) {
     permissionService.require(PermissionAction.NETWORK_SETTINGS);
@@ -64,7 +66,8 @@ public class NetworkController {
   @Operation(
       summary = "Replace a network's settings (inactivity rule)",
       description =
-          "inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from"
+          "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT. "
+              + "inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from"
               + " the last inactivityThreshold captures. DAYS: once not seen for more than"
               + " inactivityThreshold days, counted from the latest capture. Before that it's"
               + " 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.")

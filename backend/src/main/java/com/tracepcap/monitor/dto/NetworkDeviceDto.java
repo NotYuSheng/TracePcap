@@ -10,14 +10,22 @@ import lombok.Value;
  * addresses it used, which snapshots it was seen in, its label, and anything irregular about it.
  */
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class NetworkDeviceDto {
   /** The MAC it was last seen with. */
   String mac;
   /** Every MAC it was seen with: more than one when an analyst linked them as one device. */
   List<String> macs;
-  /** Its hostname in the latest snapshot it was seen in, else its address there. */
+  /**
+   * Its hostname in the latest snapshot it was seen in; else the name it gave itself in an earlier
+   * one (see {@link #carriedName}); else its address there.
+   */
   String name;
+  /**
+   * Set when {@link #name} wasn't seen in the latest snapshot but carried from an earlier one by
+   * MAC (#1464): where it came from, and what could make it wrong for this device.
+   */
+  CarriedName carriedName;
   String deviceType;
   String vendor;
   /** HARDWARE, PRIVATE (the device made the MAC up), VIRTUAL_MACHINE or CONTAINER. */
@@ -25,6 +33,11 @@ public class NetworkDeviceDto {
   /** The analyst's label on it in the latest snapshot that has one. */
   String label;
   List<Address> addresses;
+  /**
+   * Every name it was seen under, oldest first (#648): a device renamed, or one whose MACs an
+   * analyst linked, has several. Its current one is {@link #name}.
+   */
+  List<Hostname> hostnames;
   /** The files (snapshots) it was seen in, in snapshot order. */
   List<UUID> seenInFileIds;
   /** Where to open it: the latest snapshot it was seen in, and its key there (ip, or ip@start). */
@@ -34,6 +47,19 @@ public class NetworkDeviceDto {
   /** The analyst's same / not-the-same decisions about its MACs. */
   List<Link> links;
 
+  /**
+   * A name it was seen under, from the first to the last snapshot it had it in (1 = the first);
+   * {@code source} is how it got it then (dhcp, dns, mdns, …).
+   */
+  @Value
+  @Builder
+  public static class Hostname {
+    String name;
+    String source;
+    int firstSnapshot;
+    int lastSnapshot;
+  }
+
   /** An address it used, from the first to the last snapshot it used it in (1 = the first snapshot). */
   @Value
   @Builder
@@ -41,6 +67,29 @@ public class NetworkDeviceDto {
     String ip;
     int firstSnapshot;
     int lastSnapshot;
+  }
+
+  /**
+   * A self-announced name carried forward by MAC (#1464).
+   *
+   * @param source how the device named itself then: dhcp, mdns, llmnr, nbns or ntlm
+   * @param snapshot the snapshot it named itself in (1 = the first), and {@code fileId} its capture
+   * @param mac the MAC it was carried by
+   * @param randomisedMac the MAC is locally administered: phones and laptops make one up per
+   *     network or per day, so the name may not follow the device
+   * @param sharedMac the MAC was behind more than one address in the latest snapshot (a dock, a VM
+   *     host, a failover pair): the name may belong to another of them
+   */
+  @Value
+  @Builder
+  public static class CarriedName {
+    String source;
+    int snapshot;
+    UUID fileId;
+    java.time.LocalDateTime capturedAt;
+    String mac;
+    boolean randomisedMac;
+    boolean sharedMac;
   }
 
   /** An analyst's decision about two MACs: {@code decision} is same or not_same. */

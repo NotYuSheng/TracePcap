@@ -79,6 +79,10 @@ public class NetworkChangeEventEntity {
   @Column(columnDefinition = "text")
   private String notes;
 
+  /** Bumped by each person's save, not background work: a stale save is refused (#444). */
+  @Column(name = "edit_version", nullable = false)
+  private long editVersion;
+
   public enum ChangeType {
     MAC_ADDED,
     MAC_REMOVED,
@@ -96,7 +100,24 @@ public class NetworkChangeEventEntity {
     /** A baselined entity the operator declared should be present is absent from this snapshot. */
     BASELINE_MISSING,
     /** A baselined entity is present but bound to a different value than declared. */
-    BASELINE_MISMATCH
+    BASELINE_MISMATCH,
+    /** An ATT&CK technique no earlier snapshot of the network showed (#1482). */
+    ATTACK_TECHNIQUE_NEW,
+    /** A device (same MAC) whose TCP handshakes now fingerprint as another OS family (#1487). */
+    OS_CHANGED,
+    /** A VLAN's spanning-tree root bridge isn't the one the previous capture showed (#1463). */
+    STP_ROOT_CHANGED,
+    /** A host sending OSPF or EIGRP hellos that the previous capture's hellos didn't include (#1463). */
+    NEW_ROUTER,
+    /**
+     * An artifact new to the network that's worth a look on its own (#1536): a malicious file, a
+     * login that worked in the clear, an unanswered name, a changed certificate.
+     */
+    ARTIFACT_NEW,
+    /** How many of one kind of artifact were new to the network in this capture (#1536). */
+    ARTIFACTS_NEW,
+    /** A host moved far more than its usual, against the median of its earlier captures (#429). */
+    VOLUME_SPIKE
   }
 
   public enum EntityType {
@@ -106,7 +127,15 @@ public class NetworkChangeEventEntity {
     PROTOCOL,
     APP,
     SECURITY,
-    NODE_ROLE
+    NODE_ROLE,
+    /** A MITRE ATT&CK technique, keyed by its id (#1482). */
+    ATTACK_TECHNIQUE,
+    /** The network's own infrastructure: its spanning-tree root, its routers (#1463). */
+    INFRASTRUCTURE,
+    /** Something a capture revealed: a file, a login, a name, a certificate (#1536). */
+    ARTIFACT,
+    /** A host's traffic volume, keyed by its address (#429). */
+    TRAFFIC
   }
 
   public enum Severity {

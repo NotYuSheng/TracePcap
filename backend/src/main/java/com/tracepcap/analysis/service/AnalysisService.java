@@ -171,8 +171,26 @@ public class AnalysisService {
   private final FileExtractionStage fileExtractionStage;
   private final AnalysisRecordService analysisRecordService;
   private final AnalysisProgressService analysisProgressService;
+
+  /** This instance, recorded on the extraction it runs (#1391); absent in tests. */
+  private com.tracepcap.common.db.InstanceRegistry instances;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setInstances(com.tracepcap.common.db.InstanceRegistry instances) {
+    this.instances = instances;
+  }
   private final ExtractionRunService extractionRunService;
   private final HostnameAdjudicator hostnameAdjudicator;
+  private final LinkAnnouncementResolverService linkAnnouncementResolverService;
+  private final LinkAnnouncementWriter linkAnnouncementWriter;
+  private final OsFingerprintResolverService osFingerprintResolverService;
+  private final OsFingerprintStore osFingerprintStore;
+  private final ServiceAnnouncementResolverService serviceAnnouncementResolverService;
+  private final ServiceAnnouncementStore serviceAnnouncementStore;
+  private final CredentialResolverService credentialResolverService;
+  private final HashResolverService hashResolverService;
+  private final CredentialStore credentialStore;
+  private final com.tracepcap.common.net.LocalityPolicy localityPolicy;
   private final org.springframework.context.ApplicationEventPublisher eventPublisher;
   private final HostnameClaimWriter hostnameClaimWriter;
   private final SuricataEngine suricataEngine;
@@ -347,6 +365,14 @@ public class AnalysisService {
     List<DhcpLeaseResolverService.Lease> dhcpLeases = List.of();
     List<DhcpLeaseResolverService.Unanswered> dhcpUnanswered = List.of();
     List<DhcpLeaseResolverService.Advert> routerAdverts = List.of();
+    /** Network devices naming themselves over LLDP/CDP (#1459). */
+    List<LinkAnnouncementResolverService.Announcement> linkAnnouncements = List.of();
+    /** Each host's passive OS guess from its TCP handshakes (#1487). */
+    List<OsFingerprintResolverService.Guess> osGuesses = List.of();
+    /** What devices announce over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+    List<ServiceAnnouncementResolverService.Announcement> serviceAnnouncements = List.of();
+    List<CredentialResolverService.Credential> credentials = List.of();
+    List<HashResolverService.Hash> hashes = List.of();
 
     /** Stage 2 writes; every later stage reads. */
     PcapParserService.PcapAnalysisResult parseResult;
@@ -508,6 +534,16 @@ public class AnalysisService {
     log.info("[{}] [3/7] Extract (apply): {}ms", run.fileId, System.currentTimeMillis() - t);
   }
 
+  /** Every address on either end of a conversation: the capture's hosts. */
+  private static java.util.Set<String> hostAddresses(List<PcapParserService.ConversationInfo> conversations) {
+    java.util.Set<String> out = new java.util.HashSet<>();
+    for (PcapParserService.ConversationInfo c : conversations) {
+      if (c.getSrcIp() != null) out.add(c.getSrcIp());
+      if (c.getDstIp() != null) out.add(c.getDstIp());
+    }
+    return out;
+  }
+
   /** Runs the analysers' tools on the file, before the pipeline transaction opens (#409). */
   private void prepareExtractors(Run run) {
     reportStage(run.fileId, run.plan, 1);
@@ -522,6 +558,16 @@ public class AnalysisService {
     run.logons = windowsIdentityResolverService.resolveLogons(run.pcap);
     // Router failover virtual addresses (VRRP/HSRP, #918): a small filtered pass. Never throws.
     run.failoverAddresses = failoverAddressResolverService.resolve(run.pcap);
+    // Switches, access points and phones naming themselves over LLDP/CDP (#1459). Never throws.
+    run.linkAnnouncements = linkAnnouncementResolverService.resolve(run.pcap);
+    // Each host's OS from its TCP SYNs and SYN-ACKs, p0f-style (#1487). Never throws.
+    run.osGuesses = osFingerprintResolverService.resolve(run.pcap);
+    // Devices announcing what they are over mDNS, SSDP and WS-Discovery. Never throws.
+    run.serviceAnnouncements = serviceAnnouncementResolverService.resolve(run.pcap);
+    // Logins sent in the clear (HTTP Basic, FTP, POP3, IMAP, SMTP), and whether they worked (#1528). Never throws.
+    run.credentials = credentialResolverService.resolve(run.pcap); // null: the pass failed
+    // Password hashes on the wire (NTLM), as hashcat lines (#1528). Never throws; null on failure.
+    run.hashes = hashResolverService.resolve(run.pcap);
     // DHCP leases (#918 item 3): which client MAC held which address when. Never throws.
     // The same pass finds the clients that asked and were never answered, and IPv6's networks:
     // DHCPv6 leases and router advertisements (#1357).
@@ -552,6 +598,47 @@ public class AnalysisService {
     // name a server nothing else did.
     List<HostnameResolverService.Claim> hostnameClaims = new ArrayList<>(run.hostnameClaims);
     hostnameClaims.addAll(HostnameResolverService.fromConversations(run.parseResult.getConversations()));
+    // Network devices' configured names, placed on the hosts they are (#1459).
+    List<LinkAnnouncementResolverService.Placed> announced =
+        LinkAnnouncementResolverService.place(
+            run.linkAnnouncements, hostAddresses(run.parseResult.getConversations()),
+            run.parseResult.getHostMacs(), localityPolicy.currentRules());
+    hostnameClaims.addAll(LinkAnnouncementResolverService.hostnameClaims(announced));
+    try {
+      serviceAnnouncementStore.replaceForFile(fileId, run.serviceAnnouncements);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} service announcement(s) for file {}: {}", run.serviceAnnouncements.size(), fileId, e.getMessage());
+    }
+    // Each kind on its own: a pass that failed (null) keeps what an earlier analysis stored, and
+    // doesn't block the other kind (#1528).
+    if (run.credentials == null) {
+      log.warn("Credential pass failed for file {}; keeping any stored cleartext credentials", fileId);
+    } else {
+      try {
+        credentialStore.replaceCleartext(fileId, run.credentials);
+      } catch (Exception e) {
+        log.warn("Failed to persist {} credential(s) for file {}: {}", run.credentials.size(), fileId, e.getMessage());
+      }
+    }
+    if (run.hashes == null) {
+      log.warn("Hash pass failed for file {}; keeping any stored hashes", fileId);
+    } else {
+      try {
+        credentialStore.replaceHashes(fileId, run.hashes);
+      } catch (Exception e) {
+        log.warn("Failed to persist {} hash(es) for file {}: {}", run.hashes.size(), fileId, e.getMessage());
+      }
+    }
+    try {
+      osFingerprintStore.replaceForFile(fileId, run.osGuesses);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} OS fingerprint(s) for file {}: {}", run.osGuesses.size(), fileId, e.getMessage());
+    }
+    try {
+      linkAnnouncementWriter.replaceForFile(fileId, announced);
+    } catch (Exception e) {
+      log.warn("Failed to persist {} LLDP/CDP announcement(s) for file {}: {}", announced.size(), fileId, e.getMessage());
+    }
     try {
       hostnameClaimWriter.replaceForFile(fileId, hostnameClaims);
     } catch (Exception e) {
@@ -602,7 +689,10 @@ public class AnalysisService {
                 hostnames,
                 serviceLogs.rolesByIp(),
                 windowsIdentityClaimsByIp,
-                boards));
+                boards,
+                votes(LinkAnnouncementResolverService.deviceVotes(announced),
+                    OsFingerprintResolverService.deviceVotes(run.osGuesses),
+                    ServiceAnnouncementResolverService.deviceVotes(run.serviceAnnouncements))));
     // Each host's whole score board and rule votes, so a rule change can be re-scored (#925).
     for (HostClassificationEntity h : hostClassifications) {
       HostClassifier.Board board = boards.get(h.getIp());
@@ -754,6 +844,10 @@ public class AnalysisService {
       conversation.setTransport(convInfo.getTransport());
       conversation.setBytesSrcToDst(convInfo.getBytesSrcToDst());
       conversation.setBytesDstToSrc(convInfo.getBytesDstToSrc());
+      conversation.setPacketsSrcToDst(convInfo.getPacketsSrcToDst());
+      conversation.setPacketsDstToSrc(convInfo.getPacketsDstToSrc());
+      conversation.setDurationMs(convInfo.getStartTime() == null || convInfo.getEndTime() == null ? null
+          : java.time.Duration.between(convInfo.getStartTime(), convInfo.getEndTime()).toMillis());
       conversation.setSrcMac(convInfo.getSrcMac());
       conversation.setDstMac(convInfo.getDstMac());
       conversation.setConnectionOutcome(
@@ -962,6 +1056,10 @@ public class AnalysisService {
     } catch (Throwable t) {
       log.error("[{}] File extraction failed", run.fileId, t);
       recordExtractionFailure(run.fileId);
+    } finally {
+      // Extraction reports its stage after the analysis cleared its progress, which put the entry
+      // back; without this it stayed, read by every instance as "still analysing" (#1391).
+      analysisProgressService.clear(run.fileId);
     }
     try {
       // AFTER_COMMIT listeners (identity adjudication, the auto story) need a transaction to
@@ -1030,6 +1128,7 @@ public class AnalysisService {
     file.setExtractionStatus(file.isEnableFileExtraction() ? FileEntity.EXTRACTION_RUNNING : null);
     file.setExtractionError(null);
     file.setExtractionStartedAt(file.isEnableFileExtraction() ? java.time.LocalDateTime.now() : null);
+    file.setExtractionOwner(file.isEnableFileExtraction() && instances != null ? instances.id() : null);
     file.setPacketCount(
         parseResult.getPacketCount() != null ? parseResult.getPacketCount().intValue() : null);
     file.setTotalBytes(parseResult.getTotalBytes());
@@ -1501,4 +1600,13 @@ public class AnalysisService {
     return n == null ? 0L : ((Number) n).longValue();
   }
 
+
+  /** Each source's device votes, per host: LLDP/CDP, OS fingerprints (#1487), service announcements (#1458). */
+  @SafeVarargs
+  private static Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> votes(
+      Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>>... sources) {
+    Map<String, List<com.tracepcap.analysis.spi.ClassificationHint>> out = new LinkedHashMap<>();
+    for (var s : sources) s.forEach((ip, v) -> out.computeIfAbsent(ip, k -> new ArrayList<>()).addAll(v));
+    return out;
+  }
 }

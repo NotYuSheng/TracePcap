@@ -68,8 +68,34 @@ public class ExtractedFileEntity {
   @Column(name = "source_url", length = 2000)
   private String sourceUrl;
 
+  /**
+   * Where it came from beyond a URL (#1483): "SMB \\server\share\path", "Email from … to …:
+   * Subject", "TFTP read of payload.bin". Null for HTTP and carved files.
+   */
+  @Column(name = "source_detail", length = 1000)
+  private String sourceDetail;
+
+  /** The extracted file this one was inside: an email attachment's .eml (#1483). */
+  @Column(name = "parent_id")
+  private UUID parentId;
+
   @Column(name = "skipped_reason", length = 100)
   private String skippedReason;
+
+  /** A malware-scan verdict (#1488): "malicious", or null when not checked / no match. */
+  @Column(name = "scan_verdict", length = 16)
+  private String scanVerdict;
+
+  /** The verdict's detail: the malware family, or which check flagged it. */
+  @Column(name = "scan_detail", length = 255)
+  private String scanDetail;
+
+  /**
+   * A fingerprint of the scanner setup that produced the verdict (#1488): the backfill rescans a
+   * file whose fingerprint isn't the current one. Null when never fully scanned.
+   */
+  @Column(name = "scanned_with", length = 64)
+  private String scannedWith;
 
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)

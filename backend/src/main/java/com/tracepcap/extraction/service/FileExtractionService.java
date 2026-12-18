@@ -31,7 +31,8 @@ import org.springframework.stereotype.Service;
  * <p>Two strategies are used:
  *
  * <ol>
- *   <li>HTTP objects via {@code tshark --export-objects http}
+ *   <li>HTTP objects via {@code tshark --export-objects http}; SMB and email objects likewise, and
+ *       TFTP transfers reassembled from their blocks (#1483), see {@link ProtocolObjects}
  *   <li>Raw TCP/UDP streams: conversations where packets had file-type detections are reconstructed
  *       and scanned for known magic-byte signatures.
  * </ol>
@@ -163,6 +164,7 @@ public class FileExtractionService implements FileExtractionStage {
   private final PacketLookup packetLookup;
   private final StorageService storageService;
   private final ExtractionLimits limits;
+  private final com.tracepcap.extraction.service.scan.FileScanService fileScanService;
 
   // -------------------------------------------------------------------------
   // Public entry point
@@ -205,6 +207,12 @@ public class FileExtractionService implements FileExtractionStage {
     }
 
     try {
+      httpCovered.addAll(extractProtocolObjects(file, tempPcapFile, allConvs));
+    } catch (Exception e) {
+      log.warn("SMB / email / TFTP extraction failed for {}: {}", file.getId(), e.getMessage());
+    }
+
+    try {
       extractFromRawStreams(file, tempPcapFile, allConvs, httpCovered);
     } catch (Exception e) {
       log.warn("Raw stream extraction failed for {}: {}", file.getId(), e.getMessage());
@@ -227,6 +235,51 @@ public class FileExtractionService implements FileExtractionStage {
     if (tp != null && ENCRYPTED.matcher(tp.toUpperCase()).find()) return true;
     if (app != null && ENCRYPTED.matcher(app.toUpperCase()).find()) return true;
     return c.tls() != null && (c.tls().ja3Client() != null || c.tls().tlsVersion() != null);
+  }
+
+  /**
+   * SMB and email objects, and TFTP transfers (#1483), each with where it came from; an email's
+   * attachments are stored as their own files linked to it. Returns the conversations they came
+   * from, so raw carving doesn't take the same files again.
+   */
+  private Set<UUID> extractProtocolObjects(FileEntity file, File pcap, List<ConversationFacts> convs) throws Exception {
+    Set<UUID> covered = new java.util.HashSet<>();
+    ProtocolObjects.Conversations lookup = (s, sp, d, dp) -> {
+      ConversationFacts c = convs.isEmpty() ? null : findConvByEndpoints(convs, s, sp, d, dp);
+      return c == null ? null : c.id();
+    };
+    long max = limits.maxFileSizeBytes();
+    File tmp = Files.createTempDirectory("tshark-objects-").toFile();
+    try {
+      List<ProtocolObjects.Found> found = new ArrayList<>();
+      for (String kind : List.of("smb", "imf", "tftp")) {
+        File dir = new File(tmp, kind);
+        if (!dir.mkdirs()) continue;
+        found.addAll(switch (kind) {
+          case "smb" -> ProtocolObjects.smb(pcap, dir, lookup);
+          case "imf" -> ProtocolObjects.email(pcap, dir, lookup, max);
+          default -> ProtocolObjects.tftp(pcap, dir, lookup, max);
+        });
+      }
+      if (!found.isEmpty()) log.info("Exported {} SMB / email / TFTP object(s) from PCAP {}", found.size(), file.getId());
+      for (ProtocolObjects.Found f : found) {
+        try {
+          if (f.conversationId() != null) covered.add(f.conversationId());
+          UUID stored = processLocalFile(file, f.conversationId(), f.file(), f.method(), f.name(), null, f.detail(), null);
+          for (ProtocolObjects.Attachment a : f.attachments()) {
+            File att = new File(tmp, UUID.randomUUID() + ".att");
+            Files.write(att.toPath(), a.data());
+            processLocalFile(file, f.conversationId(), att, "email_attachment", a.name(), null,
+                "Attachment of " + f.detail(), stored);
+          }
+        } catch (Exception e) {
+          log.warn("Failed to store {} object {}: {}", f.method(), f.name(), e.getMessage());
+        }
+      }
+    } finally {
+      deleteDir(tmp);
+    }
+    return covered;
   }
 
   /** Exports HTTP objects; returns the conversations they came from. */
@@ -694,7 +747,7 @@ public class FileExtractionService implements FileExtractionStage {
       if (extractedFileRepository.existsByFileIdAndSha256(file.getId(), sha256)) continue;
 
       String mime = detectMime(fileData);
-      storeExtractedFile(file, conv.id(), fileData, name, mime, sha256, "magic_bytes", null);
+      storeExtractedFile(file, conv.id(), fileData, name, mime, sha256, "magic_bytes", null, null, null);
     }
     return capReached;
   }
@@ -926,6 +979,9 @@ public class FileExtractionService implements FileExtractionStage {
       int windowEnd = Math.min(start + 32, data.length);
       String mime = detectMime(Arrays.copyOfRange(data, start, windowEnd));
       if ("application/octet-stream".equals(mime) || "text/plain".equals(mime)) continue;
+      // Weak magic (ICO's 00 00 01 00, PCX's 0A ..) matches raw DNS / DHCP bytes, and Tika confirms
+      // it from the same magic. Validate the header's structure before believing it (#1537).
+      if (!structurallyPlausible(mime, data, start)) continue;
 
       String ext;
       try {
@@ -945,6 +1001,69 @@ public class FileExtractionService implements FileExtractionStage {
       state = 0;
     }
     return results;
+  }
+
+  /**
+   * A structural sanity check for file types whose magic is short and structureless, so Aho-Corasick
+   * plus Tika alone match them inside unrelated protocol bytes (#1537). Types not listed here keep
+   * their magic-plus-Tika result; the listed ones must also have a plausible header.
+   */
+  static boolean structurallyPlausible(String mime, byte[] data, int start) {
+    if (mime.equals("image/vnd.microsoft.icon") || mime.equals("image/x-icon")) {
+      return looksLikeIco(data, start);
+    }
+    if (mime.equals("image/vnd.zbrush.pcx") || mime.equals("image/x-pcx")) {
+      return looksLikePcx(data, start);
+    }
+    return true;
+  }
+
+  /**
+   * An ICO/CUR header: reserved 0, type 1 (icon) or 2 (cursor), a sane image count, and a first
+   * directory entry whose image sits inside the stream. DNS and DHCP bytes that happen to start
+   * {@code 00 00 01 00} don't satisfy this.
+   */
+  static boolean looksLikeIco(byte[] d, int o) {
+    if (o + 6 > d.length || le16(d, o) != 0) return false;
+    int type = le16(d, o + 2);
+    int count = le16(d, o + 4);
+    if ((type != 1 && type != 2) || count < 1 || count > 64) return false;
+    int dirEnd = 6 + count * 16;
+    if (o + dirEnd > d.length) return false;
+    int e = o + 6; // the first directory entry
+    if (d[e + 3] != 0) return false; // its reserved byte
+    long size = le32(d, e + 8);
+    long off = le32(d, e + 12);
+    return size > 0 && off >= dirEnd && off + size <= (long) d.length - o;
+  }
+
+  /**
+   * A PCX header: manufacturer 0x0A, one of the registered versions and RLE encoding, a sane bit
+   * depth and plane count, its always-zero reserved byte, and a window of positive size. A real PCX
+   * file has a full 128-byte header, so a candidate shorter than that isn't one. Checking this much
+   * is what stops protocol bytes starting 0x0A (DHCP, DNS) being carved as a PCX (#1537).
+   */
+  static boolean looksLikePcx(byte[] d, int o) {
+    if (o + 128 > d.length || (d[o] & 0xFF) != 0x0A) return false;
+    int version = d[o + 1] & 0xFF;
+    int encoding = d[o + 2] & 0xFF;
+    int bpp = d[o + 3] & 0xFF;
+    // Versions 2, 3 and 5 only — the magic patterns register just those (0A 02 / 0A 03 / 0A 05).
+    if (version != 2 && version != 3 && version != 5) return false;
+    if ((encoding != 0 && encoding != 1) || (bpp != 1 && bpp != 2 && bpp != 4 && bpp != 8)) return false;
+    if (d[o + 64] != 0) return false; // the reserved byte
+    int planes = d[o + 65] & 0xFF;
+    if (planes != 1 && planes != 3 && planes != 4) return false;
+    int xmin = le16(d, o + 4), ymin = le16(d, o + 6), xmax = le16(d, o + 8), ymax = le16(d, o + 10);
+    return xmax > xmin && ymax > ymin && (xmax - xmin) < 32768 && (ymax - ymin) < 32768;
+  }
+
+  private static int le16(byte[] b, int at) {
+    return (b[at] & 0xFF) | ((b[at + 1] & 0xFF) << 8);
+  }
+
+  private static long le32(byte[] b, int at) {
+    return (b[at] & 0xFFL) | ((b[at + 1] & 0xFFL) << 8) | ((b[at + 2] & 0xFFL) << 16) | ((b[at + 3] & 0xFFL) << 24);
   }
 
   /**
@@ -1041,8 +1160,22 @@ public class FileExtractionService implements FileExtractionStage {
   private void processLocalFile(
       FileEntity file, UUID conversationId, File localFile, String method, String shownName, String sourceUrl)
       throws Exception {
+    processLocalFile(file, conversationId, localFile, method, shownName, sourceUrl, null, null);
+  }
+
+  /**
+   * Stores one file; returns its id, or the id of the file already stored with the same contents,
+   * or null when it was skipped (empty, or over the size limit).
+   *
+   * @param detail where it came from beyond a URL (#1483); null for none
+   * @param parentId the file it was inside (an attachment's email); null for none
+   */
+  private UUID processLocalFile(
+      FileEntity file, UUID conversationId, File localFile, String method, String shownName, String sourceUrl,
+      String detail, UUID parentId)
+      throws Exception {
     long rawSize = localFile.length();
-    if (rawSize == 0) return;
+    if (rawSize == 0) return null;
     if (rawSize > limits.maxFileSizeBytes()) {
       log.warn(
           "Skipping extracted file {} ({} bytes) — exceeds {} MB limit",
@@ -1050,17 +1183,18 @@ public class FileExtractionService implements FileExtractionStage {
           rawSize,
           limits.getMaxFileSizeMb());
       recordSkippedFile(file, conversationId, shownName, rawSize, method);
-      return;
+      return null;
     }
     byte[] data = Files.readAllBytes(localFile.toPath());
     String sha256 = sha256Hex(data);
-    if (extractedFileRepository.existsByFileIdAndSha256(file.getId(), sha256)) return;
+    var existing = extractedFileRepository.findFirstByFileIdAndSha256(file.getId(), sha256);
+    if (existing.isPresent()) return existing.get().getId();
 
     String mime = detectMime(data);
-    storeExtractedFile(file, conversationId, data, shownName, mime, sha256, method, sourceUrl);
+    return storeExtractedFile(file, conversationId, data, shownName, mime, sha256, method, sourceUrl, detail, parentId);
   }
 
-  private void storeExtractedFile(
+  private UUID storeExtractedFile(
       FileEntity file,
       UUID conversationId,
       byte[] data,
@@ -1068,12 +1202,25 @@ public class FileExtractionService implements FileExtractionStage {
       String mimeType,
       String sha256,
       String method,
-      String sourceUrl) {
+      String sourceUrl,
+      String detail,
+      UUID parentId) {
 
     String minioPath =
         StorageService.extractedPrefix(file.getId()) + UUID.randomUUID() + "/" + sanitize(filename);
 
     storageService.uploadBytes(data, minioPath, mimeType);
+
+    // Scan the bytes (hash list, ClamAV, …) and keep the strongest verdict (#1488).
+    var outcome = fileScanService.scanAll(sha256, data);
+    var scan = outcome.result();
+    String scanVerdict = scan.verdict();
+    String scanDetail = scan.detail();
+    // Which setup judged it; null when a scanner couldn't answer, so the backfill retries it.
+    String scannedWith = outcome.complete() ? fileScanService.signature().orElse(null) : null;
+    if (scan.isMalicious()) {
+      log.warn("Extracted file {} (sha256={}) flagged by a scan: {}", filename, sha256, scanDetail);
+    }
 
     ExtractedFileEntity entity =
         ExtractedFileEntity.builder()
@@ -1086,10 +1233,16 @@ public class FileExtractionService implements FileExtractionStage {
             .minioPath(minioPath)
             .extractionMethod(method)
             .sourceUrl(sourceUrl == null || sourceUrl.length() <= 2000 ? sourceUrl : sourceUrl.substring(0, 2000))
+            .sourceDetail(detail == null || detail.length() <= 1000 ? detail : detail.substring(0, 1000))
+            .parentId(parentId)
+            .scanVerdict(scanVerdict)
+            .scanDetail(scan.storedDetail())
+            .scannedWith(scannedWith)
             .build();
 
     extractedFileRepository.save(entity);
     log.info("Stored extracted file: {} ({} bytes, sha256={})", filename, data.length, sha256);
+    return entity.getId();
   }
 
   private void recordSkippedFile(

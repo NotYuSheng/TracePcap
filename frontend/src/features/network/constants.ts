@@ -181,33 +181,24 @@ export function buildProtocolLegend(
 }
 
 /**
- * Single source of truth for all per-node-type display properties.
- * Adding a new NodeType requires only one change here.
+ * A nodeType's name, for text only (e.g. the axis-conflict note). A node's colour and icon come from
+ * its Identity (`deviceTypeColor` / `deviceTypeIcon` over `nodeIdentityKey`), one palette (#499);
+ * this table had a second one, in which "Web Server" was another colour and icon.
  */
-export const NODE_TYPE_CONFIG: Record<NodeType, {
-  label: string;
-  icon: string;
-  badgeClass: string;
-  color: string;
-}> = {
-  'dns-server':      { label: 'DNS Server',       icon: 'bi-globe2',          badgeClass: 'bg-warning text-dark', color: '#f39c12' },
-  'web-server':      { label: 'Web Server',        icon: 'bi-server',          badgeClass: 'bg-success',           color: '#2ecc71' },
-  'ssh-server':      { label: 'SSH Server',        icon: 'bi-terminal',        badgeClass: 'bg-info text-dark',    color: '#1abc9c' },
-  'ftp-server':      { label: 'FTP Server',        icon: 'bi-folder-symlink',  badgeClass: 'bg-secondary',         color: '#16a085' },
-  'mail-server':     { label: 'Mail Server',       icon: 'bi-envelope',        badgeClass: 'bg-danger',            color: '#e91e63' },
-  'dhcp-server':     { label: 'DHCP Server',       icon: 'bi-broadcast',       badgeClass: 'bg-secondary',         color: '#8e44ad' },
-  'ntp-server':      { label: 'NTP Server',        icon: 'bi-clock',           badgeClass: 'bg-dark',              color: '#6c3483' },
-  'database-server': { label: 'Database Server',   icon: 'bi-database',        badgeClass: 'bg-danger',            color: '#e67e22' },
-  router:            { label: 'Router / Gateway',  icon: 'bi-router',          badgeClass: 'bg-warning text-dark', color: '#d4ac0d' },
-  client:            { label: 'Client',            icon: 'bi-laptop',          badgeClass: 'bg-primary',           color: '#3498db' },
-  'l2-device':       { label: 'L2 Device',         icon: 'bi-ethernet',        badgeClass: 'bg-teal text-white',   color: '#1abc9c' },
-  unknown:           { label: 'Unknown',           icon: 'bi-question-circle', badgeClass: 'bg-light text-dark',   color: '#95a5a6' },
+export const NODE_TYPE_CONFIG: Record<NodeType, { label: string }> = {
+  'dns-server': { label: 'DNS Server' },
+  'web-server': { label: 'Web Server' },
+  'ssh-server': { label: 'SSH Server' },
+  'ftp-server': { label: 'FTP Server' },
+  'mail-server': { label: 'Mail Server' },
+  'dhcp-server': { label: 'DHCP Server' },
+  'ntp-server': { label: 'NTP Server' },
+  'database-server': { label: 'Database Server' },
+  router: { label: 'Router / Gateway' },
+  client: { label: 'Client' },
+  'l2-device': { label: 'L2 Device' },
+  unknown: { label: 'Unknown' },
 };
-
-/** @deprecated Use NODE_TYPE_CONFIG[type].label instead. */
-export const NODE_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  Object.entries(NODE_TYPE_CONFIG).map(([k, v]) => [k, v.label])
-);
 
 /**
  * Converts a raw activeNodeFilters key (e.g. "id:WEB_SERVER", "id:MOBILE") to a
@@ -284,7 +275,3 @@ export function buildActiveFilterLabels(filters: {
   return labels;
 }
 
-/** @deprecated Use NODE_TYPE_CONFIG[type].color instead. */
-export const NODE_TYPE_COLORS: Record<string, string> = Object.fromEntries(
-  Object.entries(NODE_TYPE_CONFIG).map(([k, v]) => [k, v.color])
-);

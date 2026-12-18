@@ -1,6 +1,8 @@
 package com.tracepcap.knowledge.service;
 
 import com.tracepcap.analysis.spi.ConversationLookup;
+import com.tracepcap.common.attack.AttackTag;
+import com.tracepcap.common.text.Humanize;
 import com.tracepcap.knowledge.spi.Category;
 import com.tracepcap.knowledge.spi.EvidenceSource;
 import com.tracepcap.knowledge.spi.InvestigationReport;
@@ -45,10 +47,32 @@ public class CategoryCoverage {
    * @param reason why it is not observable, or why it is open with no check; null otherwise
    */
   public record CategoryStatus(
-      Category category, Status status, boolean unchecked, String reason, List<Lead> leads) {}
+      Category category, Status status, boolean unchecked, String reason, List<Lead> leads,
+      List<AttackTagging.TechniqueEvidence> techniques, List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
+
+    public CategoryStatus {
+      leads = leads == null ? List.of() : List.copyOf(leads);
+      techniques = techniques == null ? List.of() : List.copyOf(techniques);
+      dismissed = dismissed == null ? List.of() : List.copyOf(dismissed);
+    }
+
+    /** Without the analyst's dismissals. */
+    public CategoryStatus(
+        Category category, Status status, boolean unchecked, String reason, List<Lead> leads,
+        List<AttackTagging.TechniqueEvidence> techniques) {
+      this(category, status, unchecked, reason, leads, techniques, List.of());
+    }
+
+    /** Without ATT&CK techniques. */
+    public CategoryStatus(
+        Category category, Status status, boolean unchecked, String reason, List<Lead> leads) {
+      this(category, status, unchecked, reason, leads, List.of(), List.of());
+    }
+  }
 
   private final CategoryCatalogue catalogue;
   private final ConversationLookup conversations;
+  private final AttackTagging attackTagging;
 
   public List<CategoryStatus> coverage(
       UUID fileId, InvestigationReport report, CaptureContextService.CaptureContext context,
@@ -58,8 +82,126 @@ public class CategoryCoverage {
         conversations.distinctValues(fileId, ConversationLookup.Facet.PROTOCOL));
     Set<String> apps = new HashSet<>(
         conversations.distinctValues(fileId, ConversationLookup.Facet.APP_NAME));
-    return withHoneypots(withContext(compute(catalogue.entries(), answeredQuestions(report),
-        ruledOutQuestions(report), l7, apps), context), honeypots, context);
+    return withTechniques(withHoneypots(withContext(compute(catalogue.entries(),
+        answeredQuestions(report), ruledOutQuestions(report), l7, apps), context), honeypots, context),
+        attackTagging.byTactic(fileId, report), attackTagging.dismissed(fileId));
+  }
+
+  /** {@link #withTechniques(List, Map)} with no dismissals. */
+  static List<CategoryStatus> withTechniques(
+      List<CategoryStatus> statuses, Map<String, List<AttackTagging.TechniqueEvidence>> byTactic) {
+    return withTechniques(statuses, byTactic, List.of());
+  }
+
+  /**
+   * Each tactic's ATT&CK techniques (#1477), and what they change. Every tactic with tags shows them,
+   * and tagged alerts become a lead to their conversations. Its status changes only on strong
+   * evidence: a rule's own tag or a TracePcap check opens a tactic the checks ruled out or that rarely
+   * shows on the wire, so Discovery and Impact get something to look at from the IDS alone. A guess
+   * from a rule's class never overturns a verdict, and a tactic that never shows in traffic (Resource
+   * Development) keeps its status whatever a rule says.
+   */
+  static List<CategoryStatus> withTechniques(
+      List<CategoryStatus> statuses, Map<String, List<AttackTagging.TechniqueEvidence>> byTactic,
+      List<com.tracepcap.common.attack.AttackCalls.Call> dismissed) {
+    if (byTactic.isEmpty() && dismissed.isEmpty()) return statuses;
+    List<CategoryStatus> out = new ArrayList<>();
+    for (CategoryStatus s : statuses) {
+      String tactic = s.category().attackId();
+      List<AttackTagging.TechniqueEvidence> tags =
+          tactic == null ? List.of() : byTactic.getOrDefault(tactic, List.of());
+      List<com.tracepcap.common.attack.AttackCalls.Call> gone =
+          tactic == null ? List.of() : dismissed.stream().filter(c -> c.tacticId().equals(tactic)).toList();
+      if (tags.isEmpty()) {
+        out.add(gone.isEmpty() ? s : new CategoryStatus(s.category(), s.status(), s.unchecked(), s.reason(),
+            s.leads(), s.techniques(), gone));
+        continue;
+      }
+      List<Lead> leads = new ArrayList<>(s.leads());
+      Lead alerts = alertLead(tags);
+      if (alerts != null) leads.add(alerts);
+      Lead ruleLead = detectionRuleLead(tags);
+      if (ruleLead != null) leads.add(ruleLead);
+      boolean strong = tags.stream().anyMatch(e -> e.tag().source() != AttackTag.Source.RULE_CLASS);
+      boolean never = s.category().visibility() == Category.Visibility.NEVER;
+      Status status = s.status();
+      String why = s.reason();
+      if (status == Status.OPEN) {
+        why = s.unchecked() ? "no check covers this yet, but " + tagged(tags)
+            : why == null ? tagged(tags) : why + "; " + tagged(tags);
+      } else if (strong && !never && (status == Status.RULED_OUT || status == Status.NOT_OBSERVABLE)) {
+        // Keep what the verdict said, and say what overturned it.
+        String was = s.status() == Status.RULED_OUT ? "the checks ruled it out"
+            : why == null ? "it rarely shows on the wire" : why;
+        why = was + ", but " + tagged(tags);
+        status = Status.OPEN;
+      }
+      out.add(new CategoryStatus(s.category(), status, s.unchecked(), why, leads, tags, gone));
+    }
+    return out;
+  }
+
+  /** "2 IDS alerts here are tagged with it" / "the downloads check tags it". */
+  private static String tagged(List<AttackTagging.TechniqueEvidence> tags) {
+    // An analyst's own addition is said as theirs: a reader must see a person reopened it.
+    List<String> analysts = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.ANALYST)
+        .map(e -> e.tag().basis()).distinct().toList();
+    if (!analysts.isEmpty()) {
+      return String.join(" and ", analysts) + " added it by hand";
+    }
+    // Your detection rules: named, with the conversations they matched.
+    List<String> rules = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.DETECTION_RULE)
+        .map(e -> "the detection rule " + e.tag().basis() + " matched " + Humanize.plural(e.count(), "conversation"))
+        .toList();
+    int alerts = alertCount(tags);
+    List<String> parts = new ArrayList<>();
+    String byChecks = checksTagging(tags);
+    if (byChecks != null) parts.add(byChecks);
+    if (alerts > 0) {
+      parts.add(Humanize.plural(alerts, "IDS alert") + " here " + (alerts == 1 ? "is" : "are") + " tagged with it");
+    }
+    parts.addAll(rules);
+    return parts.isEmpty() ? "it is tagged here" : String.join(", and ", parts);
+  }
+
+  /** The alerts behind a tactic's tags, each counted once even when its rule gives two techniques. */
+  static int alertCount(List<AttackTagging.TechniqueEvidence> tags) {
+    Map<String, Integer> bySig = new LinkedHashMap<>();
+    tags.forEach(e -> e.alertsBySignature().forEach((sig, n) -> bySig.merge(sig, n, Math::max)));
+    return bySig.values().stream().mapToInt(Integer::intValue).sum();
+  }
+
+  /** "the downloads check tags it" / "the c2 and lateral-movement checks tag it"; null with none. */
+  private static String checksTagging(List<AttackTagging.TechniqueEvidence> tags) {
+    List<String> checks = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.CHECK)
+        .map(e -> e.tag().basis()).filter(java.util.Objects::nonNull)
+        .map(b -> b.split(":", 2)[0].trim()).distinct().toList();
+    if (checks.isEmpty()) return null;
+    String joined = checks.size() == 1 ? checks.get(0)
+        : String.join(", ", checks.subList(0, checks.size() - 1)) + " and " + checks.get(checks.size() - 1);
+    return "the " + joined + (checks.size() == 1 ? " check tags it" : " checks tag it");
+  }
+
+  /** The conversations your detection rules tagged with a tactic matched, as a link to them (#1481). */
+  private static Lead detectionRuleLead(List<AttackTagging.TechniqueEvidence> tags) {
+    // The Conversations filter splits its list on commas, so a rule name holding one can't be named.
+    List<String> names = tags.stream().filter(e -> e.tag().source() == AttackTag.Source.DETECTION_RULE)
+        .map(e -> e.tag().basis()).filter(n -> n != null && !n.contains(",")).distinct().toList();
+    if (names.isEmpty()) return null;
+    return new Lead("Your detection rules' matches",
+        Humanize.plural(names.size(), "rule") + ": " + String.join(", ", names),
+        "customSignatures=" + URLEncoder.encode(String.join(",", names), StandardCharsets.UTF_8).replace("+", "%20"));
+  }
+
+  /** The alerts tagged with a tactic, as a link to their conversations. */
+  private static Lead alertLead(List<AttackTagging.TechniqueEvidence> tags) {
+    // The Conversations filter splits its list on commas, so a signature holding one can't be named.
+    List<String> sigs = tags.stream().flatMap(e -> e.signatures().stream())
+        .filter(sig -> !sig.contains(",")).distinct().limit(AttackTagging.MAX_SIGNATURES * 2L).toList();
+    if (sigs.isEmpty()) return null;
+    return new Lead("IDS alerts tagged with it",
+        Humanize.plural(alertCount(tags), "alert") + " from " + Humanize.plural(sigs.size(), "rule"),
+        "suricataAlerts=" + URLEncoder.encode(String.join(",", sigs), StandardCharsets.UTF_8).replace("+", "%20"));
   }
 
   /**

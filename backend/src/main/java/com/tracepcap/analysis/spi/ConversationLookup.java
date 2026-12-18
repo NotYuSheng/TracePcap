@@ -71,7 +71,21 @@ public interface ConversationLookup {
       Long bytesSrcToDst,
       Long bytesDstToSrc,
       Integer vlanId,
-      Integer fragmentedPackets) {
+      Integer fragmentedPackets,
+      Long packetsSrcToDst,
+      Long packetsDstToSrc) {
+
+    /** Without packets each way (#427): captures analysed before they were counted. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc,
+        Integer vlanId, Integer fragmentedPackets) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, vlanId, fragmentedPackets, null, null);
+    }
 
     /** Without fragments (#345): none, or a capture analysed before they were counted. */
     public FlowIdentity(
@@ -325,6 +339,9 @@ public interface ConversationLookup {
    */
   List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip);
 
+  /** The busiest {@code limit} of them, same order; reads no more rows than that (#1489). */
+  List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip, int limit);
+
   /**
    * The named conversations, for a caller that already holds their ids — typically because it just
    * caused them to be written. Ids with no matching row are skipped, so the result may be shorter
@@ -468,6 +485,13 @@ public interface ConversationLookup {
 
   /** Every conversation in the file that carried a TLS certificate. */
   List<ConversationFacts> tlsConversations(UUID fileId);
+
+  /**
+   * Every TLS conversation of the file, read a page at a time (#1486): with a certificate, a
+   * negotiated version, or a client fingerprint. Wider than {@link #tlsConversations(UUID)}, which
+   * keeps only those that sent a certificate.
+   */
+  List<ConversationFacts> tlsSessions(UUID fileId);
 
   /** Total packets across the file's conversations — summed in the database. */
   long sumPackets(UUID fileId);

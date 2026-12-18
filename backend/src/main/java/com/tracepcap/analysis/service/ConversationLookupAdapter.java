@@ -79,8 +79,10 @@ public class ConversationLookupAdapter implements ConversationLookup {
         switch (params.getSortBy()) {
           case "packets" -> "packetCount";
           case "bytes" -> "totalBytes";
-          // Duration is computed, not stored; startTime is the closest stored proxy.
-          case "duration" -> "startTime";
+          // Stored since #427; before, this sorted by start time, the duration being only computed.
+          case "duration" -> "durationMs";
+          // Which way the bytes went (#427): a big upload and a big download are different findings.
+          case "bytesSrcToDst", "bytesDstToSrc" -> params.getSortBy();
           case "srcIp", "dstIp", "startTime", "endTime", "protocol" -> params.getSortBy();
           // Unknown field: unsorted beats an InvalidDataAccessApiUsageException from a bad property.
           default -> null;
@@ -88,7 +90,9 @@ public class ConversationLookupAdapter implements ConversationLookup {
     if (field == null) return Sort.unsorted();
     Sort.Direction dir =
         "desc".equalsIgnoreCase(params.getSortDir()) ? Sort.Direction.DESC : Sort.Direction.ASC;
-    return Sort.by(dir, field);
+    // Empty last either way: a capture analysed before a column existed has none, and "most sent"
+    // shouldn't open on conversations that simply weren't measured.
+    return Sort.by(new Sort.Order(dir, field).nullsLast());
   }
 
   @Override
@@ -101,6 +105,13 @@ public class ConversationLookupAdapter implements ConversationLookup {
     // The repository query carries ORDER BY packetCount DESC, which the port promises. Kept here
     // rather than re-sorted: the DB already did it.
     return repository.findByFileIdAndIp(fileId, ip).stream()
+        .map(ConversationLookupAdapter::toFacts)
+        .toList();
+  }
+
+  @Override
+  public List<ConversationFacts> conversationFactsForIp(UUID fileId, String ip, int limit) {
+    return repository.findByFileIdAndIp(fileId, ip, PageRequest.of(0, limit)).stream()
         .map(ConversationLookupAdapter::toFacts)
         .toList();
   }
@@ -377,6 +388,15 @@ public class ConversationLookupAdapter implements ConversationLookup {
   }
 
   @Override
+  public List<ConversationFacts> tlsSessions(UUID fileId) {
+    return com.tracepcap.common.db.InPages.of(
+        (UUID after, org.springframework.data.domain.Limit limit) -> after == null
+            ? repository.findTlsFirstPage(fileId, limit)
+            : repository.findTlsPageAfter(fileId, after, limit),
+        ConversationEntity::getId, ConversationLookupAdapter::toFacts, entityManager, transactions);
+  }
+
+  @Override
   public long sumPackets(UUID fileId) {
     return repository.sumPacketsByFileId(fileId);
   }
@@ -416,7 +436,9 @@ public class ConversationLookupAdapter implements ConversationLookup {
             e.getBytesSrcToDst(),
             e.getBytesDstToSrc(),
             e.getVlanId(),
-            e.getFragmentedPackets()),
+            e.getFragmentedPackets(),
+            e.getPacketsSrcToDst(),
+            e.getPacketsDstToSrc()),
         new TlsFacts(
             e.getHostname(),
             e.getTlsIssuer(),

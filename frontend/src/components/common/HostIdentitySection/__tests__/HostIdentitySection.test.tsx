@@ -49,4 +49,21 @@ describe('HostIdentitySection identity checks (#918)', () => {
     expect(note).toHaveTextContent('Device type changed by Re-apply')
     expect(note).toHaveTextContent('(alice): it was IoT Device, until rule rtsp changed its vote')
   })
+
+  it('shows its OS guess from its handshakes, and a tool when its SYNs look like one (#1487)', async () => {
+    serve({
+      osGuesses: [
+        { ip: '10.0.0.70', side: 'REQUEST', name: 'Windows', flavor: '10 or 11', osClass: 'win', generic: false,
+          source: 'tracepcap', confidence: 80, fuzzy: false, signature: '4:128:0:1460:64240,8:mss,nop,ws,nop,nop,sok:df,id+:0',
+          matched: '*:128:0:*:64240,8:mss,nop,ws,nop,nop,sok:df,id+:0', packets: 12 },
+        { ip: '10.0.0.70', side: 'REQUEST', name: 'NMap', flavor: 'SYN scan', osClass: '!', generic: false,
+          source: 'p0f', confidence: 65, fuzzy: false, signature: null, matched: null, packets: 300 },
+      ],
+    })
+    server.use(http.get('*/files/f1/adjudications/host-os/*', () => HttpResponse.json(null, { status: 404 })))
+    render(<HostIdentitySection fileId="f1" ip="10.0.0.70" />)
+    expect(await screen.findByText('Operating system')).toBeInTheDocument()
+    expect((await screen.findAllByText('Windows 10 or 11')).length).toBeGreaterThan(0)
+    expect(screen.getByTestId('host-os-tool')).toHaveTextContent('NMap SYN scan')
+  })
 })

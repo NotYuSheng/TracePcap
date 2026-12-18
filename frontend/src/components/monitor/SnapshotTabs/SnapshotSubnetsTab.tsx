@@ -4,6 +4,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetDefinition } from '@/features/subnets/types/subnet.types';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import type { NetworkSnapshot, SubnetOverrideInput } from '@/features/monitor/types/monitor.types';
 
 interface Props {
@@ -22,6 +23,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   const [subnetNewLabel, setSubnetNewLabel] = useState('');
   const [loadingGlobals, setLoadingGlobals] = useState(false);
   const [savingSubnets, setSavingSubnets] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const subnetOverridesActive = subnetCustomizeMode;
 
   // Detect unsaved subnet edits by comparing the draft against the persisted overrides.
@@ -75,11 +77,15 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
 
   const handleSaveSubnets = async () => {
     setSavingSubnets(true);
+    setSaveError(null);
     try {
       const updated = await insightsService.patchSnapshot(networkId, snapshot.id, {
         subnetOverrides: subnetDraft,
+        editVersion: snapshot.editVersion,
       });
       onSnapshotUpdated(updated);
+    } catch (err) {
+      setSaveError(staleEditMessage(err) ?? "Couldn't save the subnets. Try again.");
     } finally {
       setSavingSubnets(false);
     }
@@ -90,10 +96,13 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
     try {
       const updated = await insightsService.patchSnapshot(networkId, snapshot.id, {
         subnetOverrides: [],
+        editVersion: snapshot.editVersion,
       });
       onSnapshotUpdated(updated);
       setSubnetDraft([]);
       setSubnetCustomizeMode(false);
+    } catch (err) {
+      setSaveError(staleEditMessage(err) ?? "Couldn't reset the subnets. Try again.");
     } finally {
       setSavingSubnets(false);
     }
@@ -222,6 +231,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
               : <><i className="bi bi-floppy me-1" />Save subnet overrides</>}
           </Button>
+          {saveError && <div className="small text-danger mt-2" role="alert">{saveError}</div>}
         </>
       )}
     </div>

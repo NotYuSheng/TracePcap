@@ -39,6 +39,10 @@ export interface DetectionRuleInput {
   deviceType?: string | null;
   /** The hint's weight, 1 to 100; defaults to 40. */
   deviceTypeWeight?: number | null;
+  /** The MITRE ATT&CK tactic its matches show (#1481), e.g. TA0011. Optional. */
+  attackTacticId?: string | null;
+  /** The technique under that tactic, e.g. T1071. Optional; needs the tactic. */
+  attackTechniqueId?: string | null;
 }
 
 /** Mirrors DetectionRuleDto. */
@@ -137,6 +141,8 @@ export function toInput(r: DetectionRule): DetectionRuleInput {
     matchAll: r.matchAll,
     deviceType: r.deviceType ?? null,
     deviceTypeWeight: r.deviceTypeWeight ?? null,
+    attackTacticId: r.attackTacticId ?? null,
+    attackTechniqueId: r.attackTacticId ? (r.attackTechniqueId ?? null) : null,
   };
 }
 

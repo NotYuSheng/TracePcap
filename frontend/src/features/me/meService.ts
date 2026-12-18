@@ -9,6 +9,8 @@ export type PermissionAction =
   | 'UPLOAD_CAPTURES'
   | 'ASK_AI'
   | 'EXPORT_PACKETS'
+  | 'REVEAL_CREDENTIALS'
+  | 'VIEW_RENDERED_SESSIONS'
   | 'LABEL_HOSTS'
   | 'OVERRIDE_ANSWERS'
   | 'HOST_OCCUPANCY'

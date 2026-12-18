@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@govtechsg/sgds-react';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 
 interface Props {
@@ -15,16 +16,22 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
   const [contextDraft, setContextDraft] = useState(snapshot.context ?? '');
   const [notesDraft, setNotesDraft] = useState(snapshot.notes ?? '');
   const [savingContext, setSavingContext] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const contextChanged = contextDraft !== (snapshot.context ?? '') || notesDraft !== (snapshot.notes ?? '');
 
   const handleSaveContext = async () => {
     setSavingContext(true);
+    setSaveError(null);
     try {
       const updated = await insightsService.patchSnapshot(networkId, snapshot.id, {
         context: contextDraft,
         notes: notesDraft,
+        editVersion: snapshot.editVersion,
       });
       onSnapshotUpdated(updated);
+    } catch (err) {
+      // The draft stays: say why it didn't save (#444).
+      setSaveError(staleEditMessage(err) ?? "Couldn't save. Try again.");
     } finally {
       setSavingContext(false);
     }
@@ -64,6 +71,7 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
           : <><i className="bi bi-floppy me-1" />Save</>
         }
       </Button>
+      {saveError && <div className="small text-danger mt-2" role="alert">{saveError}</div>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { IconTooltip } from '@components/common/IconTooltip';
 import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { parseDateTime } from '@/utils/dateUtils';
 import { severityHex, severityIcon } from '@/utils/severityColors';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { describeEvent } from '@/features/monitor/utils/describeChange';
 
 interface ChangeEventBadgeProps {
@@ -24,6 +25,7 @@ export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }:
 
   const [showNotes, setShowNotes] = useState(false);
   const [draftNotes, setDraftNotes] = useState(event.notes ?? '');
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Optimistic local state so UI responds immediately
   const [localReviewed, setLocalReviewed] = useState(event.reviewed);
@@ -48,13 +50,14 @@ export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }:
 
   const handleSaveNotes = async () => {
     setSaving(true);
+    setNotesError(null);
     try {
       await onPatch(event.id, { notes: draftNotes.trim() || null });
       setLocalNotes(draftNotes.trim());
       setShowNotes(false);
-    } catch {
-      // revert draft to last saved
-      setDraftNotes(localNotes);
+    } catch (err) {
+      // Keep what they typed: say why it didn't save rather than throw their words away.
+      setNotesError(staleEditMessage(err) ?? "Couldn't save the notes. Try again.");
     } finally {
       setSaving(false);
     }
@@ -123,6 +126,7 @@ export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }:
               onChange={e => setDraftNotes(e.target.value)}
               autoFocus
             />
+            {notesError && <div className="small text-danger mt-1" role="alert">{notesError}</div>}
             <div className="d-flex gap-1 mt-1">
               <Button
                 size="sm"

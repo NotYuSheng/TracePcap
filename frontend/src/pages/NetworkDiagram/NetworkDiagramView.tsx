@@ -1,5 +1,5 @@
 import { usePermission } from '@/features/me/useMe';
-import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
+import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, type MapEditsCarriedFrom, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
 import { NetworkMapGroupsModal } from '@/features/network/components/NetworkMapGroupsModal';
 import { useStore } from '@/store';
 import { buildGroupTree, layoutGroups, leafGroups } from '@/features/network/services/networkGroups';
@@ -46,6 +46,9 @@ import type { NetworkFilterCounts } from '@components/network/NetworkControls/Ne
 import { SideDrawer, FilterDrawerFooter } from '@components/common/SideDrawer';
 import { TrafficCard } from '@components/network/TrafficCard';
 import { EntityDetailModal, graphNodeEntity } from '@components/common/EntityDetailModal';
+import { applyFocus } from '@/features/network/services/neighbourhood';
+import { isHostAddress } from '@/utils/ipClassification';
+import { GraphFocusBar } from '@components/network/GraphFocusBar/GraphFocusBar';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
 import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
@@ -109,6 +112,7 @@ export const NetworkDiagramView = ({
     activeFileTypes, setActiveFileTypes,
     activeCountries, setActiveCountries,
     activeGhostFilters, setActiveGhostFilters,
+    focus, setFocus,
   } = networkDiagramFilters;
 
   // Draft value for the custom node count input — only applied on Enter/blur
@@ -183,15 +187,22 @@ export const NetworkDiagramView = ({
   const [mapHistory, setMapHistory] = useState<NetworkMapEdits[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [confirmMapReset, setConfirmMapReset] = useState(false);
+  // In a monitored network, the arrangement of an earlier snapshot, until this capture has its own.
+  const [mapCarriedFrom, setMapCarriedFrom] = useState<MapEditsCarriedFrom | null>(null);
   // The Groups dialog, and the group it opened on (from a click on a box's name).
   const [groupsDialog, setGroupsDialog] = useState<{ focus?: string } | null>(null);
   useEffect(() => {
     let live = true;
     setMapEdits(EMPTY_MAP_EDITS);
     setMapHistory([]);
+    setMapCarriedFrom(null);
     networkMapEditsService
-      .get(fileId)
-      .then(e => live && setMapEdits(e))
+      .load(fileId)
+      .then(r => {
+        if (!live) return;
+        setMapEdits(r.edits);
+        setMapCarriedFrom(r.carriedFrom);
+      })
       .catch(() => live && setMapEdits(EMPTY_MAP_EDITS));
     return () => {
       live = false;
@@ -203,7 +214,10 @@ export const NetworkDiagramView = ({
     setMapHistory(h => [...h.slice(-49), previous]);
     setMapEdits(next);
     setMapError(null);
+    const carried = mapCarriedFrom;
+    setMapCarriedFrom(null);
     networkMapEditsService.save(fileId, next).catch(() => {
+      setMapCarriedFrom(carried);
       setMapEdits(previous);
       setMapHistory(h => h.slice(0, -1));
       setMapError("The network map change couldn't be saved, so it was undone.");
@@ -235,7 +249,10 @@ export const NetworkDiagramView = ({
     const previous = mapEdits;
     setMapEdits(EMPTY_MAP_EDITS);
     setMapHistory([]);
+    const carried = mapCarriedFrom;
+    setMapCarriedFrom(null);
     networkMapEditsService.reset(fileId).catch(() => {
+      setMapCarriedFrom(carried);
       setMapEdits(previous);
       setMapError("The network map couldn't be reset.");
     });
@@ -416,7 +433,7 @@ export const NetworkDiagramView = ({
 
   // ─── Filter logic ────────────────────────────────────────────────────────────
 
-  const { filteredNodes, filteredEdges } = useMemo(() => {
+  const { filteredNodes: attributeNodes, filteredEdges: attributeEdges } = useMemo(() => {
     let filtered = edges;
 
     if (hasRisksOnly) {
@@ -559,6 +576,14 @@ export const NetworkDiagramView = ({
     ipFilter,
     portFilter,
   ]);
+
+  // Relational selection (#647): after the filters, so "within 2 hops of X" means of what's shown.
+  const { filteredNodes, filteredEdges, focusEmpty, routeHops } = useMemo(() => {
+    // A broadcast or multicast address can be a contact, never a route (#647).
+    const hostIds = new Set(attributeNodes.filter(n => isHostAddress(n.data.ip)).map(n => n.id));
+    const r = applyFocus(focus, attributeNodes, attributeEdges, id => hostIds.has(id));
+    return { filteredNodes: r.nodes, filteredEdges: r.edges, focusEmpty: r.empty, routeHops: r.hops };
+  }, [focus, attributeNodes, attributeEdges]);
 
   const activeFilterCount =
     activeLegendProtocols.length +
@@ -881,6 +906,24 @@ export const NetworkDiagramView = ({
                 {mapError}
               </Alert>
             )}
+            {mapCarriedFrom && layoutType === 'grouped' && (
+              <Alert variant="info" className="m-2 mb-0 small">
+                This map is arranged as in snapshot {mapCarriedFrom.snapshot} ({mapCarriedFrom.fileName}); devices new
+                since then are grouped automatically. Your first change saves the arrangement for this capture.
+              </Alert>
+            )}
+            {focus && (
+              <div className="px-2 pt-2">
+                <GraphFocusBar
+                  focus={focus}
+                  onChange={setFocus}
+                  nodes={nodes}
+                  shown={filteredNodes.length}
+                  empty={focusEmpty}
+                  routeHops={routeHops}
+                />
+              </div>
+            )}
             <Card.Body className="p-0 network-diagram-graph-body">
               <NetworkGraph
                 key={layoutType}
@@ -953,6 +996,44 @@ export const NetworkDiagramView = ({
             monitorHighlights?.get(selectedNode.data.mac ?? '')
           }
           onClose={() => setSelectedNode(null)}
+          graphActions={
+            <>
+              <Button
+                variant="outline-primary"
+                onClick={() => {
+                  setFocus({ kind: 'hops', ids: [selectedNode.id], depth: 1 });
+                  setSelectedNode(null);
+                }}
+              >
+                <i className="bi bi-bullseye me-2" aria-hidden="true" />
+                Focus on this host
+              </Button>
+              {focus?.kind === 'hops' && !focus.ids.includes(selectedNode.id) && (
+                <Button
+                  variant="outline-primary"
+                  onClick={() => {
+                    setFocus({ ...focus, ids: [...focus.ids, selectedNode.id] });
+                    setSelectedNode(null);
+                  }}
+                >
+                  <i className="bi bi-arrows-angle-expand me-2" aria-hidden="true" />
+                  Expand its neighbours
+                </Button>
+              )}
+              {focus?.kind === 'hops' && focus.ids.length === 1 && focus.ids[0] !== selectedNode.id && (
+                <Button
+                  variant="outline-primary"
+                  onClick={() => {
+                    setFocus({ kind: 'path', from: focus.ids[0], to: selectedNode.id });
+                    setSelectedNode(null);
+                  }}
+                >
+                  <i className="bi bi-signpost-split me-2" aria-hidden="true" />
+                  Route from the focus to here
+                </Button>
+              )}
+            </>
+          }
         />
       )}
 

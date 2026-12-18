@@ -67,4 +67,10 @@ public interface NetworkSnapshotRepository extends JpaRepository<NetworkSnapshot
           + " WHERE s.network.id = :networkId"
           + " ORDER BY s.snapshotOrder ASC")
   List<NetworkSnapshotEntity> findByNetworkIdWithFileOrderBySnapshotOrderAsc(@Param("networkId") UUID networkId);
+
+  /** The row, locked until the transaction ends: an edit checks and bumps its edit_version under it (#444). */
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("SELECT e FROM NetworkSnapshotEntity e WHERE e.id = :id")
+  java.util.Optional<com.tracepcap.monitor.entity.NetworkSnapshotEntity> findForEdit(
+      @org.springframework.data.repository.query.Param("id") java.util.UUID id);
 }

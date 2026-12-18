@@ -95,6 +95,17 @@ public class ConversationEntity {
   @Column(name = "bytes_dst_to_src")
   private Long bytesDstToSrc;
 
+  /** Packets sent by srcIp (to dstIp), and by dstIp (to srcIp) (#427). Null on captures analysed before. */
+  @Column(name = "packets_src_to_dst")
+  private Long packetsSrcToDst;
+
+  @Column(name = "packets_dst_to_src")
+  private Long packetsDstToSrc;
+
+  /** End minus start, stored so the list can sort by it (#427). */
+  @Column(name = "duration_ms")
+  private Long durationMs;
+
   /**
    * The VLAN its frames were tagged with (#464): the 802.1ad outer tag when there is one, else the
    * 802.1Q tag. Null when untagged (as a capture on an access port always is), priority-tagged

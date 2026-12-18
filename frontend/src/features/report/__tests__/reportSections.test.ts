@@ -10,7 +10,7 @@ describe('sectionsFor', () => {
   it('adds the evidence for the full report, less what this capture cannot have', () => {
     const off = new Set<ReportSection>(['STORY', 'EXTRACTED_FILES']);
     expect([...sectionsFor('full', off)]).toEqual([
-      'NEEDS_A_LOOK', 'HOSTS', 'MAP', 'TRAFFIC', 'CONVERSATIONS', 'APPENDIX',
+      'NEEDS_A_LOOK', 'HOSTS', 'MAP', 'ATTACK', 'TRAFFIC', 'CONVERSATIONS', 'APPENDIX',
     ]);
   });
 });

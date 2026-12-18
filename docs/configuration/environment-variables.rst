@@ -625,7 +625,7 @@ File Extraction
 ---------------
 
 Tunes the limits applied when extracting embedded files from captures. When any
-limit is hit, a warning is shown on the Extracted Files tab. See
+limit is hit, a warning is shown in **Artifacts → Files**. See
 :doc:`../features/file-extraction`.
 
 .. list-table::

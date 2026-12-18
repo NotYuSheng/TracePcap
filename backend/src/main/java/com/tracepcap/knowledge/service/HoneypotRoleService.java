@@ -158,6 +158,8 @@ public class HoneypotRoleService {
   private final HumanOverrideService overrides;
   private final ManualEvidenceRepository evidence;
   private final ObjectMapper mapper;
+  /** Each server's OS from its SYN-ACKs (#1487), to compare with what its banners claim. */
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
 
   private volatile SignatureFile signatureFile;
 
@@ -167,6 +169,7 @@ public class HoneypotRoleService {
     SignatureFile file = signatures();
     Map<String, List<String[]>> observed =
         observations(banners.banners(fileId), conversations.serverCertificates(fileId));
+    withOs(observed, osFingerprints == null ? List.of() : osFingerprints.guessesFor(fileId));
     Map<String, List<Signal>> signals = new LinkedHashMap<>();
     observed.forEach((host, seen) -> {
       List<Signal> s = signatureSignals(seen, file.signatures());
@@ -225,8 +228,10 @@ public class HoneypotRoleService {
   public HoneypotReport forHost(UUID fileId, String host) {
     SignatureFile file = signatures();
     // Only this host's rows: opening its drawer doesn't read the whole capture.
-    List<String[]> seen = observations(banners.banners(fileId, host),
-        conversations.serverCertificates(fileId, host)).getOrDefault(host, List.of());
+    Map<String, List<String[]>> own = observations(banners.banners(fileId, host),
+        conversations.serverCertificates(fileId, host));
+    withOs(own, osFingerprints == null ? List.of() : osFingerprints.guessesFor(fileId, host));
+    List<String[]> seen = own.getOrDefault(host, List.of());
     List<Signal> all = new ArrayList<>(signatureSignals(seen, file.signatures()));
     all.addAll(behaviourSignals(conversations.hostOpenings(fileId, host), seen));
     // The same query and order forFile reads, so the drawer and the Story summary agree on a host
@@ -259,6 +264,31 @@ public class HoneypotRoleService {
           .add(new String[] {"tls-cert", cert, c.port() == null ? "" : c.port().toString()});
     }
     return out;
+  }
+
+  /** What an OS fingerprint row says: "win|Windows 10 or 11". */
+  static final String OS_KIND = "os-fingerprint";
+
+  /**
+   * Adds each server's OS guess from its SYN-ACKs (#1487) to what it sent, for the mismatch check:
+   * only to servers that sent something else, since a fingerprint alone checks nothing. Only a
+   * confident (60 or more), specific, exact guess of a known family: a tool's fingerprint isn't an
+   * OS, and a fuzzy, generic or weak one is too loose to contradict a banner. Not for an address
+   * whose SYN-ACKs start at different TTLs on different ports (a NAT forwarding ports to different
+   * machines).
+   */
+  static void withOs(Map<String, List<String[]>> observed, List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
+    for (var g : guesses) {
+      if (!"RESPONSE".equals(g.side()) || g.tool() || g.fuzzy() || g.generic() || g.confidence() < 60) continue;
+      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
+      List<String[]> seen = observed.get(g.ip());
+      if (seen == null || seen.stream().noneMatch(o -> !"ttl".equals(o[0]))) continue;
+      // SYN-ACKs starting at different TTLs on different ports: more than one machine answers
+      // for this address (a NAT forwarding ports), so its banners and its fingerprint needn't be one's.
+      if (seen.stream().filter(o -> "ttl".equals(o[0])).map(o -> o[1]).distinct().count() > 1) continue;
+      if (seen.stream().anyMatch(o -> OS_KIND.equals(o[0]))) continue;
+      seen.add(new String[] {OS_KIND, g.osClass() + "|" + g.label(), ""});
+    }
   }
 
   /** The signatures one server matched, each once, strongest first. */
@@ -303,7 +333,25 @@ public class HoneypotRoleService {
           Strength.MEDIUM.points, "it answered on " + answeredPorts
               + " ports: a real server exposes a few, a low-interaction honeypot emulates many"));
     }
-    // A Windows SMB server answering with a Unix stack's TTL: what Dionaea, on Linux, looks like.
+    // Its banners against its TCP stack (#1487): a Windows SMB or IIS server whose SYN-ACKs are a
+    // Unix stack's, or an Ubuntu / Debian SSH or Apache whose are Windows'. What a low-interaction
+    // honeypot on Linux emulating Windows (Dionaea) looks like. Samba on Linux, or a proxy in front,
+    // would do it too, so it's medium, not strong.
+    String[] os = seen.stream().filter(o -> OS_KIND.equals(o[0])).findFirst().orElse(null);
+    String claims = claimedFamily(seen);
+    if (os != null && claims != null) {
+      String[] cl = os[1].split("\\|", 2);
+      String stack = cl[0];
+      String label = cl.length > 1 ? cl[1] : stack;
+      if (("win".equals(claims) && "unix".equals(stack)) || ("unix".equals(claims) && "win".equals(stack))) {
+        out.add(new Signal("behaviour", "os-mismatch", null, Strength.MEDIUM.name(), Strength.MEDIUM.points,
+            "its banners say " + ("win".equals(claims) ? "Windows" : "Linux / Unix") + ", but its TCP handshake is "
+                + label + "'s, from its SYN-ACKs' fingerprint (Samba on Linux, or a proxy in front, would do this too)"));
+      }
+      // A fingerprint of a known family settles it either way; anything else, the TTL rule below.
+      if ("win".equals(stack) || "unix".equals(stack)) return out;
+    }
+    // Without a fingerprint, the TTL alone: a Windows SMB server answering with a Unix stack's TTL.
     boolean windowsSmb = seen.stream().anyMatch(o -> "smb-os".equals(o[0]) && o[1].startsWith("Windows"));
     boolean unixTtl = seen.stream().anyMatch(o -> "ttl".equals(o[0]) && "64".equals(o[1]));
     boolean windowsTtl = seen.stream().anyMatch(o -> "ttl".equals(o[0]) && "128".equals(o[1]));
@@ -313,6 +361,29 @@ public class HoneypotRoleService {
               + " (Windows uses 128; Samba on Linux would do this too)"));
     }
     return out;
+  }
+
+  /**
+   * The OS family a server's banners claim: {@code win} for a Windows SMB native OS or an IIS HTTP
+   * server, {@code unix} for an SSH or HTTP banner naming Ubuntu, Debian, CentOS, Red Hat or Linux;
+   * null when they claim none, or both.
+   */
+  static String claimedFamily(List<String[]> seen) {
+    boolean win = false;
+    boolean unix = false;
+    for (String[] o : seen) {
+      String v = o[1] == null ? "" : o[1].toLowerCase(java.util.Locale.ROOT);
+      switch (o[0]) {
+        case "smb-os" -> win |= v.startsWith("windows");
+        case "http-server" -> {
+          win |= v.contains("microsoft-iis");
+          unix |= v.matches(".*\\((ubuntu|debian|centos|red hat|fedora|unix)\\).*");
+        }
+        case "ssh-banner" -> unix |= v.matches(".*(ubuntu|debian|centos|fedora|raspbian|freebsd).*");
+        default -> { }
+      }
+    }
+    return win == unix ? null : win ? "win" : "unix";
   }
 
   // ── The vote ──────────────────────────────────────────────────────────────────────────────

@@ -253,7 +253,8 @@ export function StorySummary({
         titleId="every-category-title"
         wide
       >
-        {(['CONTEXT', 'ENTITY', 'ACTIVITY'] as const).map(axis => {
+        {/* The ATT&CK tactics have their own tab (#1478), so they aren't listed twice. */}
+        {(['CONTEXT', 'ENTITY'] as const).map(axis => {
           const rows = cats.filter(c => c.axis === axis);
           if (rows.length === 0) return null;
           return (
@@ -281,6 +282,12 @@ export function StorySummary({
             </table>
           );
         })}
+        {cats.some(c => c.axis === 'ACTIVITY') && (
+          <p className="small mb-0" data-testid="story-attack-link">
+            The 14 MITRE ATT&amp;CK tactics, with their techniques and each host&apos;s attack flow, are on the{' '}
+            <Link to={`/analysis/${fileId}/attack`}>ATT&amp;CK tab</Link>.
+          </p>
+        )}
       </SideDrawer>
     </section>
   );

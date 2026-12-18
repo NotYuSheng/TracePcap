@@ -70,6 +70,7 @@ public class GlobalExceptionHandler {
             .error("Conflict")
             .message(ex.getMessage())
             .path(request.getRequestURI())
+            .errorCode(ex instanceof StaleEditException ? StaleEditException.CODE : null)
             .build();
     return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
   }

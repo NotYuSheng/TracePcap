@@ -1,4 +1,7 @@
 export interface Network {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   name: string;
   description: string | null;
@@ -27,10 +30,17 @@ export interface CaptureMark {
  * latest capture stops being "quiet" and becomes "no longer seen".
  */
 export interface NetworkSettings {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   /** SNAPSHOTS: count missed captures. DAYS: count days before the latest capture. */
   inactivityMode: 'SNAPSHOTS' | 'DAYS';
   /** A capture count for SNAPSHOTS, a day count for DAYS. At least 1. */
   inactivityThreshold: number;
+  /** A host's traffic this many times its usual is a volume spike (#429). Absent on old responses. */
+  volumeSpikeRatio?: number;
+  /** …when it also moved at least this many bytes. */
+  volumeSpikeMinBytes?: number;
 }
 
 export interface SubnetOverride {
@@ -49,6 +59,9 @@ export interface SubnetOverrideInput {
 }
 
 export interface NetworkSnapshot {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   networkId: string;
   fileId: string;
@@ -81,14 +94,24 @@ export type ChangeType =
   | 'SECURITY_ALERT_REMOVED'
   | 'LABEL_STALE'
   | 'BASELINE_MISSING'
-  | 'BASELINE_MISMATCH';
+  | 'BASELINE_MISMATCH'
+  | 'ATTACK_TECHNIQUE_NEW'
+  | 'OS_CHANGED'
+  | 'STP_ROOT_CHANGED'
+  | 'NEW_ROUTER'
+  | 'ARTIFACT_NEW'
+  | 'ARTIFACTS_NEW'
+  | 'VOLUME_SPIKE';
 
 export type EntityType =
-  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE';
+  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE' | 'ARTIFACT' | 'TRAFFIC';
 
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 
 export interface ChangeEvent {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   networkId: string;
   fromSnapshotId: string | null;
