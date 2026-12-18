@@ -128,4 +128,36 @@ describe('NetworkDevicesModal (#918 slice 4)', () => {
     expect(screen.getByTestId('device-row')).toHaveTextContent(bobA.mac)
     expect(screen.queryByTestId('device-suggestion')).not.toBeInTheDocument()
   })
+
+  it('marks a name carried from an earlier snapshot, says where from and only the caveats that apply (#1464)', async () => {
+    const carried = {
+      ...laptop,
+      mac: 'f8:bc:12:00:00:02', macs: ['f8:bc:12:00:00:02'], name: 'LAPTOP-7Q2', label: null, macKind: 'PRIVATE',
+      carriedName: { source: 'dhcp', snapshot: 1, fileId: 'f1', capturedAt: '2026-01-05T09:00:00Z', mac: 'f8:bc:12:00:00:02', randomisedMac: true, sharedMac: false },
+    }
+    const asked: (string | null)[] = []
+    server.use(
+      http.get('*/monitor/networks/n1/devices', ({ request }) => {
+        const observed = new URL(request.url).searchParams.get('observedNamesOnly')
+        asked.push(observed)
+        return HttpResponse.json(page(observed ? [{ ...carried, name: '10.0.0.73', carriedName: null }] : [carried]))
+      }),
+      http.get('*/monitor/networks/n1/device-counts', () => HttpResponse.json({ all: 1, irregular: 0, privateMac: 1 })),
+      http.get('*/monitor/networks/n1/device-link-suggestions', () => HttpResponse.json([])),
+    )
+    renderModal()
+    const row = (await screen.findAllByTestId('device-row'))[0]
+    const tag = within(row).getByRole('button', { name: /LAPTOP-7Q2 is carried from snapshot 1/ })
+    await userEvent.click(tag)
+    const pop = await screen.findByRole('tooltip')
+    expect(pop).toHaveTextContent('Named LAPTOP-7Q2 by DHCP in snapshot 1')
+    expect(pop).toHaveTextContent('This MAC looks randomised')
+    expect(pop).not.toHaveTextContent('Several addresses use this MAC')
+    expect(pop).toHaveTextContent('which can be cloned')
+
+    await userEvent.click(screen.getByLabelText('Observed names only'))
+    await waitFor(() => expect(screen.getAllByTestId('device-row')[0]).toHaveTextContent('10.0.0.73'))
+    expect(within(screen.getAllByTestId('device-row')[0]).queryByRole('button', { name: /carried/ })).toBeNull()
+    expect(asked).toEqual([null, 'true'])
+  })
 })

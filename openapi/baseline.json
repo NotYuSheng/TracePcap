@@ -710,6 +710,35 @@
         },
         "type": "object"
       },
+      "CarriedName": {
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mac": {
+            "type": "string"
+          },
+          "randomisedMac": {
+            "type": "boolean"
+          },
+          "sharedMac": {
+            "type": "boolean"
+          },
+          "snapshot": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CaseKnowledgeResponse": {
         "properties": {
           "entities": {
@@ -4752,6 +4781,9 @@
               "$ref": "#/components/schemas/Address"
             },
             "type": "array"
+          },
+          "carriedName": {
+            "$ref": "#/components/schemas/CarriedName"
           },
           "deviceType": {
             "type": "string"
@@ -16108,7 +16140,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/devices": {
       "get": {
-        "description": "One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first.",
+        "description": "One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first. A device that named itself in an earlier snapshot but not the latest keeps that name, with carriedName saying so; observedNamesOnly shows those under their address instead.",
         "operationId": "list_7",
         "parameters": [
           {
@@ -16134,6 +16166,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observedNamesOnly",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {

@@ -2567,7 +2567,7 @@ export interface paths {
         };
         /**
          * A network's devices across its snapshots
-         * @description One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first.
+         * @description One row per MAC: the addresses it used, the snapshots it was seen in, its label and any irregularities (duplicate MAC, virtual machine or container MAC, private MAC). show = irregular or private narrows the list; q searches name, MAC, address, vendor and label. Most recently seen first. A device that named itself in an earlier snapshot but not the latest keeps that name, with carriedName saying so; observedNamesOnly shows those under their address instead.
          */
         get: operations["list_7"];
         put?: never;
@@ -3931,6 +3931,18 @@ export interface components {
             /** Format: int64 */
             tcpWithoutHandshake?: number;
             verdict?: string;
+        };
+        CarriedName: {
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: uuid */
+            fileId?: string;
+            mac?: string;
+            randomisedMac?: boolean;
+            sharedMac?: boolean;
+            /** Format: int32 */
+            snapshot?: number;
+            source?: string;
         };
         CaseKnowledgeResponse: {
             entities?: components["schemas"]["EntityDto"][];
@@ -5361,6 +5373,7 @@ export interface components {
         };
         NetworkDeviceDto: {
             addresses?: components["schemas"]["Address"][];
+            carriedName?: components["schemas"]["CarriedName"];
             deviceType?: string;
             flags?: components["schemas"]["Flag"][];
             label?: string;
@@ -10723,6 +10736,7 @@ export interface operations {
             query?: {
                 q?: string;
                 show?: string;
+                observedNamesOnly?: boolean;
                 page?: number;
                 pageSize?: number;
             };
