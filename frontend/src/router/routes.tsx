@@ -9,6 +9,7 @@ import { ConversationPage } from '@pages/Conversation';
 import { StoryPage } from '@pages/Story';
 import { AttackPage } from '@pages/Attack/AttackPage';
 import { ArtifactsPage } from '@pages/Artifacts';
+import { HuntPage } from '@pages/Hunt';
 import { NetworkDiagramPage } from '@pages/NetworkDiagram';
 import { ComparePage } from '@pages/Compare/ComparePage';
 import { FileTabPage } from '@pages/Analysis/FileTabPage';
@@ -82,6 +83,12 @@ export const router = createBrowserRouter([
             // Everything the capture revealed (#1528); Files is its first section.
             path: 'artifacts/:section?',
             element: <ArtifactsPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            // Group, count and pivot over the capture's facts (#1491).
+            path: 'hunt',
+            element: <HuntPage />,
             errorElement: <RouteErrorBoundary />,
           },
           {

@@ -143,6 +143,7 @@ const RAIL_ITEMS: RailItem[] = [
     short: 'Artifacts',
     icon: 'bi-collection',
   },
+  { key: 'hunt', label: 'Hunt: count and pivot', short: 'Hunt', icon: 'bi-funnel' },
   {
     key: 'file',
     label: 'Capture, rules and report',
@@ -396,6 +397,7 @@ export const AnalysisPage = () => {
     else if (path.endsWith('/attack')) setActiveTab('attack');
     else if (path.includes('/network-diagram')) setActiveTab('network-diagram');
     else if (path.includes('/artifacts') || path.includes('/extracted-files')) setActiveTab('artifacts');
+    else if (path.endsWith('/hunt')) setActiveTab('hunt');
     else if (path.endsWith('/file')) setActiveTab('file');
     else setActiveTab('overview');
   }, [location.pathname]);
