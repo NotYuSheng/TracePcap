@@ -129,6 +129,10 @@ export function describeEvent(event: ChangeEvent): string {
       return `Spanning-tree root changed${event.entityKey.startsWith('VLAN') ? ` on ${event.entityKey}` : ''}: was ${ov['root'] ?? '?'}, now ${nv['root'] ?? '?'} (a switch added with a lower priority, a misconfiguration, or a host claiming the root)`;
     case 'NEW_ROUTER':
       return `New router: ${event.entityKey} sends ${nv['protocol'] ?? 'routing'} hellos${nv['routerId'] ? ` as router ${nv['routerId']}` : ''}, and the previous capture's hellos didn't include it`;
+    case 'VOLUME_SPIKE': {
+      const upload = nv['lens'] === 'sent';
+      return `${String(nv['summary'] ?? event.entityKey)} (the median of its ${String(ov['captures'] ?? 'earlier')} earlier captures)${upload ? ': a large upload is worth checking for exfiltration' : ''}`;
+    }
     case 'ARTIFACT_NEW':
       return describeArtifact(nv);
     case 'ARTIFACTS_NEW':
@@ -187,6 +191,8 @@ export function changeKind(event: ChangeEvent): string {
       return 'spanning-tree root change';
     case 'NEW_ROUTER':
       return 'new router';
+    case 'VOLUME_SPIKE':
+      return 'traffic spike';
     case 'ARTIFACT_NEW':
       return artifactKind(event.newValue ?? {});
     case 'ARTIFACTS_NEW':

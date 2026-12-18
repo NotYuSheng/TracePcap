@@ -40,6 +40,7 @@ public class NetworkService {
   private final InsightPresence insightPresence;
   private final PermissionService permissionService;
   private final AuditLogService auditLog;
+  private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
   public List<NetworkDto> getAllNetworks() {
@@ -96,11 +97,19 @@ public class NetworkService {
     NetworkSettingsDto before = settingsOf(entity);
     entity.setInactivityMode(settings.getInactivityMode().name());
     entity.setInactivityThreshold(settings.getInactivityThreshold());
+    if (settings.getVolumeSpikeRatio() != null) entity.setVolumeSpikeRatio(settings.getVolumeSpikeRatio());
+    if (settings.getVolumeSpikeMinBytes() != null) entity.setVolumeSpikeMinBytes(settings.getVolumeSpikeMinBytes());
     // A save that changes nothing isn't an edit: it doesn't make others' copies stale.
     boolean changed = !before.getInactivityMode().equals(settings.getInactivityMode())
-        || !java.util.Objects.equals(before.getInactivityThreshold(), entity.getInactivityThreshold());
+        || !java.util.Objects.equals(before.getInactivityThreshold(), entity.getInactivityThreshold())
+        || before.getVolumeSpikeRatio() != entity.getVolumeSpikeRatio()
+        || before.getVolumeSpikeMinBytes() != entity.getVolumeSpikeMinBytes();
     if (changed) entity.setEditVersion(entity.getEditVersion() + 1);
     NetworkSettingsDto after = settingsOf(networkRepository.save(entity));
+    if (changed && (before.getVolumeSpikeRatio() != entity.getVolumeSpikeRatio()
+        || before.getVolumeSpikeMinBytes() != entity.getVolumeSpikeMinBytes())) {
+      eventPublisher.publishEvent(new VolumeEventJobs.SettingsChanged(networkId));
+    }
     if (changed) {
       auditLog.record("network.settings.update", "network", networkId.toString(), before, after);
     }
@@ -119,6 +128,8 @@ public class NetworkService {
         .inactivityMode(mode)
         .inactivityThreshold(
             e.getInactivityThreshold() >= 1 ? e.getInactivityThreshold() : NetworkSettingsDto.DEFAULT_THRESHOLD)
+        .volumeSpikeRatio(e.getVolumeSpikeRatio() >= 1.5 ? e.getVolumeSpikeRatio() : NetworkSettingsDto.DEFAULT_SPIKE_RATIO)
+        .volumeSpikeMinBytes(e.getVolumeSpikeMinBytes() >= 0 ? e.getVolumeSpikeMinBytes() : NetworkSettingsDto.DEFAULT_SPIKE_MIN_BYTES)
         .build();
   }
 

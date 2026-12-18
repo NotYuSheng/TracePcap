@@ -249,6 +249,9 @@ export const MONITOR_ENDPOINTS = {
   NETWORK: (id: string) => `/monitor/networks/${id}`,
   NETWORK_SETTINGS: (id: string) => `/monitor/networks/${id}/settings`,
   SNAPSHOTS: (networkId: string) => `/monitor/networks/${networkId}/snapshots`,
+  /** The hosts that moved the most in a snapshot, each against its usual (#429). */
+  TOP_TALKERS: (networkId: string, snapshotId: string) =>
+    `/monitor/networks/${networkId}/snapshots/${snapshotId}/top-talkers`,
   SNAPSHOT: (networkId: string, snapshotId: string) =>
     `/monitor/networks/${networkId}/snapshots/${snapshotId}`,
   CHANGES: (networkId: string) => `/monitor/networks/${networkId}/changes`,

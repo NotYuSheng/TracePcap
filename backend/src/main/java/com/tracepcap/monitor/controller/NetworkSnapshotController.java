@@ -25,6 +25,8 @@ public class NetworkSnapshotController {
 
   private final SnapshotService snapshotService;
 
+  private final com.tracepcap.monitor.service.TopTalkerService topTalkerService;
+
   @GetMapping
   @Operation(summary = "List snapshots for a network")
   public List<NetworkSnapshotDto> listSnapshots(@PathVariable UUID networkId) {
@@ -58,5 +60,16 @@ public class NetworkSnapshotController {
   public void removeSnapshot(@PathVariable UUID networkId, @PathVariable UUID snapshotId) {
     permissionService.require(PermissionAction.NETWORK_CAPTURES);
     snapshotService.removeSnapshot(networkId, snapshotId);
+  }
+
+  @GetMapping("/{snapshotId}/top-talkers")
+  @Operation(summary = "The hosts that moved the most in a snapshot, each against its usual (#429)")
+  public List<com.tracepcap.monitor.dto.TopTalkerDto> listTopTalkers(
+      @PathVariable UUID networkId,
+      @PathVariable UUID snapshotId,
+      @RequestParam(defaultValue = "TOTAL") com.tracepcap.monitor.service.TopTalkerService.By by,
+      @RequestParam(defaultValue = "10") int limit,
+      @RequestParam(defaultValue = "true") boolean localOnly) {
+    return topTalkerService.topTalkers(networkId, snapshotId, by, limit, localOnly);
   }
 }

@@ -27,7 +27,7 @@ describe('NetworkSettingsModal', () => {
     expect(screen.getByTestId('rule-preview')).toHaveTextContent('more than 14 days before the latest capture')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(onSave).toHaveBeenCalledWith({ inactivityMode: 'DAYS', inactivityThreshold: 14 })
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ inactivityMode: 'DAYS', inactivityThreshold: 14 }))
     expect(onHide).toHaveBeenCalled()
   })
 
@@ -85,5 +85,19 @@ describe('NetworkSettingsModal', () => {
     expect(screen.getByLabelText('Count by')).toBeDisabled()
     expect(screen.getByLabelText('Number of captures')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('saves the volume-spike rule, in bytes (#429)', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined)
+    render(<NetworkSettingsModal show onHide={() => {}} onSave={onSave} />)
+    const ratio = screen.getByLabelText('Times its usual')
+    await userEvent.clear(ratio)
+    await userEvent.type(ratio, '10')
+    const min = screen.getByLabelText('And at least (MB)')
+    await userEvent.clear(min)
+    await userEvent.type(min, '5')
+    expect(screen.getByTestId('spike-preview')).toHaveTextContent('10× its usual')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ volumeSpikeRatio: 10, volumeSpikeMinBytes: 5 * 1_048_576 }))
   })
 })

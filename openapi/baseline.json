@@ -5441,6 +5441,19 @@
             "maximum": 3650,
             "minimum": 1,
             "type": "integer"
+          },
+          "volumeSpikeMinBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "volumeSpikeRatio": {
+            "exclusiveMaximum": false,
+            "exclusiveMinimum": false,
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 1.5,
+            "type": "number"
           }
         },
         "required": [
@@ -8561,6 +8574,54 @@
           },
           "ip": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TopTalkerDto": {
+        "properties": {
+          "flows": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "local": {
+            "description": "Inside the network, by its ranges",
+            "type": "boolean"
+          },
+          "received": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentRatio": {
+            "description": "Sent against its usual; null without one",
+            "format": "double",
+            "type": "number"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalRatio": {
+            "description": "Total against its usual; null without one",
+            "format": "double",
+            "type": "number"
+          },
+          "usualSent": {
+            "description": "Its usual sent bytes: the median of the earlier captures it's in; null with fewer than 2",
+            "format": "int64",
+            "type": "integer"
+          },
+          "usualTotal": {
+            "description": "Its usual total bytes, likewise",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -17817,6 +17878,83 @@
         "summary": "Get the latest generated insight for a snapshot",
         "tags": [
           "Snapshot Insights"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/top-talkers": {
+      "get": {
+        "operationId": "listTopTalkers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshotId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "TOTAL",
+              "enum": [
+                "TOTAL",
+                "SENT",
+                "FLOWS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "localOnly",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TopTalkerDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The hosts that moved the most in a snapshot, each against its usual (#429)",
+        "tags": [
+          "Monitor Snapshots"
         ]
       }
     },
