@@ -17,6 +17,8 @@ export interface AnonymisedExport {
   macCount?: number;
   nameCount?: number;
   error?: string;
+  /** The conversations page's filters it was cut to; absent for the whole capture. */
+  filterQuery?: string;
   key?: string;
 }
 
@@ -24,6 +26,7 @@ export interface AnonymisedExportRequest {
   keepVendorPrefix: boolean;
   keepPayload: string[];
   key?: string;
+  filterQuery?: string;
 }
 
 export const anonymisedExportService = {
@@ -36,4 +39,6 @@ export const anonymisedExportService = {
   },
   downloadUrl: (id: string): string => directApiUrl(API_ENDPOINTS.ANONYMISED_EXPORT_DOWNLOAD(id)),
   mappingUrl: (id: string): string => directApiUrl(API_ENDPOINTS.ANONYMISED_EXPORT_MAPPING(id)),
+  /** Its conversations as CSV, under the same mapping as its pcap. */
+  conversationsUrl: (id: string): string => directApiUrl(API_ENDPOINTS.ANONYMISED_EXPORT_CONVERSATIONS(id)),
 };

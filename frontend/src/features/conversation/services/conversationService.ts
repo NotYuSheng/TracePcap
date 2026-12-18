@@ -387,9 +387,10 @@ export const conversationService = {
   },
 
   /**
-   * Build a URL for the PCAP export endpoint with the current filters.
+   * The current filters as the PCAP export's query string (no "?"), empty when nothing is
+   * filtered. An anonymised export stores it to cut the capture the same way (#1485).
    */
-  getPcapExportUrl: (fileId: string, filters: ConversationFilters): string => {
+  getFilterQuery: (filters: ConversationFilters): string => {
     const params = new URLSearchParams();
     if (filters.ip) params.set('ip', filters.ip);
     if (filters.srcIp) params.set('srcIp', filters.srcIp);
@@ -416,7 +417,14 @@ export const conversationService = {
       params.set('countries', filters.countries.join(','));
     if (filters.sortBy) params.set('sortBy', filters.sortBy);
     if (filters.sortBy) params.set('sortDir', filters.sortDir);
-    const qs = params.toString();
+    return params.toString();
+  },
+
+  /**
+   * Build a URL for the PCAP export endpoint with the current filters.
+   */
+  getPcapExportUrl: (fileId: string, filters: ConversationFilters): string => {
+    const qs = conversationService.getFilterQuery(filters);
     return directApiUrl(`${API_ENDPOINTS.CONVERSATIONS_PCAP_EXPORT(fileId)}${qs ? '?' + qs : ''}`);
   },
 

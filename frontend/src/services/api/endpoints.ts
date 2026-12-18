@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   ANONYMISED_EXPORT: (id: string) => `/anonymised-exports/${id}`,
   ANONYMISED_EXPORT_DOWNLOAD: (id: string) => `/anonymised-exports/${id}/download`,
   ANONYMISED_EXPORT_MAPPING: (id: string) => `/anonymised-exports/${id}/mapping`,
+  ANONYMISED_EXPORT_CONVERSATIONS: (id: string) => `/anonymised-exports/${id}/conversations`,
   FILES_MERGE: '/files/merge',
 
   // Analysis

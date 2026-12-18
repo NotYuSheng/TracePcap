@@ -573,6 +573,8 @@ export const ConversationPage = () => {
         fileId={fileId}
         show={showAnonymised}
         onHide={() => setShowAnonymised(false)}
+        filterQuery={conversationService.getFilterQuery({ ...filters, sortBy: '', sortDir: 'asc' })}
+        shownCount={totalItems}
       />
     </div>
   );

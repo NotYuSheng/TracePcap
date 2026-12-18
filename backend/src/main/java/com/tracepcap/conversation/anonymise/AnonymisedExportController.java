@@ -82,6 +82,21 @@ public class AnonymisedExportController {
     }
   }
 
+  @AuditedAccess
+  @GetMapping("/anonymised-exports/{id}/conversations")
+  @Operation(summary = "The export's conversations as CSV, under its own mapping, so they agree with its pcap")
+  public void downloadAnonymisedExportConversations(@PathVariable UUID id, HttpServletResponse response)
+      throws IOException {
+    permissionService.require(PermissionAction.EXPORT_PACKETS);
+    String name = service.downloadName(id).replace(".pcap", "-conversations.csv");
+    AuditContext.describe(id.toString(), name);
+    response.setContentType("text/csv");
+    response.setHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
+    try (OutputStream out = response.getOutputStream()) {
+      service.conversationsCsv(id, out);
+    }
+  }
+
   @DeleteMapping("/anonymised-exports/{id}")
   @Operation(summary = "Delete an anonymised export, its file and its mapping")
   public ResponseEntity<Void> deleteAnonymisedExport(@PathVariable UUID id) {

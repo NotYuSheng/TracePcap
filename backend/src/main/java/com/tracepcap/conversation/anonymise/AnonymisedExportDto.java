@@ -22,5 +22,7 @@ public record AnonymisedExportDto(
     Integer macCount,
     Integer nameCount,
     String error,
+    @Schema(description = "The filters it was cut to, as a query string; absent for the whole capture")
+        String filterQuery,
     @Schema(description = "The key, hex, shown once: give it again to anonymise the same way")
         String key) {}

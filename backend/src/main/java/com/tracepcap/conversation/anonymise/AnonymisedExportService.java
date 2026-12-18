@@ -57,15 +57,21 @@ public class AnonymisedExportService {
   private final StorageService storage;
   private final CurrentActor actor;
   private final Executor executor;
+  private final com.tracepcap.conversation.service.ConversationFilterQuery filterQuery;
+  private final com.tracepcap.conversation.service.ConversationQueryService conversations;
   private final SecureRandom random = new SecureRandom();
 
   public AnonymisedExportService(JdbcTemplate jdbc, FileRepository files, StorageService storage, CurrentActor actor,
-      @Qualifier("anonymiseExecutor") Executor executor) {
+      @Qualifier("anonymiseExecutor") Executor executor,
+      com.tracepcap.conversation.service.ConversationFilterQuery filterQuery,
+      com.tracepcap.conversation.service.ConversationQueryService conversations) {
     this.jdbc = jdbc;
     this.files = files;
     this.storage = storage;
     this.actor = actor;
     this.executor = executor;
+    this.filterQuery = filterQuery;
+    this.conversations = conversations;
   }
 
   public AnonymisedExportDto create(UUID fileId, CreateAnonymisedExportRequest request) {
@@ -85,6 +91,15 @@ public class AnonymisedExportService {
       key = parseKey(request.key().trim());
       if (key == null) errors.put("key", "A key is 64 hex characters, as an earlier export showed it");
     }
+    String query = request.filterQuery() == null || request.filterQuery().isBlank() ? null : request.filterQuery().trim();
+    if (query != null) {
+      try {
+        com.tracepcap.conversation.service.ConversationFilterQuery.parse(query);
+      } catch (IllegalArgumentException e) {
+        errors.put("filterQuery", e.getMessage());
+      }
+      if (query.length() > 4000) errors.put("filterQuery", "Too many filters to keep with an export");
+    }
     if (!errors.isEmpty()) throw new FieldValidationException("The export can't be made as asked", errors);
     if (file.getStatus() != FileEntity.FileStatus.COMPLETED) {
       throw new IllegalArgumentException("The capture isn't analysed yet; export it when it is");
@@ -94,9 +109,9 @@ public class AnonymisedExportService {
     String keyHex = HexFormat.of().formatHex(key);
     jdbc.update(
         "INSERT INTO anonymised_exports (id, file_id, created_by, created_at, status, keep_vendor_prefix, keep_payload,"
-            + " key_hex) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            + " key_hex, filter_query) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         id, fileId, actor.username(), Timestamp.valueOf(ServerTime.of(Instant.now())), PENDING,
-        request.keepVendorPrefix(), String.join(",", keep), keyHex);
+        request.keepVendorPrefix(), String.join(",", keep), keyHex, query);
     try {
       executor.execute(() -> run(id));
     } catch (RejectedExecutionException e) {
@@ -144,6 +159,49 @@ public class AnonymisedExportService {
     w.flush();
   }
 
+  /**
+   * The exported conversations as CSV, under the export's own mapping (#1485): the same addresses,
+   * MACs and names the pcap has, so the two agree. What it names that the pcap didn't is added to
+   * the mapping. Certificates and user agents are left out: they name people and places.
+   */
+  public void conversationsCsv(UUID id, OutputStream out) {
+    readyPath(id);
+    Map<String, Object> row = jdbc.queryForMap("SELECT * FROM anonymised_exports WHERE id = ?", id);
+    UUID fileId = (UUID) row.get("file_id");
+    String query = (String) row.get("filter_query");
+    var params = query == null || query.isBlank() ? null : filterQuery.fromQuery(fileId, query);
+    String keep = (String) row.get("keep_payload");
+    var anonymiser = new PcapAnonymiser(HexFormat.of().parseHex((String) row.get("key_hex")),
+        new PcapAnonymiser.Options((Boolean) row.get("keep_vendor_prefix"),
+            keep == null || keep.isBlank() ? Set.of() : Set.of(keep.split(","))));
+    PrintWriter w = new PrintWriter(new java.io.OutputStreamWriter(out, StandardCharsets.UTF_8));
+    w.println("srcIp,srcPort,srcMac,dstIp,dstPort,dstMac,protocol,dissectedProtocol,app,category,hostname,outcome,"
+        + "packets,bytes,bytesSent,bytesReceived,startTime,endTime");
+    for (var c : conversations.getConversationsForExport(fileId, params)) {
+      w.println(String.join(",", csv(anonymiser.addressText(c.getSrcIp())), num(c.getSrcPort()),
+          csv(anonymiser.macText(c.getSrcMac())), csv(anonymiser.addressText(c.getDstIp())), num(c.getDstPort()),
+          csv(anonymiser.macText(c.getDstMac())), csv(c.getProtocol()), csv(c.getTsharkProtocol()),
+          csv(c.getAppName()), csv(c.getCategory()), csv(anonymiser.nameText(c.getHostname())),
+          csv(c.getConnectionOutcome()), num(c.getPacketCount()), num(c.getTotalBytes()), num(c.getBytesSrcToDst()),
+          num(c.getBytesDstToSrc()), csv(time(c.getStartTime())), csv(time(c.getEndTime()))));
+    }
+    w.flush();
+    var learned = anonymiser.result();
+    saveMapping(id, "address", learned.addresses());
+    saveMapping(id, "mac", learned.macs());
+    saveMapping(id, "label", learned.labels());
+  }
+
+  private static String num(Number n) {
+    return n == null ? "" : n.toString();
+  }
+
+  private static String time(Object at) {
+    if (at == null) return null;
+    if (at instanceof java.time.LocalDateTime t) return ServerTime.iso(t, java.time.ZoneOffset.UTC);
+    return at.toString();
+  }
+
   public void delete(UUID id) {
     AnonymisedExportDto e = get(id);
     String path = jdbc.queryForObject("SELECT object_path FROM anonymised_exports WHERE id = ?", String.class, id);
@@ -181,7 +239,15 @@ public class AnonymisedExportService {
       source = File.createTempFile("anon-src-", ".cap");
       classic = File.createTempFile("anon-pcap-", ".pcap");
       output = File.createTempFile("anon-out-", ".pcap");
-      storage.downloadFileToLocal(file.getMinioPath(), source);
+      String query = (String) row.get("filter_query");
+      if (query == null || query.isBlank()) {
+        storage.downloadFileToLocal(file.getMinioPath(), source);
+      } else {
+        // What the conversations page showed: cut by the same filters as its PCAP export.
+        try (OutputStream out = Files.newOutputStream(source.toPath())) {
+          conversations.exportConversationsAsPcap(fileId, filterQuery.fromQuery(fileId, query), out);
+        }
+      }
       toClassicPcap(source, classic);
 
       String keep = (String) row.get("keep_payload");
@@ -272,7 +338,8 @@ public class AnonymisedExportService {
   }
 
   private static String csv(String s) {
-    return s.contains(",") || s.contains("\"") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
+    if (s == null) return "";
+    return s.contains(",") || s.contains("\n") || s.contains("\"") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
   }
 
   private static Instant instant(Timestamp t) {
@@ -295,11 +362,12 @@ public class AnonymisedExportService {
         rs.getBoolean("keep_vendor_prefix"), keep == null || keep.isBlank() ? List.of() : List.of(keep.split(",")),
         rs.getString("created_by"), instant(rs.getTimestamp("created_at")), instant(rs.getTimestamp("finished_at")),
         longOrNull(rs, "packet_count"), intOrNull(rs, "address_count"), intOrNull(rs, "mac_count"),
-        intOrNull(rs, "name_count"), rs.getString("error"), null);
+        intOrNull(rs, "name_count"), rs.getString("error"), rs.getString("filter_query"), null);
   }
 
   private static AnonymisedExportDto withKey(AnonymisedExportDto d, String key) {
     return new AnonymisedExportDto(d.id(), d.fileId(), d.status(), d.keepVendorPrefix(), d.keepPayload(), d.createdBy(),
-        d.createdAt(), d.finishedAt(), d.packetCount(), d.addressCount(), d.macCount(), d.nameCount(), d.error(), key);
+        d.createdAt(), d.finishedAt(), d.packetCount(), d.addressCount(), d.macCount(), d.nameCount(), d.error(),
+        d.filterQuery(), key);
   }
 }

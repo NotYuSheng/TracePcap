@@ -11,6 +11,7 @@ vi.mock('@/features/anonymisedExport/anonymisedExportService', () => ({
     remove: vi.fn(),
     downloadUrl: (id: string) => `/api/v1/anonymised-exports/${id}/download`,
     mappingUrl: (id: string) => `/api/v1/anonymised-exports/${id}/mapping`,
+    conversationsUrl: (id: string) => `/api/v1/anonymised-exports/${id}/conversations`,
   },
 }));
 
@@ -47,5 +48,19 @@ describe('AnonymisedExportDrawer (#1485)', () => {
     await userEvent.type(screen.getByLabelText(/Reuse a key/), 'zz');
     await userEvent.click(screen.getByRole('button', { name: 'Start export' }));
     expect(await screen.findByText('A key is 64 hex characters')).toBeInTheDocument();
+  });
+
+  it('exports what the page shows by default when it is filtered, or the whole capture when asked', async () => {
+    service.list.mockResolvedValue([]);
+    service.create.mockResolvedValue({ ...done, status: 'PENDING', key: 'cd'.repeat(32) });
+    render(<AnonymisedExportDrawer fileId="f1" show onHide={() => {}} filterQuery="srcIp=10.0.0.5" shownCount={3} />);
+
+    expect(await screen.findByLabelText('What this page shows (3 conversations)')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Start export' }));
+    await waitFor(() => expect(service.create).toHaveBeenLastCalledWith('f1', expect.objectContaining({ filterQuery: 'srcIp=10.0.0.5' })));
+
+    await userEvent.click(screen.getByLabelText('The whole capture'));
+    await userEvent.click(screen.getByRole('button', { name: 'Start export' }));
+    await waitFor(() => expect(service.create).toHaveBeenLastCalledWith('f1', expect.objectContaining({ filterQuery: undefined })));
   });
 });

@@ -152,4 +152,19 @@ class PcapAnonymiserTest {
     });
     assertThat(run.result().addresses().keySet()).anyMatch(a -> a.contains(":"));
   }
+
+  @Test
+  void aTableUnderTheSameKeyAgreesWithThePcap() throws Exception {
+    Run run = run("ftp.pcap", new PcapAnonymiser.Options(false, Set.of()));
+    var table = new PcapAnonymiser(KEY, new PcapAnonymiser.Options(false, Set.of()));
+    run.result().addresses().forEach((from, to) -> assertThat(table.addressText(from)).isEqualTo(to));
+    run.result().macs().forEach((from, to) -> assertThat(table.macText(from.toUpperCase())).isEqualTo(to));
+    assertThat(table.addressText("255.255.255.255")).isEqualTo("255.255.255.255");
+    assertThat(table.addressText("not an address")).isEqualTo("not an address");
+
+    String name = table.nameText("ftp.Example.com");
+    assertThat(name).hasSize("ftp.example.com".length()).endsWith(".com").doesNotContain("example", "ftp.");
+    assertThat(table.nameText("ftp.example.com")).isEqualTo(name);
+    assertThat(table.result().labels()).containsKeys("ftp", "example");
+  }
 }
