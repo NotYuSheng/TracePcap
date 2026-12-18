@@ -836,6 +836,10 @@ public class AnalysisService {
       conversation.setTransport(convInfo.getTransport());
       conversation.setBytesSrcToDst(convInfo.getBytesSrcToDst());
       conversation.setBytesDstToSrc(convInfo.getBytesDstToSrc());
+      conversation.setPacketsSrcToDst(convInfo.getPacketsSrcToDst());
+      conversation.setPacketsDstToSrc(convInfo.getPacketsDstToSrc());
+      conversation.setDurationMs(convInfo.getStartTime() == null || convInfo.getEndTime() == null ? null
+          : java.time.Duration.between(convInfo.getStartTime(), convInfo.getEndTime()).toMillis());
       conversation.setSrcMac(convInfo.getSrcMac());
       conversation.setDstMac(convInfo.getDstMac());
       conversation.setConnectionOutcome(

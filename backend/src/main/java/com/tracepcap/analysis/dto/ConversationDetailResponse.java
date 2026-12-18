@@ -132,6 +132,9 @@ public class ConversationDetailResponse {
   private Long totalBytes;
 
   /** Bytes each way (#1260); null for conversations analysed before they were measured. */
+  /** Packets sent by the source and by the destination (#427); null on captures analysed before. */
+  private Long packetsSrcToDst;
+  private Long packetsDstToSrc;
   private Long bytesSrcToDst;
 
   private Long bytesDstToSrc;

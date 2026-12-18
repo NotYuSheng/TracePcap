@@ -98,6 +98,9 @@ export interface Conversation {
   /** Bytes from srcIp to dstIp and back (#1260); absent for conversations analysed before then. */
   bytesSrcToDst?: number | null;
   bytesDstToSrc?: number | null;
+  /** Packets each way (#427); absent for conversations analysed before then. */
+  packetsSrcToDst?: number | null;
+  packetsDstToSrc?: number | null;
   /** Each Suricata alert as it fired (#1265), oldest first; absent for captures analysed before. */
   idsAlerts?: IdsAlert[];
   /**

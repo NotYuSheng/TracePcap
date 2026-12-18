@@ -71,7 +71,21 @@ public interface ConversationLookup {
       Long bytesSrcToDst,
       Long bytesDstToSrc,
       Integer vlanId,
-      Integer fragmentedPackets) {
+      Integer fragmentedPackets,
+      Long packetsSrcToDst,
+      Long packetsDstToSrc) {
+
+    /** Without packets each way (#427): captures analysed before they were counted. */
+    public FlowIdentity(
+        String srcIp, Integer srcPort, String dstIp, Integer dstPort, String initiatorIp,
+        Integer initiatorPort, String protocol, long packetCount, long totalBytes,
+        LocalDateTime startTime, LocalDateTime endTime, String srcMac, String dstMac,
+        String connectionOutcome, String transport, Long bytesSrcToDst, Long bytesDstToSrc,
+        Integer vlanId, Integer fragmentedPackets) {
+      this(srcIp, srcPort, dstIp, dstPort, initiatorIp, initiatorPort, protocol, packetCount,
+          totalBytes, startTime, endTime, srcMac, dstMac, connectionOutcome, transport,
+          bytesSrcToDst, bytesDstToSrc, vlanId, fragmentedPackets, null, null);
+    }
 
     /** Without fragments (#345): none, or a capture analysed before they were counted. */
     public FlowIdentity(

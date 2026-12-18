@@ -1524,6 +1524,14 @@
             },
             "type": "array"
           },
+          "packetsDstToSrc": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsSrcToDst": {
+            "format": "int64",
+            "type": "integer"
+          },
           "protocol": {
             "type": "string"
           },
@@ -1825,6 +1833,14 @@
             "type": "string"
           },
           "packetCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsDstToSrc": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsSrcToDst": {
             "format": "int64",
             "type": "integer"
           },
