@@ -714,6 +714,28 @@
         },
         "type": "object"
       },
+      "Bucket": {
+        "description": "Every bucket from start to end, empty ones included",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "packets": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "received": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sent": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CaptureContextResponse": {
         "properties": {
           "completeness": {
@@ -1511,6 +1533,41 @@
             "type": "string"
           },
           "rule": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConversationActivityDto": {
+        "properties": {
+          "bucketMs": {
+            "description": "Each bucket's width, in milliseconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "Every bucket from start to end, empty ones included",
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "type": "array"
+          },
+          "end": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "packetCount": {
+            "description": "Packets the conversation counted; more than stored means the series is partial",
+            "format": "int64",
+            "type": "integer"
+          },
+          "packetsStored": {
+            "description": "Packets the series is drawn from",
+            "format": "int64",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -10171,6 +10228,48 @@
           }
         },
         "summary": "Get conversation details with packet stream",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/detail/{conversationId}/activity": {
+      "get": {
+        "operationId": "getConversationActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "buckets",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationActivityDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A conversation's traffic over its own time, bucketed, bytes each way",
         "tags": [
           "Conversations"
         ]

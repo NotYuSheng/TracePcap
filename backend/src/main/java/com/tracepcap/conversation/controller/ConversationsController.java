@@ -1,5 +1,6 @@
 package com.tracepcap.conversation.controller;
 
+import com.tracepcap.conversation.service.ConversationActivityDto;
 import com.tracepcap.conversation.service.ConversationFilterQuery;import com.tracepcap.governance.AuditedAccess;
 
 import com.tracepcap.governance.PermissionService;
@@ -42,6 +43,7 @@ public class ConversationsController {
   private final ConversationQueryService conversationQueryService;
   private final com.tracepcap.conversation.service.AttackConversationFilter attackFilter;
   private final ConversationFilterQuery filterQuery;
+  private final com.tracepcap.conversation.service.ConversationActivityService activityService;
   private final SessionReconstructionService sessionReconstructionService;
 
 
@@ -450,6 +452,14 @@ public class ConversationsController {
   }
 
   /** Reconstruct the full TCP/UDP session for a conversation and decode the application payload. */
+  /** One conversation's traffic over its own time (#430): bytes each way per bucket. */
+  @GetMapping("/detail/{conversationId}/activity")
+  @Operation(summary = "A conversation's traffic over its own time, bucketed, bytes each way")
+  public ConversationActivityDto getConversationActivity(
+      @PathVariable UUID conversationId, @RequestParam(defaultValue = "60") int buckets) {
+    return activityService.activity(conversationId, buckets);
+  }
+
   @GetMapping("/detail/{conversationId}/session")
   @Operation(summary = "Reconstruct TCP/UDP session with application-layer payload decoding")
   public ResponseEntity<SessionResponse> getSession(@PathVariable UUID conversationId) {
