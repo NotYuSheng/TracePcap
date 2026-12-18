@@ -30,7 +30,12 @@ public class ReportRequest {
     /** Files carved from the capture, when extraction ran. */
     EXTRACTED_FILES,
     /** Every flagged conversation, and how each device was classified. */
-    APPENDIX
+    APPENDIX,
+    /**
+     * Captured web pages and emails as they were shown, as text (#1490). Never in the briefing or the
+     * full report by default: it needs its own permission, and asking for it is audited.
+     */
+    RENDERED
   }
 
   /** The briefing: for someone who won't open TracePcap. */

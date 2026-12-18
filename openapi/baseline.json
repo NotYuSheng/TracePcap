@@ -6960,7 +6960,8 @@
                 "TRAFFIC",
                 "CONVERSATIONS",
                 "EXTRACTED_FILES",
-                "APPENDIX"
+                "APPENDIX",
+                "RENDERED"
               ],
               "type": "string"
             },

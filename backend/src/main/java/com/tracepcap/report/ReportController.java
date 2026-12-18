@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class ReportController {
 
   private final PermissionService permissionService;
+  private final com.tracepcap.governance.AuditLogService auditLog;
 
   private final ReportService reportService;
   private final CompareReportService compareReportService;
@@ -35,6 +36,13 @@ public class ReportController {
     log.info("POST /api/files/{}/report", fileId);
 
     ReportRequest req = request != null ? request : new ReportRequest();
+    // Pages and emails as shown are gated like viewing them in the app (#1490), and audited.
+    if (req.effectiveSections().contains(ReportRequest.Section.RENDERED)) {
+      permissionService.require(PermissionAction.VIEW_RENDERED_SESSIONS);
+      // Its own transaction: this request has none, and the entry must stand whatever the PDF does.
+      auditLog.recordRequest("file.report.rendered", "file", fileId.toString(),
+          java.util.Map.of("summary", "Report with pages and emails as shown"));
+    }
     StreamingResponseBody body = out -> reportService.generateReport(fileId, req, out);
 
     return ResponseEntity.ok()

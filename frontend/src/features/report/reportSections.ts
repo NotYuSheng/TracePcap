@@ -8,7 +8,8 @@ export type ReportSection =
   | 'TRAFFIC'
   | 'CONVERSATIONS'
   | 'EXTRACTED_FILES'
-  | 'APPENDIX';
+  | 'APPENDIX'
+  | 'RENDERED';
 
 export type ReportKind = 'briefing' | 'full';
 
@@ -31,6 +32,12 @@ export const ROWS: SectionRow[] = [
   { key: 'CONVERSATIONS', label: 'Conversations', hint: 'The busiest, and the internet hosts' },
   { key: 'EXTRACTED_FILES', label: 'Extracted files', hint: 'Files carved from the capture' },
   { key: 'APPENDIX', label: 'Appendix', hint: 'Every flagged conversation; how devices were classified' },
+  // Never in a preset: it needs its own permission, and asking for it is audited (#1490).
+  {
+    key: 'RENDERED',
+    label: 'Pages and emails as shown',
+    hint: 'Captured web pages and emails, as text; adding it is written to the audit log',
+  },
 ];
 
 /** The sections a kind starts with, less the ones this capture can't have. */
