@@ -689,6 +689,23 @@ function DeviceDetail({
         <Flags device={device} />
       </div>
 
+      {(device.hostnames?.length ?? 0) > 0 && (
+        <>
+          <h6 className="text-muted fw-normal border-bottom pb-1">What it was called</h6>
+          <ul className="list-unstyled mb-3" data-testid="device-hostnames">
+            {device.hostnames!.map(h => (
+              <li key={h.name} className="mb-1">
+                <span className="font-monospace">{h.name}</span>{' '}
+                <span className="text-muted">
+                  {range(h)}
+                  {h.source && ` · from ${h.source.replace(/_/g, ' ')}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {device.links.length > 0 && (
         <>
           <h6 className="text-muted fw-normal border-bottom pb-1">Your decisions</h6>

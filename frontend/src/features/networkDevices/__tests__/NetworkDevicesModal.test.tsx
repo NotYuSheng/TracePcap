@@ -90,6 +90,31 @@ describe('NetworkDevicesModal (#918 slice 4)', () => {
     expect(await screen.findAllByTestId('device-row')).toHaveLength(1)
   })
 
+  it('lists every name a device had, with when and how (#648)', async () => {
+    const renamed = {
+      ...laptop,
+      hostnames: [
+        { name: 'LAPTOP-OLD', source: 'dhcp', firstSnapshot: 1, lastSnapshot: 2 },
+        { name: 'LAPTOP-ALICE', source: 'reverse_dns', firstSnapshot: 3, lastSnapshot: 3 },
+      ],
+    }
+    server.use(
+      http.get('*/monitor/networks/n1/devices', () => HttpResponse.json(page([renamed]))),
+      http.get('*/monitor/networks/n1/device-counts', () => HttpResponse.json({ all: 1, irregular: 0, privateMac: 0 })),
+      http.get('*/monitor/networks/n1/device-link-suggestions', () => HttpResponse.json([])),
+    )
+    const user = userEvent.setup()
+    renderModal()
+    await user.click(await screen.findByRole('button', { name: 'LAPTOP-ALICE' }))
+    const names = within(screen.getByTestId('device-detail')).getByTestId('device-hostnames')
+    expect(within(names).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      expect.stringContaining('LAPTOP-OLD'),
+      expect.stringContaining('LAPTOP-ALICE'),
+    ])
+    expect(names).toHaveTextContent('from dhcp')
+    expect(names).toHaveTextContent('from reverse dns')
+  })
+
   it('suggests two private MACs as one phone, and links them with a reason (#918 slice 4b)', async () => {
     const bobA = { ...laptop, mac: '3a:1f:9c:52:0e:11', macs: ['3a:1f:9c:52:0e:11'], name: 'Bobs-iPhone', macKind: 'PRIVATE', label: null, addresses: [{ ip: '10.0.0.61', firstSnapshot: 1, lastSnapshot: 1 }], seenInFileIds: ['f1'] }
     const bobB = { ...bobA, mac: '7e:02:41:9a:c3:07', macs: ['7e:02:41:9a:c3:07'], addresses: [{ ip: '10.0.0.88', firstSnapshot: 2, lastSnapshot: 3 }], seenInFileIds: ['f2', 'f3'] }

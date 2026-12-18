@@ -80,4 +80,18 @@ class CarriedHostnameTest {
     assertThat(a.name).isEqualTo("DOCK-PC");
     assertThat(a.ipsInLatest).containsExactly("10.0.0.5", "10.0.0.6");
   }
+
+  @Test
+  void everyNameItHad_isKeptWithWhenAndHow_notOnlyTheLatest() {
+    var a = acc();
+    see(a, 1, host("10.0.0.5", "LAPTOP-7Q2", "dhcp", null));
+    see(a, 2, host("10.0.0.5", "LAPTOP-7Q2", "dhcp", null));
+    see(a, 3, host("10.0.0.5", null, null, null));
+    see(a, 4, host("10.0.0.5", "LAPTOP-NEW", "nbns", null));
+    assertThat(a.names).containsOnlyKeys("LAPTOP-7Q2", "LAPTOP-NEW");
+    assertThat(a.names.get("LAPTOP-7Q2")).containsExactly(1, 2);
+    assertThat(a.names.get("LAPTOP-NEW")).containsExactly(4, 4);
+    assertThat(a.nameSources).containsEntry("LAPTOP-NEW", "nbns");
+    assertThat(a.names).as("a carried name isn't a sighting").doesNotContainKey("10.0.0.5");
+  }
 }
