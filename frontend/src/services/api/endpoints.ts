@@ -126,6 +126,8 @@ export const API_ENDPOINTS = {
   CONVERSATIONS: (fileId: string) => `/conversations/${fileId}`,
   ENTITY_STATS: (fileId: string) => `/conversations/${fileId}/entity-stats`,
   CONVERSATION_DETAIL: (conversationId: string) => `/conversations/detail/${conversationId}`,
+  /** A conversation's traffic over its own time, bucketed (#430). */
+  CONVERSATION_ACTIVITY: (conversationId: string) => `/conversations/detail/${conversationId}/activity`,
   CONVERSATIONS_EXPORT: (fileId: string) => `/conversations/${fileId}/export`,
   CONVERSATIONS_PCAP_EXPORT: (fileId: string) => `/conversations/${fileId}/export-pcap`,
   CONVERSATION_PCAP_EXPORT: (conversationId: string) =>

@@ -381,6 +381,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/detail/{conversationId}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation's traffic over its own time, bucketed, bytes each way */
+        get: operations["getConversationActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/detail/{conversationId}/export-pcap": {
         parameters: {
             query?: never;
@@ -4119,6 +4136,17 @@ export interface components {
             protocol?: string;
             srcIp?: string;
         };
+        /** @description Every bucket from start to end, empty ones included */
+        Bucket: {
+            /** Format: date-time */
+            at?: string;
+            /** Format: int64 */
+            packets?: number;
+            /** Format: int64 */
+            received?: number;
+            /** Format: int64 */
+            sent?: number;
+        };
         CaptureContextResponse: {
             completeness?: components["schemas"]["CompletenessResponse"];
             timeSpan?: components["schemas"]["TimeSpanResponse"];
@@ -4400,6 +4428,29 @@ export interface components {
             question?: string;
             reason?: string;
             rule?: string;
+        };
+        ConversationActivityDto: {
+            /**
+             * Format: int64
+             * @description Each bucket's width, in milliseconds
+             */
+            bucketMs?: number;
+            /** @description Every bucket from start to end, empty ones included */
+            buckets?: components["schemas"]["Bucket"][];
+            /** Format: date-time */
+            end?: string;
+            /**
+             * Format: int64
+             * @description Packets the conversation counted; more than stored means the series is partial
+             */
+            packetCount?: number;
+            /**
+             * Format: int64
+             * @description Packets the series is drawn from
+             */
+            packetsStored?: number;
+            /** Format: date-time */
+            start?: string;
         };
         ConversationDetailResponse: {
             anomalies?: components["schemas"]["ProtocolAnomaly"][];
@@ -7630,6 +7681,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConversationDetailResponse"];
+                };
+            };
+        };
+    };
+    getConversationActivity: {
+        parameters: {
+            query?: {
+                buckets?: number;
+            };
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConversationActivityDto"];
                 };
             };
         };

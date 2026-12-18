@@ -11,6 +11,7 @@ import { anomalyWords, groupAnomalies } from './anomalyWords';
 import { getExtractionsByConversation } from '@features/extractedFiles/services/extractedFilesService';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import { formatBytes, formatTimestamp, formatIpPort, plural } from '@/utils/formatters';
+import { ConversationActivity } from '@components/conversation/ConversationActivity/ConversationActivity';
 import {
   getAppColor,
   getTextColor,
@@ -640,6 +641,14 @@ export const ConversationDetail = ({
                   </>
                 )}
               </dl>
+              {/* How its traffic was spread over its time (#430): one row, its packets bucketed. */}
+              {conversation.endTime - conversation.startTime >= 5000 && (
+                <ConversationActivity
+                  conversationId={conversation.id}
+                  source={source.ip}
+                  destination={destination.ip}
+                />
+              )}
             </MetaGroup>
 
             {((conversation.idsAlerts?.length ?? 0) > 0 || (conversation.idsAlertCount ?? 0) > 0) && (
