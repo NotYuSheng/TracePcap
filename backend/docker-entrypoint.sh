@@ -117,6 +117,10 @@ chmod a+r /app/config/signatures.yml 2>/dev/null || true
 # pre-owned by another user would otherwise let the app boot with no file logging or crash
 # deep inside Logback init. Verify the spring user can actually create the log file before exec.
 export LOG_DIR="${LOG_DIR:-/app/logs}"
+# A log file only when asked (#377): stdout is collected without one.
+if [ "${LOG_FILE:-false}" = "true" ]; then
+  export LOG_FILE_PATH="${LOG_DIR}/application.log"
+fi
 if ! mkdir -p "${LOG_DIR}"; then
   echo "FATAL: cannot create log directory ${LOG_DIR}" >&2
   exit 1

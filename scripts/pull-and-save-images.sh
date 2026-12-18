@@ -102,6 +102,34 @@ if want_keycloak; then
   SAVE_KEYCLOAK=1
 fi
 
+# Optionally include the observability overlay (#483): Prometheus, Loki, Promtail and Grafana. The
+# tags come from docker-compose.observability.yml, the file the offline host starts it with. Set
+# INCLUDE_OBSERVABILITY=true|false to skip the prompt (e.g. CI).
+OBSERVABILITY_COMPOSE="$ROOT_DIR/docker-compose.observability.yml"
+mapfile -t OBSERVABILITY_IMAGES < <(
+  grep '^[[:space:]]*image:' "$OBSERVABILITY_COMPOSE" 2>/dev/null | \
+  sed -E 's/^[[:space:]]*image:[[:space:]]*"?([^" #]+)"?.*/\1/' | sort -u
+)
+
+want_observability() {
+  [ "${#OBSERVABILITY_IMAGES[@]}" -gt 0 ] || return 1
+  if [ -n "${INCLUDE_OBSERVABILITY:-}" ]; then
+    case "$INCLUDE_OBSERVABILITY" in [tT][rR][uU][eE]|1|[yY][eE][sS]|[yY]) return 0 ;; *) return 1 ;; esac
+  fi
+  if [ ! -t 0 ]; then
+    echo "  (no TTY; skipping the observability overlay — set INCLUDE_OBSERVABILITY=true to include it)"
+    return 1
+  fi
+  local reply=""
+  read -r -p "  Include the observability overlay (Prometheus, Loki, Grafana)? [y/N] " reply || true
+  case "$reply" in [yY]|[yY][eE][sS]) return 0 ;; *) return 1 ;; esac
+}
+
+if want_observability; then
+  echo "  Including the observability overlay: ${OBSERVABILITY_IMAGES[*]}"
+  THIRD_PARTY_IMAGES+=("${OBSERVABILITY_IMAGES[@]}")
+fi
+
 for img in "${THIRD_PARTY_IMAGES[@]}"; do
   echo "  Pulling $img..."
   docker pull "$img"

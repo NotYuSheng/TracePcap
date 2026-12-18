@@ -43,6 +43,10 @@ public class AuthEnabledSecurityConfig {
                     .permitAll()
                     .requestMatchers("/actuator/health/**", "/actuator/info")
                     .permitAll()
+                    // Metrics for Prometheus (#377), which can't sign in. Reachable only inside the
+                    // deployment: nginx proxies /api, never /actuator.
+                    .requestMatchers("/actuator/prometheus")
+                    .permitAll()
                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                     .permitAll()
                     .anyRequest()
