@@ -22,6 +22,7 @@ export function labelForChange(changeType: string, oldValue: Record<string, unkn
     case 'ARTIFACTS_NEW':          return 'New artifacts';
     case 'OS_CHANGED':             return 'OS changed';
     case 'STP_ROOT_CHANGED':       return 'Spanning-tree root changed';
+    case 'VOLUME_SPIKE':           return 'Traffic far above its usual';
     case 'NEW_ROUTER':             return 'New router';
     default:               return changeType;
   }

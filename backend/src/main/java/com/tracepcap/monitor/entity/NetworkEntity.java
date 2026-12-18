@@ -48,6 +48,16 @@ public class NetworkEntity {
   @Column(name = "inactivity_threshold", nullable = false)
   private int inactivityThreshold = 1;
 
+  /** A host's traffic this many times its usual is a VOLUME_SPIKE (#429). */
+  @Builder.Default
+  @Column(name = "volume_spike_ratio", nullable = false)
+  private double volumeSpikeRatio = 5;
+
+  /** …when it also moved at least this many bytes. */
+  @Builder.Default
+  @Column(name = "volume_spike_min_bytes", nullable = false)
+  private long volumeSpikeMinBytes = 1_048_576;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;

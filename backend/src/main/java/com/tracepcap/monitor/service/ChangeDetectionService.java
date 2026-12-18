@@ -1005,6 +1005,11 @@ public class ChangeDetectionService {
    * and the cluster graph. It now comes from the shared policy; only the per-snapshot CIDRs, which
    * are genuinely local to the monitor, are still assembled here.
    */
+  /** What's inside the network for this snapshot: its subnet overrides, else the network's ranges. */
+  LocalityRules localityFor(NetworkSnapshotEntity snapshot) {
+    return effectiveCidrs(snapshot);
+  }
+
   private LocalityRules effectiveCidrs(NetworkSnapshotEntity snapshot) {
     // The snapshot's network's ranges: its own entries layered on the default (#915 phase 4).
     UUID networkId = snapshot != null ? snapshotNetworkId(snapshot) : null;

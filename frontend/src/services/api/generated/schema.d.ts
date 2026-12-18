@@ -3003,6 +3003,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/top-talkers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The hosts that moved the most in a snapshot, each against its usual (#429) */
+        get: operations["listTopTalkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks/{networkId}/subnets": {
         parameters: {
             query?: never;
@@ -5797,6 +5814,10 @@ export interface components {
             inactivityMode: "SNAPSHOTS" | "DAYS";
             /** Format: int32 */
             inactivityThreshold: number;
+            /** Format: int64 */
+            volumeSpikeMinBytes?: number;
+            /** Format: double */
+            volumeSpikeRatio?: number;
         };
         NetworkSnapshotDto: {
             /** Format: date-time */
@@ -6911,6 +6932,39 @@ export interface components {
             /** Format: int64 */
             bytes?: number;
             ip?: string;
+        };
+        TopTalkerDto: {
+            /** Format: int64 */
+            flows?: number;
+            ip?: string;
+            /** @description Inside the network, by its ranges */
+            local?: boolean;
+            /** Format: int64 */
+            received?: number;
+            /** Format: int64 */
+            sent?: number;
+            /**
+             * Format: double
+             * @description Sent against its usual; null without one
+             */
+            sentRatio?: number;
+            /** Format: int64 */
+            total?: number;
+            /**
+             * Format: double
+             * @description Total against its usual; null without one
+             */
+            totalRatio?: number;
+            /**
+             * Format: int64
+             * @description Its usual sent bytes: the median of the earlier captures it's in; null with fewer than 2
+             */
+            usualSent?: number;
+            /**
+             * Format: int64
+             * @description Its usual total bytes, likewise
+             */
+            usualTotal?: number;
         };
         TracerExplainResponse: {
             conversationId?: string;
@@ -11869,6 +11923,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NetworkInsightDto"];
+                };
+            };
+        };
+    };
+    listTopTalkers: {
+        parameters: {
+            query?: {
+                by?: "TOTAL" | "SENT" | "FLOWS";
+                limit?: number;
+                localOnly?: boolean;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopTalkerDto"][];
                 };
             };
         };

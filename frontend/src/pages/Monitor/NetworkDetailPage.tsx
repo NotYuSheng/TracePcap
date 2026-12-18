@@ -1,3 +1,4 @@
+import { TopTalkersPanel } from '@components/monitor/TopTalkersPanel/TopTalkersPanel';
 import { AttackDriftPanel } from '@components/monitor/AttackDriftPanel/AttackDriftPanel';
 import { formatClock, formatDate } from '@/utils/formatters/time';
 
@@ -402,6 +403,15 @@ export const NetworkDetailPage = () => {
                     <Card.Body>
                       <h2 className="h6 mb-3">Traffic</h2>
                       <SnapshotTrafficChart snapshots={snapshots} />
+                    </Card.Body>
+                  </Card>
+                )}
+
+                {snapshots.length >= 1 && networkId && (
+                  <Card>
+                    <Card.Body>
+                      <h2 className="h6 mb-3">Top talkers</h2>
+                      <TopTalkersPanel networkId={networkId} snapshots={snapshots} settings={network.settings} />
                     </Card.Body>
                   </Card>
                 )}

@@ -115,7 +115,9 @@ public class NetworkChangeEventEntity {
      */
     ARTIFACT_NEW,
     /** How many of one kind of artifact were new to the network in this capture (#1536). */
-    ARTIFACTS_NEW
+    ARTIFACTS_NEW,
+    /** A host moved far more than its usual, against the median of its earlier captures (#429). */
+    VOLUME_SPIKE
   }
 
   public enum EntityType {
@@ -131,7 +133,9 @@ public class NetworkChangeEventEntity {
     /** The network's own infrastructure: its spanning-tree root, its routers (#1463). */
     INFRASTRUCTURE,
     /** Something a capture revealed: a file, a login, a name, a certificate (#1536). */
-    ARTIFACT
+    ARTIFACT,
+    /** A host's traffic volume, keyed by its address (#429). */
+    TRAFFIC
   }
 
   public enum Severity {

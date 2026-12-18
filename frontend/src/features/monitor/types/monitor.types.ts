@@ -37,6 +37,10 @@ export interface NetworkSettings {
   inactivityMode: 'SNAPSHOTS' | 'DAYS';
   /** A capture count for SNAPSHOTS, a day count for DAYS. At least 1. */
   inactivityThreshold: number;
+  /** A host's traffic this many times its usual is a volume spike (#429). Absent on old responses. */
+  volumeSpikeRatio?: number;
+  /** …when it also moved at least this many bytes. */
+  volumeSpikeMinBytes?: number;
 }
 
 export interface SubnetOverride {
@@ -96,10 +100,11 @@ export type ChangeType =
   | 'STP_ROOT_CHANGED'
   | 'NEW_ROUTER'
   | 'ARTIFACT_NEW'
-  | 'ARTIFACTS_NEW';
+  | 'ARTIFACTS_NEW'
+  | 'VOLUME_SPIKE';
 
 export type EntityType =
-  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE' | 'ARTIFACT';
+  | 'DEVICE' | 'IP_MAC_BINDING' | 'ISP' | 'PROTOCOL' | 'APP' | 'SECURITY' | 'NODE_ROLE' | 'ATTACK_TECHNIQUE' | 'INFRASTRUCTURE' | 'ARTIFACT' | 'TRAFFIC';
 
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 
