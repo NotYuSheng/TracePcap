@@ -47,6 +47,7 @@ export function EntityDetailModal({
   graphEdges,
   changeHighlight,
   onNavigate,
+  graphActions,
 }: EntityDetailModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('details');
   const [nestedIp, setNestedIp] = useState<string | null>(null);
@@ -196,6 +197,7 @@ export function EntityDetailModal({
               onClose={onClose}
               badges={(badge || statusBadge) && <>{badge}{statusBadge}</>}
               role={showRole && <RoleSection fileId={fileId} role={role} />}
+              extraActions={graphActions}
               onShowEvidence={() => setActiveTab('identity')}
               onShowConversations={() => {
                 if (onViewConversations) {

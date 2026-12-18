@@ -59,6 +59,8 @@ export interface EntityDetailModalProps {
   /** Monitor snapshots — when provided for IP type, shows per-snapshot MAC/device history */
   snapshots?: NetworkSnapshot[];
   onClose: () => void;
+  /** More actions for a graph node's card, e.g. focusing the graph on it (#647). */
+  graphActions?: import('react').ReactNode;
 
   // ── Graph context (network-diagram surfaces) ─────────────────────────────────
   // When `graphNode` is supplied, the modal renders the network-graph host detail: measured traffic
