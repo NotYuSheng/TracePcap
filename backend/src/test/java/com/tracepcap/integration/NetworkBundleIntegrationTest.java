@@ -121,4 +121,59 @@ class NetworkBundleIntegrationTest {
     org.assertj.core.api.Assertions.assertThatThrownBy(() -> bundles.importBundle(notABundle))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  private UUID capture(String name, int day, String status) {
+    UUID file = UUID.randomUUID();
+    jdbc.update("INSERT INTO files (id, file_name, file_size, minio_path, uploaded_at, status, start_time, end_time)"
+        + " VALUES (?, ?, 100, 'f.pcap', now(), ?, ?, ?)", file, name, status,
+        LocalDateTime.of(2026, 2, day, 9, 0), LocalDateTime.of(2026, 2, day, 10, 0));
+    return file;
+  }
+
+  @Test
+  void withCaptures_itsSnapshotsComeBackWithWhatWasRecordedOnThem() {
+    UUID net = UUID.randomUUID();
+    jdbc.update("INSERT INTO networks (id, name) VALUES (?, ?)", net, "caps-" + net);
+    UUID week1 = capture("week1.pcap", 1, "COMPLETED"), week2 = capture("week2.pcap", 8, "COMPLETED");
+    jdbc.update("INSERT INTO network_snapshots (id, network_id, file_id, snapshot_order, is_baseline, context, notes)"
+        + " VALUES (?, ?, ?, 0, true, 'After the firewall change', 'Quiet week')", UUID.randomUUID(), net, week1);
+    UUID s2 = UUID.randomUUID();
+    jdbc.update("INSERT INTO network_snapshots (id, network_id, file_id, snapshot_order) VALUES (?, ?, ?, 1)", s2, net, week2);
+    jdbc.update("INSERT INTO network_annotations (network_id, snapshot_id, body) VALUES (?, ?, 'Printer moved')", net, s2);
+    jdbc.update("INSERT INTO snapshot_subnet_overrides (snapshot_id, cidr, label, inherited) VALUES (?, '10.9.0.0/24', 'Lab', false)", s2);
+    jdbc.update("INSERT INTO node_roles (file_id, entity_type, entity_key, role_label, origin, llm_suggested, confirmed_by_human,"
+        + " created_at, updated_at) VALUES (?, 'IP', '10.9.0.7', 'Till', 'MANUAL', false, true, now(), now())", week2);
+
+    ObjectNode bundle = bundles.prepareWithCaptures(net);
+    assertThat(bundle.path("snapshots")).hasSize(2);
+    assertThat(bundle.path("snapshots").get(1).path("capture").asText()).isEqualTo("captures/002-week2.pcap");
+
+    // "Uploaded" on the target: new captures. The second one isn't analysed yet.
+    UUID t1 = capture("week1.pcap", 1, "COMPLETED"), t2 = capture("week2.pcap", 8, "PROCESSING");
+    ((ObjectNode) bundle.path("snapshots").get(0)).put("fileId", t1.toString());
+    ((ObjectNode) bundle.path("snapshots").get(1)).put("fileId", t2.toString());
+    int before = jdbc.queryForObject("SELECT count(*) FROM networks", Integer.class);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> bundles.importBundle(bundle))
+        .hasMessageContaining("week2.pcap").hasMessageContaining("finished analysing");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM networks", Integer.class)).as("nothing made").isEqualTo(before);
+
+    jdbc.update("UPDATE files SET status = 'COMPLETED' WHERE id = ?", t2);
+    // A label already on the capture (carried as it was added) gives way to the bundle's.
+    jdbc.update("INSERT INTO node_roles (file_id, entity_type, entity_key, role_label, origin, llm_suggested, confirmed_by_human,"
+        + " created_at, updated_at) VALUES (?, 'IP', '10.9.0.7', 'Old guess', 'MANUAL', true, false, now(), now())", t2);
+    var result = bundles.importBundle(bundle);
+    UUID copy = result.networkId();
+    assertThat(result.imported()).containsEntry("snapshots", 2).containsEntry("snapshot_notes", 1).containsEntry("role_labels", 1);
+
+    var snaps = jdbc.queryForList("SELECT file_id, snapshot_order, is_baseline, context, notes FROM network_snapshots"
+        + " WHERE network_id = ? ORDER BY snapshot_order", copy);
+    assertThat(snaps).extracting(m -> m.get("file_id")).containsExactly(t1, t2);
+    assertThat(snaps.get(0).get("is_baseline")).isEqualTo(true);
+    assertThat(snaps.get(0).get("context")).isEqualTo("After the firewall change");
+    assertThat(snaps.get(0).get("notes")).isEqualTo("Quiet week");
+    UUID newS2 = jdbc.queryForObject("SELECT id FROM network_snapshots WHERE network_id = ? AND file_id = ?", UUID.class, copy, t2);
+    assertThat(jdbc.queryForObject("SELECT body FROM network_annotations WHERE snapshot_id = ?", String.class, newS2)).isEqualTo("Printer moved");
+    assertThat(jdbc.queryForObject("SELECT label FROM snapshot_subnet_overrides WHERE snapshot_id = ? AND NOT inherited", String.class, newS2)).isEqualTo("Lab");
+    assertThat(jdbc.queryForObject("SELECT role_label FROM node_roles WHERE file_id = ? AND entity_key = '10.9.0.7'", String.class, t2)).isEqualTo("Till");
+  }
 }

@@ -2256,7 +2256,7 @@ export interface paths {
         put?: never;
         /**
          * Import a network bundle as a new network
-         * @description Always a new network with new ids; nothing existing is changed. Needs NETWORK_CREATE. Audited.
+         * @description Always a new network with new ids; nothing existing is changed. A bundle with snapshots names each one's capture here (fileId), uploaded and analysed first; that also needs NETWORK_CAPTURES. Needs NETWORK_CREATE. Audited.
          */
         post: operations["importBundle"];
         delete?: never;
@@ -2570,9 +2570,29 @@ export interface paths {
         };
         /**
          * Export a network as a portable bundle
-         * @description Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included. Audited.
+         * @description Its definition, settings, baseline, subnet labels, ranges, org rules, network detection rules, suppressions, device links, timeline events and notes, as JSON. Captures aren't included: see bundle-archive. Audited.
          */
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/bundle-archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export a network with its captures
+         * @description A tar of the bundle (network.json, with each snapshot's reviews, notes, subnet overrides and role labels) and the captures under captures/. Needs EXPORT_PACKETS as well. Audited.
+         */
+        get: operations["exportWithCaptures"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11286,6 +11306,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    exportWithCaptures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
                 };
             };
         };
