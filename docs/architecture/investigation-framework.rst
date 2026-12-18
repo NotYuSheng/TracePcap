@@ -24,9 +24,10 @@ category, as a host role.
 Why
 ---
 
-The :doc:`knowledge layer <knowledge-layer>` answers nine standard questions: ``victim``,
+The :doc:`knowledge layer <knowledge-layer>` answers standard questions such as ``victim``,
 ``signed-in-user``, ``malware``, ``c2``, ``downloads``, ``data-transfer``, ``remote-access``,
-``lateral-movement`` and ``kerberos-attack``. Each is a ``StandardQuestion`` class with a free-text
+``lateral-movement``, ``kerberos-attack`` and ``beaconing`` (a steady check-in rhythm to a server
+outside, scored on RITA's timing and size measures). Each is a ``StandardQuestion`` class with a free-text
 key. They were added one at a time, mostly to match what the malware-traffic-analysis.net answer
 keys ask (see the walkthroughs under *Demos*).
 
