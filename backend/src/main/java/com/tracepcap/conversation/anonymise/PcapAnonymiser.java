@@ -135,6 +135,11 @@ final class PcapAnonymiser {
     return new Result(packets, addresses, macs, labels);
   }
 
+  /** What was replaced so far: by a rewrite, and by the text methods since. */
+  Result result() {
+    return new Result(0, addresses, macs, labels);
+  }
+
   /** Rewrites the frame in place; returns how many of its bytes to keep. */
   private int frame(byte[] f, int linkType, boolean whole) {
     try {
@@ -413,6 +418,41 @@ final class PcapAnonymiser {
   }
 
   // ---- addresses and MACs
+
+  /** An address written as text, replaced as it is in the packets; null and non-addresses as given. */
+  String addressText(String ip) {
+    byte[] b = ip == null ? null : Cidr.addressBytes(ip);
+    if (b == null) return ip;
+    address(b, 0, b.length);
+    return Cidr.formatAddress(b);
+  }
+
+  /** A MAC written as text (aa:bb:…), replaced as it is in the packets; anything else as given. */
+  String macText(String mac) {
+    if (mac == null || !mac.matches("(?i)([0-9a-f]{2}[:-]){5}[0-9a-f]{2}")) return mac;
+    byte[] b = new byte[6];
+    String[] parts = mac.split("[:-]");
+    for (int i = 0; i < 6; i++) b[i] = (byte) Integer.parseInt(parts[i], 16);
+    mac(b, 0);
+    return macText(b, 0);
+  }
+
+  /** A host name, label by label as names are in kept DNS: the top-level domain stays. */
+  String nameText(String name) {
+    if (name == null || name.isBlank()) return name;
+    if (Cidr.addressBytes(name.trim()) != null) return addressText(name.trim());
+    byte[] b = name.trim().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1);
+    String[] labels = new String(b, StandardCharsets.ISO_8859_1).split("\\.", -1);
+    int p = 0;
+    for (int i = 0; i < labels.length; i++) {
+      int len = labels[i].length();
+      boolean tld = i == labels.length - 1 && labels.length > 1;
+      if (len > 0 && !tld) label(b, p, len);
+      p += len + 1;
+    }
+    return new String(b, StandardCharsets.ISO_8859_1);
+  }
+
 
   private void address(byte[] f, int p, int len) {
     ByteKey key = new ByteKey(Arrays.copyOfRange(f, p, p + len));

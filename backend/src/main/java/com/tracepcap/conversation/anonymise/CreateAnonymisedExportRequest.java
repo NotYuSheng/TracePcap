@@ -9,4 +9,6 @@ public record CreateAnonymisedExportRequest(
     @Schema(description = "Keep these protocols' payloads (dns, http); every other payload is cut")
         List<String> keepPayload,
     @Schema(description = "A key from an earlier export (64 hex characters), to get the same mapping")
-        String key) {}
+        String key,
+    @Schema(description = "The conversations page's filters as its query string; empty for the whole capture")
+        String filterQuery) {}

@@ -310,6 +310,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "filterQuery": {
+            "description": "The filters it was cut to, as a query string; absent for the whole capture",
+            "type": "string"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
@@ -2124,6 +2128,10 @@
       },
       "CreateAnonymisedExportRequest": {
         "properties": {
+          "filterQuery": {
+            "description": "The conversations page's filters as its query string; empty for the whole capture",
+            "type": "string"
+          },
           "keepPayload": {
             "description": "Keep these protocols' payloads (dns, http); every other payload is cut",
             "items": {
@@ -9470,6 +9478,31 @@
           }
         },
         "summary": "One anonymised export: whether it's done, and what it replaced",
+        "tags": [
+          "Anonymised exports"
+        ]
+      }
+    },
+    "/api/v1/anonymised-exports/{id}/conversations": {
+      "get": {
+        "operationId": "downloadAnonymisedExportConversations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "The export's conversations as CSV, under its own mapping, so they agree with its pcap",
         "tags": [
           "Anonymised exports"
         ]

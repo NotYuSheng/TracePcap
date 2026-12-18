@@ -15,6 +15,10 @@ interface Props {
   fileId: string;
   show: boolean;
   onHide: () => void;
+  /** The conversations page's filters as a query string; empty when nothing is filtered. */
+  filterQuery?: string;
+  /** How many conversations those filters match. */
+  shownCount?: number;
 }
 
 const PROTOCOLS: { key: string; label: string; note: string }[] = [
@@ -42,7 +46,7 @@ const STATUS_VARIANT: Record<AnonymisedExport['status'], string> = {
  * team. Addresses are replaced keeping their subnets, MACs replaced, payloads cut; the mapping that
  * re-identifies it stays here.
  */
-export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
+export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '', shownCount }: Props) {
   const [exports, setExports] = useState<AnonymisedExport[]>([]);
   const [keepVendorPrefix, setKeepVendorPrefix] = useState(false);
   const [keepPayload, setKeepPayload] = useState<string[]>([]);
@@ -52,6 +56,9 @@ export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // What the page shows, when it's filtered: sharing usually means sharing that part.
+  const [wholeCapture, setWholeCapture] = useState(false);
+  const filtered = filterQuery.length > 0;
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +91,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
         keepVendorPrefix,
         keepPayload,
         key: key.trim() || undefined,
+        filterQuery: filtered && !wholeCapture ? filterQuery : undefined,
       });
       setNewKey(made.key ?? null);
       setKey('');
@@ -167,6 +175,32 @@ export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
       )}
 
       <form id="anonymised-export-form" onSubmit={e => void submit(e)} className="mb-4">
+        {filtered && (
+          <Form.Group className="mb-3" data-testid="anonymised-scope">
+            <div className="fw-semibold mb-1">Export</div>
+            <Form.Check
+              type="radio"
+              id="anon-scope-shown"
+              name="anon-scope"
+              checked={!wholeCapture}
+              onChange={() => setWholeCapture(false)}
+              label={
+                shownCount != null
+                  ? `What this page shows (${plural(shownCount, 'conversation')})`
+                  : 'What this page shows'
+              }
+            />
+            <Form.Check
+              type="radio"
+              id="anon-scope-all"
+              name="anon-scope"
+              checked={wholeCapture}
+              onChange={() => setWholeCapture(true)}
+              label="The whole capture"
+            />
+            {errors.filterQuery && <div className="small text-danger">{errors.filterQuery}</div>}
+          </Form.Group>
+        )}
         <Form.Group className="mb-3">
           <div className="fw-semibold mb-1">Keep payloads for</div>
           {PROTOCOLS.map(p => (
@@ -229,7 +263,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
                 <span>{formatDateTime(e.createdAt)}</span>
                 {e.createdBy && <span className="text-muted">by {e.createdBy}</span>}
                 <span className="text-muted">
-                  ·{' '}
+                  · {e.filterQuery ? 'filtered conversations' : 'whole capture'},{' '}
                   {e.keepPayload.length
                     ? `kept ${e.keepPayload.map(k => k.toUpperCase()).join(', ')} payloads`
                     : 'all payloads cut'}
@@ -251,6 +285,13 @@ export function AnonymisedExportDrawer({ fileId, show, onHide }: Props) {
                     <a className="btn btn-sm btn-outline-primary" href={anonymisedExportService.downloadUrl(e.id)}>
                       <i className="bi bi-download me-1" aria-hidden="true" />
                       Download pcap
+                    </a>
+                    <a
+                      className="btn btn-sm btn-outline-primary"
+                      href={anonymisedExportService.conversationsUrl(e.id)}
+                    >
+                      <i className="bi bi-filetype-csv me-1" aria-hidden="true" />
+                      Conversations (CSV)
                     </a>
                     <a className="btn btn-sm btn-outline-secondary" href={anonymisedExportService.mappingUrl(e.id)}>
                       <i className="bi bi-key me-1" aria-hidden="true" />

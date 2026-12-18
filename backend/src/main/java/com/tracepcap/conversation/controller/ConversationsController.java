@@ -1,5 +1,6 @@
 package com.tracepcap.conversation.controller;
-import com.tracepcap.governance.AuditedAccess;
+
+import com.tracepcap.conversation.service.ConversationFilterQuery;import com.tracepcap.governance.AuditedAccess;
 
 import com.tracepcap.governance.PermissionService;
 import com.tracepcap.governance.PermissionAction;
@@ -19,7 +20,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +41,7 @@ public class ConversationsController {
 
   private final ConversationQueryService conversationQueryService;
   private final com.tracepcap.conversation.service.AttackConversationFilter attackFilter;
+  private final ConversationFilterQuery filterQuery;
   private final SessionReconstructionService sessionReconstructionService;
 
 
@@ -484,70 +485,19 @@ public class ConversationsController {
     }
   }
 
-  /** The ATT&CK filter (#1480), resolved to this capture's tagged rules and their alert labels. */
   private ConversationFilterParams withAttack(ConversationFilterParams params, UUID fileId, String attack) {
-    List<String> ids = splitComma(attack);
-    if (ids.isEmpty()) return params;
-    var sids = attackFilter.sids(fileId, ids);
-    return params.toBuilder()
-        .attackSids(sids)
-        .attackSignatures(attackFilter.alertLabels(fileId, sids))
-        .attackDetectionRules(attackFilter.detectionRuleNames(fileId, ids))
-        .build();
+    return filterQuery.withAttack(params, fileId, attack);
   }
 
-  /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */
+  /** The filters from raw request parameters: {@link ConversationFilterQuery#build}. */
   private static ConversationFilterParams buildFilterParams(
-      String ip,
-      Integer port,
-      String protocols,
-      String l7Protocols,
-      String apps,
-      String categories,
-      Boolean hasRisks,
-      String fileTypes,
-      String riskTypes,
-      String customSignatures,
-      String suricataAlerts,
-      String payloadContains,
-      String sortBy,
-      String sortDir,
-      String search,
-      String deviceTypes,
-      String countries,
-      String srcIp,
-      String dstIp,
-      String outcomes,
-      Boolean fragmented) {
-    String resolvedIp = (ip != null) ? ip : search;
-    return ConversationFilterParams.builder()
-        .ip(resolvedIp)
-        .port(port)
-        .protocols(splitComma(protocols))
-        .l7Protocols(splitComma(l7Protocols))
-        .apps(splitComma(apps))
-        .categories(splitComma(categories))
-        .hasRisks(hasRisks)
-        .fileTypes(splitComma(fileTypes))
-        .riskTypes(splitComma(riskTypes))
-        .customSignatures(splitComma(customSignatures))
-        .suricataAlerts(splitComma(suricataAlerts))
-        .payloadContains(payloadContains)
-        .deviceTypes(splitComma(deviceTypes))
-        .countries(splitComma(countries))
-        // Blank is "no filter", not "match the empty address".
-        .srcIp(srcIp == null || srcIp.isBlank() ? null : srcIp.trim())
-        .dstIp(dstIp == null || dstIp.isBlank() ? null : dstIp.trim())
-        .outcomes(splitComma(outcomes).stream().map(o -> o.toUpperCase(java.util.Locale.ROOT)).toList())
-        .fragmented(fragmented)
-        .sortBy(sortBy)
-        .sortDir(sortDir)
-        .build();
-  }
-
-  private static List<String> splitComma(String value) {
-    if (value == null || value.isBlank()) return List.of();
-    return Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+      String ip, Integer port, String protocols, String l7Protocols, String apps, String categories, Boolean hasRisks,
+      String fileTypes, String riskTypes, String customSignatures, String suricataAlerts, String payloadContains,
+      String sortBy, String sortDir, String search, String deviceTypes, String countries, String srcIp, String dstIp,
+      String outcomes, Boolean fragmented) {
+    return ConversationFilterQuery.build(ip, port, protocols, l7Protocols, apps, categories, hasRisks, fileTypes,
+        riskTypes, customSignatures, suricataAlerts, payloadContains, sortBy, sortDir, search, deviceTypes, countries,
+        srcIp, dstIp, outcomes, fragmented);
   }
 
   /**

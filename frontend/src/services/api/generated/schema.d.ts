@@ -133,6 +133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anonymised-exports/{id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The export's conversations as CSV, under its own mapping, so they agree with its pcap */
+        get: operations["downloadAnonymisedExportConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/anonymised-exports/{id}/download": {
         parameters: {
             query?: never;
@@ -3944,6 +3961,8 @@ export interface components {
             error?: string;
             /** Format: uuid */
             fileId?: string;
+            /** @description The filters it was cut to, as a query string; absent for the whole capture */
+            filterQuery?: string;
             /** Format: date-time */
             finishedAt?: string;
             /** Format: uuid */
@@ -4615,6 +4634,8 @@ export interface components {
             snapshotId?: string;
         };
         CreateAnonymisedExportRequest: {
+            /** @description The conversations page's filters as its query string; empty for the whole capture */
+            filterQuery?: string;
             /** @description Keep these protocols' payloads (dns, http); every other payload is cut */
             keepPayload?: string[];
             /** @description Keep the vendor half of each MAC */
@@ -7272,6 +7293,26 @@ export interface operations {
         };
     };
     deleteAnonymisedExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAnonymisedExportConversations: {
         parameters: {
             query?: never;
             header?: never;
