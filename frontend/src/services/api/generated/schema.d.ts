@@ -6344,7 +6344,7 @@ export interface components {
             mapImage?: string;
             /** Format: uuid */
             networkId?: string;
-            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX")[];
+            sections?: ("NEEDS_A_LOOK" | "HOSTS" | "MAP" | "STORY" | "ATTACK" | "TRAFFIC" | "CONVERSATIONS" | "EXTRACTED_FILES" | "APPENDIX" | "RENDERED")[];
             timeZone?: string;
         };
         Request: {
