@@ -259,6 +259,13 @@ services:
       MALWARE_HASHLIST_PATH: ${MALWARE_HASHLIST_PATH:-}
       # ClamAV file scan (#1488). Off by default; start the opt-in daemon with
       # `docker compose -f docker-compose.offline.yml --profile clamav up -d`.
+      # Where analyses wait for a worker (#1391): local (this instance's pool) or rabbitmq (a queue
+      # several instances share; start the broker with `--profile rabbitmq`).
+      QUEUE_MODE: ${QUEUE_MODE:-local}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-tracepcap}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change-me}
       FILE_SCAN_CLAMAV_ENABLED: ${FILE_SCAN_CLAMAV_ENABLED:-false}
       FILE_SCAN_CLAMAV_HOST: ${FILE_SCAN_CLAMAV_HOST:-clamav}
       FILE_SCAN_CLAMAV_PORT: ${FILE_SCAN_CLAMAV_PORT:-3310}
@@ -359,6 +366,30 @@ services:
     networks:
       - tracepcap-network
 
+  # Optional RabbitMQ for the shared analysis queue (#1391). Opt-in: `--profile rabbitmq`, with
+  # QUEUE_MODE=rabbitmq for the backend. Not published: only the backends reach it. Jobs and the
+  # queue survive a restart on the rabbitmq_data volume. consumer_timeout is an hour, above the
+  # longest analysis, so a slow one isn't taken for a dead worker. Change RABBITMQ_PASSWORD.
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: tracepcap-rabbitmq
+    profiles: ["rabbitmq"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-tracepcap}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-me}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit consumer_timeout 3600000"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - tracepcap-network
+
 volumes:
   postgres_data:
     driver: local
@@ -366,6 +397,7 @@ volumes:
     driver: local
   config_data:
     driver: local
+  rabbitmq_data:
   clamav_data:
     driver: local
 

@@ -20,6 +20,11 @@ public class AsyncAnalysisService {
 
   @Async("asyncAnalysisExecutor")
   public void analyzeFileAsync(UUID fileId) {
+    analyze(fileId);
+  }
+
+  /** Analyses the capture on the calling thread, recording a failure it couldn't record itself. */
+  public void analyze(UUID fileId) {
     log.info("Starting async analysis for file: {}", fileId);
     try {
       analysisService.analyzeFile(fileId);

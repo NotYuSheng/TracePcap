@@ -1,4 +1,10 @@
 spring:
+  # Only used with tracepcap.queue.mode=rabbitmq (#1391).
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:tracepcap}
+    password: ${RABBITMQ_PASSWORD:}
   application:
     name: tracepcap
   profiles:
@@ -124,6 +130,10 @@ management:
     metrics:
       export:
         enabled: true
+  health:
+    # The broker is optional (local queue by default); its listeners reconnect by themselves.
+    rabbit:
+      enabled: false
   metrics:
     tags:
       application: tracepcap
@@ -197,6 +207,11 @@ llm:
 
 # Application-specific Configuration
 tracepcap:
+  # Where analyses wait for a worker (#1391). `local`: this instance's own thread pool (async,
+  # below), the default and all a single instance needs. `rabbitmq`: a durable queue every
+  # instance consumes, so several share the work and a job an instance dies holding goes to another.
+  queue:
+    mode: ${QUEUE_MODE:local}
   # The story's investigation agent (#622): it tests hypotheses with the capture chat's tools
   # before the narrative is written. Caps enforced server-side; on a local 7B model each round is
   # a model call, so keep them small.
