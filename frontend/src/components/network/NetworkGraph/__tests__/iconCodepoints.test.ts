@@ -1,6 +1,6 @@
 import { deviceTypeIcon } from '@/utils/deviceType';
-import { NODE_TYPE_CONFIG } from '@/features/network/constants';
-import { NODE_TYPE_ICONS, DEVICE_TYPE_ICONS, FALLBACK_ICON } from '../nodeIcons';
+import { serviceRoleIcon } from '@/utils/serviceRoles';
+import { SERVICE_ROLE_ICONS, DEVICE_TYPE_ICONS, CLUSTER_ICON, FALLBACK_ICON, getNodeIcon } from '../nodeIcons';
 import iconCodepointsByName from 'bootstrap-icons/font/bootstrap-icons.json';
 import nodeIconsSrc from '../nodeIcons.ts?raw';
 
@@ -45,20 +45,25 @@ describe('DEVICE_TYPE_ICONS matches the legend\'s deviceTypeIcon() class names',
   });
 });
 
-describe('NODE_TYPE_ICONS matches NODE_TYPE_CONFIG icon class names', () => {
-  // 'cluster' is a canvas-only node type with no NODE_TYPE_CONFIG entry.
-  it.each(Object.keys(NODE_TYPE_ICONS).filter(k => k !== 'cluster'))('%s', (nodeType) => {
-    const config = NODE_TYPE_CONFIG[nodeType as keyof typeof NODE_TYPE_CONFIG];
-    expect(config).toBeDefined();
-    const expectedCodepoint = classToCodepoint.get(config.icon);
+describe('SERVICE_ROLE_ICONS matches serviceRoleIcon() class names', () => {
+  it.each(Object.keys(SERVICE_ROLE_ICONS))('%s', (role) => {
+    const expectedCodepoint = classToCodepoint.get(serviceRoleIcon(role));
     expect(expectedCodepoint).toBeDefined();
-    expect(NODE_TYPE_ICONS[nodeType]).toBe(String.fromCharCode(parseInt(expectedCodepoint!, 16)));
+    expect(SERVICE_ROLE_ICONS[role]).toBe(String.fromCharCode(parseInt(expectedCodepoint!, 16)));
   });
 });
 
-describe('NODE_TYPE_ICONS and DEVICE_TYPE_ICONS have no unexpected extra keys', () => {
+describe('a node draws its identity, never a service (#499)', () => {
+  it('uses the identity icon, the cluster icon for a cluster, else the fallback', () => {
+    expect(getNodeIcon('IOT')).toBe(DEVICE_TYPE_ICONS.IOT);
+    expect(getNodeIcon('IOT', true)).toBe(CLUSTER_ICON);
+    expect(getNodeIcon('UNKNOWN')).toBe(FALLBACK_ICON);
+  });
+});
+
+describe('the icon tables have no unexpected extra keys', () => {
   it('every table entry is present among the parsed comment pairs', () => {
-    const allValues = new Set([...Object.values(NODE_TYPE_ICONS), ...Object.values(DEVICE_TYPE_ICONS), FALLBACK_ICON]);
+    const allValues = new Set([...Object.values(SERVICE_ROLE_ICONS), ...Object.values(DEVICE_TYPE_ICONS), CLUSTER_ICON, FALLBACK_ICON]);
     const commentValues = new Set(entries.map(m => String.fromCharCode(parseInt(m[1], 16))));
     for (const v of allValues) {
       expect(commentValues.has(v)).toBe(true);
