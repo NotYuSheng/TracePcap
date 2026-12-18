@@ -69,6 +69,7 @@ public class AiJobService {
   @PreDestroy
   void stop() {
     worker.shutdownNow();
+    if (renewer != null) renewer.shutdownNow();
   }
 
   /** Someone asked for it. */
@@ -190,9 +191,35 @@ public class AiJobService {
   private com.tracepcap.common.db.SharedState shared;
   private com.tracepcap.common.db.ClusterLock modelLock;
 
+  /**
+   * How long a waiting or running job's shared copy lasts unless this instance renews it: if the
+   * instance dies, its jobs drop out of every listing within this, rather than blocking asking
+   * again for the same subject until they'd have expired.
+   */
+  static final Duration ACTIVE_TTL = Duration.ofMinutes(3);
+  private static final Duration RENEW_EVERY = Duration.ofMinutes(1);
+  private java.util.concurrent.ScheduledExecutorService renewer;
+
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   void setShared(com.tracepcap.common.db.SharedState shared) {
     this.shared = shared;
+    renewer = Executors.newSingleThreadScheduledExecutor(r -> {
+      Thread t = new Thread(r, "ai-job-renew");
+      t.setDaemon(true);
+      return t;
+    });
+    renewer.scheduleAtFixedRate(this::renewActive, RENEW_EVERY.toSeconds(), RENEW_EVERY.toSeconds(),
+        java.util.concurrent.TimeUnit.SECONDS);
+  }
+
+  private void renewActive() {
+    try {
+      for (Job j : jobs.values()) {
+        if (j.active()) publish(j);
+      }
+    } catch (RuntimeException e) {
+      log.warn("Couldn't renew shared AI jobs: {}", e.getMessage());
+    }
   }
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -201,7 +228,9 @@ public class AiJobService {
   }
 
   private void publish(Job job) {
-    if (shared != null) shared.put(SHARED_KIND, job.id.toString(), toDto(job, true), KEEP.plusMinutes(30));
+    if (shared != null) {
+      shared.put(SHARED_KIND, job.id.toString(), toDto(job, true), job.active() ? ACTIVE_TTL : KEEP);
+    }
   }
 
   /** Jobs other instances hold, as they last wrote them. */

@@ -73,6 +73,7 @@ public class CaptureChatService {
   @PreDestroy
   void stop() {
     pool.shutdownNow();
+    if (renewer != null) renewer.shutdownNow();
   }
 
   public ChatToolsResponse tools() {
@@ -114,15 +115,31 @@ public class CaptureChatService {
 
   private com.tracepcap.common.db.SharedState shared;
 
+  /** A running turn's shared copy lapses this soon unless renewed, so a dead instance's turn ends. */
+  private static final java.time.Duration RUNNING_TTL = java.time.Duration.ofMinutes(3);
+  private java.util.concurrent.ScheduledExecutorService renewer;
+
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   void setShared(com.tracepcap.common.db.SharedState shared) {
     this.shared = shared;
+    renewer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+      Thread t = new Thread(r, "chat-turn-renew");
+      t.setDaemon(true);
+      return t;
+    });
+    renewer.scheduleAtFixedRate(() -> {
+      try {
+        turns.values().stream().filter(t -> "RUNNING".equals(t.status)).forEach(this::publish);
+      } catch (RuntimeException e) {
+        log.warn("Couldn't renew shared chat turns: {}", e.getMessage());
+      }
+    }, 60, 60, java.util.concurrent.TimeUnit.SECONDS);
   }
 
   private void publish(State s) {
     if (shared != null) {
       shared.put(SHARED_KIND, s.id.toString(), new SharedTurn(s.fileId, s.dto()),
-          java.time.Duration.ofMillis(KEEP_MS));
+          "RUNNING".equals(s.status) ? RUNNING_TTL : java.time.Duration.ofMillis(KEEP_MS));
     }
   }
 
