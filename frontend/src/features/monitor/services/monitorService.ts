@@ -28,9 +28,9 @@ export const monitorService = {
   updateNetworkSettings: (id: string, settings: NetworkSettings): Promise<NetworkSettings> =>
     apiClient.put<NetworkSettings>(MONITOR_ENDPOINTS.NETWORK_SETTINGS(id), settings).then(r => r.data),
 
-  updateNetwork: (id: string, name: string, description: string): Promise<Network> =>
+  updateNetwork: (id: string, name: string, description: string, editVersion?: number): Promise<Network> =>
     apiClient
-      .patch<Network>(MONITOR_ENDPOINTS.NETWORK(id), { name, description })
+      .patch<Network>(MONITOR_ENDPOINTS.NETWORK(id), { name, description, editVersion })
       .then(r => r.data),
 
   deleteNetwork: (id: string): Promise<void> =>
@@ -80,7 +80,7 @@ export const monitorService = {
   patchChange: (
     networkId: string,
     eventId: string,
-    patch: { reviewed?: boolean; notes?: string | null },
+    patch: { reviewed?: boolean; notes?: string | null; editVersion?: number },
   ): Promise<ChangeEvent> =>
     apiClient
       .patch<ChangeEvent>(MONITOR_ENDPOINTS.CHANGE(networkId, eventId), patch)

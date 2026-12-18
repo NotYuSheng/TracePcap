@@ -52,6 +52,10 @@ public class NetworkSnapshotEntity {
   @Column(name = "notes")
   private String notes;
 
+  /** Bumped by each person's save, not background work: a stale save is refused (#444). */
+  @Column(name = "edit_version", nullable = false)
+  private long editVersion;
+
   @CreationTimestamp
   @Column(name = "added_at", nullable = false, updatable = false)
   private LocalDateTime addedAt;

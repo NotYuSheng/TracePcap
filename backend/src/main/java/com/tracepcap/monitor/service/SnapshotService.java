@@ -8,6 +8,7 @@ import java.util.Set;
 import com.tracepcap.analysis.spi.ConversationLookup;
 import com.tracepcap.common.exception.InvalidFileException;
 import com.tracepcap.common.exception.ResourceNotFoundException;
+import com.tracepcap.common.exception.StaleEditException;
 import com.tracepcap.file.entity.FileEntity;
 import com.tracepcap.file.entity.FileEntity.FileStatus;
 import com.tracepcap.file.repository.FileRepository;
@@ -172,9 +173,11 @@ public class SnapshotService {
   }
 
   public NetworkSnapshotDto patchSnapshot(UUID networkId, UUID snapshotId, PatchSnapshotRequest req) {
-    NetworkSnapshotEntity snapshot = snapshotRepository.findById(snapshotId)
+    NetworkSnapshotEntity snapshot = snapshotRepository.findForEdit(snapshotId)
         .filter(s -> s.getNetwork().getId().equals(networkId))
         .orElseThrow(() -> new ResourceNotFoundException("Snapshot not found: " + snapshotId));
+    StaleEditException.check(snapshot.getEditVersion(), req.getEditVersion(), "capture's details");
+    snapshot.setEditVersion(snapshot.getEditVersion() + 1);
     if (req.getContext() != null) snapshot.setContext(req.getContext());
     if (req.getNotes() != null) snapshot.setNotes(req.getNotes());
     snapshot = snapshotRepository.save(snapshot);
@@ -379,6 +382,7 @@ public class SnapshotService {
       long securitySignalCount, List<SnapshotSubnetOverrideDto> overrides, boolean hasInsights) {
     return NetworkSnapshotDto.builder()
         .id(s.getId())
+        .editVersion(s.getEditVersion())
         .networkId(s.getNetwork().getId())
         .fileId(s.getFile().getId())
         .fileName(s.getFile().getFileName())

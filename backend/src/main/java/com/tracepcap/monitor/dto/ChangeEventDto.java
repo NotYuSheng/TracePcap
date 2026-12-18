@@ -9,6 +9,9 @@ import lombok.Data;
 @Data
 @Builder
 public class ChangeEventDto {
+  /** Bumped by each person's save; send it back when saving to be told of a conflicting edit (#444). */
+  private long editVersion;
+
   private UUID id;
   private UUID networkId;
   private UUID fromSnapshotId;

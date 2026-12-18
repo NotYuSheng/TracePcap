@@ -216,4 +216,15 @@ describe('ChangeEventBadge', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mark as reviewed' })).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: 'Mark as unreviewed' })).not.toBeInTheDocument()
   })
+
+  it('keeps what you typed when someone else saved the notes first, and says so (#444)', async () => {
+    const stale = { response: { status: 409, data: { errorCode: 'STALE_EDIT', message: "This change's notes was changed by someone else since you opened it." } } }
+    const { onPatch } = renderBadge(event(), vi.fn().mockRejectedValue(stale))
+    await userEvent.click(screen.getByRole('button', { name: 'Add notes' }))
+    await userEvent.type(screen.getByPlaceholderText('Add notes…'), 'Confirmed with IT: the new printer')
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('changed by someone else')
+    expect(screen.getByPlaceholderText('Add notes…')).toHaveValue('Confirmed with IT: the new printer')
+    expect(onPatch).toHaveBeenCalledWith('e1', { notes: 'Confirmed with IT: the new printer' })
+  })
 })

@@ -930,6 +930,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "entityKey": {
             "type": "string"
           },
@@ -4868,6 +4872,10 @@
           "description": {
             "type": "string"
           },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "hasInsights": {
             "type": "boolean"
           },
@@ -5125,6 +5133,10 @@
       },
       "NetworkSettingsDto": {
         "properties": {
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
           "inactivityMode": {
             "enum": [
               "SNAPSHOTS",
@@ -5159,6 +5171,10 @@
             "type": "string"
           },
           "criticalCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "editVersion": {
             "format": "int64",
             "type": "integer"
           },
@@ -6185,6 +6201,10 @@
         "properties": {
           "context": {
             "type": "string"
+          },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
           },
           "notes": {
             "type": "string"
@@ -8323,6 +8343,10 @@
         "properties": {
           "description": {
             "type": "string"
+          },
+          "editVersion": {
+            "format": "int64",
+            "type": "integer"
           },
           "name": {
             "maxLength": 255,
@@ -14663,6 +14687,7 @@
         ]
       },
       "patch": {
+        "description": "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT.",
         "operationId": "updateNetwork",
         "parameters": [
           {
@@ -15641,6 +15666,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/changes/{eventId}": {
       "patch": {
+        "description": "With notes, send the editVersion you loaded: if someone else saved the notes since, 409 STALE_EDIT.",
         "operationId": "patchEvent",
         "parameters": [
           {
@@ -16632,7 +16658,7 @@
         ]
       },
       "put": {
-        "description": "inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.",
+        "description": "Send the editVersion you loaded: if someone else saved the network since, 409 STALE_EDIT. inactivityMode SNAPSHOTS: a device, IP or protocol is 'no longer seen' once missing from the last inactivityThreshold captures. DAYS: once not seen for more than inactivityThreshold days, counted from the latest capture. Before that it's 'quiet'. Default SNAPSHOTS / 1, which is the behaviour before this setting.",
         "operationId": "updateSettings",
         "parameters": [
           {
@@ -16782,6 +16808,7 @@
         ]
       },
       "patch": {
+        "description": "Send the editVersion you loaded: if someone else saved this snapshot since, 409 STALE_EDIT.",
         "operationId": "patchSnapshot",
         "parameters": [
           {

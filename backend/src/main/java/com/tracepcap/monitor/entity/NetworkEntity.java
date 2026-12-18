@@ -35,6 +35,10 @@ public class NetworkEntity {
   @Column(columnDefinition = "TEXT")
   private String description;
 
+  /** Bumped by each person's save, not background work: a stale save is refused (#444). */
+  @Column(name = "edit_version", nullable = false)
+  private long editVersion;
+
   /** SNAPSHOTS | DAYS: see NetworkSettingsDto (#488). Default SNAPSHOTS, 1 = today's behaviour. */
   @Builder.Default
   @Column(name = "inactivity_mode", nullable = false, length = 10)

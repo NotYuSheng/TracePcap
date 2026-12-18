@@ -1,4 +1,7 @@
 export interface Network {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   name: string;
   description: string | null;
@@ -27,6 +30,9 @@ export interface CaptureMark {
  * latest capture stops being "quiet" and becomes "no longer seen".
  */
 export interface NetworkSettings {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   /** SNAPSHOTS: count missed captures. DAYS: count days before the latest capture. */
   inactivityMode: 'SNAPSHOTS' | 'DAYS';
   /** A capture count for SNAPSHOTS, a day count for DAYS. At least 1. */
@@ -49,6 +55,9 @@ export interface SubnetOverrideInput {
 }
 
 export interface NetworkSnapshot {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   networkId: string;
   fileId: string;
@@ -95,6 +104,9 @@ export type EntityType =
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL';
 
 export interface ChangeEvent {
+  /** Bumped by each person's save; sent back when saving to be told of a conflicting edit (#444). */
+  editVersion?: number;
+
   id: string;
   networkId: string;
   fromSnapshotId: string | null;

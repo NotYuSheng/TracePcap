@@ -41,7 +41,9 @@ public class NetworkSnapshotController {
   }
 
   @PatchMapping("/{snapshotId}")
-  @Operation(summary = "Update a snapshot's metadata")
+  @Operation(
+      summary = "Update a snapshot's metadata",
+      description = "Send the editVersion you loaded: if someone else saved this snapshot since, 409 STALE_EDIT.")
   public NetworkSnapshotDto patchSnapshot(
       @PathVariable UUID networkId,
       @PathVariable UUID snapshotId,
