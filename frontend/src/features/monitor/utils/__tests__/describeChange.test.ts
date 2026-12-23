@@ -166,3 +166,38 @@ describe('new artifacts (#1536)', () => {
     ).toBe('14 new websites · 1 malicious file');
   });
 });
+
+describe('device names on address-keyed changes (#648)', () => {
+  it('names the device behind an address', () => {
+    const text = describeEvent(
+      event({
+        changeType: 'IP_MAC_DRIFT',
+        entityType: 'IP_MAC_BINDING',
+        entityKey: '10.0.0.23',
+        deviceName: 'LAPTOP-ALICE',
+        oldValue: { ip: '10.0.0.23', mac: 'aa:bb:cc:00:00:01' },
+        newValue: { ip: '10.0.0.23', mac: 'aa:bb:cc:00:00:02' },
+      })
+    );
+    expect(text).toContain('Potential ARP spoof: LAPTOP-ALICE (10.0.0.23)');
+  });
+
+  it('leads a new device with its name and keeps the MAC beside it', () => {
+    const text = describeEvent(
+      event({
+        changeType: 'MAC_ADDED',
+        entityKey: 'aa:bb:cc:00:00:01',
+        deviceName: 'Galaxy-S24',
+        newValue: { ip: '10.0.0.40', manufacturer: 'Samsung' },
+      })
+    );
+    expect(text).toBe('New device: Galaxy-S24 (aa:bb:cc:00:00:01, Samsung) at 10.0.0.40');
+  });
+
+  it('reads as before when the device has no name', () => {
+    const text = describeEvent(
+      event({ changeType: 'MAC_ADDED', entityKey: 'aa:bb:cc:00:00:01', newValue: { manufacturer: 'Samsung' } })
+    );
+    expect(text).toBe('New device: aa:bb:cc:00:00:01 (Samsung)');
+  });
+});

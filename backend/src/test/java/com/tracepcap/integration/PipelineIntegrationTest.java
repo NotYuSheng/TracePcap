@@ -911,6 +911,17 @@ class PipelineIntegrationTest {
     assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'network-device.link.same'", Integer.class))
         .isPositive();
 
+    // A change keyed by the new MAC names the phone (#648).
+    JsonNode named = null;
+    for (int i = 0; i < 30 && named == null; i++) {
+      for (JsonNode e : rest.getForEntity(base + "/changes", JsonNode.class).getBody()) {
+        if ("7e:02:41:9a:c3:07".equalsIgnoreCase(e.get("entityKey").asText())) named = e;
+      }
+      if (named == null) Thread.sleep(1000);
+    }
+    assertThat(named).as("a change keyed by the week-2 MAC").isNotNull();
+    assertThat(named.get("deviceName").asText().toLowerCase()).contains("bobs");
+
     rest.delete(base + "/device-links/" + linked.getBody().get("id").asLong());
     assertThat(rest.getForEntity(base + "/devices?q=bobs", JsonNode.class).getBody().get("total").asLong()).isEqualTo(2);
   }

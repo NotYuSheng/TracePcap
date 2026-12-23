@@ -4339,6 +4339,7 @@ export interface components {
             changeType?: string;
             /** Format: date-time */
             detectedAt?: string;
+            deviceName?: string;
             /** Format: int64 */
             editVersion?: number;
             entityKey?: string;

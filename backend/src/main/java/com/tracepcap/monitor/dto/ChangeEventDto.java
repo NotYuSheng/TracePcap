@@ -19,6 +19,11 @@ public class ChangeEventDto {
   private String changeType;
   private String entityType;
   private String entityKey;
+  /**
+   * The name of the device behind {@link #entityKey} (a MAC, or an address in the capture the
+   * change was found in), when it has one besides its address (#648); else null.
+   */
+  private String deviceName;
   private Map<String, Object> oldValue;
   private Map<String, Object> newValue;
   private String severity;

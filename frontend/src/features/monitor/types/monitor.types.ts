@@ -119,6 +119,8 @@ export interface ChangeEvent {
   changeType: ChangeType;
   entityType: EntityType;
   entityKey: string;
+  /** The name of the device behind entityKey (a MAC or address), when it has one (#648). */
+  deviceName?: string | null;
   oldValue: Record<string, unknown> | null;
   newValue: Record<string, unknown> | null;
   severity: Severity;

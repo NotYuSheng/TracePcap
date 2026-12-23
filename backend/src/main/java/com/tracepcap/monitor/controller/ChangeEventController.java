@@ -6,6 +6,7 @@ import com.tracepcap.monitor.dto.ChangeEventDto;
 import com.tracepcap.monitor.entity.NetworkChangeEventEntity.ChangeType;
 import com.tracepcap.monitor.entity.NetworkChangeEventEntity.Severity;
 import com.tracepcap.monitor.repository.NetworkChangeEventRepository;
+import com.tracepcap.monitor.service.NetworkDeviceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -14,9 +15,11 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Slf4j
 @RestController
 @RequestMapping("/monitor/networks/{networkId}/changes")
 @RequiredArgsConstructor
@@ -26,6 +29,8 @@ public class ChangeEventController {
   private final PermissionService permissionService;
 
   private final NetworkChangeEventRepository changeEventRepository;
+
+  private final NetworkDeviceService devices;
 
   @GetMapping
   @Operation(summary = "List change events, optionally filtered by type and severity")
@@ -39,9 +44,10 @@ public class ChangeEventController {
     Severity sv =
         severity.filter(s -> !s.isBlank()).map(s -> Severity.valueOf(s.toUpperCase())).orElse(null);
 
-    return changeEventRepository.findFiltered(networkId, ct, sv).stream()
-        .map(this::toDto)
-        .collect(Collectors.toList());
+    List<com.tracepcap.monitor.entity.NetworkChangeEventEntity> found =
+        changeEventRepository.findFiltered(networkId, ct, sv);
+    NetworkDeviceService.DeviceNames names = found.isEmpty() ? NetworkDeviceService.DeviceNames.NONE : names(networkId);
+    return found.stream().map(e -> toDto(e, names)).collect(Collectors.toList());
   }
 
   @PatchMapping("/{eventId}")
@@ -73,12 +79,23 @@ public class ChangeEventController {
             Object n = body.get("notes");
             e.setNotes(n instanceof String s && !s.isBlank() ? s : null);
           }
-          return ResponseEntity.ok(toDto(changeEventRepository.save(e)));
+          return ResponseEntity.ok(toDto(changeEventRepository.save(e), names(networkId)));
         })
         .orElse(ResponseEntity.notFound().build());
   }
 
-  private ChangeEventDto toDto(com.tracepcap.monitor.entity.NetworkChangeEventEntity e) {
+  /** Device names are a label: a capture that won't read leaves the events unnamed, not failing. */
+  private NetworkDeviceService.DeviceNames names(UUID networkId) {
+    try {
+      return devices.names(networkId);
+    } catch (RuntimeException ex) {
+      log.warn("Couldn't name the devices on network {}'s changes: {}", networkId, ex.toString());
+      return NetworkDeviceService.DeviceNames.NONE;
+    }
+  }
+
+  private ChangeEventDto toDto(
+      com.tracepcap.monitor.entity.NetworkChangeEventEntity e, NetworkDeviceService.DeviceNames names) {
     return ChangeEventDto.builder()
         .id(e.getId())
         .editVersion(e.getEditVersion())
@@ -88,6 +105,7 @@ public class ChangeEventController {
         .changeType(e.getChangeType().name())
         .entityType(e.getEntityType().name())
         .entityKey(e.getEntityKey())
+        .deviceName(names.of(e.getToSnapshot().getId(), e.getEntityKey()))
         .oldValue(e.getOldValue())
         .newValue(e.getNewValue())
         .severity(e.getSeverity().name())

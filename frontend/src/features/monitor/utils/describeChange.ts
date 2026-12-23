@@ -85,23 +85,34 @@ function artifactKind(nv: Record<string, unknown>): string {
   }
 }
 
+/**
+ * The event's MAC or address, with the device's name when it has one (#648): "LAPTOP-ALICE
+ * (10.0.0.23)" reads as a machine; a bare address doesn't.
+ */
+function who(event: ChangeEvent): string {
+  const name = event.deviceName?.trim();
+  return name && name !== event.entityKey ? `${name} (${event.entityKey})` : event.entityKey;
+}
+
 export function describeEvent(event: ChangeEvent): string {
   const nv = event.newValue ?? {};
   const ov = event.oldValue ?? {};
+  const name = event.deviceName?.trim();
 
   switch (event.changeType) {
     case 'MAC_ADDED': {
       const parts = [nv['manufacturer'], nv['deviceType']].filter(Boolean);
+      if (name) parts.unshift(event.entityKey);
       const parens = parts.length ? ` (${parts.join(', ')})` : '';
-      return `New device: ${event.entityKey}${parens}${nv['ip'] ? ` at ${nv['ip']}` : ''}`;
+      return `New device: ${name || event.entityKey}${parens}${nv['ip'] ? ` at ${nv['ip']}` : ''}`;
     }
     case 'IP_MAC_DRIFT':
       if (ov['mac'] && nv['mac'] && ov['mac'] !== nv['mac']) {
         // IP→MAC change: same IP, different MAC (possible ARP spoofing)
-        return `Potential ARP spoof: ${event.entityKey} — MAC changed from ${ov['mac']} to ${nv['mac']}`;
+        return `Potential ARP spoof: ${who(event)} — MAC changed from ${ov['mac']} to ${nv['mac']}`;
       }
       // MAC→IP change: same MAC, different IP (DHCP reassignment)
-      return `IP reassignment: ${event.entityKey} — IP changed from ${ov['ip'] ?? '?'} to ${nv['ip'] ?? '?'}`;
+      return `IP reassignment: ${who(event)} — IP changed from ${ov['ip'] ?? '?'} to ${nv['ip'] ?? '?'}`;
     case 'ASN_CHANGE':
       return `New ISP/ASN seen: ${nv['asn']}${nv['org'] ? ` — ${nv['org']}` : ''}${nv['country'] ? ` (${nv['country']})` : ''}`;
     case 'GATEWAY_CHANGE': {
@@ -121,14 +132,14 @@ export function describeEvent(event: ChangeEvent): string {
       return `${securityKindLabel(ov['signalKind'])} cleared: ${event.entityKey}`;
     case 'BASELINE_MISSING': {
       const what = nv['entryType'] === 'GATEWAY' ? 'gateway' : 'device';
-      return `Baselined ${what} not seen: ${event.entityKey}${nv['expected'] ? ` (expected at ${nv['expected']})` : ''}`;
+      return `Baselined ${what} not seen: ${who(event)}${nv['expected'] ? ` (expected at ${nv['expected']})` : ''}`;
     }
     case 'BASELINE_MISMATCH':
-      return `Baseline mismatch: ${event.entityKey} — declared ${nv['expected'] ?? '?'}, observed ${nv['observed'] ?? '?'}`;
+      return `Baseline mismatch: ${who(event)} — declared ${nv['expected'] ?? '?'}, observed ${nv['observed'] ?? '?'}`;
     case 'STP_ROOT_CHANGED':
       return `Spanning-tree root changed${event.entityKey.startsWith('VLAN') ? ` on ${event.entityKey}` : ''}: was ${ov['root'] ?? '?'}, now ${nv['root'] ?? '?'} (a switch added with a lower priority, a misconfiguration, or a host claiming the root)`;
     case 'NEW_ROUTER':
-      return `New router: ${event.entityKey} sends ${nv['protocol'] ?? 'routing'} hellos${nv['routerId'] ? ` as router ${nv['routerId']}` : ''}, and the previous capture's hellos didn't include it`;
+      return `New router: ${who(event)} sends ${nv['protocol'] ?? 'routing'} hellos${nv['routerId'] ? ` as router ${nv['routerId']}` : ''}, and the previous capture's hellos didn't include it`;
     case 'VOLUME_SPIKE': {
       const upload = nv['lens'] === 'sent';
       return `${String(nv['summary'] ?? event.entityKey)} (the median of its ${String(ov['captures'] ?? 'earlier')} earlier captures)${upload ? ': a large upload is worth checking for exfiltration' : ''}`;
@@ -138,7 +149,7 @@ export function describeEvent(event: ChangeEvent): string {
     case 'ARTIFACTS_NEW':
       return describeRollup(nv);
     case 'OS_CHANGED':
-      return `OS changed: ${event.entityKey} was ${ov['os'] ?? '?'}, now ${nv['os'] ?? '?'}${nv['ip'] ? ` at ${nv['ip']}` : ''} (from its TCP handshakes)`;
+      return `OS changed: ${who(event)} was ${ov['os'] ?? '?'}, now ${nv['os'] ?? '?'}${nv['ip'] ? ` at ${nv['ip']}` : ''} (from its TCP handshakes)`;
     case 'ATTACK_TECHNIQUE_NEW': {
       const name = nv['techniqueName'] ? ` ${nv['techniqueName']}` : '';
       const tactics = Array.isArray(nv['tacticNames'])
@@ -149,7 +160,7 @@ export function describeEvent(event: ChangeEvent): string {
     case 'LABEL_STALE': {
       const changes = Array.isArray(nv['changes']) ? (nv['changes'] as string[]).join(', ') : '';
       const label = nv['roleLabel'] ? ` (${nv['roleLabel']})` : '';
-      return `Label may be stale: ${event.entityKey}${label}${changes ? ` — ${changes}` : ''}`;
+      return `Label may be stale: ${who(event)}${label}${changes ? ` — ${changes}` : ''}`;
     }
     default:
       return event.entityKey;
