@@ -47,6 +47,8 @@ import { SideDrawer, FilterDrawerFooter } from '@components/common/SideDrawer';
 import { TrafficCard } from '@components/network/TrafficCard';
 import { EntityDetailModal, graphNodeEntity } from '@components/common/EntityDetailModal';
 import { applyFocus } from '@/features/network/services/neighbourhood';
+import { collapseDevices } from '@/features/network/services/collapseDevices';
+import { plural } from '@/utils/formatters';
 import { isHostAddress } from '@/utils/ipClassification';
 import { GraphFocusBar } from '@components/network/GraphFocusBar/GraphFocusBar';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
@@ -578,12 +580,17 @@ export const NetworkDiagramView = ({
   ]);
 
   // Relational selection (#647): after the filters, so "within 2 hops of X" means of what's shown.
-  const { filteredNodes, filteredEdges, focusEmpty, routeHops } = useMemo(() => {
+  // One node per device (#648): off by default, so a move reads as the two addresses it joined.
+  const [oneNodePerDevice, setOneNodePerDevice] = useState(false);
+  const { filteredNodes, filteredEdges, focusEmpty, routeHops, movedDevices } = useMemo(() => {
     // A broadcast or multicast address can be a contact, never a route (#647).
     const hostIds = new Set(attributeNodes.filter(n => isHostAddress(n.data.ip)).map(n => n.id));
     const r = applyFocus(focus, attributeNodes, attributeEdges, id => hostIds.has(id));
-    return { filteredNodes: r.nodes, filteredEdges: r.edges, focusEmpty: r.empty, routeHops: r.hops };
-  }, [focus, attributeNodes, attributeEdges]);
+    const shown = new Set(r.nodes.map(n => n.id));
+    const moved = new Set(deviceLinks.filter(l => shown.has(l.from) && shown.has(l.to)).map(l => l.mac)).size;
+    const c = oneNodePerDevice && moved > 0 ? collapseDevices(r.nodes, r.edges, deviceLinks) : r;
+    return { filteredNodes: c.nodes, filteredEdges: c.edges, focusEmpty: r.empty, routeHops: r.hops, movedDevices: moved };
+  }, [focus, attributeNodes, attributeEdges, deviceLinks, oneNodePerDevice]);
 
   const activeFilterCount =
     activeLegendProtocols.length +
@@ -921,6 +928,21 @@ export const NetworkDiagramView = ({
                   shown={filteredNodes.length}
                   empty={focusEmpty}
                   routeHops={routeHops}
+                />
+              </div>
+            )}
+            {movedDevices > 0 && (
+              <div className="d-flex align-items-center gap-3 px-2 pt-2 small" data-testid="one-node-per-device">
+                <span className="text-muted">
+                  {plural(movedDevices, 'device')} moved address during this capture
+                  {oneNodePerDevice ? ': each is drawn once, on its last address.' : ', drawn on each address it used.'}
+                </span>
+                <Form.Check
+                  type="switch"
+                  id="one-node-per-device"
+                  label="One node per device"
+                  checked={oneNodePerDevice}
+                  onChange={e => setOneNodePerDevice(e.target.checked)}
                 />
               </div>
             )}

@@ -131,6 +131,17 @@ export function EntityDetailModal({
             <Alert variant="info" className="d-flex align-items-start gap-2 p-2 mb-3 small" data-testid="node-moves">
               <i className="bi bi-arrow-left-right mt-1 flex-shrink-0" aria-hidden="true" />
               <div>
+                {(graphNode?.data.deviceAddresses?.length ?? 0) > 0 && (
+                  <div data-testid="node-device-addresses">
+                    Drawn once for every address it used:{' '}
+                    {[graphNode!.data.ip, ...graphNode!.data.deviceAddresses!].map((ip, i) => (
+                      <span key={ip}>
+                        {i > 0 && ', '}
+                        <span className="font-monospace">{ip}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {(graphNode?.data.moves ?? []).map(m => (
                   <div key={`${m.direction}${m.ip}${m.at}`}>
                     {m.direction === 'to' ? (
