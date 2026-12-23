@@ -1054,6 +1054,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "deviceName": {
+            "type": "string"
+          },
           "editVersion": {
             "format": "int64",
             "type": "integer"
