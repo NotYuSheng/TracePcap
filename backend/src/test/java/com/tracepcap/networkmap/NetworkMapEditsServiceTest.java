@@ -63,6 +63,25 @@ class NetworkMapEditsServiceTest {
   }
 
   @Test
+  void save_keepsTheDevicesItKnew_butAuditsOnlyTheArrangement() {
+    when(repo.findById(fileId)).thenReturn(Optional.empty());
+    var placements = Map.of("10.0.0.5", "type:other:10.0.0.0/24:Servers");
+    var edits = new NetworkMapEdits(placements, java.util.List.of(), Map.of(), Map.of(),
+        java.util.List.of("10.0.0.5", "10.0.0.6"));
+    var r = service.save(fileId, edits);
+    assertThat(r.edits().known()).containsExactly("10.0.0.5", "10.0.0.6");
+    verify(audit).record(eq("network-map.edit"), eq("network-map"), eq(fileId.toString()), isNull(),
+        eq(new NetworkMapEdits(placements, java.util.List.of(), Map.of(), Map.of())));
+  }
+
+  @Test
+  void knowingDevices_isNotAnArrangement() {
+    var knownOnly = new NetworkMapEdits(Map.of(), null, null, null, java.util.List.of("10.0.0.5"));
+    assertThat(knownOnly.arranged()).isFalse();
+    assertThat(new NetworkMapEdits(Map.of("a", "b"), null, null, null).arranged()).isTrue();
+  }
+
+  @Test
   void save_withoutThePermission_writesNothing() {
     doThrow(new ForbiddenException("no")).when(permissions).require(PermissionAction.NETWORK_MAP);
     assertThatThrownBy(() -> service.save(fileId, NetworkMapEdits.empty())).isInstanceOf(ForbiddenException.class);
@@ -91,6 +110,7 @@ class NetworkMapEditsServiceTest {
     assertThat(e.groups()).isEmpty();
     assertThat(e.names()).isEmpty();
     assertThat(e.notes()).isEmpty();
+    assertThat(e.known()).isEmpty();
   }
 
   @Test
