@@ -18,9 +18,12 @@ export function buildNodeLines(node: GraphNode, cfg: NodeLabelConfig): string[] 
       case 'roleLabel':
         value = node.data.roleLabel;
         break;
-      case 'ip':
-        value = node.data.ip;
+      case 'ip': {
+        // A device drawn once (#648): its address now, and how many others it used.
+        const more = node.data.deviceAddresses?.length ?? 0;
+        value = more ? `${node.data.ip} (+${more})` : node.data.ip;
         break;
+      }
       case 'hostname':
         value = node.data.hostname;
         break;

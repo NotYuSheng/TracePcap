@@ -100,6 +100,12 @@ export interface NodeData {
   /** Other addresses this device used in the capture (#same MAC): where it moved to or from. */
   moves?: { ip: string; direction: 'to' | 'from'; at: number; hostname?: string; evidence: string }[];
   /**
+   * Set on a node standing for a device drawn once (#648, "One node per device"): the other
+   * addresses it used in the capture, and the nodes it stands in for.
+   */
+  deviceAddresses?: string[];
+  deviceMemberIds?: string[];
+  /**
    * Set when this node is one of several devices that held the same address (#918 slice 2): the
    * node stands for that device's stretch only, and `ip` is the shared address. `of` is how many
    * devices held it.
