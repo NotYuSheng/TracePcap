@@ -58,7 +58,7 @@ public class NetworkMapEditsService {
   }
 
   private static boolean isEmpty(NetworkMapEdits e) {
-    return e == null || e.equals(NetworkMapEdits.empty());
+    return e == null || !e.arranged();
   }
 
   @Transactional
@@ -74,7 +74,8 @@ public class NetworkMapEditsService {
                 .updatedAt(LocalDateTime.now())
                 .updatedBy(currentActor.username())
                 .build());
-    auditLog.record("network-map.edit", AUDIT_TARGET, fileId.toString(), before, edits);
+    auditLog.record("network-map.edit", AUDIT_TARGET, fileId.toString(),
+        before == null ? null : before.withoutKnown(), edits.withoutKnown());
     return new NetworkMapEditsResponse(saved.getEdits(), saved.getUpdatedAt(), saved.getUpdatedBy());
   }
 
@@ -95,7 +96,8 @@ public class NetworkMapEditsService {
       repo.findById(fileId).ifPresent(repo::delete);
     }
     if (before != null || wouldCarry) {
-      auditLog.record("network-map.reset", AUDIT_TARGET, fileId.toString(), before, null);
+      auditLog.record("network-map.reset", AUDIT_TARGET, fileId.toString(),
+          before == null ? null : before.withoutKnown(), null);
     }
   }
 

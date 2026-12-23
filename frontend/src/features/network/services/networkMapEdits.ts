@@ -11,13 +11,42 @@ export interface NetworkMapEdits {
   names: Record<string, string>;
   /** Group id → the analyst's note. */
   notes: Record<string, string>;
+  /**
+   * The devices on the map when it was last saved: one not among them is new since, and is listed
+   * for the analyst to place. Empty in older documents, which list none.
+   */
+  known: string[];
 }
 
-export const EMPTY_MAP_EDITS: NetworkMapEdits = { placements: {}, groups: [], names: {}, notes: {} };
+export const EMPTY_MAP_EDITS: NetworkMapEdits = { placements: {}, groups: [], names: {}, notes: {}, known: [] };
 
 /** Fills parts an older document doesn't have. */
 export function normalizeMapEdits(e: Partial<NetworkMapEdits> | null | undefined): NetworkMapEdits {
-  return { placements: e?.placements ?? {}, groups: e?.groups ?? [], names: e?.names ?? {}, notes: e?.notes ?? {} };
+  return {
+    placements: e?.placements ?? {},
+    groups: e?.groups ?? [],
+    names: e?.names ?? {},
+    notes: e?.notes ?? {},
+    known: e?.known ?? [],
+  };
+}
+
+/** The most devices a saved map remembers; past it, a capture lists no new devices. */
+export const MAX_KNOWN_DEVICES = 20000;
+
+/**
+ * Devices on the map now that weren't when the arrangement was saved (#649): new since, so worth
+ * placing. None when the arrangement never recorded its devices (older documents, or none saved).
+ */
+export function newSinceArranged(nodeIds: string[], edits: NetworkMapEdits): string[] {
+  if (edits.known.length === 0) return [];
+  const known = new Set(edits.known);
+  return nodeIds.filter(id => !known.has(id));
+}
+
+/** The edits with the devices on the map now, to save; none past the cap. */
+export function withKnown(edits: NetworkMapEdits, nodeIds: string[]): NetworkMapEdits {
+  return { ...edits, known: nodeIds.length > MAX_KNOWN_DEVICES ? [] : [...nodeIds].sort() };
 }
 
 /** The grouping options for these edits. */

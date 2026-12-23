@@ -1,5 +1,5 @@
 import { usePermission } from '@/features/me/useMe';
-import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, type MapEditsCarriedFrom, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
+import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, newSinceArranged, withKnown, type MapEditsCarriedFrom, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
 import { NetworkMapGroupsModal } from '@/features/network/components/NetworkMapGroupsModal';
 import { useStore } from '@/store';
 import { buildGroupTree, layoutGroups, leafGroups } from '@/features/network/services/networkGroups';
@@ -57,6 +57,8 @@ import { ErrorMessage } from '@components/common/ErrorMessage';
 import type { NetworkDiagramFilterState, NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
 import type { AnalysisData } from '@/types';
 
+/** New devices named in the map's tray; the rest are counted. */
+const NEW_DEVICES_SHOWN = 8;
 
 export interface NetworkDiagramMonitorExtras {
   /** Change highlights for this capture, keyed by node label (IP or MAC). */
@@ -211,7 +213,12 @@ export const NetworkDiagramView = ({
     };
   }, [fileId]);
   /** Applies a change now, saves it, and keeps the previous version for Undo. */
-  const editMap = (next: NetworkMapEdits) => {
+  // Each save records the devices on the map, so the next load can list those new since (#649).
+  // The capture's own devices: not the faint ones a monitor adds for devices gone since.
+  const stampKnown = (e: NetworkMapEdits) =>
+    capturedNodes.length > 0 ? withKnown(e, capturedNodes.map(n => n.id)) : e;
+  const editMap = (edited: NetworkMapEdits) => {
+    const next = stampKnown(edited);
     const previous = mapEdits;
     setMapHistory(h => [...h.slice(-49), previous]);
     setMapEdits(next);
@@ -241,7 +248,7 @@ export const NetworkDiagramView = ({
     const current = mapEdits;
     setMapHistory(h => h.slice(0, -1));
     setMapEdits(previous);
-    networkMapEditsService.save(fileId, previous).catch(() => {
+    networkMapEditsService.save(fileId, stampKnown(previous)).catch(() => {
       setMapEdits(current);
       setMapError("The undo couldn't be saved.");
     });
@@ -259,6 +266,12 @@ export const NetworkDiagramView = ({
       setMapError("The network map couldn't be reset.");
     });
   };
+  // Devices on the map that weren't when it was arranged: placed automatically, listed to check.
+  const newDevices = useMemo(() => {
+    const ids = new Set(newSinceArranged(capturedNodes.map(n => n.id), mapEdits));
+    // Broadcast and multicast addresses are on the map, but there's no device to place.
+    return nodes.filter(n => ids.has(n.id) && isHostAddress(n.data.ip));
+  }, [capturedNodes, nodes, mapEdits]);
   const mapEdited =
     Object.keys(mapEdits.placements).length > 0 || mapEdits.groups.length > 0 ||
     Object.keys(mapEdits.names).length > 0 || Object.keys(mapEdits.notes).length > 0;
@@ -917,6 +930,36 @@ export const NetworkDiagramView = ({
               <Alert variant="info" className="m-2 mb-0 small">
                 This map is arranged as in snapshot {mapCarriedFrom.snapshot} ({mapCarriedFrom.fileName}); devices new
                 since then are grouped automatically. Your first change saves the arrangement for this capture.
+              </Alert>
+            )}
+            {newDevices.length > 0 && layoutType === 'grouped' && (
+              <Alert variant="info" className="m-2 mb-0 small" data-testid="map-new-devices">
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <span>
+                    {plural(newDevices.length, 'device')} {newDevices.length === 1 ? 'is' : 'are'} new since this map was
+                    arranged, placed in {newDevices.length === 1 ? 'its' : 'their'} automatic group:
+                  </span>
+                  {newDevices.slice(0, NEW_DEVICES_SHOWN).map(n => (
+                    <Button
+                      key={n.id}
+                      size="sm"
+                      variant="outline-primary"
+                      className="py-0 px-2"
+                      onClick={() => setSelectedNode(n)}
+                      aria-label={`Open ${n.data.hostname || n.data.ip}`}
+                    >
+                      {n.data.hostname ? `${n.data.hostname} · ${n.data.ip}` : n.data.ip}
+                    </Button>
+                  ))}
+                  {newDevices.length > NEW_DEVICES_SHOWN && (
+                    <span className="text-muted">and {newDevices.length - NEW_DEVICES_SHOWN} more</span>
+                  )}
+                  {mapPermission.allowed && (
+                    <Button size="sm" variant="link" className="p-0 ms-auto" onClick={() => editMap(mapEdits)}>
+                      Mark as placed
+                    </Button>
+                  )}
+                </div>
               </Alert>
             )}
             {focus && (

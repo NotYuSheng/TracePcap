@@ -5912,6 +5912,7 @@ export interface components {
         };
         NetworkMapEdits: {
             groups?: components["schemas"]["UserGroup"][];
+            known?: string[];
             names?: {
                 [key: string]: string;
             };
