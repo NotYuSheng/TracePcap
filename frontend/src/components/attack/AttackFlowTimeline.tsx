@@ -56,7 +56,7 @@ export function AttackFlowTimeline({ flows, host, onHost, tactics }: Props) {
             <div className="attack-flow-body">
               <span
                 className="text-muted-foreground"
-                style={{ fontFamily: 'var(--bs-font-monospace)', fontSize: '0.72rem' }}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}
               >
                 {s.first ? formatDateTime(s.first) : 'time not recorded'}
               </span>

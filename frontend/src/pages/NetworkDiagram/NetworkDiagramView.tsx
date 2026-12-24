@@ -992,9 +992,9 @@ export const NetworkDiagramView = ({
       <div className="grid grid-cols-12 gap-x-6">
         <div className="col-span-12">
           <Card className={isFullscreen ? 'nd-css-fullscreen' : ''} ref={graphCardRef}>
-            <CardHeader className="flex justify-between items-center gap-4">
+            <CardHeader className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
               <strong className="shrink-0 whitespace-nowrap">Topology Diagram</strong>
-              <div className="flex items-center justify-end gap-4 flex-wrap">
+              <div className="ml-auto flex items-center justify-end gap-x-3 gap-y-2 flex-wrap">
                 {/* Colour is a single channel — transport, application, and volume are offered as
                     alternatives rather than layered, and the active one is always accompanied by
                     its legend. Transport = base protocol (TCP/UDP/ICMP); Application = deepest

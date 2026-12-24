@@ -81,7 +81,7 @@
 .artifacts-table > :not(caption) > * > :last-child {
   padding-right: 16px;
 }
-.artifacts-table td.text-end {
+.artifacts-table td.text-right {
   font-variant-numeric: tabular-nums;
 }
 .artifacts-table > tbody > tr:last-child > * {

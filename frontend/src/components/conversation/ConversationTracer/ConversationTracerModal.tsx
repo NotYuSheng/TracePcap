@@ -510,7 +510,7 @@ export const ConversationTracerModal = ({
                     dominantBaseline="middle"
                     fontSize={8}
                     fontFamily="monospace"
-                    fill="#0050a0"
+                    fill="var(--tp-text)"
                   >
                     {shortIp(tracer.srcIp)}
                   </text>
@@ -559,7 +559,7 @@ export const ConversationTracerModal = ({
                           dominantBaseline="middle"
                           fontSize={8}
                           fontFamily="monospace"
-                          fill={color}
+                          fill="var(--tp-text)"
                         >
                           {shortIp(peer.ip)}
                         </text>
@@ -657,7 +657,7 @@ export const ConversationTracerModal = ({
                         <span className="text-muted-foreground">Generating AI explanation…</span>
                       )
                     ) : explainError ? (
-                      <span style={{ color: 'var(--bs-danger)' }}>{explainError}</span>
+                      <span style={{ color: 'var(--destructive)' }}>{explainError}</span>
                     ) : explanations.has(currentStep) ? (
                       <span>{explanations.get(currentStep)}</span>
                     ) : (

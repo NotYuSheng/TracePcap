@@ -374,8 +374,8 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
         ...(bg
           ? { color: '#fff', background: bg }
           : {
-              color: 'var(--bs-secondary-color, #6c757d)',
-              border: '1px solid var(--bs-border-color, #dee2e6)',
+              color: 'var(--muted-foreground)',
+              border: '1px solid var(--border)',
             }),
       }}
     >

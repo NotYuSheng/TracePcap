@@ -15,7 +15,7 @@
 }
 
 .packet-row-highlighted > td {
-  /* Beats Bootstrap's .text-muted on the cells, which would otherwise stay pale. */
+  /* Beats the muted-text class on the cells, which would otherwise stay pale. */
   color: #664d03 !important;
 }
 

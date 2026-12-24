@@ -1,13 +1,4 @@
-/* Peer-row affordance in the graph Connections table (GraphNodeDetailsSection). */
-.node-details-peer-row {
-  cursor: pointer;
-}
-.node-details-peer-icon {
-  font-size: 0.7rem;
-}
-.node-details-hostname {
-  font-size: 0.85rem;
-}
+
 
 /* ── The graph node dialog: identity card left, tabbed detail right ─────────────────────────── */
 .node-dialog {

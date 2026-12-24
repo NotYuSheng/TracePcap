@@ -147,6 +147,11 @@
   /* A tint and a deep shade of the primary, for chips and highlighted text. */
   --tp-primary-subtle: color-mix(in oklab, var(--primary) 12%, var(--background));
   --tp-primary-emphasis: color-mix(in oklab, var(--primary) 75%, var(--foreground));
+  --tp-primary: var(--primary);
+  --tp-info-subtle: color-mix(in oklab, var(--info) 14%, var(--background));
+  --tp-info-emphasis: color-mix(in oklab, var(--info) 70%, var(--foreground));
+  --tp-border-subtle: color-mix(in oklab, var(--border) 60%, transparent);
+  --tp-surface-muted: var(--muted);
 }
 
 body {
@@ -210,35 +215,6 @@ html {
   scroll-padding-top: calc(var(--tp-header-h, 81px) + 15px);
 }
 
-/* Upload progress scroll row */
-.upload-progress-scroll {
-  display: flex;
-  flex-direction: row;
-  gap: 0.75rem;
-  overflow-x: auto;
-  padding: 0.25rem 0.125rem 0.625rem;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--tp-scrollbar) transparent;
-}
-
-.upload-progress-scroll::-webkit-scrollbar {
-  height: 4px;
-}
-
-.upload-progress-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.upload-progress-scroll::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 9999px;
-}
-
-.upload-progress-scroll .upload-status-card {
-  flex: 0 0 320px;
-}
-
 /* Utility classes that adapt to dark mode via CSS variables */
 .tp-stat-box {
   background-color: var(--tp-bg-subtle);
@@ -249,16 +225,6 @@ html {
 .tp-stream-pane {
   background-color: var(--tp-surface);
   border-color: var(--tp-border);
-  color: var(--tp-text);
-}
-
-.tp-code-inline {
-  background-color: var(--tp-bg-subtle);
-  color: var(--tp-text);
-}
-
-.tp-payload-pre {
-  background-color: var(--tp-bg-subtle);
   color: var(--tp-text);
 }
 
@@ -279,7 +245,6 @@ html {
 
 /* Page Styles */
 .home-page,
-.upload-page,
 .network-diagram-page,
 .not-found-page {
   max-width: 1280px;

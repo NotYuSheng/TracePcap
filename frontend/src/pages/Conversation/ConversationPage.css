@@ -52,7 +52,7 @@
   display: flex;
   gap: 6px;
 }
-.conv-pane-actions .ms-2 {
+.conv-pane-actions .ml-2 {
   margin-left: 0 !important;
 }
 .conv-pane-body {
