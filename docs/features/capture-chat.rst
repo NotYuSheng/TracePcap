@@ -31,7 +31,7 @@ A filter comes back as a card, already checked against this capture: **Valid · 
 The Tools
 ---------
 
-**Tools · 10** in the chat's header lists them. All are read-only, and all work only on the capture
+**Tools · 11** in the chat's header lists them. All are read-only, and all work only on the capture
 you are looking at: the capture is fixed by the server, never chosen by the model.
 
 .. list-table::
@@ -45,6 +45,12 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        severity, type or host.
    * - **Conversations**
      - Flows by host, port, protocol, application or nDPI flag, busiest first.
+   * - **Count and group**
+     - Exact totals over every record of the capture, grouped and sorted: conversations, DNS
+       lookups, web requests, user agents or IDS alerts, grouped by up to three fields (an
+       address, a port, a name…) and counted, summed or counted distinct, with conditions. The
+       other tools return samples, so a "most" or "how many" comes from this one. It replaces the
+       Hunt tab: ask the chat "top talkers to port 443 by bytes".
    * - **Traffic over time**
      - Packets and bytes over the capture, for all of it or one host.
    * - **Host**
