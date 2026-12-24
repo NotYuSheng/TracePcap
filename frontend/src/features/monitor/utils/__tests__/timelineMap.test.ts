@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '@/features/network/types';
 import type { NetworkDevice } from '@/features/networkDevices/networkDeviceService';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
-import { addressHistory, goneNodeId, timelineGone } from '../timelineMap';
+import { addressHistory, goneNodeId, lastAddress, timelineGone } from '../timelineMap';
 
 const snap = (n: number): NetworkSnapshot =>
   ({
@@ -98,6 +98,41 @@ describe('timelineGone (#510)', () => {
     const devices = [device('aa:00:00:00:00:01', [['10.0.0.5', 1, 2]], [1, 2])];
     const gone = timelineGone(devices, ordered, [node('10.0.0.5', 'bb:00:00:00:00:09')]);
     expect(gone).toHaveLength(1);
+  });
+});
+
+describe('timelineGone over part of the timeline (#367)', () => {
+  const devices = [
+    device('aa:00:00:00:00:01', [['10.0.0.5', 1, 1]], [1], { lastFileId: 'f1' }),
+    device(
+      'aa:00:00:00:00:02',
+      [
+        ['10.0.0.6', 1, 1],
+        ['10.0.0.9', 2, 3],
+      ],
+      [1, 2, 3],
+      { lastFileId: 'f3' }
+    ),
+    device('aa:00:00:00:00:03', [['10.0.0.7', 3, 3]], [3], { lastFileId: 'f3' }),
+  ];
+
+  it('ends at the span’s last capture: what was there is live, what left before it is faded', () => {
+    // Captures 1–2: device 2 is on the map (seen in capture 2), device 1 left after capture 1, and
+    // device 3 hadn't arrived yet, so it isn't drawn at all.
+    const gone = timelineGone(devices, ordered, [], undefined, { from: 0, to: 1 });
+    expect(gone.map(g => g.device.mac)).toEqual(['aa:00:00:00:00:01']);
+    expect(gone[0].lastSeen?.fileName).toBe('week1.pcap');
+  });
+
+  it('leaves out devices only seen before the span starts', () => {
+    expect(timelineGone(devices, ordered, [], undefined, { from: 1, to: 2 })).toEqual([]);
+  });
+
+  it('draws a device on the address it had then, not the one it took later', () => {
+    const d = devices[1];
+    expect(lastAddress(d, 1)).toBe('10.0.0.6');
+    expect(lastAddress(d, 3)).toBe('10.0.0.9');
+    expect(lastAddress(d)).toBe('10.0.0.9');
   });
 });
 

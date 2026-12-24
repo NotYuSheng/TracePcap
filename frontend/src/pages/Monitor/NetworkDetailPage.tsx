@@ -13,6 +13,8 @@ import { usePermission } from '@/features/me/useMe';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Alert } from '@components/common/Alert';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { CaptureSpanSlider } from '@/components/monitor/CaptureSpanSlider';
+import type { CaptureSpan } from '@/features/monitor/utils/timelineMap';
 import { SnapshotMap } from '@/components/monitor/SnapshotMap';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { DeviceDriftPanel } from '@/components/monitor/DeviceDriftPanel/DeviceDriftPanel';
@@ -73,6 +75,8 @@ export const NetworkDetailPage = () => {
   const [showManage, setShowManage] = useState(false);
   // The overview map: the latest capture, or every device across the timeline, faded if gone (#510).
   const [mapScope, setMapScope] = useState<'latest' | 'timeline'>('latest');
+  // The part of the timeline the map covers (#367); null is all of it.
+  const [mapSpan, setMapSpan] = useState<CaptureSpan | null>(null);
   const addCaptures = usePermission('NETWORK_CAPTURES');
   // Set up moved into the Settings drawer; its old links open it.
   const [showSettings, setShowSettings] = useState(() =>
@@ -187,6 +191,13 @@ export const NetworkDetailPage = () => {
   const ordered = [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder);
   const latest = ordered[ordered.length - 1] ?? null;
   const beforeLatest = ordered.length > 1 ? ordered[ordered.length - 2] : null;
+  // Kept inside the captures there are now (one may have been removed since it was picked).
+  const span: CaptureSpan = {
+    from: Math.min(mapSpan?.from ?? 0, Math.max(0, ordered.length - 1)),
+    to: Math.min(mapSpan?.to ?? ordered.length - 1, Math.max(0, ordered.length - 1)),
+  };
+  const timelineMap = mapScope === 'timeline' && ordered.length > 1;
+  const mapSnapshot = timelineMap ? ordered[span.to] : latest;
 
   return (
     <div className="network-page">
@@ -345,7 +356,7 @@ export const NetworkDetailPage = () => {
                             {mapScope === 'timeline' ? 'whole timeline' : 'latest capture'}
                           </h2>
                           <span className="text-sm text-muted-foreground">
-                            {mapScope === 'timeline' && ordered.length > 1
+                            {timelineMap
                               ? `${ordered.length} captures, ${day(ordered[0])} to ${day(latest)}`
                               : `${latest.fileName} · ${day(latest)}`}
                           </span>
@@ -373,12 +384,16 @@ export const NetworkDetailPage = () => {
                             Open in Timeline
                           </button>
                         </div>
+                        {timelineMap && (
+                          <CaptureSpanSlider ordered={ordered} span={span} onChange={setMapSpan} />
+                        )}
                         <SnapshotMap
                           key={`${latest.id}-${mapScope}`}
                           networkId={network.id}
-                          snapshot={latest}
+                          snapshot={mapSnapshot ?? latest}
                           previous={beforeLatest}
-                          timeline={mapScope === 'timeline' ? ordered : undefined}
+                          timeline={timelineMap ? ordered : undefined}
+                          span={timelineMap ? span : undefined}
                           settings={network.settings}
                           changeEvents={changeEvents}
                           height={380}

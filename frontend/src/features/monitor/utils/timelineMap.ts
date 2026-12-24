@@ -17,11 +17,24 @@ export interface TimelineGone {
 /** The node id a gone device is drawn under: its own, so it can't collide with a live node's. */
 export const goneNodeId = (mac: string) => `timeline-gone:${mac.toLowerCase()}`;
 
-/** The address a device used last: the one with the latest last snapshot. */
-export function lastAddress(device: NetworkDevice): string | null {
+/**
+ * The address a device used last, up to capture `upTo` (1-based, the network's order): the one held
+ * then, else the latest one it had begun by then. With no `upTo`, the latest one of all.
+ */
+export function lastAddress(device: NetworkDevice, upTo = Infinity): string | null {
   let best: NetworkDevice['addresses'][number] | null = null;
-  for (const a of device.addresses) if (!best || a.lastSnapshot >= best.lastSnapshot) best = a;
+  for (const a of device.addresses) {
+    if (a.firstSnapshot > upTo) continue;
+    const end = Math.min(a.lastSnapshot, upTo);
+    if (!best || end >= Math.min(best.lastSnapshot, upTo)) best = a;
+  }
   return best?.ip ?? null;
+}
+
+/** A span of the network's captures, as 0-based indexes into its ordered list, both included. */
+export interface CaptureSpan {
+  from: number;
+  to: number;
 }
 
 /**
@@ -30,16 +43,21 @@ export function lastAddress(device: NetworkDevice): string | null {
  * the latest map, or when its last address is there with no MAC known (one capture can know a
  * device's MAC where another only saw its IP), so the map never draws one device twice.
  *
- * @param ordered the network's captures, oldest first
- * @param present every node of the latest capture, drawn or past the map's cap
+ * With a `span` (#367), the same over part of the timeline: the span's last capture stands in for
+ * the latest, and only devices seen within the span count.
+ *
+ * @param ordered every capture of the network, oldest first
+ * @param present every node of the span's last capture, drawn or past the map's cap
  */
 export function timelineGone(
   devices: NetworkDevice[],
   ordered: NetworkSnapshot[],
   present: GraphNode[],
-  settings?: NetworkSettings
+  settings?: NetworkSettings,
+  span: CaptureSpan = { from: 0, to: ordered.length - 1 }
 ): TimelineGone[] {
-  const latest = ordered[ordered.length - 1];
+  const inSpan = ordered.slice(span.from, span.to + 1);
+  const latest = inSpan[inSpan.length - 1];
   if (!latest) return [];
   const macs = new Set(present.map(n => n.data.mac?.toLowerCase()).filter(Boolean));
   // An address only stands in for a device where the latest capture saw it without any MAC: when
@@ -50,22 +68,30 @@ export function timelineGone(
       .map(n => n.data.ip)
       .filter(Boolean)
   );
-  const byFile = new Map(ordered.map(s => [s.fileId, s]));
   const out: TimelineGone[] = [];
   for (const device of devices) {
     if (device.seenInFileIds.includes(latest.fileId)) continue;
+    const seen = new Set(device.seenInFileIds);
+    // The last capture of the span it was in; none, and the span never saw it.
+    let lastIndex = -1;
+    for (let i = span.to; i >= span.from; i--) {
+      if (seen.has(ordered[i].fileId)) {
+        lastIndex = i;
+        break;
+      }
+    }
+    if (lastIndex < 0) continue;
+    const lastSeen = ordered[lastIndex];
     const allMacs = (device.macs?.length ? device.macs : [device.mac]).map(m => m.toLowerCase());
     if (allMacs.some(m => macs.has(m))) continue;
-    const ip = lastAddress(device);
+    const ip = lastAddress(device, lastIndex + 1);
     if (ip && ipsWithoutMac.has(ip)) continue;
-    const lastFileId = device.lastFileId ?? device.seenInFileIds[device.seenInFileIds.length - 1];
-    const lastSeen = (lastFileId && byFile.get(lastFileId)) || null;
     // The inventory names a device by its address when it gave no name: that's not a hostname.
     const name = device.name && device.name !== ip ? device.name : undefined;
     out.push({
       device,
       lastSeen,
-      presence: lastSeen ? presenceOf(lastSeen, ordered, settings) : 'gone',
+      presence: presenceOf(lastSeen, inSpan, settings),
       node: {
         id: goneNodeId(device.mac),
         label: name || ip || device.mac,
