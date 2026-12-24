@@ -10,6 +10,8 @@
 
 /* shadcn/ui design tokens: its neutral palette, with TracePcap's blue as the primary. */
 :root {
+  /* Native controls (select popups, scrollbars, date pickers) follow the app's theme, not the OS. */
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -43,6 +45,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -426,6 +429,13 @@ select.tp-compact-search {
  * primary colour, icons inline in text) on top of Tailwind's preflight reset.
  */
 @layer base {
+  /* A plain <option> inherits the select's text colour; give the popup list the popover colours to match. */
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
   * {
     border-color: var(--border);
     outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
