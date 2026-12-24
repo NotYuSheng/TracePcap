@@ -88,6 +88,7 @@ import { plural } from '@/utils/formatters';
 import { isHostAddress } from '@/utils/ipClassification';
 import { GraphFocusBar } from '@components/network/GraphFocusBar/GraphFocusBar';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
+import { DownloadMapDialog } from '@components/network/DownloadMapDialog';
 import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import type { NetworkDiagramFilterState, NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
@@ -364,6 +365,8 @@ export const NetworkDiagramView = ({
   const setNodeLabelConfig = useStore(st => st.setNodeLabelConfig);
   // How the map keeps edges from running through devices; kept with the label settings.
   const edgeRouting: EdgeRouting = nodeLabelConfig.edgeRouting ?? 'bend';
+  // Download asks first: the export uses the labels, filters and groups set now (#1632).
+  const [confirmDownload, setConfirmDownload] = useState(false);
   const downloadMap = () => {
     const layout = layoutGroups(
       buildGroupTree(filteredNodes, {
@@ -1083,7 +1086,7 @@ export const NetworkDiagramView = ({
                   variant="link"
                   size="sm"
                   className="p-0 text-muted-foreground"
-                  onClick={downloadMap}
+                  onClick={() => setConfirmDownload(true)}
                   disabled={filteredNodes.length === 0}
                   title="Download the network map as a draw.io diagram"
                   aria-label="Download the network map as a draw.io diagram"
@@ -1348,6 +1351,12 @@ export const NetworkDiagramView = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <DownloadMapDialog
+        open={confirmDownload}
+        onDownload={downloadMap}
+        onCancel={() => setConfirmDownload(false)}
+      />
 
       <NodeLabelSettingsModal
         show={showLabelModal}
