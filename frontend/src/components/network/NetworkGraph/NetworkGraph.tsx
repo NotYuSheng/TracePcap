@@ -1627,6 +1627,7 @@ export const NetworkGraph = memo(function NetworkGraph({
           <button
             className={`ng-ctrl-btn${activeFilterCount > 0 ? ' active' : ''}`}
             title="Filters"
+            aria-label="Filters"
             onClick={onFilterClick}
           >
             <FunnelIcon aria-hidden="true" />
