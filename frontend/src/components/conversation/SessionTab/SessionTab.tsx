@@ -75,7 +75,7 @@ function InterleavedStream({ chunks }: { chunks: SessionChunk[] }) {
         style={{
           maxHeight: '550px',
           overflowY: 'auto',
-          border: '1px solid #dee2e6',
+          border: '1px solid var(--border)',
           borderRadius: '4px',
           backgroundColor: '#fdfdfd',
         }}

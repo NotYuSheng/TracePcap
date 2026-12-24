@@ -9,6 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { BanIcon, CircleArrowRightIcon } from 'lucide-react';
+import { readableTextOn } from '@/utils/readableText';
 
 const PEERS_PAGE_SIZE = 15;
 
@@ -102,7 +103,11 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
                   <span
                     key={flag}
                     className={cn(badgeVariants({ variant: 'secondary' }))}
-                    style={{ backgroundColor: color, color: '#fff', fontSize: '0.7rem' }}
+                    style={{
+                      backgroundColor: color,
+                      color: readableTextOn(color),
+                      fontSize: '0.7rem',
+                    }}
                   >
                     {label}
                   </span>
@@ -145,7 +150,10 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
           <span
             key={p}
             className={cn(badgeVariants({ variant: 'secondary' }))}
-            style={{ backgroundColor: getProtocolColor(p), color: '#fff' }}
+            style={{
+              backgroundColor: getProtocolColor(p),
+              color: readableTextOn(getProtocolColor(p)),
+            }}
           >
             {p}
           </span>

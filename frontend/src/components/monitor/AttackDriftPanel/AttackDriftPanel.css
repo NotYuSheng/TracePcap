@@ -21,7 +21,7 @@
   border-radius: 4px;
   font-size: 0.8rem;
   cursor: pointer;
-  color: #1e293b;
+  color: var(--foreground);
 }
 .attack-drift-cell.level-1 {
   background: #fee2e2;
@@ -50,7 +50,7 @@
   height: 7px;
   border-radius: 50%;
   background: #f59e0b;
-  border: 1px solid #fff;
+  border: 1px solid var(--card);
   vertical-align: middle;
 }
 .attack-drift-cell .attack-drift-dot {

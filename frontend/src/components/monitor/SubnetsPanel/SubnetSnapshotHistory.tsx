@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/table';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { SubnetSnapshotEditModal } from '@components/monitor/SubnetsPanel/SubnetSnapshotEditModal';
-import { hashBadgeStyle } from '@components/common/EntityDetailModal/format';
+import { hashBadgeStyle } from '@/utils/hueChip';
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetCompositionHistoryEntry } from '@/features/subnets/types/subnet.types';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';

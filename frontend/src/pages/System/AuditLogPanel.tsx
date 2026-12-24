@@ -264,7 +264,7 @@ export function AuditLogPanel() {
                         onClick={() => setSelected(s => (s === e.id ? null : e.id))}
                       >
                         <span
-                          className={`audit-kind flex-none py-[1px] px-2 rounded-[10px] text-[11px] font-semibold bg-[#f1f2f4] text-[#374151] dark:bg-[#2a2f40] dark:text-[#e2e8f0] audit-kind-${kindOf(e.targetType).toLowerCase()}`}
+                          className={`audit-kind flex-none py-[1px] px-2 rounded-[10px] text-[11px] font-semibold bg-[#f1f2f4] text-foreground dark:bg-[#2a2f40] dark:text-[#e2e8f0] audit-kind-${kindOf(e.targetType).toLowerCase()}`}
                         >
                           {kindOf(e.targetType)}
                         </span>

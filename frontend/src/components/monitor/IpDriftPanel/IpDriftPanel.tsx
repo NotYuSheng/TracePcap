@@ -1,7 +1,7 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
-import { useState, useEffect, type CSSProperties } from 'react';
+import { useState, useEffect } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -34,6 +34,7 @@ import {
 import { Icon } from '@components/common/Icon';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { InfoPopover } from '@components/common/InfoPopover';
+import { hashBadgeStyle } from '@/utils/hueChip';
 
 interface IpDriftPanelProps {
   /** The network: its ranges (own entries layered on the default, #915 phase 4) sort internal/external. */
@@ -81,22 +82,6 @@ function ClassificationInfo() {
       </button>
     </EscapableOverlayTrigger>
   );
-}
-
-function stringHue(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffffffff;
-  return Math.abs(h) % 360;
-}
-
-function hashBadgeStyle(s: string): CSSProperties {
-  const hue = stringHue(s);
-  return {
-    '--badge-hue': hue,
-    background: `hsl(${hue}, 40%, 88%)`,
-    color: `hsl(${hue}, 50%, 28%)`,
-    border: `1px solid hsl(${hue}, 35%, 72%)`,
-  } as CSSProperties;
 }
 
 const BADGE_GROUP_PAGE_SIZE = 50;

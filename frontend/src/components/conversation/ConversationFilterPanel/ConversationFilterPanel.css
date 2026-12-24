@@ -15,7 +15,7 @@
 
 .filter-section-action {
   font-size: 0.7rem;
-  color: #adb5bd;
+  color: var(--muted-foreground);
   line-height: 1;
   text-decoration: none;
   background: none;
@@ -26,7 +26,7 @@
 }
 
 .filter-section-action:hover {
-  color: #0d6efd;
+  color: var(--primary);
 }
 
 .filter-pill {
@@ -53,10 +53,10 @@
 }
 
 .filter-pill.active {
-  background-color: #0d6efd;
-  color: #fff;
-  border-color: #0d6efd !important;
-  box-shadow: 0 1px 4px rgb(13 110 253 / 30%);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary) !important;
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--primary) 30%, transparent);
 }
 
 .filter-pill-scroll {
@@ -123,4 +123,3 @@
 .conversation-filter-panel > .cfp-quick {
   margin-bottom: 0;
 }
-

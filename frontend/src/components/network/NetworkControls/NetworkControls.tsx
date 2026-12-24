@@ -912,7 +912,12 @@ export function NetworkControls({
                             type="button"
                             className={filterPillClass(isActive)}
                             style={
-                              isActive ? { backgroundColor: '#0d6efd', color: '#fff' } : undefined
+                              isActive
+                                ? {
+                                    backgroundColor: 'var(--primary)',
+                                    color: 'var(--primary-foreground)',
+                                  }
+                                : undefined
                             }
                             onClick={() => onCountryClick(code)}
                           >

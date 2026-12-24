@@ -28,7 +28,7 @@
 
 .nc-filter-panel .filter-section-action {
   font-size: 0.7rem;
-  color: #adb5bd;
+  color: var(--muted-foreground);
   line-height: 1;
   text-decoration: none;
   background: none;
@@ -39,7 +39,7 @@
 }
 
 .nc-filter-panel .filter-section-action:hover {
-  color: #0d6efd;
+  color: var(--primary);
 }
 
 .nc-filter-panel .filter-pill {

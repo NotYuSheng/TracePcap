@@ -19,8 +19,8 @@
   cursor: pointer;
   font: inherit;
   border: 1px solid #9ca3af;
-  background: #fff;
-  color: #374151;
+  background: var(--card);
+  color: var(--foreground);
 }
 
 .attack-tile:focus-visible {
@@ -33,9 +33,9 @@
   font-size: 0.68rem;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  color: #374151;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
 }
 
 .attack-tile.is-ANSWERED {
@@ -57,21 +57,21 @@
 }
 
 .attack-tile.is-UNCHECKED {
-  background: #fff;
+  background: var(--card);
   border-color: #9ca3af;
-  color: #374151;
+  color: var(--foreground);
 }
 
 .attack-tile.is-RULED_OUT {
-  background: #e5e7eb;
-  border-color: #e5e7eb;
-  color: #525a68;
+  background: var(--border);
+  border-color: var(--border);
+  color: var(--muted-foreground);
 }
 
 .attack-tile.is-NOT_OBSERVABLE {
-  background: #fff;
+  background: var(--card);
   border: 1px dashed #9ca3af;
-  color: #525a68;
+  color: var(--muted-foreground);
 }
 
 .attack-tile.is-selected {
@@ -97,8 +97,8 @@
   color: #4c1d95;
 }
 .attack-source.src-RULE_CLASS {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--muted);
+  color: var(--foreground);
 }
 .attack-source.src-ANALYST {
   background: #ccfbf1;
@@ -141,7 +141,7 @@
   border-radius: 50%;
   flex: 0 0 auto;
   border: 3px solid #b45309;
-  background: #fff;
+  background: var(--card);
 }
 
 .attack-flow-dot.is-ANSWERED {
@@ -170,17 +170,17 @@
   border-color: #b45309;
 }
 .attack-status.is-UNCHECKED {
-  background: #fff;
-  color: #374151;
+  background: var(--card);
+  color: var(--foreground);
   border-color: #9ca3af;
 }
 .attack-status.is-RULED_OUT {
-  background: #e5e7eb;
-  color: #525a68;
+  background: var(--border);
+  color: var(--muted-foreground);
 }
 .attack-status.is-NOT_OBSERVABLE {
-  background: #fff;
-  color: #525a68;
+  background: var(--card);
+  color: var(--muted-foreground);
   border: 1px dashed #9ca3af;
 }
 
@@ -230,9 +230,7 @@
   color: #9ca3af;
 }
 [data-theme='dark'] .attack-chip {
-  background: var(--muted);
   border-color: var(--border);
-  color: var(--foreground);
 }
 [data-theme='dark'] .attack-tile.is-ANSWERED .attack-chip {
   background: rgba(255, 255, 255, 0.16);
@@ -248,10 +246,6 @@
   background: rgb(139 92 246 / 0.22);
   color: #c4b5fd;
 }
-[data-theme='dark'] .attack-source.src-RULE_CLASS {
-  background: var(--muted);
-  color: var(--foreground);
-}
 [data-theme='dark'] .attack-source.src-ANALYST {
   background: rgb(20 184 166 / 0.2);
   color: #5eead4;
@@ -259,9 +253,6 @@
 [data-theme='dark'] .attack-source.src-DETECTION_RULE {
   background: rgb(236 72 153 / 0.2);
   color: #f9a8d4;
-}
-[data-theme='dark'] .attack-flow-dot {
-  background: var(--card);
 }
 
 [data-theme='dark'] .attack-status.is-OPEN {

@@ -1020,7 +1020,14 @@ export function ConversationFilterPanel({
                           badgeVariants({ variant: 'secondary' }),
                           `rounded-full border-0 filter-pill ${selected ? 'active' : ''}`
                         )}
-                        style={selected ? { backgroundColor: '#0d6efd', color: '#fff' } : undefined}
+                        style={
+                          selected
+                            ? {
+                                backgroundColor: 'var(--primary)',
+                                color: 'var(--primary-foreground)',
+                              }
+                            : undefined
+                        }
                         title={name}
                         onClick={() => toggle('countries', code, filters.countries ?? [])}
                       >

@@ -10,6 +10,10 @@
 
 /* shadcn/ui design tokens: its neutral palette, with TracePcap's blue as the primary. */
 :root {
+  /* Hue chips (utils/hueChip): saturation and lightness for any hue. */
+  --hue-chip-bg: 40% 88%;
+  --hue-chip-fg: 50% 28%;
+  --hue-chip-border: 35% 72%;
   /* Native controls (select popups, scrollbars, date pickers) follow the app's theme, not the OS. */
   color-scheme: light;
   --radius: 0.625rem;
@@ -46,6 +50,9 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
+  --hue-chip-bg: 30% 22%;
+  --hue-chip-fg: 55% 82%;
+  --hue-chip-border: 30% 34%;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

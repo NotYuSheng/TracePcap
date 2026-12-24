@@ -169,7 +169,7 @@ function AttackView({ fileId }: { fileId?: string }) {
           Tactics
         </h3>
         <TacticStrip tactics={tactics} selected={selected} onSelect={setSelected} />
-        <div className="attack-legend flex flex-wrap gap-3.5 text-[0.75rem] text-[#525a68] dark:text-(--muted-foreground)">
+        <div className="attack-legend flex flex-wrap gap-3.5 text-[0.75rem] text-muted-foreground">
           {STATE_ORDER.map(s => (
             <span key={s}>
               <span

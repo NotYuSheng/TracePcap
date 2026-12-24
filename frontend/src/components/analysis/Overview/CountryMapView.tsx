@@ -317,7 +317,7 @@ export function CountryMapView({
                       },
                       hover: {
                         fill: hoverFill,
-                        stroke: clickable ? '#0d6efd' : '#b0bec5',
+                        stroke: clickable ? 'var(--primary)' : '#b0bec5',
                         strokeWidth: (clickable ? 0.8 : 0.3) / zoom,
                         outline: 'none',
                         cursor: clickable ? 'pointer' : 'default',
@@ -430,7 +430,10 @@ export function CountryMapView({
                   key={c.id}
                   style={{
                     background: 'var(--tp-surface, #fff)',
-                    border: selectedClusterId === c.id ? '2px solid #0d6efd' : '1px dashed #adb5bd',
+                    border:
+                      selectedClusterId === c.id
+                        ? '2px solid var(--primary)'
+                        : '1px dashed var(--muted-foreground)',
                     borderRadius: 8,
                     padding: '6px 10px',
                     fontSize: 11,

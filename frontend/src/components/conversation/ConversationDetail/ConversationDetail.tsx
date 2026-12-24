@@ -42,6 +42,7 @@ import './ConversationDetail.css';
 import { CONNECTION_OUTCOME_WORDS } from '@/features/conversation/connectionOutcome';
 import { ChevronRightIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
+import { readableTextOn } from '@/utils/readableText';
 
 interface ConversationDetailProps {
   conversation: Conversation;
@@ -111,7 +112,12 @@ function GeoSourceBadge({ source }: { source?: string }) {
     <>
       <Badge
         className="ml-2"
-        style={{ backgroundColor: info.bg, color: '#fff', fontSize: '0.7em', cursor: 'pointer' }}
+        style={{
+          backgroundColor: info.bg,
+          color: readableTextOn(info.bg),
+          fontSize: '0.7em',
+          cursor: 'pointer',
+        }}
         onClick={handleClick}
       >
         {info.label}
@@ -241,7 +247,9 @@ function HostFlowCard({
       </span>
       <span className="cd-host-ip">{formatIpPort(ip, port ?? undefined)}</span>
       {hostname && (
-        <span className="cd-host-hostname text-[0.74rem] text-[#0ea5e9] -mt-1">{hostname}</span>
+        <span className="cd-host-hostname text-[0.74rem] text-[#0369a1] dark:text-[#38bdf8] -mt-1">
+          {hostname}
+        </span>
       )}
       {label && (
         <span className="cd-identity flex items-center gap-2 pt-2 border-t border-dashed border-t-(--tp-border)">
@@ -377,7 +385,7 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
         borderRadius: 3,
         padding: '1px 6px',
         ...(bg
-          ? { color: '#fff', background: bg }
+          ? { color: readableTextOn(bg), background: bg }
           : {
               color: 'var(--muted-foreground)',
               border: '1px solid var(--border)',
