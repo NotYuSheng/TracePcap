@@ -255,3 +255,94 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+/* Dark theme: the same five states, on the dark card colours. */
+:root {
+  --attack-answered: #166534;
+  --attack-open-bg: #fef3c7;
+  --attack-open-border: #b45309;
+  --attack-plain-bg: #fff;
+  --attack-plain-border: #9ca3af;
+  --attack-ruled: #e5e7eb;
+}
+[data-theme='dark'] {
+  --attack-open-bg: rgb(180 83 9 / 0.22);
+  --attack-open-border: #d97706;
+  --attack-plain-bg: var(--card);
+  --attack-plain-border: #6b7280;
+  --attack-ruled: #374151;
+}
+[data-theme='dark'] .attack-tile,
+[data-theme='dark'] .attack-tile.is-UNCHECKED,
+[data-theme='dark'] .attack-tile.is-NOT_OBSERVABLE {
+  background: var(--card);
+  border-color: #6b7280;
+  color: #d1d5db;
+}
+[data-theme='dark'] .attack-tile.is-NOT_OBSERVABLE {
+  color: #9ca3af;
+}
+[data-theme='dark'] .attack-tile.is-OPEN {
+  background: rgb(180 83 9 / 0.22);
+  border-color: #d97706;
+  color: #fcd34d;
+}
+[data-theme='dark'] .attack-tile.is-RULED_OUT {
+  background: #374151;
+  border-color: #374151;
+  color: #9ca3af;
+}
+[data-theme='dark'] .attack-chip {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+[data-theme='dark'] .attack-tile.is-ANSWERED .attack-chip {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: transparent;
+  color: #fff;
+}
+[data-theme='dark'] .attack-legend {
+  color: var(--muted-foreground);
+}
+[data-theme='dark'] .attack-source.src-RULE {
+  background: rgb(59 130 246 / 0.2);
+  color: #93c5fd;
+}
+[data-theme='dark'] .attack-source.src-CHECK {
+  background: rgb(139 92 246 / 0.22);
+  color: #c4b5fd;
+}
+[data-theme='dark'] .attack-source.src-RULE_CLASS {
+  background: var(--muted);
+  color: var(--foreground);
+}
+[data-theme='dark'] .attack-source.src-ANALYST {
+  background: rgb(20 184 166 / 0.2);
+  color: #5eead4;
+}
+[data-theme='dark'] .attack-source.src-DETECTION_RULE {
+  background: rgb(236 72 153 / 0.2);
+  color: #f9a8d4;
+}
+[data-theme='dark'] .attack-flow-dot {
+  background: var(--card);
+}
+[data-theme='dark'] .attack-flow-line {
+  background: var(--border);
+}
+[data-theme='dark'] .attack-status.is-OPEN {
+  background: rgb(180 83 9 / 0.22);
+  color: #fcd34d;
+  border-color: #d97706;
+}
+[data-theme='dark'] .attack-status.is-UNCHECKED,
+[data-theme='dark'] .attack-status.is-NOT_OBSERVABLE {
+  background: transparent;
+  color: #d1d5db;
+  border-color: #6b7280;
+}
+[data-theme='dark'] .attack-status.is-RULED_OUT {
+  background: #374151;
+  color: #9ca3af;
+}

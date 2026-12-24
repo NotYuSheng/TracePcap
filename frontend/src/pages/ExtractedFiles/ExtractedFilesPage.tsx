@@ -36,7 +36,9 @@ import { cn } from '@/lib/utils';
 import {
   AppWindowIcon,
   BanIcon,
+  CheckIcon,
   CirclePlayIcon,
+  ClipboardIcon,
   DownloadIcon,
   FunnelIcon,
   HourglassIcon,
@@ -249,7 +251,11 @@ const CopyHash = ({ hash }: { hash: string }) => {
         onClick={copy}
         title={copied ? 'Copied!' : 'Copy full hash'}
       >
-        <Icon name={copied ? 'bi-check text-success' : 'bi-clipboard'} aria-hidden="true" />
+        {copied ? (
+          <CheckIcon aria-hidden="true" className="text-success" />
+        ) : (
+          <ClipboardIcon aria-hidden="true" />
+        )}
       </Button>
     </span>
   );
@@ -354,17 +360,18 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   /** A clickable table header cell that sorts by `field` and shows the current sort direction. */
   const SortableHeader = ({ field, label }: { field: SortField; label: string }) => {
     const isActive = sortBy === field;
-    const icon = !isActive
-      ? 'bi-arrow-down-up text-muted-foreground'
-      : sortDir === 'asc'
-        ? 'bi-sort-up'
-        : 'bi-sort-down';
+    const icon = !isActive ? 'bi-arrow-down-up' : sortDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down';
     return (
       <th
         onClick={() => handleSort(field)}
         style={{ cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
       >
-        {label} <Icon name={icon} className="ml-1" aria-hidden="true" />
+        {label}{' '}
+        <Icon
+          name={icon}
+          className={cn('ml-1', !isActive && 'text-muted-foreground')}
+          aria-hidden="true"
+        />
       </th>
     );
   };
@@ -605,12 +612,12 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           </div>
         ) : error ? (
           <div className="artifacts-empty text-destructive" role="alert">
-            <OctagonAlertIcon aria-hidden="true" className="text-4xl block mb-2" />
+            <OctagonAlertIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
             Failed to load extracted files: {error}
           </div>
         ) : sorted.length === 0 ? (
           <div className="artifacts-empty">
-            <InboxIcon aria-hidden="true" className="text-4xl block mb-2" />
+            <InboxIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
             {activeFilterCount > 0 || q
               ? 'No files match.'
               : 'No files were extracted from this capture.'}

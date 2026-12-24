@@ -16,6 +16,7 @@ import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { isActive, type AiJob } from '@/features/aiJobs/aiJobs.types';
 import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
 import { cn } from '@/lib/utils';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
 import {
   LightbulbIcon,
   LinkIcon,
@@ -192,7 +193,7 @@ export const NetworkInsightsPanel = ({
                     <input
                       type="radio"
                       name="insight-audience"
-                      className="mt-1 shrink-0"
+                      className={cn(CHECK_BOX_CLASS, 'mt-1')}
                       checked={audience === opt.value}
                       onChange={() => setAudience(opt.value)}
                     />
@@ -223,7 +224,7 @@ export const NetworkInsightsPanel = ({
                     <input
                       type="radio"
                       name="insight-focus"
-                      className="mt-1 shrink-0"
+                      className={cn(CHECK_BOX_CLASS, 'mt-1')}
                       checked={focus === opt.value}
                       onChange={() => setFocus(opt.value)}
                     />

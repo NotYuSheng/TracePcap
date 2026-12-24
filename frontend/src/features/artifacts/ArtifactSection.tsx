@@ -202,7 +202,7 @@ export function ArtifactTable<Row>({
         </div>
       ) : !error && rows.length === 0 ? (
         <div className="artifacts-empty">
-          <InboxIcon aria-hidden="true" className="text-4xl block mb-2" />
+          <InboxIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
           {searching ? `Nothing matches “${debounced}”.` : emptyText}
         </div>
       ) : rows.length > 0 ? (

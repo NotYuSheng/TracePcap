@@ -808,7 +808,7 @@ export function ConversationFilterPanel({
               </div>
               <div
                 className="flex flex-wrap gap-2 items-center"
-                style={{ fontSize: '0.75rem', color: '#6c757d' }}
+                style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
               >
                 <span>Severity:</span>
                 {(

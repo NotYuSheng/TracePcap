@@ -203,7 +203,7 @@ export const MonitorPage = () => {
         </div>
       ) : networks.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          <WorkflowIcon aria-hidden="true" className="text-5xl font-light block mb-4" />
+          <WorkflowIcon aria-hidden="true" className="text-5xl font-light block mx-auto mb-4" />
           <h2 className="h5">No networks yet</h2>
           <p>
             A network collects captures of the same place over time. TracePcap compares each one

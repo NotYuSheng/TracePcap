@@ -1,4 +1,5 @@
 import { displayTimeZone } from '@/utils/formatters/time';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check } from '@components/common/Check';
@@ -323,7 +324,14 @@ function ReportChoice({
 }) {
   return (
     <label className={`report-drawer-choice${checked ? ' is-on' : ''}${disabled ? ' is-off' : ''}`}>
-      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} />
+      <input
+        type="radio"
+        className={CHECK_BOX_CLASS}
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
       <span>
         <b>{title}</b>
         <span className="report-drawer-hint block">{detail}</span>

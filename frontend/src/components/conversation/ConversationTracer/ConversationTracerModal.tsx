@@ -392,7 +392,7 @@ export const ConversationTracerModal = ({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-3xl" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-3xl" aria-describedby={undefined} showCloseButton={false}>
         <div
           style={{
             display: 'flex',
@@ -638,7 +638,10 @@ export const ConversationTracerModal = ({
                       gap: 8,
                     }}
                   >
-                    <SparklesIcon style={{ color: '#6c757d', flexShrink: 0 }} aria-hidden="true" />
+                    <SparklesIcon
+                      style={{ color: 'var(--muted-foreground)', flexShrink: 0 }}
+                      aria-hidden="true"
+                    />
                     {explainLoading ? (
                       explainJob.active && explainJob.job ? (
                         <AiJobStatus

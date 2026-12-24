@@ -52,7 +52,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
         )}
         {!r.roleLoading && r.role && (
           <div
-            className={`p-2 rounded text-sm ${r.role.confirmedByHuman && r.role.staleSince ? 'bg-warning-subtle border border-warning' : 'bg-light'}`}
+            className={`p-2 rounded text-sm ${r.role.confirmedByHuman && r.role.staleSince ? 'bg-warning/15 border border-warning' : 'bg-muted'}`}
           >
             <div className="font-semibold">
               {r.role.roleLabel || <span className="text-muted-foreground italic">No label</span>}

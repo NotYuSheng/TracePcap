@@ -40,7 +40,7 @@ const AlertBase = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       data-slot="alert"
       data-variant={variant}
       className={cn(
-        'relative rounded-lg border px-4 py-3 text-sm text-foreground',
+        'relative mb-4 rounded-lg border px-4 py-3 text-sm text-foreground',
         TONES[variant],
         dismissible && 'pr-10',
         className

@@ -13,7 +13,7 @@ export interface CheckProps extends Omit<ComponentProps<'input'>, 'type'> {
 
 /** A native checkbox or radio's look, for an <input> written by hand. */
 export const CHECK_BOX_CLASS =
-  'size-4 shrink-0 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50';
+  'tp-checkbox size-4 shrink-0 cursor-pointer disabled:cursor-not-allowed';
 /** A native checkbox drawn as an on/off switch (give it role="switch"). */
 export const CHECK_SWITCH_CLASS =
   'relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-input transition-colors ' +

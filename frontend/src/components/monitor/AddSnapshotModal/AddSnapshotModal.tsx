@@ -269,11 +269,14 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
         <>
           <div
             {...getRootProps()}
-            className={`border rounded p-6 text-center mb-4 ${isDragActive ? 'border-primary bg-primary-subtle' : ''}`}
+            className={`border rounded p-6 text-center mb-4 ${isDragActive ? 'border-primary bg-primary/10' : ''}`}
             style={{ cursor: 'pointer', borderStyle: 'dashed' }}
           >
             <input {...getInputProps()} />
-            <CloudUploadIcon className="text-3xl text-primary block mb-2" aria-hidden="true" />
+            <CloudUploadIcon
+              className="text-3xl text-primary block mx-auto mb-2"
+              aria-hidden="true"
+            />
             {uploadFiles.length > 0 ? (
               uploadFiles.length === 1 ? (
                 <>

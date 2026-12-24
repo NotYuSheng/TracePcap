@@ -324,7 +324,8 @@ export const ICONS: Record<string, LucideIcon> = {
 
 /** The Lucide icon for an app icon name (with or without `bi-`), or a question mark for an unknown one. */
 export function iconFor(name: string | null | undefined): LucideIcon {
-  const key = (name ?? '').trim().replace(/^bi-/, '');
+  // The first word is the name; anything after it would be a class, not part of the name.
+  const key = (name ?? '').trim().split(/\s+/)[0].replace(/^bi-/, '');
   return ICONS[key] ?? CircleHelp;
 }
 

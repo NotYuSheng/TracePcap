@@ -455,7 +455,7 @@ export const ComparePage = () => {
         <CardHeader>
           <strong>Comparison Overview</strong>
         </CardHeader>
-        <CardContent className="py-2 px-4">
+        <CardContent className="py-2">
           <div className="flex flex-wrap gap-4">
             {perFileStats.map(({ label, stats }, i) => (
               <div key={label} style={{ minWidth: 200 }}>
@@ -480,7 +480,7 @@ export const ComparePage = () => {
                       <div
                         style={{
                           fontSize: '0.65rem',
-                          color: '#6c757d',
+                          color: 'var(--muted-foreground)',
                           textTransform: 'uppercase',
                         }}
                       >

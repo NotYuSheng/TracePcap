@@ -12,8 +12,7 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
-import { CircleMinusIcon, RepeatIcon } from 'lucide-react';
-import { Icon } from '@components/common/Icon';
+import { CircleCheckIcon, CircleMinusIcon, RepeatIcon } from 'lucide-react';
 
 /** Mirrors FileMetadataDto (the fields this tab shows). */
 interface FileVersion {
@@ -170,15 +169,11 @@ export function FileTabPage() {
           <ul className="list-none pl-0 mb-0 text-sm">
             {OPTIONS.map(o => (
               <li key={o.key} className="py-1">
-                <Icon
-                  name={
-                    current[o.key]
-                      ? 'bi-check-circle-fill text-success'
-                      : 'bi-dash-circle text-muted'
-                  }
-                  aria-hidden="true"
-                  className="mr-2"
-                />
+                {current[o.key] ? (
+                  <CircleCheckIcon aria-hidden="true" className="mr-2 text-success" />
+                ) : (
+                  <CircleMinusIcon aria-hidden="true" className="mr-2 text-muted-foreground" />
+                )}
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
               </li>
             ))}
