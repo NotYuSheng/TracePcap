@@ -12,6 +12,7 @@ import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Alert } from '@components/common/Alert';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SnapshotMap } from '@/components/monitor/SnapshotMap';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { DeviceDriftPanel } from '@/components/monitor/DeviceDriftPanel/DeviceDriftPanel';
@@ -70,6 +71,8 @@ export const NetworkDetailPage = () => {
     () => new URLSearchParams(window.location.search).get('add') === '1'
   );
   const [showManage, setShowManage] = useState(false);
+  // The overview map: the latest capture, or every device across the timeline, faded if gone (#510).
+  const [mapScope, setMapScope] = useState<'latest' | 'timeline'>('latest');
   const addCaptures = usePermission('NETWORK_CAPTURES');
   // Set up moved into the Settings drawer; its old links open it.
   const [showSettings, setShowSettings] = useState(() =>
@@ -337,10 +340,28 @@ export const NetworkDetailPage = () => {
                     <Card>
                       <CardContent>
                         <div className="flex items-baseline gap-2 flex-wrap mb-2">
-                          <h2 className="h6 mb-0">Network map · latest capture</h2>
+                          <h2 className="h6 mb-0">
+                            Network map ·{' '}
+                            {mapScope === 'timeline' ? 'whole timeline' : 'latest capture'}
+                          </h2>
                           <span className="text-sm text-muted-foreground">
-                            {latest.fileName} · {day(latest)}
+                            {mapScope === 'timeline' && ordered.length > 1
+                              ? `${ordered.length} captures, ${day(ordered[0])} to ${day(latest)}`
+                              : `${latest.fileName} · ${day(latest)}`}
                           </span>
+                          {ordered.length > 1 && (
+                            <ToggleGroup
+                              type="single"
+                              variant="outline"
+                              size="sm"
+                              aria-label="Which captures the map shows"
+                              value={mapScope}
+                              onValueChange={v => v && setMapScope(v as 'latest' | 'timeline')}
+                            >
+                              <ToggleGroupItem value="latest">Latest capture</ToggleGroupItem>
+                              <ToggleGroupItem value="timeline">Whole timeline</ToggleGroupItem>
+                            </ToggleGroup>
+                          )}
                           <button
                             type="button"
                             className={cn(
@@ -353,10 +374,12 @@ export const NetworkDetailPage = () => {
                           </button>
                         </div>
                         <SnapshotMap
-                          key={latest.id}
+                          key={`${latest.id}-${mapScope}`}
                           networkId={network.id}
                           snapshot={latest}
                           previous={beforeLatest}
+                          timeline={mapScope === 'timeline' ? ordered : undefined}
+                          settings={network.settings}
                           changeEvents={changeEvents}
                           height={380}
                         />
