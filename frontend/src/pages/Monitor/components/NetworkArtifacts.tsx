@@ -79,7 +79,10 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
         <span className="artifact-name break-words">
           {f?.names?.[0] ?? '—'}
           {others > 0 && (
-            <span className="text-muted-foreground text-sm"> +{formatNumber(others)} other names</span>
+            <span className="text-muted-foreground text-sm">
+              {' '}
+              +{formatNumber(others)} other names
+            </span>
           )}
           {f?.malicious && (
             <span className="block">
@@ -97,7 +100,9 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
     header: 'Size',
     numeric: true,
     cell: r => (
-      <span className="whitespace-nowrap">{r.file?.size != null ? formatBytes(r.file.size) : '—'}</span>
+      <span className="whitespace-nowrap">
+        {r.file?.size != null ? formatBytes(r.file.size) : '—'}
+      </span>
     ),
   },
   { header: 'Copies', numeric: true, cell: r => formatNumber(r.file?.copies ?? 0) },
@@ -105,10 +110,7 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
     header: 'From',
     cell: r =>
       r.file?.sourceUrl ? (
-        <span
-          className="inline-block font-mono text-sm break-words"
-          style={{ minWidth: '14rem' }}
-        >
+        <span className="inline-block font-mono text-sm break-words" style={{ minWidth: '14rem' }}>
           {shorten(r.file.sourceUrl, 48)}
         </span>
       ) : (

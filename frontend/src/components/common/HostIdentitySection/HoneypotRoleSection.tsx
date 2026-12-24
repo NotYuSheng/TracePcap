@@ -23,9 +23,15 @@ export function HoneypotRoleSection({ fileId, ip }: Props) {
     let alive = true;
     storyService
       .getHoneypotRole(fileId, ip)
-      .then(r => { if (alive) setRead({ ip, honeypots: r }); })
-      .catch(() => { if (alive) setRead({ ip, honeypots: null }); });
-    return () => { alive = false; };
+      .then(r => {
+        if (alive) setRead({ ip, honeypots: r });
+      })
+      .catch(() => {
+        if (alive) setRead({ ip, honeypots: null });
+      });
+    return () => {
+      alive = false;
+    };
   }, [fileId, ip, version]);
 
   const current = read?.ip === ip ? read : null;
@@ -34,8 +40,14 @@ export function HoneypotRoleSection({ fileId, ip }: Props) {
   const host = honeypots?.hosts.find(h => h.host === ip) ?? null;
   return (
     <div className="mb-6" data-testid="host-honeypot-role">
-      {failed && <p className="text-muted-foreground text-sm italic mb-0">Couldn&apos;t read this host&apos;s honeypot role.</p>}
-      {!failed && !host && <p className="text-muted-foreground text-sm mb-0">Reading its banners and certificates…</p>}
+      {failed && (
+        <p className="text-muted-foreground text-sm italic mb-0">
+          Couldn&apos;t read this host&apos;s honeypot role.
+        </p>
+      )}
+      {!failed && !host && (
+        <p className="text-muted-foreground text-sm mb-0">Reading its banners and certificates…</p>
+      )}
       {!failed && host && honeypots && (
         <HoneypotHostBody
           fileId={fileId}

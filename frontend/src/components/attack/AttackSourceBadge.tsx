@@ -10,10 +10,21 @@ const LABEL: Record<AttackTag['source'], string> = {
 };
 
 /** Where an ATT&CK tag came from (#1477): the rule's own metadata, a check, or the rule's class. */
-export function AttackSourceBadge({ source, basis }: { source: AttackTag['source']; basis?: string | null }) {
-  const label = source === 'CHECK' && basis ? `TracePcap check: ${basis.split(':')[0]}`
-    : source === 'ANALYST' && basis ? `Added by ${basis}`
-    : source === 'DETECTION_RULE' && basis ? `Detection rule: ${basis}` : LABEL[source];
+export function AttackSourceBadge({
+  source,
+  basis,
+}: {
+  source: AttackTag['source'];
+  basis?: string | null;
+}) {
+  const label =
+    source === 'CHECK' && basis
+      ? `TracePcap check: ${basis.split(':')[0]}`
+      : source === 'ANALYST' && basis
+        ? `Added by ${basis}`
+        : source === 'DETECTION_RULE' && basis
+          ? `Detection rule: ${basis}`
+          : LABEL[source];
   return <span className={`attack-source src-${source}`}>{label}</span>;
 }
 
@@ -25,7 +36,9 @@ export function AttackTags({ tags }: { tags?: AttackTag[] | null }) {
       {tags.map((t, i) => (
         <span key={i} className="inline-flex gap-1 items-center">
           <span className="attack-chip">
-            {t.techniqueId ? `${t.techniqueId} ${t.techniqueName ?? ''}`.trim() : `${t.tacticId} ${t.tacticName}`}
+            {t.techniqueId
+              ? `${t.techniqueId} ${t.techniqueName ?? ''}`.trim()
+              : `${t.tacticId} ${t.tacticName}`}
           </span>
           <AttackSourceBadge source={t.source} basis={t.basis} />
         </span>

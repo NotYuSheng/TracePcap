@@ -73,7 +73,7 @@ function CustomTooltip({ active, payload, label, viewMode }: CustomTooltipProps)
           {viewMode === 'packets' ? formatNumber(total) : formatBytes(total)}
         </div>
         {viewMode === 'packets' && payload.length > 1 && (
-          <ul className="list-unstyled mb-0 mt-1 text-sm">
+          <ul className="list-none pl-0 mb-0 mt-1 text-sm">
             {[...payload].reverse().map(entry => (
               <li key={entry.name} className="flex justify-between gap-4">
                 <span style={{ color: entry.color }}>{entry.name}</span>

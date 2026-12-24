@@ -180,8 +180,8 @@ export function AuditLogPanel() {
         Every action anyone takes, with who took it: changes to settings, rules, maps and
         permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept
         too. Page views are not. With login off the actor is{' '}
-        <span className="font-mono">system</span>, because there are no accounts. Select a row
-        for the details.
+        <span className="font-mono">system</span>, because there are no accounts. Select a row for
+        the details.
       </p>
       <div className="audit-toolbar">
         <Input

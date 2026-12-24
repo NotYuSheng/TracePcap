@@ -28,7 +28,17 @@ interface Props {
  * own toolbar, table edge to edge, and footer. Files and every other section share it, so they
  * all read the same.
  */
-export function ArtifactPane({ id, icon, title, count, blurb, source, measured, measuredTitle, children }: Props) {
+export function ArtifactPane({
+  id,
+  icon,
+  title,
+  count,
+  blurb,
+  source,
+  measured,
+  measuredTitle,
+  children,
+}: Props) {
   return (
     <section className="artifacts-pane" aria-labelledby={`${id}-title`}>
       <header className="artifacts-pane-head">
@@ -37,7 +47,12 @@ export function ArtifactPane({ id, icon, title, count, blurb, source, measured, 
             <Icon name={icon} aria-hidden="true" /> {title}
             {count != null && <span className="artifacts-pane-count">{formatNumber(count)}</span>}
           </h3>
-          <SourceTag id={`${id}-measured`} source={source} title={measuredTitle} docs="features/artifacts">
+          <SourceTag
+            id={`${id}-measured`}
+            source={source}
+            title={measuredTitle}
+            docs="features/artifacts"
+          >
             {measured}
           </SourceTag>
         </div>

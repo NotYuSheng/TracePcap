@@ -23,7 +23,14 @@ import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { GlobeIcon, HouseIcon, InfoIcon, NetworkIcon, SlidersHorizontalIcon, Trash2Icon } from 'lucide-react';
+import {
+  GlobeIcon,
+  HouseIcon,
+  InfoIcon,
+  NetworkIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { InfoPopover } from '@components/common/InfoPopover';
@@ -258,12 +265,26 @@ function PrivateOverridesSection({
 
   return (
     <div className="mt-4 pt-2 border-t">
-      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground no-underline flex items-center gap-1')} style={{ fontSize: '0.8rem' }} onClick={() => setOpen(o => !o)}>
+      <button
+        type="button"
+        className={cn(
+          buttonVariants({ variant: 'link', size: 'sm' }),
+          'p-0 text-muted-foreground no-underline flex items-center gap-1'
+        )}
+        style={{ fontSize: '0.8rem' }}
+        onClick={() => setOpen(o => !o)}
+      >
         <Icon name={open ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
         <SlidersHorizontalIcon className="ml-1" aria-hidden="true" />
         Classification overrides
         {customRanges.length > 0 && (
-          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary ml-1 text-secondary-foreground')} style={{ fontSize: '0.7rem' }}>
+          <span
+            className={cn(
+              badgeVariants({ variant: 'default' }),
+              'bg-secondary ml-1 text-secondary-foreground'
+            )}
+            style={{ fontSize: '0.7rem' }}
+          >
             {customRanges.length}
           </span>
         )}
@@ -290,23 +311,43 @@ function PrivateOverridesSection({
                   <tr key={r.id}>
                     <td className="font-mono py-1 pl-0">{r.cidr}</td>
                     <td className="py-1">
-                      <span className={cn(badgeVariants({ variant: 'secondary' }), `${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`)} style={{ fontSize: '0.68rem' }}>
+                      <span
+                        className={cn(
+                          badgeVariants({ variant: 'secondary' }),
+                          `${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`
+                        )}
+                        style={{ fontSize: '0.68rem' }}
+                      >
                         <Icon
-                          name={r.classification === 'PUBLIC' ? 'globe' : 'house'} className="mr-1" aria-hidden="true" />
+                          name={r.classification === 'PUBLIC' ? 'globe' : 'house'}
+                          className="mr-1"
+                          aria-hidden="true"
+                        />
                         {r.classification === 'PUBLIC' ? 'Public' : 'Private'}
                       </span>
                       {r.scope === 'network' && (
-                        <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')} style={{ fontSize: '0.62rem' }}>
+                        <span
+                          className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')}
+                          style={{ fontSize: '0.62rem' }}
+                        >
                           {r.overridesDefault ? 'overridden here' : 'this network'}
                         </span>
                       )}
                     </td>
                     <td className="text-right py-1 pr-0">
-                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-destructive')} onClick={() => handleDelete(r)} aria-label={
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 text-destructive'
+                        )}
+                        onClick={() => handleDelete(r)}
+                        aria-label={
                           !networkId || r.scope === 'network'
                             ? `Remove the override for ${r.cidr}`
                             : `Switch off the default override for ${r.cidr} in this network`
-                        }>
+                        }
+                      >
                         <Trash2Icon aria-hidden="true" />
                       </button>
                     </td>
@@ -316,8 +357,23 @@ function PrivateOverridesSection({
             </table>
           )}
           <div className="flex gap-2 flex-wrap items-center">
-            <Input type="text" className="h-8 text-sm font-mono tp-compact-search" style={{ maxWidth: 160 }} placeholder="IP or CIDR" value={cidr} onChange={e => setCidr(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAdd()} />
-            <NativeSelect className="tp-compact-search" style={{ maxWidth: 120 }} value={classification} onChange={e => setClassification(e.target.value as IpClassification)} aria-label="Treat as" size="sm">
+            <Input
+              type="text"
+              className="h-8 text-sm font-mono tp-compact-search"
+              style={{ maxWidth: 160 }}
+              placeholder="IP or CIDR"
+              value={cidr}
+              onChange={e => setCidr(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAdd()}
+            />
+            <NativeSelect
+              className="tp-compact-search"
+              style={{ maxWidth: 120 }}
+              value={classification}
+              onChange={e => setClassification(e.target.value as IpClassification)}
+              aria-label="Treat as"
+              size="sm"
+            >
               <option value="PRIVATE">Private</option>
               <option value="PUBLIC">Public</option>
             </NativeSelect>
@@ -484,7 +540,13 @@ export const IpDriftPanel = ({
       {/* Search */}
       {hasData && (
         <div className="mb-4">
-          <Input type="search" className="h-8 text-sm" placeholder="Search IP addresses…" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input
+            type="search"
+            className="h-8 text-sm"
+            placeholder="Search IP addresses…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
         </div>
       )}
       {useSubnetGroups ? (
@@ -520,7 +582,8 @@ export const IpDriftPanel = ({
           unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)).length > 0 ? (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-1">
-                <HouseIcon className="mr-1" aria-hidden="true" />Private
+                <HouseIcon className="mr-1" aria-hidden="true" />
+                Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -544,7 +607,8 @@ export const IpDriftPanel = ({
           unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)).length > 0 ? (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-1">
-                <GlobeIcon className="mr-1" aria-hidden="true" />Public
+                <GlobeIcon className="mr-1" aria-hidden="true" />
+                Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -570,7 +634,8 @@ export const IpDriftPanel = ({
           {(privateIps.active.length > 0 || privateIps.absent.length > 0) && (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-2">
-                <HouseIcon className="mr-1" aria-hidden="true" />Private
+                <HouseIcon className="mr-1" aria-hidden="true" />
+                Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -591,7 +656,8 @@ export const IpDriftPanel = ({
           {(publicIps.active.length > 0 || publicIps.absent.length > 0) && (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-2">
-                <GlobeIcon className="mr-1" aria-hidden="true" />Public
+                <GlobeIcon className="mr-1" aria-hidden="true" />
+                Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup

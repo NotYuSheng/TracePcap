@@ -65,7 +65,7 @@
 }
 
 /* A tab that holds several sections stacks their cards. */
-.network-page .analysis-body > .card + .card {
+.network-page .analysis-body > [data-slot='card'] + [data-slot='card'] {
   margin-top: 1rem;
 }
 

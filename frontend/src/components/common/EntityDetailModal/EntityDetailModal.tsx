@@ -33,7 +33,14 @@ import './EntityDetailModal.css';
 import { buttonVariants } from '@/components/ui/button';
 import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { ArrowLeftRightIcon, ChartColumnIcon, ClapperboardIcon, MessageCircleMoreIcon, StickyNoteIcon, X } from 'lucide-react';
+import {
+  ArrowLeftRightIcon,
+  ChartColumnIcon,
+  ClapperboardIcon,
+  MessageCircleMoreIcon,
+  StickyNoteIcon,
+  X,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 export function EntityDetailModal({
@@ -124,7 +131,10 @@ export function EntityDetailModal({
       ? (() => {
           if (isActive) {
             return (
-              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-success ml-2')} style={{ fontSize: '0.7rem' }}>
+              <span
+                className={cn(badgeVariants({ variant: 'default' }), 'bg-success ml-2')}
+                style={{ fontSize: '0.7rem' }}
+              >
                 Active
               </span>
             );
@@ -137,7 +147,14 @@ export function EntityDetailModal({
           const agoText = days != null && days > 0 ? ` · ${days}d ago` : '';
           const tooltip = lastSeenFileName ? `Last seen in ${lastSeenFileName}` : undefined;
           return (
-            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary ml-2 inline-flex items-center text-secondary-foreground')} style={{ fontSize: '0.7rem', gap: '0.5rem' }} title={tooltip}>
+            <span
+              className={cn(
+                badgeVariants({ variant: 'default' }),
+                'bg-secondary ml-2 inline-flex items-center text-secondary-foreground'
+              )}
+              style={{ fontSize: '0.7rem', gap: '0.5rem' }}
+              title={tooltip}
+            >
               <span>Inactive{agoText}</span>
               {lastSeenFileName && (
                 <span className="font-normal opacity-75 pl-2 border-l border-border">
@@ -295,7 +312,13 @@ export function EntityDetailModal({
                         <Icon name={t.icon} aria-hidden="true" className="mr-1" />
                         {t.label}
                         {t.id === 'notes' && note.savedNote && (
-                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground ml-1')} style={{ fontSize: '0.6rem' }}>
+                          <span
+                            className={cn(
+                              badgeVariants({ variant: 'default' }),
+                              'bg-warning text-foreground ml-1'
+                            )}
+                            style={{ fontSize: '0.6rem' }}
+                          >
                             1
                           </span>
                         )}
@@ -306,9 +329,10 @@ export function EntityDetailModal({
                     type="button"
                     className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground hidden lg:block"
                     aria-label="Close (Esc)"
-                    onClick={onClose}>
-<X className="size-4" aria-hidden="true" />
-</button>
+                    onClick={onClose}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
                 </div>
                 <div className="node-detail-body" role="tabpanel">
                   {activeTab === 'details' && (
@@ -335,7 +359,9 @@ export function EntityDetailModal({
                             {changeHighlight.label}
                           </span>
                           {changeHighlight.description && (
-                            <span className="text-muted-foreground">— {changeHighlight.description}</span>
+                            <span className="text-muted-foreground">
+                              — {changeHighlight.description}
+                            </span>
                           )}
                         </div>
                       )}
@@ -479,7 +505,13 @@ export function EntityDetailModal({
                       <>
                         <StickyNoteIcon className="mr-1" aria-hidden="true" />
                         {note.savedNote && (
-                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground ml-1')} style={{ fontSize: '0.6rem' }}>
+                          <span
+                            className={cn(
+                              badgeVariants({ variant: 'default' }),
+                              'bg-warning text-foreground ml-1'
+                            )}
+                            style={{ fontSize: '0.6rem' }}
+                          >
                             1
                           </span>
                         )}
@@ -583,10 +615,13 @@ export function EntityDetailModal({
 
                 {onViewConversations && (
                   <div className="mt-4">
-                    <button className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} onClick={() => {
+                    <button
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                      onClick={() => {
                         onClose();
                         onViewConversations();
-                      }}>
+                      }}
+                    >
                       <MessageCircleMoreIcon className="mr-1" aria-hidden="true" />
                       View Conversations
                     </button>

@@ -130,7 +130,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           onReapplied={onChanged}
         />
         {rules.length > 0 && (
-          <ul className="list-unstyled mb-0 text-sm">
+          <ul className="list-none pl-0 mb-0 text-sm">
             {rules.map(r => (
               <li key={r.id} className="flex items-center gap-2 border-t py-2">
                 <Check
@@ -212,7 +212,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
       <Dialog
         open={promoting !== null}
         onOpenChange={open => {
-          if (!open) !busy && setPromoting(null);
+          if (!open && !busy) setPromoting(null);
         }}
       >
         <DialogContent aria-describedby={undefined}>
@@ -221,9 +221,9 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           </DialogHeader>
           <div className="text-sm">
             <p>
-              Makes a global copy of <strong className="font-mono">{promoting?.name}</strong>,
-              so it flags matching conversations in every capture. Other captures show as out of
-              date until the rules are re-applied to them.
+              Makes a global copy of <strong className="font-mono">{promoting?.name}</strong>, so it
+              flags matching conversations in every capture. Other captures show as out of date
+              until the rules are re-applied to them.
             </p>
             <Check
               id="promote-keep"
@@ -258,7 +258,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
       <Dialog
         open={deleting !== null}
         onOpenChange={open => {
-          if (!open) !busy && setDeleting(null);
+          if (!open && !busy) setDeleting(null);
         }}
       >
         <DialogContent aria-describedby={undefined}>

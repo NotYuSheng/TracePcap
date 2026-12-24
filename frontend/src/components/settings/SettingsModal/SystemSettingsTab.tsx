@@ -57,12 +57,31 @@ function SettingRow({
   const detailId = `setting-detail-${setting.key}`;
   return (
     <li className="border-b py-1">
-      <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'text-left no-underline w-full p-1 flex justify-between gap-4')} style={{ opacity: setting.editable ? 1 : 0.6, color: 'inherit' }} aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(o => !o)}>
+      <button
+        type="button"
+        className={cn(
+          buttonVariants({ variant: 'link' }),
+          'text-left no-underline w-full p-1 flex justify-between gap-4'
+        )}
+        style={{ opacity: setting.editable ? 1 : 0.6, color: 'inherit' }}
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={() => setOpen(o => !o)}
+      >
         <span>
-          {!setting.editable && <LockIcon aria-hidden="true" className="mr-1 text-muted-foreground" />}
+          {!setting.editable && (
+            <LockIcon aria-hidden="true" className="mr-1 text-muted-foreground" />
+          )}
           {setting.label}
           {setting.overridden && (
-            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-sky-500/10 text-sky-700 dark:text-sky-300 ml-2')}>changed in the app</span>
+            <span
+              className={cn(
+                badgeVariants({ variant: 'default' }),
+                'bg-sky-500/10 text-sky-700 dark:text-sky-300 ml-2'
+              )}
+            >
+              changed in the app
+            </span>
           )}
         </span>
         <span className="font-mono text-sm truncate" style={{ maxWidth: '45%' }}>
@@ -76,7 +95,9 @@ function SettingRow({
               <strong>Why you can't change it here:</strong> {setting.lockedReason}
             </p>
           )}
-          {setting.description && <p className="text-muted-foreground mb-1">{setting.description}</p>}
+          {setting.description && (
+            <p className="text-muted-foreground mb-1">{setting.description}</p>
+          )}
           {setting.inAppEditable && (
             <p className="mb-1">
               The deployment sets <span className="font-mono">{setting.deployValue}</span>
@@ -198,7 +219,7 @@ export function SystemSettingsTab() {
                 />
               </div>
             )}
-            <ul className="list-unstyled mb-0">
+            <ul className="list-none pl-0 mb-0">
               {rows.map(s => (
                 <SettingRow key={s.key} setting={s} onEdit={edit} />
               ))}
@@ -206,7 +227,9 @@ export function SystemSettingsTab() {
           </section>
         );
       })}
-      {filtered.length === 0 && <p className="text-sm text-muted-foreground">No settings match "{search}".</p>}
+      {filtered.length === 0 && (
+        <p className="text-sm text-muted-foreground">No settings match "{search}".</p>
+      )}
       {connecting && (
         <LlmConnectionDrawer
           settings={settings}

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { captureQualityService, type CaptureQuality } from '@/features/captureQuality/captureQualityService';
+import {
+  captureQualityService,
+  type CaptureQuality,
+} from '@/features/captureQuality/captureQualityService';
 import { ClipboardPlusIcon, TriangleAlertIcon } from 'lucide-react';
 
 /**
@@ -13,7 +16,7 @@ export function CaptureQualityNote({ fileId }: { fileId: string }) {
     let live = true;
     captureQualityService
       .get(fileId)
-      .then((r) => live && setQ(r))
+      .then(r => live && setQ(r))
       .catch(() => live && setQ(null));
     return () => {
       live = false;
@@ -27,10 +30,12 @@ export function CaptureQualityNote({ fileId }: { fileId: string }) {
         Capture completeness
       </div>
       <ul className="mb-0 pl-4">
-        {q.notes.map((n) => (
+        {q.notes.map(n => (
           <li
             key={n.kind}
-            className={n.level === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}
+            className={
+              n.level === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'
+            }
             data-testid={`capture-quality-${n.kind}`}
           >
             {n.level === 'warning' && <TriangleAlertIcon aria-hidden="true" className="mr-1" />}

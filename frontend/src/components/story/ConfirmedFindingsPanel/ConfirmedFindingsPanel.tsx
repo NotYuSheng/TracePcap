@@ -9,7 +9,14 @@ import { DerivationModal } from '../DerivationModal/DerivationModal';
 import { QUESTION_META } from '@/features/story/questionMeta';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@components/common/Spinner/Spinner';
-import { ArrowRightIcon, CircleHelpIcon, ClipboardCheckIcon, ClipboardXIcon, InfoIcon, SignpostIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  CircleHelpIcon,
+  ClipboardCheckIcon,
+  ClipboardXIcon,
+  InfoIcon,
+  SignpostIcon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 interface ConfirmedFindingsPanelProps {
@@ -215,14 +222,15 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
-        <Icon name={open ? 'bi-chevron-down' : 'bi-chevron-right'} aria-hidden="true" className="mr-1" />
+        <Icon
+          name={open ? 'bi-chevron-down' : 'bi-chevron-right'}
+          aria-hidden="true"
+          className="mr-1"
+        />
         Considered and ruled out ({items.length})
       </Button>
       {open && (
-        <ul
-          className="list-unstyled mb-0 mt-1 flex flex-col gap-2"
-          data-testid="considered-list"
-        >
+        <ul className="list-none pl-0 mb-0 mt-1 flex flex-col gap-2" data-testid="considered-list">
           {items.map((c, i) => (
             <li
               key={i}
@@ -274,8 +282,14 @@ function Basis({ lines }: { lines: string[] }) {
         <li key={j}>{b}</li>
       ))}
       {hidden > 0 && (
-        <li className="list-unstyled">
-          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 no-underline')} style={{ fontSize: '0.72rem' }} aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <li className="list-none pl-0">
+          <button
+            type="button"
+            className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 no-underline')}
+            style={{ fontSize: '0.72rem' }}
+            aria-expanded={open}
+            onClick={() => setOpen(o => !o)}
+          >
             {open ? 'Show fewer' : `and ${hidden} more`}
           </button>
         </li>
@@ -336,7 +350,11 @@ export const ConfirmedFindingsPanel = ({
           </div>
         ) : answers.length === 0 ? (
           <div className="text-center text-muted-foreground py-6">
-            <ClipboardXIcon style={{ fontSize: '1.6rem' }} aria-hidden="true" className="block mb-2" />
+            <ClipboardXIcon
+              style={{ fontSize: '1.6rem' }}
+              aria-hidden="true"
+              className="block mb-2"
+            />
             <div className="text-sm">
               No deterministic answers for this capture — nothing matched the standard questions
               (victim, C2, malware, signed-in user). The narrative below still summarises the
@@ -353,7 +371,11 @@ export const ConfirmedFindingsPanel = ({
                   key={`${a.question}-${i}`}
                   className="border rounded p-2 flex items-start gap-2"
                 >
-                  <Icon name={meta.icon} aria-hidden="true" className="text-muted-foreground mt-1" />
+                  <Icon
+                    name={meta.icon}
+                    aria-hidden="true"
+                    className="text-muted-foreground mt-1"
+                  />
                   <div className="grow min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold" style={{ fontSize: '0.8rem' }}>
@@ -392,8 +414,7 @@ export const ConfirmedFindingsPanel = ({
                             className="text-sm no-underline"
                             style={{ fontSize: '0.72rem' }}
                           >
-                            Conversations{' '}
-                            <ArrowRightIcon aria-hidden="true" />
+                            Conversations <ArrowRightIcon aria-hidden="true" />
                           </Link>
                         )}
                       </span>

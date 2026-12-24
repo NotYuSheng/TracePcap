@@ -47,9 +47,21 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
         or any operational notes. This is sent to the AI when generating insights for this snapshot.
       </p>
       <label className="mb-1 block font-semibold text-sm">Context</label>
-      <Textarea className="h-8 text-sm mb-4" rows={4} placeholder="e.g. Post-maintenance scan after PLC firmware update on 192.168.1.45. Expected MAC changes on floor 3." value={contextDraft} onChange={e => setContextDraft(e.target.value)} />
+      <Textarea
+        className="h-8 text-sm mb-4"
+        rows={4}
+        placeholder="e.g. Post-maintenance scan after PLC firmware update on 192.168.1.45. Expected MAC changes on floor 3."
+        value={contextDraft}
+        onChange={e => setContextDraft(e.target.value)}
+      />
       <label className="mb-1 block font-semibold text-sm">Notes</label>
-      <Textarea className="h-8 text-sm mb-4" rows={3} placeholder="Any additional analyst notes…" value={notesDraft} onChange={e => setNotesDraft(e.target.value)} />
+      <Textarea
+        className="h-8 text-sm mb-4"
+        rows={3}
+        placeholder="Any additional analyst notes…"
+        value={notesDraft}
+        onChange={e => setNotesDraft(e.target.value)}
+      />
       <Button size="sm" onClick={handleSaveContext} disabled={savingContext || !contextChanged}>
         {savingContext ? (
           <>

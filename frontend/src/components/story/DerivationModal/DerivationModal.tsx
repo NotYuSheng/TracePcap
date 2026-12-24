@@ -79,8 +79,7 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
                       to={`/analysis/${fileId}/conversations?highlight=${encodeURIComponent(id)}`}
                       onClick={onHide}
                     >
-                      Conversation {j + 1}{' '}
-                      <ArrowRightIcon aria-hidden="true" />
+                      Conversation {j + 1} <ArrowRightIcon aria-hidden="true" />
                     </Link>
                   ))}
                   {more > 0 && <span className="text-muted-foreground">and {more} more</span>}

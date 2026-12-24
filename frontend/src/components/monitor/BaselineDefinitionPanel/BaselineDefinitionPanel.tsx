@@ -234,7 +234,13 @@ export const BaselineDefinitionPanel = ({
                 ))}
               </NativeSelect>
             </div>
-            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-span-12 sm:col-span-3' : 'col-span-12 sm:col-span-5'}>
+            <div
+              className={
+                FIELD_CONFIG[entryType].valueLabel
+                  ? 'col-span-12 sm:col-span-3'
+                  : 'col-span-12 sm:col-span-5'
+              }
+            >
               <Label className="text-sm font-semibold">
                 {FIELD_CONFIG[entryType].keyLabel} <span className="text-destructive">*</span>
               </Label>
@@ -249,7 +255,9 @@ export const BaselineDefinitionPanel = ({
             </div>
             {FIELD_CONFIG[entryType].valueLabel && (
               <div className="col-span-12 sm:col-span-3">
-                <Label className="text-sm font-semibold">{FIELD_CONFIG[entryType].valueLabel}</Label>
+                <Label className="text-sm font-semibold">
+                  {FIELD_CONFIG[entryType].valueLabel}
+                </Label>
                 <Input
                   type="text"
                   placeholder={FIELD_CONFIG[entryType].valuePlaceholder}
@@ -259,7 +267,13 @@ export const BaselineDefinitionPanel = ({
                 />
               </div>
             )}
-            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-span-12 sm:col-span-3' : 'col-span-12 sm:col-span-4'}>
+            <div
+              className={
+                FIELD_CONFIG[entryType].valueLabel
+                  ? 'col-span-12 sm:col-span-3'
+                  : 'col-span-12 sm:col-span-4'
+              }
+            >
               <Label className="text-sm font-semibold">Notes</Label>
               <Input
                 type="text"
@@ -287,7 +301,8 @@ export const BaselineDefinitionPanel = ({
         </form>
       ) : (
         <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-          <PlusIcon className="mr-1" aria-hidden="true" />Add Entry
+          <PlusIcon className="mr-1" aria-hidden="true" />
+          Add Entry
         </Button>
       )}
     </div>

@@ -202,7 +202,11 @@ export function SubnetDiagramModal({
               )}
               {!loading && !error && nodes.length === 0 && (
                 <div className="flex items-center justify-center h-full flex-col gap-2">
-                  <NetworkIcon style={{ fontSize: '2rem' }} className="text-muted-foreground" aria-hidden="true" />
+                  <NetworkIcon
+                    style={{ fontSize: '2rem' }}
+                    className="text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span className="text-muted-foreground text-sm">
                     No traffic found in {subnet.cidr} for this snapshot.
                   </span>

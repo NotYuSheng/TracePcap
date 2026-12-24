@@ -17,7 +17,17 @@ import {
 import { currentUsername } from '@/auth/tokenStore';
 import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { CheckIcon, CirclePlusIcon, LockIcon, PencilIcon, RotateCcwIcon, SaveIcon, Trash2Icon, TriangleAlertIcon, UserCheckIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  CirclePlusIcon,
+  LockIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  UserCheckIcon,
+} from 'lucide-react';
 
 /** One candidate answer with the reasons that voted for it. */
 export interface AdjudicationCandidate {
@@ -352,7 +362,12 @@ export function AdjudicationPanel({
         <>
           {/* Verdict badge */}
           <div className="mb-2">
-            <span className={cn(badgeVariants({ variant: 'secondary' }), `${override ? 'bg-primary' : verdict.contested ? 'bg-warning text-dark' : verdict.basis === 'HUMAN' ? 'bg-primary' : 'bg-secondary'}`)} title={
+            <span
+              className={cn(
+                badgeVariants({ variant: 'secondary' }),
+                `${override ? 'bg-primary' : verdict.contested ? 'bg-warning text-dark' : verdict.basis === 'HUMAN' ? 'bg-primary' : 'bg-secondary'}`
+              )}
+              title={
                 override
                   ? `Overridden by ${attributed(override.actor)}`
                   : verdict.contested
@@ -362,7 +377,8 @@ export function AdjudicationPanel({
                       : verdict.confidence != null
                         ? `${basisNote} (confidence ${verdict.confidence}%)`
                         : basisNote
-              }>
+              }
+            >
               {override || verdict.basis === 'HUMAN' ? '✓ ' : ''}
               {/* An override wins the label outright — show what the analyst chose, not the stale
                   machine verdict (the per-axis panels don't re-fetch their verdict). */}
@@ -536,7 +552,10 @@ export function AdjudicationPanel({
           {/* Why — candidates + reasons */}
           {verdict.candidates && verdict.candidates.length > 0 && (
             <div className="mb-2">
-              <div className="text-muted-foreground mb-1" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+              <div
+                className="text-muted-foreground mb-1"
+                style={{ fontSize: '0.72rem', fontWeight: 600 }}
+              >
                 Why
               </div>
               {verdict.candidates.map(c => (
@@ -559,7 +578,10 @@ export function AdjudicationPanel({
           {allowEvidence && (
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+                <span
+                  className="text-muted-foreground"
+                  style={{ fontSize: '0.72rem', fontWeight: 600 }}
+                >
                   Analyst evidence{evidence.length > 0 ? ` (${evidence.length})` : ''}
                 </span>
                 {!addingEvidence && (
@@ -592,10 +614,28 @@ export function AdjudicationPanel({
                       {ev.actor === me && !locked && (
                         <>
                           {' '}
-                          <button type="button" aria-label="Edit evidence" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground align-baseline')} style={{ fontSize: 'inherit' }} onClick={() => handleEditEvidence(ev)}>
+                          <button
+                            type="button"
+                            aria-label="Edit evidence"
+                            className={cn(
+                              buttonVariants({ variant: 'link' }),
+                              'p-0 ml-1 text-muted-foreground align-baseline'
+                            )}
+                            style={{ fontSize: 'inherit' }}
+                            onClick={() => handleEditEvidence(ev)}
+                          >
                             <PencilIcon aria-hidden="true" />
                           </button>
-                          <button type="button" aria-label="Delete evidence" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground align-baseline')} style={{ fontSize: 'inherit' }} onClick={() => handleDeleteEvidence(ev)}>
+                          <button
+                            type="button"
+                            aria-label="Delete evidence"
+                            className={cn(
+                              buttonVariants({ variant: 'link' }),
+                              'p-0 ml-1 text-muted-foreground align-baseline'
+                            )}
+                            style={{ fontSize: 'inherit' }}
+                            onClick={() => handleDeleteEvidence(ev)}
+                          >
                             <Trash2Icon aria-hidden="true" />
                           </button>
                         </>

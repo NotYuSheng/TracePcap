@@ -49,20 +49,30 @@ export function NetworkSegmentsPanel({ fileId }: { fileId: string }) {
   return (
     <div className="mt-6" data-testid="network-segments">
       {data.overlaps.map(o => (
-        <Overlap key={o.segmentKeys.join('+')} overlap={o} segments={o.segmentKeys.map(k => byKey.get(k)!).filter(Boolean)} />
+        <Overlap
+          key={o.segmentKeys.join('+')}
+          overlap={o}
+          segments={o.segmentKeys.map(k => byKey.get(k)!).filter(Boolean)}
+        />
       ))}
     </div>
   );
 }
 
-function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segments: NetworkSegment[] }) {
+function Overlap({
+  overlap,
+  segments,
+}: {
+  overlap: NetworkSegmentOverlap;
+  segments: NetworkSegment[];
+}) {
   const byVlan = segments.every(s => s.vlanId != null);
   // Networks that share only this reuse link-local addresses (#1357).
   const linkLocal = overlap.cidr === IPV6_LINK_LOCAL_NETWORK;
   return (
-    <div className="card">
-      <div className="card-body">
-        <h5 className="card-title mb-1">
+    <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
+      <div className="p-5">
+        <h5 className="mb-1">
           {linkLocal
             ? `${segments.length} networks reuse IPv6 link-local addresses`
             : `${segments.length} networks share ${overlap.cidr ?? 'one range'}`}
@@ -71,7 +81,8 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
           {linkLocal
             ? `This capture holds ${segments.length} separate networks. Every IPv6 link has its own link-local addresses (fe80::/10), so the same one on two links, as two routers both at fe80::1, is two machines.`
             : `This capture holds ${segments.length} separate networks that use the same addresses, as two sites or two VLANs can.`}{' '}
-          They were told apart by {byVlan ? 'their VLAN tags and ' : ''}the DHCP server or IPv6 router on each.
+          They were told apart by {byVlan ? 'their VLAN tags and ' : ''}the DHCP server or IPv6
+          router on each.
         </p>
 
         <div className="grid grid-cols-12 gap-4 mb-4">
@@ -100,13 +111,17 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
                   )}
                   {s.routerMacs && s.routerMacs.length > 0 && (
                     <>
-                      <dt className="col-span-5 text-muted-foreground font-normal">IPv6 router MAC</dt>
+                      <dt className="col-span-5 text-muted-foreground font-normal">
+                        IPv6 router MAC
+                      </dt>
                       <dd className="col-span-7 mb-0 font-mono">{s.routerMacs.join(', ')}</dd>
                     </>
                   )}
                   {s.serverMac && (
                     <>
-                      <dt className="col-span-5 text-muted-foreground font-normal">DHCP server MAC</dt>
+                      <dt className="col-span-5 text-muted-foreground font-normal">
+                        DHCP server MAC
+                      </dt>
                       <dd className="col-span-7 mb-0 font-mono">{s.serverMac}</dd>
                     </>
                   )}
@@ -119,7 +134,9 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
                   {s.leaseSeconds.length > 0 && (
                     <>
                       <dt className="col-span-5 text-muted-foreground font-normal">Lease time</dt>
-                      <dd className="col-span-7 mb-0">{s.leaseSeconds.map(leaseText).join(', ')}</dd>
+                      <dd className="col-span-7 mb-0">
+                        {s.leaseSeconds.map(leaseText).join(', ')}
+                      </dd>
                     </>
                   )}
                 </dl>
@@ -130,14 +147,19 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
         </div>
 
         {overlap.sharedAddresses.length > 0 && (
-          <Alert variant="warning" className="text-sm py-2 mb-0" data-testid="network-segments-shared">
+          <Alert
+            variant="warning"
+            className="text-sm py-2 mb-0"
+            data-testid="network-segments-shared"
+          >
             <strong>
-              {overlap.sharedAddresses.length} address{overlap.sharedAddresses.length === 1 ? ' is' : 'es are'} used on
-              more than one of these networks:
+              {overlap.sharedAddresses.length} address
+              {overlap.sharedAddresses.length === 1 ? ' is' : 'es are'} used on more than one of
+              these networks:
             </strong>{' '}
-            <span className="font-mono">{overlap.sharedAddresses.join(', ')}</span>. Each is a different machine
-            on each network, and TracePcap keeps them apart: one device per network, with its own node in the graph,
-            its own classification and its own labels.
+            <span className="font-mono">{overlap.sharedAddresses.join(', ')}</span>. Each is a
+            different machine on each network, and TracePcap keeps them apart: one device per
+            network, with its own node in the graph, its own classification and its own labels.
           </Alert>
         )}
       </div>
@@ -153,7 +175,7 @@ function Clients({ segment }: { segment: NetworkSegment }) {
       <div className="text-muted-foreground mb-1">
         {segment.clients.length} DHCP client{segment.clients.length === 1 ? '' : 's'}
       </div>
-      <ul className="list-unstyled mb-0">
+      <ul className="list-none pl-0 mb-0">
         {shown.map(c => (
           <li key={c.mac}>
             <span className="font-mono">{c.ip}</span>
@@ -163,7 +185,11 @@ function Clients({ segment }: { segment: NetworkSegment }) {
         ))}
       </ul>
       {segment.clients.length > CLIENTS_SHOWN && (
-        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() => setAll(a => !a)}>
+        <button
+          type="button"
+          className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
+          onClick={() => setAll(a => !a)}
+        >
           {all ? 'Show fewer' : `Show all ${segment.clients.length}`}
         </button>
       )}

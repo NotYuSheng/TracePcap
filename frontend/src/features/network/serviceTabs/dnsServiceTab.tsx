@@ -10,7 +10,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ExternalLinkIcon } from 'lucide-react';
 
-
 /**
  * DNS query-log tab for the node modal (#362). Shown for hosts whose `serviceRoles` include "dns".
  * Lists the domains the DNS server resolved, which failed, and (if abnormal) a tunnelling/DGA banner.
@@ -33,7 +32,11 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
   rowTone: row => (row.resolvable ? undefined : 'danger'),
 
   columns: [
-    { header: 'Domain', slot: 'title', cell: row => <span className="font-mono">{row.queryName}</span> },
+    {
+      header: 'Domain',
+      slot: 'title',
+      cell: row => <span className="font-mono">{row.queryName}</span>,
+    },
     { header: 'Type', cell: row => row.queryType ?? '—' },
     {
       header: 'Response',
@@ -57,8 +60,14 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
       header: 'Packet',
       cell: (row, ctx) =>
         row.frame != null ? (
-          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} title="View this DNS response packet" onClick={() => ctx.openPacket(row.frame!)}>
-            #{row.frame}<ExternalLinkIcon aria-hidden="true" className="ml-1" />
+          <button
+            type="button"
+            className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
+            title="View this DNS response packet"
+            onClick={() => ctx.openPacket(row.frame!)}
+          >
+            #{row.frame}
+            <ExternalLinkIcon aria-hidden="true" className="ml-1" />
           </button>
         ) : (
           <span className="text-muted-foreground">—</span>

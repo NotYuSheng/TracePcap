@@ -92,7 +92,21 @@ import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import type { NetworkDiagramFilterState, NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
 import type { AnalysisData } from '@/types';
-import { ChartLineIcon, CornerUpLeftIcon, DownloadIcon, ExpandIcon, InfoIcon, LibraryIcon, NetworkIcon, ShieldAlertIcon, SignpostIcon, TagsIcon, TargetIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
+import {
+  ChartLineIcon,
+  CornerUpLeftIcon,
+  DownloadIcon,
+  ExpandIcon,
+  InfoIcon,
+  LibraryIcon,
+  NetworkIcon,
+  ShieldAlertIcon,
+  SignpostIcon,
+  TagsIcon,
+  TargetIcon,
+  TriangleAlertIcon,
+  WorkflowIcon,
+} from 'lucide-react';
 
 /** New devices named in the map's tray; the rest are counted. */
 const NEW_DEVICES_SHOWN = 8;
@@ -415,7 +429,7 @@ export const NetworkDiagramView = ({
 
   const toggleFullscreen = () => setIsFullscreen(f => !f);
 
-  // Fullscreen is the bottom Escape layer: the filter/label modals (SGDS modals, which stack above
+  // Fullscreen is the bottom Escape layer: the filter/label modals (dialogs, which stack above
   // the fullscreen card) and the node detail panel (its own layer) each own Escape while open, so
   // leaving fullscreen is what happens once nothing is stacked over it.
   useEscapeLayer(() => setIsFullscreen(false), { enabled: isFullscreen, ref: graphCardRef });
@@ -1045,7 +1059,12 @@ export const NetworkDiagramView = ({
                   </Button>
                 )}
                 {layoutType === 'grouped' && mapHistory.length > 0 && (
-                  <Button variant="link" size="sm" className="p-0 text-muted-foreground" onClick={undoMapEdit}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-muted-foreground"
+                    onClick={undoMapEdit}
+                  >
                     <CornerUpLeftIcon aria-hidden="true" className="mr-1" />
                     Undo move
                   </Button>
@@ -1434,14 +1453,16 @@ export const NetworkDiagramView = ({
               <tbody>
                 <tr>
                   <td>
-                    <ChartLineIcon className="mr-1 text-primary" aria-hidden="true" />Traffic volume
+                    <ChartLineIcon className="mr-1 text-primary" aria-hidden="true" />
+                    Traffic volume
                   </td>
                   <td>50%</td>
                   <td>Bytes transferred relative to the busiest node in the capture</td>
                 </tr>
                 <tr>
                   <td>
-                    <ShieldAlertIcon className="mr-1 text-destructive" aria-hidden="true" />Risk signals
+                    <ShieldAlertIcon className="mr-1 text-destructive" aria-hidden="true" />
+                    Risk signals
                   </td>
                   <td>30%</td>
                   <td>
@@ -1452,7 +1473,8 @@ export const NetworkDiagramView = ({
                 </tr>
                 <tr>
                   <td>
-                    <NetworkIcon className="mr-1 text-success" aria-hidden="true" />Connectivity
+                    <NetworkIcon className="mr-1 text-success" aria-hidden="true" />
+                    Connectivity
                   </td>
                   <td>20%</td>
                   <td>Number of distinct peers relative to the most-connected node</td>

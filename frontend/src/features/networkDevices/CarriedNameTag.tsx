@@ -64,7 +64,14 @@ export function CarriedNameTag({
         </InfoPopover>
       }
     >
-      <button type="button" className={cn(badgeVariants({ variant: 'default' }), 'rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 ml-1 align-middle')} aria-label={`${name} is carried from snapshot ${carried.snapshot}: where it came from`}>
+      <button
+        type="button"
+        className={cn(
+          badgeVariants({ variant: 'default' }),
+          'rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 ml-1 align-middle'
+        )}
+        aria-label={`${name} is carried from snapshot ${carried.snapshot}: where it came from`}
+      >
         carried
         <InfoIcon aria-hidden="true" className="ml-1" />
       </button>

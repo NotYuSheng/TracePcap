@@ -84,7 +84,12 @@ export function UsersPanel() {
           it, then Role mapping › Assign role › Filter by clients, and pick{' '}
           <code>{env.OIDC_CLIENT_ID}</code> and the role. What each role may do is on the Roles tab.
         </p>
-        <a href={keycloakUsersUrl()} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'whitespace-nowrap')}>
+        <a
+          href={keycloakUsersUrl()}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'whitespace-nowrap')}
+        >
           <ExternalLinkIcon aria-hidden="true" className="mr-1" />
           Open Keycloak
         </a>
@@ -147,11 +152,16 @@ export function UsersPanel() {
                         </span>
                       ))}
                       {u.defaultRole && (
-                        <span className="text-muted-foreground">(the default: no role in Keycloak)</span>
+                        <span className="text-muted-foreground">
+                          (the default: no role in Keycloak)
+                        </span>
                       )}
                     </div>
                     {u.unknownRoles.length > 0 && (
-                      <div className="text-amber-700 dark:text-amber-300 mt-1" data-testid="unknown-roles">
+                      <div
+                        className="text-amber-700 dark:text-amber-300 mt-1"
+                        data-testid="unknown-roles"
+                      >
                         <TriangleAlertIcon aria-hidden="true" className="mr-1" />
                         Also carries {u.unknownRoles.map(r => `“${r}”`).join(', ')}, which TracePcap
                         has no role for, so {u.unknownRoles.length === 1 ? 'it gives' : 'they give'}{' '}
@@ -163,7 +173,9 @@ export function UsersPanel() {
                     {u.permissionCount}
                     {total > 0 && ` of ${total}`} permissions
                   </td>
-                  <td className="text-muted-foreground whitespace-nowrap">{signInTime(u.lastSeen)}</td>
+                  <td className="text-muted-foreground whitespace-nowrap">
+                    {signInTime(u.lastSeen)}
+                  </td>
                 </tr>
               ))}
             </tbody>

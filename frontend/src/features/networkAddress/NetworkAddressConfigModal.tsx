@@ -116,8 +116,7 @@ export function AddressTabs({
   const [active, setActive] = useState<AddressKind>('subnets');
   return (
     <>
-      {/* SGDS buttons as the tabs: plain nav-tabs inside a card body collapse to zero width in
-          this theme and the panel covers them, so the lists couldn't be reached. */}
+      {/* Buttons as the tabs, one per address list. */}
       <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Address lists">
         {KINDS.map(k => (
           <Button

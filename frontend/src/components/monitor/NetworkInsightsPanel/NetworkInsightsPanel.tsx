@@ -16,7 +16,14 @@ import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { isActive, type AiJob } from '@/features/aiJobs/aiJobs.types';
 import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
 import { cn } from '@/lib/utils';
-import { LightbulbIcon, LinkIcon, OctagonAlertIcon, SparklesIcon, SquareCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  LightbulbIcon,
+  LinkIcon,
+  OctagonAlertIcon,
+  SparklesIcon,
+  SquareCheckIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 interface NetworkInsightsPanelProps {
@@ -116,17 +123,31 @@ export const NetworkInsightsPanel = ({
 
       {/* Controls row */}
       <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
-        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground flex items-center gap-1')} style={{ fontSize: '0.82rem', textDecoration: 'none' }} onClick={() => setShowOptions(v => !v)}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 text-muted-foreground flex items-center gap-1'
+          )}
+          style={{ fontSize: '0.82rem', textDecoration: 'none' }}
+          onClick={() => setShowOptions(v => !v)}
+        >
           <Icon name={showOptions ? 'gear-fill' : 'gear'} aria-hidden="true" />
           Options
           {(audience !== 'TECHNICAL' || focus !== 'SECURITY') && (
-            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')} style={{ fontSize: '0.6rem' }}>
+            <span
+              className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')}
+              style={{ fontSize: '0.6rem' }}
+            >
               custom
             </span>
           )}
           <Icon
-            name={showOptions ? 'chevron-up' : 'chevron-down'} className="ml-1"
-            style={{ fontSize: '0.7rem' }} aria-hidden="true" />
+            name={showOptions ? 'chevron-up' : 'chevron-down'}
+            className="ml-1"
+            style={{ fontSize: '0.7rem' }}
+            aria-hidden="true"
+          />
         </button>
 
         <Button
@@ -249,7 +270,10 @@ export const NetworkInsightsPanel = ({
 
       {!insight && !generating && (
         <div className="text-center text-muted-foreground py-6">
-          <LightbulbIcon className="display-6 block mb-2 text-muted-foreground" aria-hidden="true" />
+          <LightbulbIcon
+            className="text-3xl font-light block mb-2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <p className="mb-1">No insights generated yet.</p>
           <small>
             Click <strong>Generate Insights</strong> to have the AI analyse this network's changes,
@@ -279,7 +303,10 @@ export const NetworkInsightsPanel = ({
               {insight.narrativeSections.map((section, i) => (
                 <div key={i} className="mb-4">
                   <h6 className="font-semibold mb-1">{section.title}</h6>
-                  <p className="text-sm text-muted-foreground mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                  <p
+                    className="text-sm text-muted-foreground mb-0"
+                    style={{ whiteSpace: 'pre-wrap' }}
+                  >
                     {section.content}
                   </p>
                 </div>
@@ -381,12 +408,24 @@ export const NetworkInsightsPanel = ({
             <span>Generated {formatDateTime(insight.generatedAt)}</span>
             {insight.modelUsed && <span>· {insight.modelUsed}</span>}
             {insight.audience && (
-              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.65rem', fontWeight: 400 }}>
+              <span
+                className={cn(
+                  badgeVariants({ variant: 'default' }),
+                  'bg-muted text-muted-foreground border'
+                )}
+                style={{ fontSize: '0.65rem', fontWeight: 400 }}
+              >
                 {AUDIENCE_LABELS[insight.audience] ?? insight.audience}
               </span>
             )}
             {insight.focus && (
-              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.65rem', fontWeight: 400 }}>
+              <span
+                className={cn(
+                  badgeVariants({ variant: 'default' }),
+                  'bg-muted text-muted-foreground border'
+                )}
+                style={{ fontSize: '0.65rem', fontWeight: 400 }}
+              >
                 {FOCUS_LABELS[insight.focus] ?? insight.focus}
               </span>
             )}

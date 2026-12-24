@@ -122,7 +122,10 @@ export function SubnetSnapshotHistory({
                       <small className="text-muted-foreground">{r.snapshotOrder + 1}</small>
                     </TableCell>
                     <TableCell>
-                      <small className="text-muted-foreground break-words" style={{ fontSize: '0.72rem' }}>
+                      <small
+                        className="text-muted-foreground break-words"
+                        style={{ fontSize: '0.72rem' }}
+                      >
                         {r.fileName}
                       </small>
                     </TableCell>

@@ -15,7 +15,13 @@ import { errorMessage, fieldErrors } from '@/features/detectionRules/detectionRu
 import { formatDateTime } from '@/utils/formatters/time';
 import { formatNumber, plural } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
-import { ClipboardIcon, DownloadIcon, FileSpreadsheetIcon, KeyRoundIcon, Trash2Icon } from 'lucide-react';
+import {
+  ClipboardIcon,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  KeyRoundIcon,
+  Trash2Icon,
+} from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -210,7 +216,9 @@ export function AnonymisedExportDrawer({
               onChange={() => setWholeCapture(true)}
               label="The whole capture"
             />
-            {errors.filterQuery && <div className="text-sm text-destructive">{errors.filterQuery}</div>}
+            {errors.filterQuery && (
+              <div className="text-sm text-destructive">{errors.filterQuery}</div>
+            )}
           </div>
         )}
         <div className="mb-4">
@@ -229,8 +237,12 @@ export function AnonymisedExportDrawer({
               }
             />
           ))}
-          {errors.keepPayload && <div className="text-sm text-destructive">{errors.keepPayload}</div>}
-          <div className="text-sm text-muted-foreground mt-1">Every other payload is cut after its headers.</div>
+          {errors.keepPayload && (
+            <div className="text-sm text-destructive">{errors.keepPayload}</div>
+          )}
+          <div className="text-sm text-muted-foreground mt-1">
+            Every other payload is cut after its headers.
+          </div>
         </div>
         <Check
           id="anon-keep-vendor"
@@ -267,7 +279,7 @@ export function AnonymisedExportDrawer({
       {exports.length === 0 ? (
         <p className="text-sm text-muted-foreground">None yet.</p>
       ) : (
-        <ul className="list-unstyled" data-testid="anonymised-exports">
+        <ul className="list-none pl-0" data-testid="anonymised-exports">
           {exports.map(e => (
             <li key={e.id} className="border rounded p-2 mb-2 text-sm">
               <div className="flex items-center gap-2 flex-wrap">
@@ -294,15 +306,24 @@ export function AnonymisedExportDrawer({
               <div className="flex gap-2 mt-2">
                 {e.status === 'DONE' && (
                   <>
-                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.downloadUrl(e.id)}>
+                    <a
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                      href={anonymisedExportService.downloadUrl(e.id)}
+                    >
                       <DownloadIcon aria-hidden="true" className="mr-1" />
                       Download pcap
                     </a>
-                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.conversationsUrl(e.id)}>
+                    <a
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                      href={anonymisedExportService.conversationsUrl(e.id)}
+                    >
                       <FileSpreadsheetIcon aria-hidden="true" className="mr-1" />
                       Conversations (CSV)
                     </a>
-                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.mappingUrl(e.id)}>
+                    <a
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                      href={anonymisedExportService.mappingUrl(e.id)}
+                    >
                       <KeyRoundIcon aria-hidden="true" className="mr-1" />
                       Mapping (keep it here)
                     </a>

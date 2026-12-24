@@ -65,7 +65,7 @@ export function TlsHygieneCard({ fileId }: { fileId: string }) {
           : `${servers.length} server${servers.length === 1 ? '' : 's'} with problems, in ${formatNumber(data.tlsConversations)} TLS conversations. Judged at the capture's time; no chain is checked against a root store.`}
       </p>
       {servers.length > 0 && (
-        <ul className="list-unstyled text-sm mb-0 flex flex-col gap-2">
+        <ul className="list-none pl-0 text-sm mb-0 flex flex-col gap-2">
           {shown.map(s => (
             <li key={`${s.server}|${s.port}|${s.serverName}`} className="border rounded p-2">
               <div className="flex flex-wrap items-baseline gap-2">

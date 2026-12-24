@@ -43,15 +43,16 @@ function PipelineDiagram() {
     <div>
       <div className="flex flex-col md:flex-row items-stretch">
         {PIPELINE_STAGES.map((s, i) => (
-          <div
-            key={s.title}
-            className="flex flex-col md:flex-row items-stretch flex-1"
-          >
+          <div key={s.title} className="flex flex-col md:flex-row items-stretch flex-1">
             <div
               className={`border rounded p-2 flex-1 text-center ${s.llm ? 'border-info' : 'border-success'}`}
               style={{ minWidth: 0 }}
             >
-              <Icon name={s.icon} aria-hidden="true" className={`${s.llm ? 'text-info' : 'text-success'}`} />
+              <Icon
+                name={s.icon}
+                aria-hidden="true"
+                className={`${s.llm ? 'text-info' : 'text-success'}`}
+              />
               <div className="font-semibold" style={{ fontSize: '0.78rem' }}>
                 {s.title}
               </div>

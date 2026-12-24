@@ -80,7 +80,12 @@ export const ChangeEventBadge = ({
         className={`flex items-start gap-4${localReviewed ? ' opacity-50' : ''}`}
         style={{ transition: 'opacity 0.2s' }}
       >
-        <Icon name={severityIcon(event.severity)} style={{ color: severityHex(event.severity) }} className="shrink-0 mt-1" aria-hidden="true" />
+        <Icon
+          name={severityIcon(event.severity)}
+          style={{ color: severityHex(event.severity) }}
+          className="shrink-0 mt-1"
+          aria-hidden="true"
+        />
         <div className="grow min-w-0">
           <div className="break-words" style={{ overflowWrap: 'anywhere' }}>
             {describeEvent(event)}
@@ -99,7 +104,9 @@ export const ChangeEventBadge = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {!compact && <small className="text-muted-foreground whitespace-nowrap">{formattedTime}</small>}
+          {!compact && (
+            <small className="text-muted-foreground whitespace-nowrap">{formattedTime}</small>
+          )}
           <IconTooltip text={showNotes ? 'Hide notes' : localNotes ? 'Edit notes' : 'Add notes'}>
             <Button
               variant="link"
@@ -111,7 +118,10 @@ export const ChangeEventBadge = ({
                 setDraftNotes(localNotes);
               }}
             >
-              <Icon name={localNotes ? 'chat-left-text-fill' : 'chat-left-text'} aria-hidden="true" />
+              <Icon
+                name={localNotes ? 'chat-left-text-fill' : 'chat-left-text'}
+                aria-hidden="true"
+              />
             </Button>
           </IconTooltip>
           <IconTooltip text={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}>
@@ -123,7 +133,10 @@ export const ChangeEventBadge = ({
               onClick={handleReviewToggle}
               disabled={saving}
             >
-              <Icon name={localReviewed ? 'check-circle-fill' : 'check-circle'} aria-hidden="true" />
+              <Icon
+                name={localReviewed ? 'check-circle-fill' : 'check-circle'}
+                aria-hidden="true"
+              />
             </Button>
           </IconTooltip>
         </div>

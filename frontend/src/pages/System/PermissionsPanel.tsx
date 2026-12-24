@@ -32,7 +32,14 @@ import { RoleFormModal, type RoleFormValues } from './RoleFormModal';
 import { signInTime } from './signInTime';
 import './PermissionsPanel.css';
 import { cn } from '@/lib/utils';
-import { CircleAlertIcon, CircleCheckIcon, LockIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 /** The catalogue's rows, grouped under their headings, in the server's order. */
@@ -244,7 +251,8 @@ export function PermissionsPanel() {
             </div>
           )}
           <p className="text-sm text-muted-foreground mt-4 mb-0" data-testid="my-roles">
-            You: <strong className="text-foreground">{mine.length ? mine.join(', ') : 'no role'}</strong>
+            You:{' '}
+            <strong className="text-foreground">{mine.length ? mine.join(', ') : 'no role'}</strong>
           </p>
         </CardContent>
       </Card>
@@ -300,7 +308,9 @@ export function PermissionsPanel() {
               )}
             </span>
           </div>
-          {role.description && <p className="text-sm text-muted-foreground mt-1 mb-0">{role.description}</p>}
+          {role.description && (
+            <p className="text-sm text-muted-foreground mt-1 mb-0">{role.description}</p>
+          )}
 
           {me.authEnabled && (
             <div className="roles-keycloak">
@@ -335,15 +345,27 @@ export function PermissionsPanel() {
                   </>
                 )}
               </div>
-              <button type="button" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'mt-2')} onClick={copyKey}>
-                <Icon name={copied ? 'bi-check2' : 'bi-clipboard'} aria-hidden="true" className="mr-1" />
+              <button
+                type="button"
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'mt-2')}
+                onClick={copyKey}
+              >
+                <Icon
+                  name={copied ? 'bi-check2' : 'bi-clipboard'}
+                  aria-hidden="true"
+                  className="mr-1"
+                />
                 {copied ? 'Copied' : 'Copy role name'}
               </button>
             </div>
           )}
 
           {!canManage && (
-            <Alert variant="info" className="py-2 mt-4 mb-0 text-sm" data-testid="permissions-locked">
+            <Alert
+              variant="info"
+              className="py-2 mt-4 mb-0 text-sm"
+              data-testid="permissions-locked"
+            >
               <LockIcon aria-hidden="true" className="mr-2" />
               {manageReason}
             </Alert>
@@ -399,7 +421,7 @@ export function PermissionsPanel() {
       <Dialog
         open={confirmDelete}
         onOpenChange={open => {
-          if (!open) !deleting && setConfirmDelete(false);
+          if (!open && !deleting) setConfirmDelete(false);
         }}
       >
         <DialogContent aria-describedby={undefined}>

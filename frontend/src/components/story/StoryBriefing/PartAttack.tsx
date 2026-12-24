@@ -10,7 +10,15 @@ const isTactic = (id: string) => /^TA\d{4}$/.test(id);
  * The ATT&CK ids a story part cites (#1479), each linking to the ATT&CK tab, and under them the
  * evidence behind each with where its tag came from. Ids the capture's tags don't hold aren't shown.
  */
-export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null; fileId: string; categories: CategoryStatus[] | null }) {
+export function PartAttack({
+  ids,
+  fileId,
+  categories,
+}: {
+  ids?: string[] | null;
+  fileId: string;
+  categories: CategoryStatus[] | null;
+}) {
   if (!ids || ids.length === 0 || !categories) return null;
   const tactics = categories.filter(c => c.axis === 'ACTIVITY');
   const all: TechniqueEvidence[] = tactics.flatMap(c => c.techniques ?? []);
@@ -21,8 +29,14 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
   // A cited tactic with none of its techniques cited shows its tactic-only evidence.
   const rows = [
     ...all.filter(e => e.techniqueId && techniques.includes(e.techniqueId)),
-    ...all.filter(e => !e.techniqueId && cited.includes(e.tacticId)
-      && !all.some(x => x.tacticId === e.tacticId && x.techniqueId && techniques.includes(x.techniqueId))),
+    ...all.filter(
+      e =>
+        !e.techniqueId &&
+        cited.includes(e.tacticId) &&
+        !all.some(
+          x => x.tacticId === e.tacticId && x.techniqueId && techniques.includes(x.techniqueId)
+        )
+    ),
   ];
   // One technique can sit under two tactics: show its evidence once.
   const seen = new Set<string>();
@@ -34,7 +48,10 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
   });
   const chips = [
     ...cited.filter(id => tacticName(id)).map(id => ({ id, label: `${id} ${tacticName(id)}` })),
-    ...techniques.map(id => ({ id, label: `${id} ${all.find(e => e.techniqueId === id)?.techniqueName ?? ''}`.trim() })),
+    ...techniques.map(id => ({
+      id,
+      label: `${id} ${all.find(e => e.techniqueId === id)?.techniqueName ?? ''}`.trim(),
+    })),
   ];
   if (chips.length === 0) return null;
   return (
@@ -47,9 +64,12 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
         ))}
       </div>
       {evidence.length > 0 && (
-        <ul className="list-unstyled text-sm mb-0 flex flex-col gap-1">
+        <ul className="list-none pl-0 text-sm mb-0 flex flex-col gap-1">
           {evidence.map(e => (
-            <li key={`${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`} className="flex flex-wrap items-center gap-2">
+            <li
+              key={`${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`}
+              className="flex flex-wrap items-center gap-2"
+            >
               <code>{e.techniqueId ?? e.tacticId}</code>
               <AttackSourceBadge source={e.source} basis={e.basis} />
               <span className="text-muted-foreground">{e.evidence}</span>
@@ -62,7 +82,13 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
 }
 
 /** The story's one line on ATT&CK, under its headline, linking to the tab. */
-export function StoryAttackLine({ fileId, categories }: { fileId: string; categories: CategoryStatus[] | null }) {
+export function StoryAttackLine({
+  fileId,
+  categories,
+}: {
+  fileId: string;
+  categories: CategoryStatus[] | null;
+}) {
   const tactics = (categories ?? []).filter(c => c.axis === 'ACTIVITY');
   if (tactics.length === 0) return null;
   return (

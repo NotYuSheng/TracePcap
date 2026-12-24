@@ -32,7 +32,8 @@ export function ConversationListCompact({
       {conversations.map((c, i) => {
         const app = c.appName ?? c.protocol?.name ?? '—';
         const color = getAppColor(app);
-        const flagged = c.flowRisks.length + c.customSignatures.length + c.suricataAlerts.length > 0;
+        const flagged =
+          c.flowRisks.length + c.customSignatures.length + c.suricataAlerts.length > 0;
         const on = c.id === selectedId;
         return (
           <li key={c.id}>
@@ -44,10 +45,14 @@ export function ConversationListCompact({
               onClick={() => onSelect(c, i)}
             >
               <span className="ccl-ends">
-                {endpoint(c.endpoints[0].ip, c.endpoints[0].port)} → {endpoint(c.endpoints[1].ip, c.endpoints[1].port)}
+                {endpoint(c.endpoints[0].ip, c.endpoints[0].port)} →{' '}
+                {endpoint(c.endpoints[1].ip, c.endpoints[1].port)}
               </span>
               <span className="ccl-meta">
-                <span className="ccl-app" style={{ backgroundColor: color, color: getTextColor(color) }}>
+                <span
+                  className="ccl-app"
+                  style={{ backgroundColor: color, color: getTextColor(color) }}
+                >
                   {app}
                 </span>
                 {flagged && (

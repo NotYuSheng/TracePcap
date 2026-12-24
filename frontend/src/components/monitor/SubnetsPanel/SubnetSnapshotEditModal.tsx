@@ -156,9 +156,9 @@ export function SubnetSnapshotEditModal({
       }
     >
       <p className="text-muted-foreground text-sm mb-2">
-        Sets <code className="font-mono">{cidr}</code>'s label for this snapshot only. It
-        overrides the present-day label here without changing the global definition or other
-        snapshots. Leave blank to fall back to the global label.
+        Sets <code className="font-mono">{cidr}</code>'s label for this snapshot only. It overrides
+        the present-day label here without changing the global definition or other snapshots. Leave
+        blank to fall back to the global label.
       </p>
       {error && (
         <Alert variant="warning" className="p-2 mb-2 text-sm flex items-start gap-2">

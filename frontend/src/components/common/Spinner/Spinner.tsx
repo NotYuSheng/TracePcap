@@ -16,7 +16,14 @@ interface SpinnerProps {
  * The app's loading indicator. The graphic is decorative (aria-hidden); the status lives in a
  * visually hidden label beside it, which is what reaches assistive technology (#723).
  */
-export function Spinner({ animation = 'border', size, className, style, role, label }: SpinnerProps) {
+export function Spinner({
+  animation = 'border',
+  size,
+  className,
+  style,
+  role,
+  label,
+}: SpinnerProps) {
   const graphic =
     animation === 'grow' ? (
       <span
@@ -34,7 +41,11 @@ export function Spinner({ animation = 'border', size, className, style, role, la
       <Loader2
         data-slot="spinner"
         data-animation="border"
-        className={cn('inline-block animate-spin align-middle', size === 'sm' ? 'size-4' : 'size-7', className)}
+        className={cn(
+          'inline-block animate-spin align-middle',
+          size === 'sm' ? 'size-4' : 'size-7',
+          className
+        )}
         style={style}
         aria-hidden="true"
       />

@@ -71,7 +71,8 @@ export const ManagePcapsModal = ({
         onHide={handleHide}
         title={
           <>
-            <LibraryIcon className="mr-2" aria-hidden="true" />Manage PCAPs
+            <LibraryIcon className="mr-2" aria-hidden="true" />
+            Manage PCAPs
           </>
         }
         titleId="manage-pcaps-title"
@@ -89,7 +90,8 @@ export const ManagePcapsModal = ({
             {snapshots.length} PCAP{snapshots.length !== 1 ? 's' : ''} in this network
           </span>
           <Button size="sm" onClick={onAddSnapshot}>
-            <PlusIcon className="mr-1" aria-hidden="true" />Add PCAP
+            <PlusIcon className="mr-1" aria-hidden="true" />
+            Add PCAP
           </Button>
         </div>
 
@@ -103,7 +105,10 @@ export const ManagePcapsModal = ({
               <table className="data-table data-table-hover align-middle mb-0">
                 <thead>
                   <tr>
-                    <th className="text-muted-foreground font-normal" style={{ whiteSpace: 'nowrap' }}>
+                    <th
+                      className="text-muted-foreground font-normal"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
                       Captured
                     </th>
                     <th className="text-muted-foreground font-normal">File</th>
@@ -115,7 +120,9 @@ export const ManagePcapsModal = ({
                   {sorted.map(snap => (
                     <tr key={snap.id}>
                       <td>
-                        <small className="text-muted-foreground">{formatCaptureDate(snap.startTime)}</small>
+                        <small className="text-muted-foreground">
+                          {formatCaptureDate(snap.startTime)}
+                        </small>
                       </td>
                       <td>
                         <span className="font-medium break-words">{snap.fileName}</span>
@@ -155,7 +162,7 @@ export const ManagePcapsModal = ({
       <Dialog
         open={confirmTarget !== null}
         onOpenChange={open => {
-          if (!open) removing === null && setConfirmTarget(null);
+          if (!open && removing === null) setConfirmTarget(null);
         }}
       >
         <DialogContent aria-describedby={undefined}>

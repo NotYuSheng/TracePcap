@@ -10,8 +10,16 @@ import { CANVAS_ICON_NODES, getNodeIcon, getServiceIcon, lucideName } from '../n
  * What can still go wrong is a legend icon with no shapes on the canvas: these tests catch that.
  */
 const IDENTITIES = [
-  'ROUTER', 'MOBILE', 'LAPTOP_DESKTOP', 'SERVER', 'IOT', 'DNS_SERVER', 'WEB_SERVER', 'API_SERVER',
-  'L2_DEVICE', 'VIRTUAL_ADDRESS',
+  'ROUTER',
+  'MOBILE',
+  'LAPTOP_DESKTOP',
+  'SERVER',
+  'IOT',
+  'DNS_SERVER',
+  'WEB_SERVER',
+  'API_SERVER',
+  'L2_DEVICE',
+  'VIRTUAL_ADDRESS',
 ] as const;
 
 describe('the canvas has shapes for every icon the legend shows', () => {

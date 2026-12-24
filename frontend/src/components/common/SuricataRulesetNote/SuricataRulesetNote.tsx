@@ -19,7 +19,10 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
   if (!s) return null;
   const date = s.rulesetDate ? formatCalendarDate(s.rulesetDate) : null;
   return (
-    <div className={`text-sm text-muted-foreground ${className ?? ''}`} data-testid="suricata-ruleset">
+    <div
+      className={`text-sm text-muted-foreground ${className ?? ''}`}
+      data-testid="suricata-ruleset"
+    >
       <ShieldCheckIcon aria-hidden="true" className="mr-1" />
       Suricata rules: Emerging Threats{s.source === 'imported' ? ', imported' : ''}
       {date ? `, from ${date}` : ''}
@@ -37,9 +40,12 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
         </span>
       )}
       {s.importError && (
-        <span className="block text-amber-700 dark:text-amber-300 mt-1" data-testid="suricata-import-error">
-          <TriangleAlertIcon aria-hidden="true" className="mr-1" />A newer ruleset in the
-          import folder wasn't used: {s.importError}.
+        <span
+          className="block text-amber-700 dark:text-amber-300 mt-1"
+          data-testid="suricata-import-error"
+        >
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />A newer ruleset in the import
+          folder wasn't used: {s.importError}.
         </span>
       )}
     </div>

@@ -24,7 +24,11 @@ export function ChatLauncher({ open, onOpenChange, children }: ChatLauncherProps
   const wasOpen = useRef(open);
   useEffect(() => {
     const active = document.activeElement;
-    if (wasOpen.current && !open && (active === document.body || panelRef.current?.contains(active))) {
+    if (
+      wasOpen.current &&
+      !open &&
+      (active === document.body || panelRef.current?.contains(active))
+    ) {
       buttonRef.current?.focus();
     }
     wasOpen.current = open;

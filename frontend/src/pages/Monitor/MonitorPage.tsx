@@ -162,10 +162,12 @@ export const MonitorPage = () => {
             onClick={() => setShowImport(true)}
             disabled={!create.allowed}
           >
-            <ArrowDownToLineIcon aria-hidden="true" className="mr-1" />Import
+            <ArrowDownToLineIcon aria-hidden="true" className="mr-1" />
+            Import
           </Button>
           <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
-            <PlusIcon aria-hidden="true" className="mr-1" />New network
+            <PlusIcon aria-hidden="true" className="mr-1" />
+            New network
           </Button>
           <PermissionLock action="NETWORK_CREATE" />
         </div>
@@ -201,14 +203,15 @@ export const MonitorPage = () => {
         </div>
       ) : networks.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          <WorkflowIcon aria-hidden="true" className="display-4 block mb-4" />
+          <WorkflowIcon aria-hidden="true" className="text-5xl font-light block mb-4" />
           <h2 className="h5">No networks yet</h2>
           <p>
             A network collects captures of the same place over time. TracePcap compares each one
             with the last and flags what changed.
           </p>
           <Button type="button" onClick={() => setShowCreate(true)}>
-            <PlusIcon aria-hidden="true" className="mr-1" />Create your first network
+            <PlusIcon aria-hidden="true" className="mr-1" />
+            Create your first network
           </Button>
         </div>
       ) : (
@@ -272,7 +275,9 @@ export const MonitorPage = () => {
                           <Link to={`/monitor/${n.id}`} className="monitor-name">
                             {n.name}
                           </Link>
-                          {n.description && <div className="text-sm text-muted-foreground">{n.description}</div>}
+                          {n.description && (
+                            <div className="text-sm text-muted-foreground">{n.description}</div>
+                          )}
                         </td>
                         <td>
                           <span className={`monitor-pill monitor-pill-${st.key}`}>{st.label}</span>
@@ -292,7 +297,9 @@ export const MonitorPage = () => {
                                   aria-hidden="true"
                                 />
                               ))}
-                              <span className="text-sm text-muted-foreground ml-1">{caps.length}</span>
+                              <span className="text-sm text-muted-foreground ml-1">
+                                {caps.length}
+                              </span>
                             </span>
                           )}
                         </td>
@@ -317,7 +324,16 @@ export const MonitorPage = () => {
                               {st.action}
                             </Button>
                           ) : (
-                            <Link to={st.to} className={buttonVariants({ variant: st.key === 'review' || st.key === 'critical' ? 'default' : 'outline', size: 'sm' })}>
+                            <Link
+                              to={st.to}
+                              className={buttonVariants({
+                                variant:
+                                  st.key === 'review' || st.key === 'critical'
+                                    ? 'default'
+                                    : 'outline',
+                                size: 'sm',
+                              })}
+                            >
                               {st.action}
                             </Link>
                           )}
@@ -325,7 +341,13 @@ export const MonitorPage = () => {
                             (st.key === 'review' ||
                               st.key === 'critical' ||
                               st.key === 'clear') && (
-                              <Link to={`/monitor/${n.id}?add=1`} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-2')}>
+                              <Link
+                                to={`/monitor/${n.id}?add=1`}
+                                className={cn(
+                                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                                  'ml-2'
+                                )}
+                              >
                                 Add a capture
                               </Link>
                             )}

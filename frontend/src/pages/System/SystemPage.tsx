@@ -92,7 +92,7 @@ export function SystemPage() {
           </div>
         </header>
         <div className="analysis-body">
-          {/* The section's title sits on the page, and its content in the same SGDS Card the
+          {/* The section's title sits on the page, and its content in the same Card the
               Analysis and Monitor pages use (Roles lays out two cards of its own). */}
           <section id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
             <h2 className="settings-section-title" id={`system-tab-${tab}`}>
@@ -111,8 +111,8 @@ export function SystemPage() {
                 ) : (
                   <p className="text-sm text-muted-foreground mb-0">
                     Login is off, so there are no user accounts: everyone shares one profile and
-                    acts as <span className="font-mono">system</span>. Turning login on is
-                    described in the Authentication section of the docs.
+                    acts as <span className="font-mono">system</span>. Turning login on is described
+                    in the Authentication section of the docs.
                   </p>
                 ))}
             </SectionCard>

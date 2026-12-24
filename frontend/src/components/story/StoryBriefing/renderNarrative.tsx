@@ -4,7 +4,11 @@ import type { ReactNode } from 'react';
 function renderInline(text: string, keyBase: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => {
     const m = /^\*\*([^*]+)\*\*$/.exec(part);
-    return m ? <strong key={`${keyBase}-${i}`}>{m[1]}</strong> : <span key={`${keyBase}-${i}`}>{part}</span>;
+    return m ? (
+      <strong key={`${keyBase}-${i}`}>{m[1]}</strong>
+    ) : (
+      <span key={`${keyBase}-${i}`}>{part}</span>
+    );
   });
 }
 
@@ -16,7 +20,10 @@ function renderInline(text: string, keyBase: string): ReactNode[] {
 export function renderNarrative(content: string): ReactNode {
   const blocks = content.trim().split(/\n\s*\n/);
   return blocks.map((block, bi) => {
-    const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+    const lines = block
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
     if (lines.length === 0) return null;
 
     const isList = lines.every(l => /^([-*•])\s+/.test(l));

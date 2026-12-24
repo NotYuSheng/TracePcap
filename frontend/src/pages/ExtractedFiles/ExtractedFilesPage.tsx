@@ -33,7 +33,20 @@ import { Alert } from '@components/common/Alert';
 import { formatBytes } from '@/utils/formatters';
 import '@components/conversation/ConversationFilterPanel/ConversationFilterPanel.css';
 import { cn } from '@/lib/utils';
-import { AppWindowIcon, BanIcon, CirclePlayIcon, DownloadIcon, FunnelIcon, HourglassIcon, InboxIcon, OctagonAlertIcon, OctagonXIcon, SearchIcon, ShieldAlertIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  AppWindowIcon,
+  BanIcon,
+  CirclePlayIcon,
+  DownloadIcon,
+  FunnelIcon,
+  HourglassIcon,
+  InboxIcon,
+  OctagonAlertIcon,
+  OctagonXIcon,
+  SearchIcon,
+  ShieldAlertIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 interface AnalysisOutletContext {
@@ -622,7 +635,11 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                   return (
                     <tr key={file.id} className={isSkipped ? 'text-muted-foreground' : undefined}>
                       <td>
-                        <Icon name={mimeIcon(file.mimeType)} className="mr-2 text-muted-foreground" aria-hidden="true" />
+                        <Icon
+                          name={mimeIcon(file.mimeType)}
+                          className="mr-2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
                         <span className="font-mono" style={{ fontSize: '0.85em' }}>
                           {file.filename ?? '(unnamed)'}
                         </span>
@@ -810,7 +827,16 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           />
           <div className="flex flex-wrap gap-1">
             {allMimeTypes.map(mt => (
-              <button key={mt} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`)} aria-pressed={mimeTypeFilter.includes(mt)} onClick={() => setMimeTypeFilter(prev => toggleIn(prev, mt))}>
+              <button
+                key={mt}
+                type="button"
+                className={cn(
+                  badgeVariants({ variant: 'secondary' }),
+                  `rounded-full border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`
+                )}
+                aria-pressed={mimeTypeFilter.includes(mt)}
+                onClick={() => setMimeTypeFilter(prev => toggleIn(prev, mt))}
+              >
                 <Icon name={mimeIcon(mt)} aria-hidden="true" className="mr-1" />
                 {mt}
                 <FilterPillCount n={mimeCounts.get(mt) ?? 0} />
@@ -827,7 +853,16 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             />
             <div className="flex flex-wrap gap-1">
               {allMethods.map(m => (
-                <button key={m} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`)} aria-pressed={methodFilter.includes(m)} onClick={() => setMethodFilter(prev => toggleIn(prev, m))}>
+                <button
+                  key={m}
+                  type="button"
+                  className={cn(
+                    badgeVariants({ variant: 'secondary' }),
+                    `rounded-full border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`
+                  )}
+                  aria-pressed={methodFilter.includes(m)}
+                  onClick={() => setMethodFilter(prev => toggleIn(prev, m))}
+                >
                   {METHOD_LABEL[m] ?? m}
                   <FilterPillCount n={methodCounts.get(m) ?? 0} />
                 </button>
@@ -844,7 +879,16 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             />
             <div className="flex flex-wrap gap-1">
               {(['stored', 'skipped'] as StoredKey[]).map(k => (
-                <button key={k} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`)} aria-pressed={storedFilter.includes(k)} onClick={() => setStoredFilter(prev => toggleIn(prev, k))}>
+                <button
+                  key={k}
+                  type="button"
+                  className={cn(
+                    badgeVariants({ variant: 'secondary' }),
+                    `rounded-full border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`
+                  )}
+                  aria-pressed={storedFilter.includes(k)}
+                  onClick={() => setStoredFilter(prev => toggleIn(prev, k))}
+                >
                   {k === 'stored' ? 'Stored' : 'Too large, not stored'}
                   <FilterPillCount n={storedCounts.get(k) ?? 0} />
                 </button>
@@ -941,7 +985,9 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             <Alert variant="secondary" className="font-mono" style={{ fontSize: '0.85em' }}>
               {pendingDownload?.filename ?? '(unnamed)'}{' '}
               {pendingDownload?.fileSize != null && (
-                <span className="text-muted-foreground">({formatBytes(pendingDownload.fileSize)})</span>
+                <span className="text-muted-foreground">
+                  ({formatBytes(pendingDownload.fileSize)})
+                </span>
               )}
             </Alert>
             <Alert variant="warning" className="mb-0">

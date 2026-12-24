@@ -140,7 +140,9 @@ export const ExternalEventsPanel = ({
             <tbody>
               {visibleEvents.map(ev => (
                 <tr key={ev.id}>
-                  <td className="whitespace-nowrap text-sm text-muted-foreground">{formatDateTime(ev.eventTime)}</td>
+                  <td className="whitespace-nowrap text-sm text-muted-foreground">
+                    {formatDateTime(ev.eventTime)}
+                  </td>
                   <td>
                     <div className="text-sm font-semibold">{ev.title}</div>
                     {ev.description && (

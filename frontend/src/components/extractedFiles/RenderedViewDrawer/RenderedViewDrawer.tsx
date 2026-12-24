@@ -87,7 +87,9 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
             <dl className="grid grid-cols-12 gap-x-6 text-sm mb-2" data-testid="rendered-headers">
               {view.headers.map((h, i) => (
                 <Fragment key={`${h.name}-${i}`}>
-                  <dt className="col-span-3 md:col-span-2 text-muted-foreground font-normal">{h.name}</dt>
+                  <dt className="col-span-3 md:col-span-2 text-muted-foreground font-normal">
+                    {h.name}
+                  </dt>
                   <dd className="col-span-9 md:col-span-10 mb-1 break-words">{h.value}</dd>
                 </Fragment>
               ))}
@@ -107,7 +109,15 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
             {view.missing.length > 0 && (
               <>
                 {plural(view.missing.length, 'resource')} not in the capture, left out.{' '}
-                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 align-baseline')} onClick={() => setShowMissing(missingShown ? null : view.extractionId)} aria-expanded={missingShown}>
+                <button
+                  type="button"
+                  className={cn(
+                    buttonVariants({ variant: 'link', size: 'sm' }),
+                    'p-0 align-baseline'
+                  )}
+                  onClick={() => setShowMissing(missingShown ? null : view.extractionId)}
+                  aria-expanded={missingShown}
+                >
                   {missingShown ? 'Hide' : 'Show'} them
                 </button>
               </>
@@ -123,7 +133,7 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
           {view.attachments.length > 0 && (
             <>
               <h3 className="h6 mt-4">Attachments</h3>
-              <ul className="list-unstyled text-sm" data-testid="rendered-attachments">
+              <ul className="list-none pl-0 text-sm" data-testid="rendered-attachments">
                 {view.attachments.map((a, i) => (
                   <li key={`${a.name}-${i}`} className="mb-1">
                     <PaperclipIcon aria-hidden="true" className="mr-1" />

@@ -34,7 +34,7 @@ interface NetworkRulesModalProps {
 
 /**
  * One network's own detection rules (#925 phase 3). Their matches show when the network's
- * captures are viewed in this network. Opening the editor stacks a second SGDS modal; each closes
+ * captures are viewed in this network. Opening the editor stacks a second dialog; each closes
  * on its own Escape.
  */
 export function NetworkRulesModal({
@@ -139,7 +139,7 @@ export function NetworkRulesModal({
           <p className="text-sm text-muted-foreground mb-0">No rules for this network yet.</p>
         )}
         {rules && rules.length > 0 && (
-          <ul className="list-unstyled text-sm mb-0">
+          <ul className="list-none pl-0 text-sm mb-0">
             {rules.map(r => (
               <li key={r.id} className="flex items-center gap-2 border-t py-2">
                 <Check
@@ -193,7 +193,7 @@ export function NetworkRulesModal({
               Switch a global rule off here to hide its matches when this network's captures are
               viewed in this network. It keeps applying everywhere else.
             </p>
-            <ul className="list-unstyled text-sm mb-0">
+            <ul className="list-none pl-0 text-sm mb-0">
               {globalRules.map(g => {
                 const applies = !suppressed.has(g.id);
                 return (
@@ -213,7 +213,12 @@ export function NetworkRulesModal({
                       <span className="text-muted-foreground font-mono">{describeCriteria(g)}</span>
                     </span>
                     {!applies && (
-                      <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground ml-auto')}>
+                      <span
+                        className={cn(
+                          badgeVariants({ variant: 'default' }),
+                          'bg-muted text-muted-foreground ml-auto'
+                        )}
+                      >
                         off here
                       </span>
                     )}
@@ -237,7 +242,7 @@ export function NetworkRulesModal({
       <Dialog
         open={show && deleting !== null}
         onOpenChange={open => {
-          if (!open) !busy && setDeleting(null);
+          if (!open && !busy) setDeleting(null);
         }}
       >
         <DialogContent aria-describedby={undefined}>

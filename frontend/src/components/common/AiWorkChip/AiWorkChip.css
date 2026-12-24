@@ -5,15 +5,15 @@
   height: 31px;
   padding: 0 12px;
   border-radius: 16px;
-  border: 1px solid var(--sgds-primary, #5925dc);
+  border: 1px solid var(--primary);
   background: var(--tp-primary-subtle, #ece6fc);
-  color: var(--sgds-primary, #5925dc);
+  color: var(--primary);
   font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
 }
 .ai-work-chip:focus-visible {
-  outline: 2px solid var(--sgds-primary, #5925dc);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .ai-work-popover {
@@ -53,7 +53,7 @@
   background: var(--tp-text-muted, #9ca3af);
 }
 .ai-work-dot.is-running {
-  background: var(--sgds-primary, #5925dc);
+  background: var(--primary);
 }
 .ai-work-foot {
   border-top: 1px solid var(--tp-border, #e4e7ec);

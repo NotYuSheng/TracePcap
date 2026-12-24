@@ -343,10 +343,26 @@ function GroupDrawer({
                 {shown.map(m => (
                   <tr key={m.ip}>
                     <td>
-                      <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 font-mono ov-group-ip')} onClick={() => setHost(m.ip)}>
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link' }),
+                          'p-0 font-mono ov-group-ip'
+                        )}
+                        onClick={() => setHost(m.ip)}
+                      >
                         {m.ip}
                       </button>
-                      {m.risks > 0 && <span className={cn(badgeVariants({ variant: 'default' }), 'bg-destructive ml-1')}>{m.risks}</span>}
+                      {m.risks > 0 && (
+                        <span
+                          className={cn(
+                            badgeVariants({ variant: 'default' }),
+                            'bg-destructive ml-1'
+                          )}
+                        >
+                          {m.risks}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <span className="ov-bar" aria-hidden="true">
@@ -392,7 +408,9 @@ function GroupDrawer({
               </ul>
             )}
             {peers.length > 8 && (
-              <p className="text-sm text-muted-foreground mb-0">and {peers.length - 8} more groups</p>
+              <p className="text-sm text-muted-foreground mb-0">
+                and {peers.length - 8} more groups
+              </p>
             )}
           </div>
         )}

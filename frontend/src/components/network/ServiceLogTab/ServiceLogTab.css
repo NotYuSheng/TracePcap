@@ -68,7 +68,7 @@
   letter-spacing: 0.04em;
 }
 
-.svc-meta .btn-link {
+.svc-meta button {
   padding: 0;
   border: 0;
   font-size: inherit;
@@ -76,6 +76,6 @@
   vertical-align: baseline;
 }
 
-.svc-meta .btn-link .bi {
+.svc-meta button svg {
   font-size: 0.85em;
 }

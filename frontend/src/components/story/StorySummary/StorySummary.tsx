@@ -118,7 +118,9 @@ export function StorySummary({
         aria-label="Where the investigation stands"
         aria-busy="true"
       >
-        <p className="story-summary-sentence text-muted-foreground mb-0">Checking every category…</p>
+        <p className="story-summary-sentence text-muted-foreground mb-0">
+          Checking every category…
+        </p>
       </section>
     );
   }

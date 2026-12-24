@@ -325,7 +325,7 @@ export const ConversationPage = () => {
       openConversation(conversations[selectedIndex + 1], selectedIndex + 1);
   }, [selectedIndex, conversations, openConversation]);
 
-  // Escape is deliberately absent: the SGDS modal already closes itself through `onHide`, and a
+  // Escape is deliberately absent: the dialog already closes itself through `onOpenChange`, and a
   // second handler here would also fire for a layer stacked above it (the tracer overlay, a host
   // detail panel) and close the conversation out from under it (#535).
   useEffect(() => {
@@ -392,11 +392,23 @@ export const ConversationPage = () => {
             <div className="flex gap-2 items-center">
               {exportPackets.allowed ? (
                 <>
-                  <a href={exportUrl} download={exportFilename} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} role="button" aria-label="Export the filtered conversations as CSV">
+                  <a
+                    href={exportUrl}
+                    download={exportFilename}
+                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                    role="button"
+                    aria-label="Export the filtered conversations as CSV"
+                  >
                     <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export CSV
                   </a>
-                  <a href={pcapExportUrl} download={pcapExportFilename} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} role="button" aria-label="Export the filtered conversations as PCAP">
+                  <a
+                    href={pcapExportUrl}
+                    download={pcapExportFilename}
+                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                    role="button"
+                    aria-label="Export the filtered conversations as PCAP"
+                  >
                     <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export PCAP
                   </a>
@@ -478,7 +490,9 @@ export const ConversationPage = () => {
               <LoadingSpinner size="medium" message="Loading conversations..." />
             )}
             {!loading && conversations.length === 0 && (
-              <p className="text-muted-foreground text-sm p-4 mb-0">No conversations match these filters.</p>
+              <p className="text-muted-foreground text-sm p-4 mb-0">
+                No conversations match these filters.
+              </p>
             )}
             <ConversationListCompact
               conversations={conversations}
@@ -516,7 +530,8 @@ export const ConversationPage = () => {
                     }
                     title="Step through packets with AI explanations"
                   >
-                    <CirclePlayIcon className="mr-1" aria-hidden="true" />Trace
+                    <CirclePlayIcon className="mr-1" aria-hidden="true" />
+                    Trace
                   </Button>
                   <Button
                     variant="outline"
@@ -528,17 +543,24 @@ export const ConversationPage = () => {
                     }
                     title="Export this conversation as CSV"
                   >
-                    <DownloadIcon className="mr-1" aria-hidden="true" />CSV
+                    <DownloadIcon className="mr-1" aria-hidden="true" />
+                    CSV
                   </Button>
                   {selectedConversation && (
-                    <a href={conversationService.getConversationPcapExportUrl(
+                    <a
+                      href={conversationService.getConversationPcapExportUrl(
                         selectedConversation.id
-                      )} download={makeExportFilename(
+                      )}
+                      download={makeExportFilename(
                         exportBase,
                         'pcap',
                         `${selectedConversation.endpoints[0].ip.replace(/[^a-zA-Z0-9.]/g, '_')}-${selectedConversation.endpoints[1].ip.replace(/[^a-zA-Z0-9.]/g, '_')}`
-                      )} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-2')} title="Export this conversation as PCAP">
-                      <DownloadIcon className="mr-1" aria-hidden="true" />PCAP
+                      )}
+                      className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-2')}
+                      title="Export this conversation as PCAP"
+                    >
+                      <DownloadIcon className="mr-1" aria-hidden="true" />
+                      PCAP
                     </a>
                   )}
                 </div>

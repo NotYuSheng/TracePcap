@@ -42,7 +42,7 @@ interface EscapableOverlayTriggerProps {
 /**
  * A click-toggled popover (info and help notes, small settings panels) on a shadcn Popover.
  * Radix stacks it with the app's dialogs, so one Escape closes it and nothing under it; a click
- * outside closes it too. The name stays from the SGDS version, which needed extra work for that.
+ * outside closes it too.
  */
 export function EscapableOverlayTrigger({
   overlay,

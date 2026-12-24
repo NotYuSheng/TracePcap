@@ -29,7 +29,7 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
       fileId,
       openPacket: frame => navigate(`/analysis/${fileId}/conversations?packet=${frame}`),
     }),
-    [fileId, navigate],
+    [fileId, navigate]
   );
 
   useEffect(() => {
@@ -38,10 +38,18 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     setError(null);
     config
       .fetchDetail(fileId, ip)
-      .then(d => { if (active) setDetail(d); })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Failed to load'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then(d => {
+        if (active) setDetail(d);
+      })
+      .catch(e => {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to load');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [fileId, ip, config]);
 
   if (loading) {
@@ -53,7 +61,11 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     );
   }
   if (error) {
-    return <Alert variant="warning" className="py-2 text-sm mb-0">{error}</Alert>;
+    return (
+      <Alert variant="warning" className="py-2 text-sm mb-0">
+        {error}
+      </Alert>
+    );
   }
   if (!detail) return null;
 
@@ -80,7 +92,9 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
         <dl className="grid grid-cols-12 gap-x-6 mb-2 text-sm">
           {infoFields.map(field => (
             <div className="col-span-12 flex gap-2 mb-1" key={field.label}>
-              <dt className="text-muted-foreground" style={{ minWidth: 130, flexShrink: 0 }}>{field.label}</dt>
+              <dt className="text-muted-foreground" style={{ minWidth: 130, flexShrink: 0 }}>
+                {field.label}
+              </dt>
               <dd className="mb-0">{field.value}</dd>
             </div>
           ))}
@@ -90,14 +104,25 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
       {rows.length > 0 && (
         <ul className="svc-list" aria-label={`${config.label} activity`}>
           {rows.map((row, i) => (
-            <li key={i} className={`svc-item${config.rowTone?.(row) === 'danger' ? ' svc-item-danger' : ''}`}>
+            <li
+              key={i}
+              className={`svc-item${config.rowTone?.(row) === 'danger' ? ' svc-item-danger' : ''}`}
+            >
               <div className="svc-item-head">
                 {lead.map(col => (
-                  <span key={col.header} className="svc-lead">{col.cell(row, cellCtx)}</span>
+                  <span key={col.header} className="svc-lead">
+                    {col.cell(row, cellCtx)}
+                  </span>
                 ))}
-                <span className="svc-title">{title.map(col => <span key={col.header}>{col.cell(row, cellCtx)}</span>)}</span>
+                <span className="svc-title">
+                  {title.map(col => (
+                    <span key={col.header}>{col.cell(row, cellCtx)}</span>
+                  ))}
+                </span>
                 {aside.map(col => (
-                  <span key={col.header} className="svc-aside">{col.cell(row, cellCtx)}</span>
+                  <span key={col.header} className="svc-aside">
+                    {col.cell(row, cellCtx)}
+                  </span>
                 ))}
               </div>
               {meta.length > 0 && (
@@ -114,7 +139,9 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
         </ul>
       )}
       {rows.length === 0 && (
-        <p className="text-muted-foreground text-sm italic mt-2 mb-0">No {config.label} activity recorded.</p>
+        <p className="text-muted-foreground text-sm italic mt-2 mb-0">
+          No {config.label} activity recorded.
+        </p>
       )}
     </div>
   );

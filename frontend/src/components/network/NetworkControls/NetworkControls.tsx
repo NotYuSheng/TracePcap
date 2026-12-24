@@ -257,7 +257,11 @@ export function NetworkControls({
                   {activeFilterCount}
                 </Badge>
               )}
-              <Icon name={isOpen ? 'bi-chevron-up' : 'bi-chevron-down'} className="ml-2" aria-hidden="true" />
+              <Icon
+                name={isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}
+                className="ml-2"
+                aria-hidden="true"
+              />
             </Button>
           )}
           <Button
@@ -267,14 +271,21 @@ export function NetworkControls({
             onClick={() => setShowColorInfo(true)}
             title="How are node colours determined?"
           >
-            <InfoIcon className="mr-1" aria-hidden="true" />Node colours
+            <InfoIcon className="mr-1" aria-hidden="true" />
+            Node colours
           </Button>
         </div>
 
         {/* Collapsible panel */}
         {(embedded || isOpen) && (
-          <div className={embedded ? 'nc-embedded mt-2' : 'card mt-2'}>
-            <div className={embedded ? undefined : 'card-body p-4'}>
+          <div
+            className={
+              embedded
+                ? 'nc-embedded mt-2'
+                : 'rounded-xl border bg-card text-card-foreground shadow-sm mt-2'
+            }
+          >
+            <div className={embedded ? undefined : 'p-4'}>
               <div className="grid grid-cols-12 gap-4">
                 {/* IP / Hostname */}
                 <div className="col-span-12 md:col-span-3">
@@ -431,7 +442,12 @@ export function NetworkControls({
                                   : `Click to hide ${label} nodes`
                               }
                             >
-                              <Icon name={icon} style={{ fontSize: '0.75rem' }} className="mr-1" aria-hidden="true" />
+                              <Icon
+                                name={icon}
+                                style={{ fontSize: '0.75rem' }}
+                                className="mr-1"
+                                aria-hidden="true"
+                              />
                               {label}
                             </button>
                           );
@@ -919,7 +935,10 @@ export function NetworkControls({
 
       {/* Node colour priority: an explainer, so a centred dialog. */}
       <Dialog open={showColorInfo} onOpenChange={open => !open && setShowColorInfo(false)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+          aria-describedby={undefined}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <PaletteIcon aria-hidden="true" />
@@ -927,43 +946,36 @@ export function NetworkControls({
             </DialogTitle>
           </DialogHeader>
           <div>
-                <p className="text-muted-foreground text-sm mb-4">
-                  A node's colour and icon are its <strong>Identity</strong>: what the host is, as
-                  decided from all its evidence, or as you set it. The same identity looks the same
-                  in the graph, its legend, the host details and the filters.
-                </p>
-                <ul className="pl-4" style={{ lineHeight: '2' }}>
-                  <li>
-                    {(
-                      [
-                        'ROUTER',
-                        'LAPTOP_DESKTOP',
-                        'MOBILE',
-                        'IOT',
-                        'WEB_SERVER',
-                        'DNS_SERVER',
-                      ] as const
-                    ).map(dt => (
-                      <Badge
-                        key={dt}
-                        className="mr-2"
-                        style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
-                      >
-                        <Icon name={deviceTypeIcon(dt)} aria-hidden="true" className="mr-1" />
-                        {deviceTypeLabel(dt)}
-                      </Badge>
-                    ))}
-                  </li>
-                  <li>
-                    <strong>Services</strong>: a small badge on the node's rim shows a service it
-                    was seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop;
-                    to change what a host is, open it and override its Identity.
-                  </li>
-                  <li>
-                    <strong>A dashed amber ring</strong> means the evidence pointed more than one
-                    way, so the identity is a best guess.
-                  </li>
-                </ul>
+            <p className="text-muted-foreground text-sm mb-4">
+              A node's colour and icon are its <strong>Identity</strong>: what the host is, as
+              decided from all its evidence, or as you set it. The same identity looks the same in
+              the graph, its legend, the host details and the filters.
+            </p>
+            <ul className="pl-4" style={{ lineHeight: '2' }}>
+              <li>
+                {(
+                  ['ROUTER', 'LAPTOP_DESKTOP', 'MOBILE', 'IOT', 'WEB_SERVER', 'DNS_SERVER'] as const
+                ).map(dt => (
+                  <Badge
+                    key={dt}
+                    className="mr-2"
+                    style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
+                  >
+                    <Icon name={deviceTypeIcon(dt)} aria-hidden="true" className="mr-1" />
+                    {deviceTypeLabel(dt)}
+                  </Badge>
+                ))}
+              </li>
+              <li>
+                <strong>Services</strong>: a small badge on the node's rim shows a service it was
+                seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop; to
+                change what a host is, open it and override its Identity.
+              </li>
+              <li>
+                <strong>A dashed amber ring</strong> means the evidence pointed more than one way,
+                so the identity is a best guess.
+              </li>
+            </ul>
           </div>
         </DialogContent>
       </Dialog>

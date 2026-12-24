@@ -163,7 +163,8 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
               : mode.kind === 'dismiss'
                 ? 'Dismiss a tag from '
                 : ''}
-            {tactic.label} <span className="text-muted-foreground font-normal text-sm">{tactic.attackId}</span>
+            {tactic.label}{' '}
+            <span className="text-muted-foreground font-normal text-sm">{tactic.attackId}</span>
           </span>
         ) : (
           ''
@@ -237,7 +238,9 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
         <div className="flex flex-col gap-6" data-testid="attack-tactic-drawer">
           <div>
             <span className={`attack-status is-${state}`}>{STATE_LABEL[state]}</span>
-            {tactic.reason && <p className="text-sm text-muted-foreground mt-2 mb-0">{tactic.reason}</p>}
+            {tactic.reason && (
+              <p className="text-sm text-muted-foreground mt-2 mb-0">{tactic.reason}</p>
+            )}
           </div>
 
           <section>
@@ -247,7 +250,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                 No technique is tagged for this tactic on this capture.
               </p>
             ) : (
-              <ul className="list-unstyled flex flex-col gap-2 mb-0">
+              <ul className="list-none pl-0 flex flex-col gap-2 mb-0">
                 {techniques.map(t => (
                   <li key={rowKey(t)} className="border rounded p-2">
                     <div className="flex flex-wrap items-baseline gap-2">
@@ -292,7 +295,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           {(tactic.dismissed?.length ?? 0) > 0 && (
             <section data-testid="attack-dismissed">
               <h3 className="h6 mb-2">Dismissed by an analyst</h3>
-              <ul className="list-unstyled flex flex-col gap-2 mb-0 text-sm">
+              <ul className="list-none pl-0 flex flex-col gap-2 mb-0 text-sm">
                 {tactic.dismissed!.map(d => (
                   <li
                     key={keyOf(d.tacticId, d.techniqueId)}
@@ -329,7 +332,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           {(tactic.leads.length > 0 || alertTagged) && (
             <section>
               <h3 className="h6 mb-2">Where to look</h3>
-              <ul className="list-unstyled flex flex-col gap-1 mb-0 text-sm">
+              <ul className="list-none pl-0 flex flex-col gap-1 mb-0 text-sm">
                 {alertTagged && (
                   <li>
                     <Link
@@ -357,11 +360,15 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           {hosts.length > 0 && (
             <section>
               <h3 className="h6 mb-2">Hosts</h3>
-              <ul className="list-unstyled flex flex-col gap-1 mb-0 text-sm">
+              <ul className="list-none pl-0 flex flex-col gap-1 mb-0 text-sm">
                 {hosts.map(h => (
                   <li key={h.ip} className="flex flex-wrap gap-2 items-baseline">
                     <code>{h.ip}</code>
-                    <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() => onShowFlow(h.ip)}>
+                    <button
+                      type="button"
+                      className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
+                      onClick={() => onShowFlow(h.ip)}
+                    >
                       Show its attack flow
                     </button>
                   </li>

@@ -10,7 +10,11 @@ interface LoadingSpinnerProps {
 const SIZE = { small: 'size-6', medium: 'size-10', large: 'size-14' };
 
 /** A centred spinner with an optional message under it; `fullPage` gives it a page's height. */
-export const LoadingSpinner = ({ size = 'medium', message, fullPage = false }: LoadingSpinnerProps) => (
+export const LoadingSpinner = ({
+  size = 'medium',
+  message,
+  fullPage = false,
+}: LoadingSpinnerProps) => (
   <div
     className={cn(
       'flex flex-col items-center justify-center gap-4',

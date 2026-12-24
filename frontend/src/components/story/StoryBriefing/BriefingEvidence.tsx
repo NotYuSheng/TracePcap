@@ -220,10 +220,17 @@ export function EveryFinding({
   return (
     <div>
       <div className="briefing-filters">
-        <Input type="search" className="h-8 text-sm briefing-search" placeholder="Search a host, a type, a word…" aria-label="Search the findings" value={query} onChange={e => {
+        <Input
+          type="search"
+          className="h-8 text-sm briefing-search"
+          placeholder="Search a host, a type, a word…"
+          aria-label="Search the findings"
+          value={query}
+          onChange={e => {
             setQuery(e.target.value);
             reset();
-          }} />
+          }}
+        />
         <div className="briefing-chips" role="group" aria-label="Severity">
           <button
             type="button"

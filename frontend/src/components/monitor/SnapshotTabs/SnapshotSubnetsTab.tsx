@@ -9,7 +9,14 @@ import type { NetworkSnapshot, SubnetOverrideInput } from '@/features/monitor/ty
 import { badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { NetworkIcon, PencilIcon, PlusIcon, RotateCcwIcon, SaveIcon, Trash2Icon } from 'lucide-react';
+import {
+  NetworkIcon,
+  PencilIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  Trash2Icon,
+} from 'lucide-react';
 
 interface Props {
   networkId: string;
@@ -142,7 +149,11 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
 
       {!subnetOverridesActive ? (
         <div className="text-center py-6 border rounded bg-muted">
-          <NetworkIcon style={{ fontSize: '2rem' }} className="text-muted-foreground block mb-2" aria-hidden="true" />
+          <NetworkIcon
+            style={{ fontSize: '2rem' }}
+            className="text-muted-foreground block mb-2"
+            aria-hidden="true"
+          />
           <p className="text-muted-foreground text-sm mb-4">
             Using global subnet definitions for change detection.
           </p>
@@ -193,7 +204,10 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
 
           {subnetDraft.length > 0 ? (
             <div className="overflow-x-auto mb-4">
-              <table className="data-table data-table-sm data-table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
+              <table
+                className="data-table data-table-sm data-table-bordered mb-0"
+                style={{ fontSize: '0.82rem' }}
+              >
                 <thead className="bg-muted/50">
                   <tr>
                     <th style={{ width: '38%' }}>CIDR</th>
@@ -205,18 +219,44 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
                   {subnetDraft.map((o, i) => (
                     <tr key={i}>
                       <td>
-                        <Input className="h-8 text-sm font-mono" value={o.cidr} onChange={e => updateSubnetRow(i, 'cidr', e.target.value)} style={{ fontSize: '0.8rem' }} />
+                        <Input
+                          className="h-8 text-sm font-mono"
+                          value={o.cidr}
+                          onChange={e => updateSubnetRow(i, 'cidr', e.target.value)}
+                          style={{ fontSize: '0.8rem' }}
+                        />
                       </td>
                       <td>
-                        <Input className="h-8 text-sm" value={o.label ?? ''} onChange={e => updateSubnetRow(i, 'label', e.target.value || null)} placeholder="Optional" style={{ fontSize: '0.8rem' }} />
+                        <Input
+                          className="h-8 text-sm"
+                          value={o.label ?? ''}
+                          onChange={e => updateSubnetRow(i, 'label', e.target.value || null)}
+                          placeholder="Optional"
+                          style={{ fontSize: '0.8rem' }}
+                        />
                       </td>
                       <td className="text-center align-middle">
                         {o.inherited && (
-                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary mr-1 text-secondary-foreground')} style={{ fontSize: '0.6rem' }}>
+                          <span
+                            className={cn(
+                              badgeVariants({ variant: 'default' }),
+                              'bg-secondary mr-1 text-secondary-foreground'
+                            )}
+                            style={{ fontSize: '0.6rem' }}
+                          >
                             Inherited
                           </span>
                         )}
-                        <button type="button" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'text-destructive p-0')} style={{ width: 22, height: 22, lineHeight: 1 }} onClick={() => removeSubnetRow(i)} title="Remove">
+                        <button
+                          type="button"
+                          className={cn(
+                            buttonVariants({ variant: 'outline', size: 'sm' }),
+                            'text-destructive p-0'
+                          )}
+                          style={{ width: 22, height: 22, lineHeight: 1 }}
+                          onClick={() => removeSubnetRow(i)}
+                          title="Remove"
+                        >
                           <Trash2Icon style={{ fontSize: '0.7rem' }} aria-hidden="true" />
                         </button>
                       </td>
@@ -233,18 +273,32 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
           )}
 
           <div className="flex gap-2 items-center mb-4 flex-wrap">
-            <Input className="h-8 text-sm font-mono" placeholder="e.g. 192.168.1.0/24" value={subnetNewCidr} onChange={e => setSubnetNewCidr(e.target.value)} onKeyDown={e => {
+            <Input
+              className="h-8 text-sm font-mono"
+              placeholder="e.g. 192.168.1.0/24"
+              value={subnetNewCidr}
+              onChange={e => setSubnetNewCidr(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   addSubnetRow();
                 }
-              }} style={{ maxWidth: 200, fontSize: '0.82rem' }} />
-            <Input className="h-8 text-sm" placeholder="Label (optional)" value={subnetNewLabel} onChange={e => setSubnetNewLabel(e.target.value)} onKeyDown={e => {
+              }}
+              style={{ maxWidth: 200, fontSize: '0.82rem' }}
+            />
+            <Input
+              className="h-8 text-sm"
+              placeholder="Label (optional)"
+              value={subnetNewLabel}
+              onChange={e => setSubnetNewLabel(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   addSubnetRow();
                 }
-              }} style={{ maxWidth: 200, fontSize: '0.82rem' }} />
+              }}
+              style={{ maxWidth: 200, fontSize: '0.82rem' }}
+            />
             <Button
               variant="outline"
               size="sm"

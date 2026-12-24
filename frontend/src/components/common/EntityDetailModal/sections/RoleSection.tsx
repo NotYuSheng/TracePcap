@@ -10,7 +10,17 @@ import { staleTooltip } from '@/features/insights/utils/nodeRoleStaleness';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import type { useEntityRole } from '../hooks/useEntityRole';
 import { cn } from '@/lib/utils';
-import { CheckIcon, InfoIcon, PencilIcon, SaveIcon, SparklesIcon, TagIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  InfoIcon,
+  PencilIcon,
+  SaveIcon,
+  SparklesIcon,
+  TagIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 
 interface RoleSectionProps {
   fileId: string;
@@ -86,7 +96,13 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
           <span className="text-muted-foreground font-normal" style={{ fontSize: '0.75rem' }}>
             · analyst-assigned name
           </span>
-          <button type="button" aria-label="What is a role label?" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')} style={{ fontSize: '0.72rem', lineHeight: 1 }} onClick={() => setShowRoleHelp(v => !v)}>
+          <button
+            type="button"
+            aria-label="What is a role label?"
+            className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')}
+            style={{ fontSize: '0.72rem', lineHeight: 1 }}
+            onClick={() => setShowRoleHelp(v => !v)}
+          >
             <InfoIcon aria-hidden="true" />
           </button>
         </span>
@@ -196,7 +212,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
 
       {!r.roleLoading && r.role && !r.roleEditing && (
         <div
-          className={`p-2 rounded small ${
+          className={`p-2 rounded text-sm ${
             r.role.confirmedByHuman && r.role.staleSince
               ? 'bg-amber-500/15 border border-warning'
               : r.role.llmSuggested && !r.role.confirmedByHuman

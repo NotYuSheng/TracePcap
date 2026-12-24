@@ -47,7 +47,11 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
         <Card>
           <CardContent className="p-6 md:p-12">
             <div className="text-center mb-6">
-              <BookOpenTextIcon style={{ fontSize: '2.5rem' }} aria-hidden="true" className="text-primary" />
+              <BookOpenTextIcon
+                style={{ fontSize: '2.5rem' }}
+                aria-hidden="true"
+                className="text-primary"
+              />
               <h4 className="mt-4 mb-1">Generating the network traffic story</h4>
               <p className="text-muted-foreground mb-0">
                 Deterministic analysis has run; the model is now investigating the capture and
@@ -92,9 +96,12 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
               })}
             </div>
 
-            <div className="flex overflow-hidden rounded-full bg-primary/15 mb-4" style={{ height: 22 }}>
+            <div
+              className="flex overflow-hidden rounded-full bg-primary/15 mb-4"
+              style={{ height: 22 }}
+            >
               <div
-                className="flex overflow-hidden rounded-full bg-primary/15 -bar progress-bar-striped progress-bar-animated"
+                className="flex h-full items-center justify-center bg-primary text-xs text-primary-foreground transition-[width] duration-300 tp-progress-striped"
                 role="progressbar"
                 style={{ width: `${pct}%` }}
                 aria-valuenow={pct}

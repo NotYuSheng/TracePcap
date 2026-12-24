@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { settingsService, type LlmTestResult } from '@/features/settings';
-import { CircleCheckIcon, CircleMinusIcon, CircleXIcon, PlugIcon, TriangleAlertIcon, type LucideIcon } from 'lucide-react';
+import {
+  CircleCheckIcon,
+  CircleMinusIcon,
+  CircleXIcon,
+  PlugIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 function apiMessage(err: unknown): string | null {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? null;
@@ -72,7 +79,7 @@ export function LlmTestPanel({
       {result && (
         <div className="mt-2" role="status" aria-live="polite">
           <p
-            className={`small fw-semibold mb-1 ${
+            className={`text-sm font-semibold mb-1 ${
               !result.ok
                 ? 'text-destructive'
                 : result.steps.some(s => s.status === 'WARN')
@@ -89,7 +96,7 @@ export function LlmTestPanel({
               {result.model} at <span className="font-mono">{result.baseUrl}</span>
             </span>
           </p>
-          <ul className="list-unstyled text-sm mb-2">
+          <ul className="list-none pl-0 text-sm mb-2">
             {result.steps.map(s => (
               <li key={s.key} className="flex gap-2 items-baseline">
                 <StatusIcon status={s.status} />

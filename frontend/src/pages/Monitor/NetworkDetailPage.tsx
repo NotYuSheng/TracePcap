@@ -238,7 +238,8 @@ export const NetworkDetailPage = () => {
                 size="sm"
                 onClick={() => setShowSettings(true)}
               >
-                <SettingsIcon aria-hidden="true" className="mr-1" />Settings
+                <SettingsIcon aria-hidden="true" className="mr-1" />
+                Settings
               </Button>
               <Button
                 type="button"
@@ -246,7 +247,8 @@ export const NetworkDetailPage = () => {
                 onClick={() => setShowAddSnapshot(true)}
                 disabled={!addCaptures.allowed}
               >
-                <PlusIcon aria-hidden="true" className="mr-1" />Add a capture
+                <PlusIcon aria-hidden="true" className="mr-1" />
+                Add a capture
               </Button>
               <PermissionLock action="NETWORK_CAPTURES" className="self-center" />
             </div>
@@ -298,7 +300,14 @@ export const NetworkDetailPage = () => {
                           {last.fileName} · {day(last)}
                         </span>
                       )}
-                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => pick('timeline')}>
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 ml-auto'
+                        )}
+                        onClick={() => pick('timeline')}
+                      >
                         All changes
                       </button>
                     </div>
@@ -332,7 +341,14 @@ export const NetworkDetailPage = () => {
                           <span className="text-sm text-muted-foreground">
                             {latest.fileName} · {day(latest)}
                           </span>
-                          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => pick('timeline')}>
+                          <button
+                            type="button"
+                            className={cn(
+                              buttonVariants({ variant: 'link', size: 'sm' }),
+                              'p-0 ml-auto'
+                            )}
+                            onClick={() => pick('timeline')}
+                          >
                             Open in Timeline
                           </button>
                         </div>

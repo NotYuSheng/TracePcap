@@ -151,10 +151,16 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
   return (
     <>
       <div className="mb-4">
-        <Input type="search" className="h-8 text-sm" placeholder="Search MAC addresses…" value={search} onChange={e => {
+        <Input
+          type="search"
+          className="h-8 text-sm"
+          placeholder="Search MAC addresses…"
+          value={search}
+          onChange={e => {
             setSearch(e.target.value);
             setPage(1);
-          }} />
+          }}
+        />
       </div>
       <div className="flex flex-wrap gap-2">
         {pageItems.map(item =>

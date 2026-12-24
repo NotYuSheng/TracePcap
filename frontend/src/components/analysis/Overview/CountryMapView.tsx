@@ -441,7 +441,12 @@ export function CountryMapView({
                   onClick={() => onSelectCluster(selectedClusterId === c.id ? null : c)}
                 >
                   <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                    <Icon name={c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'} style={{ fontSize: 10 }} className="mr-1 text-muted-foreground" aria-hidden="true" />
+                    <Icon
+                      name={c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'}
+                      style={{ fontSize: 10 }}
+                      className="mr-1 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     {c.label}
                   </div>
                   <div className="text-muted-foreground" style={{ fontSize: 10 }}>

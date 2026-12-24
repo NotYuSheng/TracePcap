@@ -210,7 +210,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                   type="button"
                   aria-label="How devices are recognised"
                   aria-expanded={helpOpen}
-                  className={cn(buttonVariants({ variant: 'link' }), 'h-auto p-0 text-muted-foreground')}
+                  className={cn(
+                    buttonVariants({ variant: 'link' }),
+                    'h-auto p-0 text-muted-foreground'
+                  )}
                   style={{ fontSize: '0.9rem', lineHeight: 1 }}
                   onClick={() => setHelpOpen(o => !o)}
                 >
@@ -338,10 +341,16 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         })}
                         .
                       </div>
-                      <ul className="list-unstyled mb-0 mt-1">
+                      <ul className="list-none pl-0 mb-0 mt-1">
                         {sg.evidence.map(e => (
                           <li key={e.what} className="flex gap-2 items-start">
-                            <span className={cn(badgeVariants({ variant: 'secondary' }), `${STRENGTH_BADGE[e.strength] ?? ''}`)} style={{ minWidth: 58 }}>
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'secondary' }),
+                                `${STRENGTH_BADGE[e.strength] ?? ''}`
+                              )}
+                              style={{ minWidth: 58 }}
+                            >
                               {e.strength}
                             </span>
                             <span>
@@ -416,7 +425,14 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                     {rows.map(d => (
                       <tr key={d.mac} data-testid="device-row">
                         <td>
-                          <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 font-semibold text-left')} onClick={() => setSelected(d)}>
+                          <button
+                            type="button"
+                            className={cn(
+                              buttonVariants({ variant: 'link' }),
+                              'p-0 font-semibold text-left'
+                            )}
+                            onClick={() => setSelected(d)}
+                          >
                             {d.name ?? d.mac}
                           </button>
                           {d.carriedName && d.name && (
@@ -440,7 +456,12 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                           ))}
                           {d.vendor && <div className="text-muted-foreground">{d.vendor}</div>}
                           {MAC_KIND_BADGE[d.macKind] && (
-                            <span className={cn(badgeVariants({ variant: 'secondary' }), `${MAC_KIND_BADGE[d.macKind]!.cls}`)}>
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'secondary' }),
+                                `${MAC_KIND_BADGE[d.macKind]!.cls}`
+                              )}
+                            >
                               {MAC_KIND_BADGE[d.macKind]!.text}
                             </span>
                           )}
@@ -458,7 +479,12 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         </td>
                         <td>
                           {d.label ? (
-                            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary/10 text-primary')}>
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'default' }),
+                                'bg-primary/10 text-primary'
+                              )}
+                            >
                               {d.label}
                             </span>
                           ) : (
@@ -638,12 +664,19 @@ function DeviceDetail({
         <span className="font-mono">{device.macs.join(', ')}</span>
         {device.vendor && <> · {device.vendor}</>}
         {device.deviceType && <> · {deviceTypeLabel(device.deviceType as DeviceType)}</>}
-        {badge && <span className={cn(badgeVariants({ variant: 'secondary' }), `ml-2 ${badge.cls}`)}>{badge.text}</span>}
+        {badge && (
+          <span className={cn(badgeVariants({ variant: 'secondary' }), `ml-2 ${badge.cls}`)}>
+            {badge.text}
+          </span>
+        )}
       </p>
 
       <h6 className="text-muted-foreground font-normal border-b pb-1">Where it was</h6>
       <div className="overflow-x-auto mb-4">
-        <table className="data-table data-table-sm data-table-borderless mb-0" style={{ width: 'auto' }}>
+        <table
+          className="data-table data-table-sm data-table-borderless mb-0"
+          style={{ width: 'auto' }}
+        >
           <thead>
             <tr className="text-muted-foreground">
               <th scope="col">Address</th>
@@ -690,7 +723,7 @@ function DeviceDetail({
       {(device.hostnames?.length ?? 0) > 0 && (
         <>
           <h6 className="text-muted-foreground font-normal border-b pb-1">What it was called</h6>
-          <ul className="list-unstyled mb-4" data-testid="device-hostnames">
+          <ul className="list-none pl-0 mb-4" data-testid="device-hostnames">
             {device.hostnames!.map(h => (
               <li key={h.name} className="mb-1">
                 <span className="font-mono">{h.name}</span>{' '}
@@ -707,7 +740,7 @@ function DeviceDetail({
       {device.links.length > 0 && (
         <>
           <h6 className="text-muted-foreground font-normal border-b pb-1">Your decisions</h6>
-          <ul className="list-unstyled mb-4" data-testid="device-links">
+          <ul className="list-none pl-0 mb-4" data-testid="device-links">
             {device.links.map(l => (
               <li key={l.id} className="mb-1">
                 <strong>{l.decision === 'same' ? 'Same device' : 'Not the same'}:</strong>{' '}
@@ -716,7 +749,14 @@ function DeviceDetail({
                 {' · '}
                 {l.reason}
                 {l.actor && <span className="text-muted-foreground"> ({l.actor})</span>}
-                <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline text-sm')} onClick={() => onUndo(l)}>
+                <button
+                  type="button"
+                  className={cn(
+                    buttonVariants({ variant: 'link' }),
+                    'p-0 ml-2 align-baseline text-sm'
+                  )}
+                  onClick={() => onUndo(l)}
+                >
                   Undo
                 </button>
               </li>

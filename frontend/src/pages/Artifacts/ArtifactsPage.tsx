@@ -44,28 +44,30 @@ const SECTIONS: SectionMeta[] = [
     key: 'credentials',
     label: 'Credentials',
     icon: 'bi-key',
-    blurb: 'Logins the capture carried: cleartext passwords (with whether the server accepted them) and NTLM password hashes (with how to crack them). Secrets stay hidden until someone allowed to see them reveals one; each reveal is audited.',
+    blurb:
+      'Logins the capture carried: cleartext passwords (with whether the server accepted them) and NTLM password hashes (with how to crack them). Secrets stay hidden until someone allowed to see them reveals one; each reveal is audited.',
     source: 'tshark',
     measured: (
       <>
         <p className="mb-2">
-          <strong>Cleartext:</strong> each TCP stream is followed through its login — HTTP Basic, FTP and POP3{' '}
-          <code>USER</code> / <code>PASS</code>, IMAP <code>LOGIN</code>, and SMTP <code>AUTH LOGIN</code> /{' '}
-          <code>PLAIN</code> (decoded from base64). The server&apos;s next answer says whether it worked:{' '}
-          <em>No answer</em> when the capture ends first.
+          <strong>Cleartext:</strong> each TCP stream is followed through its login — HTTP Basic,
+          FTP and POP3 <code>USER</code> / <code>PASS</code>, IMAP <code>LOGIN</code>, and SMTP{' '}
+          <code>AUTH LOGIN</code> / <code>PLAIN</code> (decoded from base64). The server&apos;s next
+          answer says whether it worked: <em>No answer</em> when the capture ends first.
         </p>
         <p className="mb-2">
-          <strong>Hashes:</strong> NTLM authentication (SMB, HTTP, LDAP, RPC, mail) pairs the server&apos;s challenge
-          with the client&apos;s response into a <em>NetNTLMv1 / v2</em> hash, shown as the hashcat line to crack it
-          with. These are salted by the challenge, so only a wordlist recovers them, not a lookup table.
+          <strong>Hashes:</strong> NTLM authentication (SMB, HTTP, LDAP, RPC, mail) pairs the
+          server&apos;s challenge with the client&apos;s response into a <em>NetNTLMv1 / v2</em>{' '}
+          hash, shown as the hashcat line to crack it with. These are salted by the challenge, so
+          only a wordlist recovers them, not a lookup table.
         </p>
         <p className="mb-2">
-          Logins over TLS (HTTPS, FTPS, IMAPS, SMTPS) are encrypted and don&apos;t appear. Kerberos hashes, and NTLM
-          in protocols tshark doesn&apos;t dissect, come next.
+          Logins over TLS (HTTPS, FTPS, IMAPS, SMTPS) are encrypted and don&apos;t appear. Kerberos
+          hashes, and NTLM in protocols tshark doesn&apos;t dissect, come next.
         </p>
         <p className="mb-0">
-          <em>Reveal</em> needs the Reveal captured passwords permission, and writes who revealed which login to the
-          audit log (never the password).
+          <em>Reveal</em> needs the Reveal captured passwords permission, and writes who revealed
+          which login to the audit log (never the password).
         </p>
       </>
     ),
@@ -76,17 +78,20 @@ const SECTIONS: SectionMeta[] = [
     key: 'websites',
     label: 'Websites',
     icon: 'bi-globe2',
-    blurb: 'Every server name the capture’s clients reached (from TLS SNI, the HTTP Host, or a DNS answer), most-visited first.',
+    blurb:
+      'Every server name the capture’s clients reached (from TLS SNI, the HTTP Host, or a DNS answer), most-visited first.',
     source: 'tshark and nDPI',
     measured: (
       <>
         <p className="mb-2">
-          A conversation&apos;s server name comes from its TLS handshake (SNI), its HTTP <code>Host</code>{' '}
-          header, or a DNS answer for the server&apos;s address. Names are grouped regardless of case.
+          A conversation&apos;s server name comes from its TLS handshake (SNI), its HTTP{' '}
+          <code>Host</code> header, or a DNS answer for the server&apos;s address. Names are grouped
+          regardless of case.
         </p>
         <p className="mb-0">
-          The server is the side that didn&apos;t open the conversation. A lock means at least one of its
-          conversations used TLS. Up to five clients and servers are listed; <em>+N</em> says how many more.
+          The server is the side that didn&apos;t open the conversation. A lock means at least one
+          of its conversations used TLS. Up to five clients and servers are listed; <em>+N</em> says
+          how many more.
         </p>
       </>
     ),
@@ -97,16 +102,20 @@ const SECTIONS: SectionMeta[] = [
     key: 'dns-names',
     label: 'DNS lookups',
     icon: 'bi-signpost-split',
-    blurb: 'Every name looked up, across every DNS server, with what it resolved to. Unanswered names are often typos, blocked sites or malware trying generated domains.',
+    blurb:
+      'Every name looked up, across every DNS server, with what it resolved to. Unanswered names are often typos, blocked sites or malware trying generated domains.',
     source: 'tshark',
     measured: (
       <>
         <p className="mb-2">
-          Every DNS query and its response, kept per DNS server, merged here by name regardless of case.
-          <em> Lookups</em> counts the queries; the answer is up to ten addresses it resolved to, or the
-          response code when it never resolved (NXDOMAIN, SERVFAIL…).
+          Every DNS query and its response, kept per DNS server, merged here by name regardless of
+          case.
+          <em> Lookups</em> counts the queries; the answer is up to ten addresses it resolved to, or
+          the response code when it never resolved (NXDOMAIN, SERVFAIL…).
         </p>
-        <p className="mb-0">DNS over HTTPS or TLS is encrypted, so those lookups don&apos;t appear.</p>
+        <p className="mb-0">
+          DNS over HTTPS or TLS is encrypted, so those lookups don&apos;t appear.
+        </p>
       </>
     ),
     measuredTitle: 'How the DNS lookups are counted',
@@ -116,15 +125,19 @@ const SECTIONS: SectionMeta[] = [
     key: 'web-requests',
     label: 'Web requests',
     icon: 'bi-link-45deg',
-    blurb: 'Every path a web server in the capture served, and how its requests fared. Encrypted (HTTPS) requests can’t be read, so only plain HTTP appears.',
+    blurb:
+      'Every path a web server in the capture served, and how its requests fared. Encrypted (HTTPS) requests can’t be read, so only plain HTTP appears.',
     source: 'tshark',
     measured: (
       <>
         <p className="mb-2">
-          Every plain-HTTP request, grouped by server, method and path. <em>Status</em> is the most common
-          response; <em>Errors</em> counts 4xx and 5xx responses.
+          Every plain-HTTP request, grouped by server, method and path. <em>Status</em> is the most
+          common response; <em>Errors</em> counts 4xx and 5xx responses.
         </p>
-        <p className="mb-0">HTTPS is encrypted, so its requests don&apos;t appear; their server names are under Websites.</p>
+        <p className="mb-0">
+          HTTPS is encrypted, so its requests don&apos;t appear; their server names are under
+          Websites.
+        </p>
       </>
     ),
     measuredTitle: 'How the web requests are grouped',
@@ -139,11 +152,14 @@ const SECTIONS: SectionMeta[] = [
     measured: (
       <>
         <p className="mb-2">
-          The certificate each server sent in its TLS handshake, grouped by subject, issuer and validity.
-          <em> Self-signed</em> means it names itself as its issuer; <em>Expired</em> means it had expired by the
-          end of this capture.
+          The certificate each server sent in its TLS handshake, grouped by subject, issuer and
+          validity.
+          <em> Self-signed</em> means it names itself as its issuer; <em>Expired</em> means it had
+          expired by the end of this capture.
         </p>
-        <p className="mb-0">TLS 1.3 encrypts the certificate, so only TLS 1.2 and older handshakes show one.</p>
+        <p className="mb-0">
+          TLS 1.3 encrypts the certificate, so only TLS 1.2 and older handshakes show one.
+        </p>
       </>
     ),
     measuredTitle: 'How the certificates are read',
@@ -153,17 +169,18 @@ const SECTIONS: SectionMeta[] = [
     key: 'user-agents',
     label: 'User agents',
     icon: 'bi-window',
-    blurb: 'Every HTTP user agent, the software a client says it is, and the clients that sent it. A script or an unusual tool stands out here.',
+    blurb:
+      'Every HTTP user agent, the software a client says it is, and the clients that sent it. A script or an unusual tool stands out here.',
     source: 'tshark',
     measured: (
       <>
         <p className="mb-2">
-          The <code>User-Agent</code> header of every plain-HTTP request, with the clients that sent it.
-          Counts are conversations, not requests.
+          The <code>User-Agent</code> header of every plain-HTTP request, with the clients that sent
+          it. Counts are conversations, not requests.
         </p>
         <p className="mb-0">
-          Browsers, update services, scripts (<code>curl</code>, <code>python-requests</code>) and malware all
-          announce themselves here, but the header is easy to fake: treat it as a claim.
+          Browsers, update services, scripts (<code>curl</code>, <code>python-requests</code>) and
+          malware all announce themselves here, but the header is easy to fake: treat it as a claim.
         </p>
       </>
     ),
@@ -182,7 +199,6 @@ const FILES_PANE = {
   measuredTitle: FILES.measuredTitle,
 };
 
-
 function SectionBody({
   section,
   fileId,
@@ -198,35 +214,70 @@ function SectionBody({
       return <ExtractedFilesPage pane={FILES_PANE} />;
     case 'websites':
       return (
-        <ArtifactSection fileId={fileId} section="websites" columns={c.websites} searchLabel="Search names"
-          noun={['website', 'websites']} emptyText="No server names were seen in this capture." />
+        <ArtifactSection
+          fileId={fileId}
+          section="websites"
+          columns={c.websites}
+          searchLabel="Search names"
+          noun={['website', 'websites']}
+          emptyText="No server names were seen in this capture."
+        />
       );
     case 'dns-names':
       return (
-        <ArtifactSection fileId={fileId} section="dns-names" columns={c.dns} searchLabel="Search names"
-          noun={['name', 'names']} emptyText="No DNS lookups were seen in this capture." />
+        <ArtifactSection
+          fileId={fileId}
+          section="dns-names"
+          columns={c.dns}
+          searchLabel="Search names"
+          noun={['name', 'names']}
+          emptyText="No DNS lookups were seen in this capture."
+        />
       );
     case 'web-requests':
       return (
-        <ArtifactSection fileId={fileId} section="web-requests" columns={c.web} searchLabel="Search paths or servers"
-          noun={['path', 'paths']} emptyText="No plain-HTTP requests were seen in this capture." />
+        <ArtifactSection
+          fileId={fileId}
+          section="web-requests"
+          columns={c.web}
+          searchLabel="Search paths or servers"
+          noun={['path', 'paths']}
+          emptyText="No plain-HTTP requests were seen in this capture."
+        />
       );
     case 'certificates':
       return (
-        <ArtifactSection fileId={fileId} section="certificates" columns={c.certs}
-          searchLabel="Search subject, issuer or names" noun={['certificate', 'certificates']}
-          emptyText="No server certificates were seen. TLS 1.3 encrypts them, so only older handshakes show one." />
+        <ArtifactSection
+          fileId={fileId}
+          section="certificates"
+          columns={c.certs}
+          searchLabel="Search subject, issuer or names"
+          noun={['certificate', 'certificates']}
+          emptyText="No server certificates were seen. TLS 1.3 encrypts them, so only older handshakes show one."
+        />
       );
     case 'credentials':
       return (
-        <ArtifactSection fileId={fileId} section="credentials" columns={c.creds} rowKey={r => r.id ?? 0}
-          searchLabel="Search users or addresses" noun={['credential', 'credentials']}
-          emptyText="No cleartext logins or password hashes were found in this capture." />
+        <ArtifactSection
+          fileId={fileId}
+          section="credentials"
+          columns={c.creds}
+          rowKey={r => r.id ?? 0}
+          searchLabel="Search users or addresses"
+          noun={['credential', 'credentials']}
+          emptyText="No cleartext logins or password hashes were found in this capture."
+        />
       );
     case 'user-agents':
       return (
-        <ArtifactSection fileId={fileId} section="user-agents" columns={c.agents} searchLabel="Search user agents"
-          noun={['user agent', 'user agents']} emptyText="No HTTP user agents were seen in this capture." />
+        <ArtifactSection
+          fileId={fileId}
+          section="user-agents"
+          columns={c.agents}
+          searchLabel="Search user agents"
+          noun={['user agent', 'user agents']}
+          emptyText="No HTTP user agents were seen in this capture."
+        />
       );
   }
 }
@@ -261,7 +312,8 @@ export const ArtifactsPage = () => {
       <div>
         <h2 className="h4 mb-1">Artifacts</h2>
         <p className="text-muted-foreground text-sm mb-0">
-          Everything this capture revealed, in one place. Pick a section; every address opens its conversations.
+          Everything this capture revealed, in one place. Pick a section; every address opens its
+          conversations.
         </p>
       </div>
       <div className="artifacts-layout">
@@ -300,7 +352,12 @@ export const ArtifactsPage = () => {
               measuredTitle={meta.measuredTitle}
             >
               {/* Keyed so a new section starts fresh: no carried-over search, page or rows. */}
-              <SectionBody key={meta.key} section={meta.key} fileId={fileId} captureEnd={captureEnd} />
+              <SectionBody
+                key={meta.key}
+                section={meta.key}
+                fileId={fileId}
+                captureEnd={captureEnd}
+              />
             </ArtifactPane>
           )}
         </div>

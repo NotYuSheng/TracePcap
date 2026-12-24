@@ -5,11 +5,10 @@ import { useEffect, useRef, type RefObject } from 'react';
  *
  * The app has two kinds of dismissible layer:
  *
- *  1. SGDS/react-bootstrap `Modal`s, which already handle Escape themselves — @restart/ui listens
- *     on `document` (bubble phase) and only reacts when its own manager says the modal is topmost,
- *     so Modal-over-Modal already unwinds one layer at a time.
- *  2. Hand-rolled overlays (EntityDetailModal, the conversation tracer, the cluster side panel,
- *     geo-source popovers, CSS-fullscreen graph modes) that react-bootstrap knows nothing about.
+ *  1. Radix layers (shadcn `Dialog`, `Sheet`, `AlertDialog`, `Popover`, menus, selects), which
+ *     handle Escape themselves and already unwind one at a time.
+ *  2. Hand-rolled overlays (the conversation tracer, the cluster side panel, geo-source
+ *     popovers, CSS-fullscreen graph modes) that Radix knows nothing about.
  *
  * Before this hook, kind 2 each installed its own `document` keydown listener, so an Escape with
  * both kinds on screen either closed the wrong layer or closed two at once. This module gives
@@ -17,13 +16,13 @@ import { useEffect, useRef, type RefObject } from 'react';
  *
  *  - Only the **topmost enabled layer** ever handles an Escape — the one painting above the rest,
  *    with registration order as the tiebreak.
- *  - Before it does, it checks whether a foreign (react-bootstrap) modal is stacked **above** it;
- *    if so it stays out of the way and lets react-bootstrap close that modal.
- *  - When it does handle the key it calls `stopImmediatePropagation`, so no react-bootstrap modal
- *    *below* it also closes — one Escape dismisses exactly one layer.
+ *  - Before it does, it checks whether a foreign (Radix) layer is stacked **above** it; if so it
+ *    stays out of the way and lets Radix close that one.
+ *  - When it does handle the key it calls `stopImmediatePropagation`, so no layer *below* it also
+ *    closes — one Escape dismisses exactly one layer.
  *
  * Registered layer elements are tagged `data-tp-escape-layer` so the "foreign modal" scan skips
- * them (EntityDetailModal renders with Bootstrap's own `.modal.show` classes).
+ * them.
  */
 
 interface Layer {
@@ -64,13 +63,11 @@ function paintsAbove(a: HTMLElement, b: HTMLElement): boolean {
   return !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
-/** True when a react-bootstrap modal is open above `el` (or, with no `el`, open at all). */
 /**
- * Modal layers that close themselves on Escape: react-bootstrap's, and Radix's (shadcn/ui Dialog,
- * Sheet, AlertDialog). Radix stacks its own layers and closes only the topmost.
+ * Modal layers that close themselves on Escape: Radix's (shadcn/ui Dialog, Sheet, AlertDialog).
+ * Radix stacks its own layers and closes only the topmost.
  */
 const FOREIGN_MODALS = [
-  '.modal.show:not([data-tp-escape-layer])',
   '[data-state="open"][data-slot="dialog-content"]',
   '[data-state="open"][data-slot="sheet-content"]',
   '[data-state="open"][data-slot="alert-dialog-content"]',
@@ -108,15 +105,6 @@ function topLayer(): Layer | undefined {
 function onKeyDown(e: KeyboardEvent): void {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
 
-  // An open info popover is always the topmost thing on screen. Every `OverlayTrigger` in the app
-  // is click-triggered with `rootClose`, and @restart/ui dismisses those on Escape *keyup* — so
-  // swallowing the keydown leaves the popover to close itself while sparing the modal underneath,
-  // which would otherwise close in the same press.
-  if (document.querySelector('.popover.show')) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    return;
-  }
   // A Radix popover or menu is open: it owns this Escape, and Radix closes just it.
   if (document.querySelector(RADIX_FLOATING)) return;
 
@@ -124,16 +112,15 @@ function onKeyDown(e: KeyboardEvent): void {
   if (!top) return;
   if (foreignModalAbove(top.ref?.current)) return;
   e.preventDefault();
-  // Capture phase, so this also pre-empts react-bootstrap's document listener for any modal
-  // sitting *below* this layer — without it, one Escape would close two layers.
+  // Capture phase, so this also pre-empts the listener of any Radix layer sitting *below* this
+  // one — without it, one Escape would close two layers.
   e.stopImmediatePropagation();
   top.handler();
 }
 
 /**
  * The listener is shared by every layer plus the app-root guard, so it is reference-counted rather
- * than tied to the stack being non-empty: the popover rule above has to work on pages that have no
- * hand-rolled layer at all.
+ * than tied to the stack being non-empty.
  */
 let listeners = 0;
 
@@ -177,7 +164,7 @@ interface EscapeLayerOptions {
   /** Set false while the layer is on the page but not dismissible (e.g. not fullscreen yet). */
   enabled?: boolean;
   /**
-   * The layer's overlay element. Used to decide whether a react-bootstrap modal is stacked above
+   * The layer's overlay element. Used to decide whether a Radix layer is stacked above
    * it. Omit only for layers that can never have a modal opened over them — without it the layer
    * defers to *any* open modal.
    */
@@ -186,7 +173,7 @@ interface EscapeLayerOptions {
 
 /**
  * Closes this layer when Escape is pressed, but only while it is the topmost dismissible layer.
- * Pass the overlay element's ref so stacking against SGDS modals can be resolved.
+ * Pass the overlay element's ref so stacking against Radix layers can be resolved.
  */
 export function useEscapeLayer(
   onEscape: () => void,

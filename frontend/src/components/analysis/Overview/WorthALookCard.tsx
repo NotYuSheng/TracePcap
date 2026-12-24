@@ -59,7 +59,7 @@ export function WorthALookCard({
                 </Badge>
               </div>
               <ul
-                className="list-unstyled mb-0 pl-6 flex flex-col gap-1"
+                className="list-none pl-0 mb-0 pl-6 flex flex-col gap-1"
                 style={{ fontSize: '0.8rem' }}
               >
                 {g.leads.map(l => (

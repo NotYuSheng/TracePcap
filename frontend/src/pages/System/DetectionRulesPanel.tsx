@@ -118,7 +118,8 @@ export function DetectionRulesPanel() {
     }
   };
 
-  if (loadError) return <p className="text-destructive text-sm">Couldn't load the detection rules.</p>;
+  if (loadError)
+    return <p className="text-destructive text-sm">Couldn't load the detection rules.</p>;
   if (!rules) {
     return (
       <div className="text-muted-foreground text-sm py-4">
@@ -197,7 +198,9 @@ export function DetectionRulesPanel() {
         </div>
       </div>
 
-      {rules.length === 0 && <p className="text-sm text-muted-foreground">No detection rules yet.</p>}
+      {rules.length === 0 && (
+        <p className="text-sm text-muted-foreground">No detection rules yet.</p>
+      )}
       {rules.length > 0 && filtered.length === 0 && (
         <p className="text-sm text-muted-foreground">No rules match "{search}".</p>
       )}
@@ -230,7 +233,12 @@ export function DetectionRulesPanel() {
                   </td>
                   <td>
                     <div className="font-semibold font-mono">{r.name}</div>
-                    <span className={cn(badgeVariants({ variant: 'secondary' }), `${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`)}>
+                    <span
+                      className={cn(
+                        badgeVariants({ variant: 'secondary' }),
+                        `${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`
+                      )}
+                    >
                       {r.severity}
                     </span>
                     {r.description && <div className="text-muted-foreground">{r.description}</div>}
@@ -294,7 +302,7 @@ export function DetectionRulesPanel() {
       <Dialog
         open={deleting !== null}
         onOpenChange={open => {
-          if (!open) !busy && setDeleting(null);
+          if (!open && !busy) setDeleting(null);
         }}
       >
         <DialogContent aria-describedby={undefined}>
@@ -302,9 +310,8 @@ export function DetectionRulesPanel() {
             <DialogTitle>Delete rule</DialogTitle>
           </DialogHeader>
           <div>
-            Delete <strong className="font-mono">{deleting?.name}</strong>? It stops flagging
-            new analyses. To pause it instead, switch it off. The deletion is recorded in the audit
-            log.
+            Delete <strong className="font-mono">{deleting?.name}</strong>? It stops flagging new
+            analyses. To pause it instead, switch it off. The deletion is recorded in the audit log.
           </div>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
@@ -414,9 +421,9 @@ function ImportRulesModal({
       }
     >
       <p className="text-sm text-muted-foreground">
-        A file exported from TracePcap, or an old{' '}
-        <span className="font-mono">signatures.yml</span>. Rules are matched to existing ones
-        by name. If any rule in the file is invalid, nothing is imported.
+        A file exported from TracePcap, or an old <span className="font-mono">signatures.yml</span>.
+        Rules are matched to existing ones by name. If any rule in the file is invalid, nothing is
+        imported.
       </p>
       {error && (
         <Alert variant="danger" className="py-2 text-sm">

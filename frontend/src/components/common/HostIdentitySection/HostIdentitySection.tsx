@@ -32,7 +32,13 @@ import { customPrivateRangeService } from '@/features/cluster/services/customPri
 import type { CustomPrivateRange } from '@/features/cluster/types/customPrivateRange.types';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { ArrowLeftRightIcon, InfoIcon, NetworkIcon, SmartphoneIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  ArrowLeftRightIcon,
+  InfoIcon,
+  NetworkIcon,
+  SmartphoneIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 /** Predefined override/evidence label options for the Identity panel (matches NodeDetails). */
@@ -118,10 +124,14 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
             <span className="text-muted-foreground italic">Unknown</span>
           )}
           {src && (
-            <span className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2 align-middle')} style={{
+            <span
+              className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2 align-middle')}
+              style={{
                 backgroundColor: ev.geoSource === 'ipinfo' ? '#198754' : '#6c757d',
                 fontSize: '0.65rem',
-              }} title={src.title}>
+              }}
+              title={src.title}
+            >
               {src.label}
             </span>
           )}
@@ -328,7 +338,9 @@ export function HostIdentitySection({
   }
   if (error || !evidence) {
     return (
-      <p className="mb-6 text-muted-foreground text-sm italic">{error ?? 'No classification available.'}</p>
+      <p className="mb-6 text-muted-foreground text-sm italic">
+        {error ?? 'No classification available.'}
+      </p>
     );
   }
 
@@ -394,10 +406,7 @@ export function HostIdentitySection({
       />
       {/* What it serves (#499): badges beside the verdict, never a competing answer to "what is it". */}
       {orderedServiceRoles(evidence.serviceRoles).length > 0 && (
-        <div
-          className="flex flex-wrap items-center gap-1 text-sm mb-4"
-          data-testid="host-services"
-        >
+        <div className="flex flex-wrap items-center gap-1 text-sm mb-4" data-testid="host-services">
           <span className="text-muted-foreground mr-1">Serves</span>
           {orderedServiceRoles(evidence.serviceRoles).map(role => (
             <Badge key={role} variant="light" className="border font-normal">
@@ -473,10 +482,16 @@ export function HostIdentitySection({
           <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
             Evidence weighed
           </span>
-          <button type="button" aria-label="How Identity and this evidence relate" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')} style={{ fontSize: '0.8rem', lineHeight: 1 }} onClick={e => {
+          <button
+            type="button"
+            aria-label="How Identity and this evidence relate"
+            className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')}
+            style={{ fontSize: '0.8rem', lineHeight: 1 }}
+            onClick={e => {
               e.stopPropagation();
               setEvidenceInfoOpen(true);
-            }}>
+            }}
+          >
             <InfoIcon aria-hidden="true" />
           </button>
         </h6>
@@ -520,7 +535,11 @@ export function HostIdentitySection({
                 ) : (
                   <span className="text-muted-foreground italic grow">Nothing observed</span>
                 )}
-                <Icon name={expanded ? 'bi-chevron-up' : 'bi-chevron-down'} aria-hidden="true" className="text-muted-foreground" />
+                <Icon
+                  name={expanded ? 'bi-chevron-up' : 'bi-chevron-down'}
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                />
               </div>
               {expanded && (
                 <div

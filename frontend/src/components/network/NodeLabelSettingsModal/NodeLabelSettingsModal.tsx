@@ -124,7 +124,11 @@ export const NodeLabelSettingsModal = ({
               checked={f.enabled}
               onChange={() => toggleField(i)}
             />
-            <Icon name={NODE_LABEL_FIELD_META[f.field].icon} className="text-muted-foreground" aria-hidden="true" />
+            <Icon
+              name={NODE_LABEL_FIELD_META[f.field].icon}
+              className="text-muted-foreground"
+              aria-hidden="true"
+            />
             <span className="grow">{NODE_LABEL_FIELD_META[f.field].label}</span>
             <Button
               variant="outline"

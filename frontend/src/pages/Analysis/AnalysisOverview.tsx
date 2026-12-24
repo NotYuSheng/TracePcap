@@ -123,7 +123,9 @@ export const AnalysisOverview = () => {
     clusterApi
       .getClusters(fileId, 'asn', {}, networkContext ?? undefined)
       .then(r => alive && setByOrg(r))
-      .catch(() => alive && setByOrg({ groupType: 'asn', clusters: [], edges: [], hiddenClusters: 0 }));
+      .catch(
+        () => alive && setByOrg({ groupType: 'asn', clusters: [], edges: [], hiddenClusters: 0 })
+      );
     return () => {
       alive = false;
     };
@@ -251,7 +253,6 @@ export const AnalysisOverview = () => {
         reason={rulesPermission.reason}
       />
 
-
       <div className="ov-grid">
         {/* Left: the traffic. */}
         <div className="ov-col">
@@ -307,9 +308,7 @@ export const AnalysisOverview = () => {
                   </div>
                   <div className="ov-activity-axis">
                     <span>{formatClock(activity[0].timestamp)}</span>
-                    <span>
-                      {formatClock(activity[activity.length - 1].timestamp)}
-                    </span>
+                    <span>{formatClock(activity[activity.length - 1].timestamp)}</span>
                   </div>
                 </>
               ) : (
@@ -365,7 +364,11 @@ export const AnalysisOverview = () => {
                     directions together. These are the ones that carried the most bytes.
                   </p>
                 </SourceTag>
-                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => navigate(`/analysis/${fileId}/conversations`)}>
+                <button
+                  type="button"
+                  className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')}
+                  onClick={() => navigate(`/analysis/${fileId}/conversations`)}
+                >
                   All conversations
                 </button>
               </div>
@@ -442,15 +445,24 @@ export const AnalysisOverview = () => {
                     <h3>Risks flagged by nDPI</h3>
                     <div className="flex flex-wrap gap-2">
                       {riskTypes.map(risk => (
-                        <button key={risk} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
+                        <button
+                          key={risk}
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
+                          style={{
                             backgroundColor: RISK_BADGE.bg,
                             color: RISK_BADGE.text,
                             cursor: 'pointer',
-                          }} title="Click to filter conversations by this risk flag" onClick={() =>
+                          }}
+                          title="Click to filter conversations by this risk flag"
+                          onClick={() =>
                             navigate(
                               `/analysis/${fileId}/conversations?riskTypes=${encodeURIComponent(risk)}`
                             )
-                          }>
+                          }
+                        >
                           {risk}
                         </button>
                       ))}
@@ -462,7 +474,14 @@ export const AnalysisOverview = () => {
                   {triggeredRules.length === 0 ? (
                     <p className="text-sm mb-0">
                       None.{' '}
-                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 align-baseline')} onClick={() => navigate(`/analysis/${fileId}/file`)}>
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 align-baseline'
+                        )}
+                        onClick={() => navigate(`/analysis/${fileId}/file`)}
+                      >
                         Add a rule for this capture
                       </button>
                     </p>
@@ -471,11 +490,20 @@ export const AnalysisOverview = () => {
                       {triggeredRules.map(rule => {
                         const { bg, text } = getSeverityColor(signatureSeverities[rule]);
                         return (
-                          <button key={rule} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{ backgroundColor: bg, color: text, cursor: 'pointer' }} title="Click to filter conversations by this rule" onClick={() =>
+                          <button
+                            key={rule}
+                            className={cn(
+                              badgeVariants({ variant: 'secondary' }),
+                              'rounded-full border-0 ov-badge'
+                            )}
+                            style={{ backgroundColor: bg, color: text, cursor: 'pointer' }}
+                            title="Click to filter conversations by this rule"
+                            onClick={() =>
                               navigate(
                                 `/analysis/${fileId}/conversations?customSignatures=${encodeURIComponent(rule)}${ctxQuery}`
                               )
-                            }>
+                            }
+                          >
                             {rule.replace(/_/g, ' ')}
                             <RuleScopeTag scope={signatureScopes[rule]} />
                           </button>
@@ -487,7 +515,11 @@ export const AnalysisOverview = () => {
               </>
             )}
             {extractedFilesCount != null && extractedFilesCount > 0 && (
-              <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 mt-2')} onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}>
+              <button
+                type="button"
+                className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 mt-2')}
+                onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
+              >
                 {extractedFilesCount} file{extractedFilesCount === 1 ? '' : 's'} found in the
                 traffic
               </button>
@@ -496,20 +528,25 @@ export const AnalysisOverview = () => {
           </section>
 
           {/* Investigation Summary — deterministic answers surfaced at a glance (#813 slice 4). */}
-          {(answers.length > 0 || considered.length > 0) && <ConfirmedFindingsPanel answers={answers} unknowns={unknowns} considered={considered} fileId={fileId} />}
+          {(answers.length > 0 || considered.length > 0) && (
+            <ConfirmedFindingsPanel
+              answers={answers}
+              unknowns={unknowns}
+              considered={considered}
+              fileId={fileId}
+            />
+          )}
 
           {/* The protocols worth opening, by the question they help answer (#1292). */}
-          {fileId && (
-            <WorthALookCard fileId={fileId} categories={categories} />
-          )}
+          {fileId && <WorthALookCard fileId={fileId} categories={categories} />}
 
           {/* The 14 ATT&CK tactics at a glance, linking to the ATT&CK tab (#1478). */}
           {fileId && <AttackOverviewCard fileId={fileId} categories={categories} />}
           {fileId && <TlsHygieneCard fileId={fileId} />}
 
-          {(
+          {
             <section className="ov-card" aria-labelledby="ov-apps">
-              {(
+              {
                 <div className="ov-sub ov-sub-first">
                   <div className="ov-head">
                     <h2 id="ov-apps">Applications detected</h2>
@@ -518,32 +555,43 @@ export const AnalysisOverview = () => {
                     </SourceTag>
                   </div>
                   {data.detectedApplicationsTruncated && (
-                    <p className="text-sm text-muted-foreground mb-2">Showing the top {detectedApps.length}.</p>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      Showing the top {detectedApps.length}.
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {detectedApps.length === 0 && (
-                    <p className="text-sm text-muted-foreground mb-0">
-                      No applications detected.
-                    </p>
-                  )}
-                  {detectedApps.map(app => {
+                      <p className="text-sm text-muted-foreground mb-0">
+                        No applications detected.
+                      </p>
+                    )}
+                    {detectedApps.map(app => {
                       const appColor = getAppColor(app.name);
                       return (
-                        <button key={app.name} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
+                        <button
+                          key={app.name}
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
+                          style={{
                             backgroundColor: appColor,
                             color: getTextColor(appColor),
                             cursor: 'pointer',
-                          }} title={`${(app.packetCount ?? 0).toLocaleString()} packets · ${((app.bytes ?? 0) / 1024).toFixed(1)} KB — click for details`} onClick={() =>
+                          }}
+                          title={`${(app.packetCount ?? 0).toLocaleString()} packets · ${((app.bytes ?? 0) / 1024).toFixed(1)} KB — click for details`}
+                          onClick={() =>
                             setEntityModal({ type: 'APPLICATION', key: app.name, name: app.name })
-                          }>
+                          }
+                        >
                           {app.name}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              )}
-              {(
+              }
+              {
                 <div className="ov-sub">
                   <div className="ov-head">
                     <h3>Dissected protocols</h3>
@@ -553,27 +601,38 @@ export const AnalysisOverview = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {(data.detectedL7Protocols?.length ?? 0) === 0 && (
-                    <p className="text-sm text-muted-foreground mb-0">No protocols dissected beyond the transport layer.</p>
-                  )}
-                  {(data.detectedL7Protocols ?? []).map(proto => {
+                      <p className="text-sm text-muted-foreground mb-0">
+                        No protocols dissected beyond the transport layer.
+                      </p>
+                    )}
+                    {(data.detectedL7Protocols ?? []).map(proto => {
                       const bg = getL7ProtocolColor(proto);
                       return (
-                        <button key={proto} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
+                        <button
+                          key={proto}
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
+                          style={{
                             backgroundColor: bg,
                             color: getTextColor(bg),
                             cursor: 'pointer',
-                          }} title="Click for details" onClick={() =>
+                          }}
+                          title="Click for details"
+                          onClick={() =>
                             setEntityModal({ type: 'PROTOCOL', key: proto, name: proto })
-                          }>
+                          }
+                        >
                           {proto}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              )}
+              }
             </section>
-          )}
+          }
 
           {hostTops.length > 0 && (
             <section className="ov-card" aria-labelledby="ov-hosts">
@@ -586,14 +645,19 @@ export const AnalysisOverview = () => {
                     are grouped by the names they were looked up by.
                   </p>
                 </SourceTag>
-                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => navigate(`/analysis/${fileId}/network-diagram`)}>
+                <button
+                  type="button"
+                  className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')}
+                  onClick={() => navigate(`/analysis/${fileId}/network-diagram`)}
+                >
                   Network map
                 </button>
               </div>
               {hostTops.map(top => (
                 <div key={top.id} className="ov-sub ov-sub-first ov-hosts">
                   <h3>
-                    {top.label} <span className="text-muted-foreground font-normal">· {groupSize(top)}</span>
+                    {top.label}{' '}
+                    <span className="text-muted-foreground font-normal">· {groupSize(top)}</span>
                   </h3>
                   {(() => {
                     // The biggest groups first; past HOSTS_SHOWN, the rest are one click away.
@@ -613,14 +677,18 @@ export const AnalysisOverview = () => {
                           ))}
                         </ul>
                         {rows.length > HOSTS_SHOWN && (
-                          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() =>
+                          <button
+                            type="button"
+                            className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
+                            onClick={() =>
                               setHostsOpen(prev => {
                                 const next = new Set(prev);
                                 if (open) next.delete(top.id);
                                 else next.add(top.id);
                                 return next;
                               })
-                            }>
+                            }
+                          >
                             {open ? 'Show fewer' : `Show all ${rows.length}`}
                           </button>
                         )}

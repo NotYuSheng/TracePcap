@@ -425,9 +425,14 @@ export const ConversationTracerModal = ({
                 </Badge>
               )}
             </div>
-            <button type="button" aria-label="Close" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" onClick={onClose}>
-<X className="size-4" aria-hidden="true" />
-</button>
+            <button
+              type="button"
+              aria-label="Close"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              onClick={onClose}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
           </div>
 
           {loading && (
@@ -653,7 +658,9 @@ export const ConversationTracerModal = ({
                     ) : explanations.has(currentStep) ? (
                       <span>{explanations.get(currentStep)}</span>
                     ) : (
-                      <span className="text-muted-foreground">No explanation available for this packet.</span>
+                      <span className="text-muted-foreground">
+                        No explanation available for this packet.
+                      </span>
                     )}
                   </div>
                 </div>
@@ -721,7 +728,10 @@ export const ConversationTracerModal = ({
 
               {/* Packet list */}
               <div ref={listRef} style={{ overflowY: 'auto', flex: 1, maxHeight: 200 }}>
-                <table className="data-table data-table-sm data-table-hover mb-0" style={{ fontSize: 11 }}>
+                <table
+                  className="data-table data-table-sm data-table-hover mb-0"
+                  style={{ fontSize: 11 }}
+                >
                   <thead className="bg-muted/50 sticky top-0">
                     <tr>
                       <th>#</th>

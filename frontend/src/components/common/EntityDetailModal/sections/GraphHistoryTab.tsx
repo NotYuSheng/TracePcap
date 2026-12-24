@@ -57,24 +57,46 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
           entries.map(e =>
             insightsService
               .getNodeRole(entityType, entityKey, e.fileId)
-              .then(r => [e.fileId, { label: r?.roleLabel ?? null, origin: r?.origin ?? null, stale: !!r?.staleSince }] as const)
-              .catch(() => [e.fileId, { label: null, origin: null, stale: false }] as const),
-          ),
-        ).then(pairs => { if (alive) setHistoryRoles(Object.fromEntries(pairs)); });
+              .then(
+                r =>
+                  [
+                    e.fileId,
+                    {
+                      label: r?.roleLabel ?? null,
+                      origin: r?.origin ?? null,
+                      stale: !!r?.staleSince,
+                    },
+                  ] as const
+              )
+              .catch(() => [e.fileId, { label: null, origin: null, stale: false }] as const)
+          )
+        ).then(pairs => {
+          if (alive) setHistoryRoles(Object.fromEntries(pairs));
+        });
       })
-      .catch(() => { if (alive) setHistoryError('Failed to load history'); })
-      .finally(() => { if (alive) setHistoryLoading(false); });
-    return () => { alive = false; };
+      .catch(() => {
+        if (alive) setHistoryError('Failed to load history');
+      })
+      .finally(() => {
+        if (alive) setHistoryLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [entityType, entityKey]);
 
   const totalPages = Math.ceil(history.length / HISTORY_PAGE_SIZE);
   const pageClamped = Math.min(page, Math.max(1, totalPages));
-  const visible = history.slice((pageClamped - 1) * HISTORY_PAGE_SIZE, pageClamped * HISTORY_PAGE_SIZE);
+  const visible = history.slice(
+    (pageClamped - 1) * HISTORY_PAGE_SIZE,
+    pageClamped * HISTORY_PAGE_SIZE
+  );
 
   return (
     <div>
       <p className="text-muted-foreground text-sm mb-4">
-        Files in which this {entityType === 'DEVICE' ? 'device (MAC)' : 'IP address'} has appeared, most recent first.
+        Files in which this {entityType === 'DEVICE' ? 'device (MAC)' : 'IP address'} has appeared,
+        most recent first.
       </p>
       {historyLoading && (
         <div className="text-center py-6">
@@ -82,9 +104,15 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
           <p className="text-muted-foreground mt-2 text-sm">Loading history…</p>
         </div>
       )}
-      {historyError && <Alert variant="warning" className="py-2 text-sm">{historyError}</Alert>}
+      {historyError && (
+        <Alert variant="warning" className="py-2 text-sm">
+          {historyError}
+        </Alert>
+      )}
       {!historyLoading && !historyError && history.length === 0 && (
-        <p className="text-muted-foreground text-sm italic">No history found across uploaded files.</p>
+        <p className="text-muted-foreground text-sm italic">
+          No history found across uploaded files.
+        </p>
       )}
       {!historyLoading && history.length > 0 && (
         <div className="overflow-x-auto rounded border overflow-hidden">
@@ -107,7 +135,12 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                     <td className="text-sm">
                       {entry.fileName}
                       {entry.fileId === fileId && (
-                        <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-2')} style={{ fontSize: '0.6rem' }}>current</span>
+                        <span
+                          className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-2')}
+                          style={{ fontSize: '0.6rem' }}
+                        >
+                          current
+                        </span>
                       )}
                     </td>
                     <td className="text-sm">
@@ -115,10 +148,26 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                         <span className="inline-flex items-center gap-1">
                           {r.label}
                           {r.origin === 'CARRIED_FORWARD' && (
-                            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward)">carried</span>
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'default' }),
+                                'bg-muted text-muted-foreground border'
+                              )}
+                              style={{ fontSize: '0.55rem', fontWeight: 400 }}
+                              title="Inherited from an earlier snapshot (carried forward)"
+                            >
+                              carried
+                            </span>
                           )}
                           {r.stale && (
-                            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground')} style={{ fontSize: '0.6rem' }} title="Label flagged stale in this file">
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'default' }),
+                                'bg-warning text-foreground'
+                              )}
+                              style={{ fontSize: '0.6rem' }}
+                              title="Label flagged stale in this file"
+                            >
                               <TriangleAlertIcon aria-hidden="true" />
                             </span>
                           )}
@@ -137,7 +186,14 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                       {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
                     </td>
                     <td className="text-right">
-                      <button className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground')} title="Go to this analysis" onClick={() => onNavigate(`/analysis/${entry.fileId}`)}>
+                      <button
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 text-muted-foreground'
+                        )}
+                        title="Go to this analysis"
+                        onClick={() => onNavigate(`/analysis/${entry.fileId}`)}
+                      >
                         <ExternalLinkIcon aria-hidden="true" />
                       </button>
                     </td>

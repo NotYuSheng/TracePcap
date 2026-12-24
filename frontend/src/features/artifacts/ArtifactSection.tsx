@@ -207,7 +207,10 @@ export function ArtifactTable<Row>({
         </div>
       ) : rows.length > 0 ? (
         <ScrollableTable>
-          <table className="data-table data-table-hover mb-0 artifacts-table" style={{ opacity: loading ? 0.6 : 1 }}>
+          <table
+            className="data-table data-table-hover mb-0 artifacts-table"
+            style={{ opacity: loading ? 0.6 : 1 }}
+          >
             <thead>
               <tr>
                 {columns.map(c => (

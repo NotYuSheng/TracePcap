@@ -34,7 +34,6 @@ interface Props {
 const SECONDS_PER_MB = 0.5;
 const MIN_ESTIMATE_S = 10;
 
-
 /** A running clock that changes every second ("45s", "2m 30s"); a one-unit span ("3 min") would sit still for a minute. */
 const tick = (seconds: number) => (seconds > 0 ? formatDuration(Math.round(seconds) * 1000) : '0s');
 
@@ -103,7 +102,7 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
   // Prefer the backend's stage-weighted estimate; fall back to the size-only heuristic.
   const estimatedSeconds = fileMeta
     ? (fileMeta.estimatedAnalysisSeconds ??
-        Math.max(MIN_ESTIMATE_S, (fileMeta.fileSize / 1024 / 1024) * SECONDS_PER_MB))
+      Math.max(MIN_ESTIMATE_S, (fileMeta.fileSize / 1024 / 1024) * SECONDS_PER_MB))
     : null;
 
   const enabledStages: string[] = [];
@@ -126,7 +125,7 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
       <div className="text-center" style={{ maxWidth: 480, width: '100%' }}>
         {/* Animated icon */}
         <div className="mb-6">
-          <CpuIcon style={{ fontSize: '3rem', color: 'var(--sgds-primary, #5925DC)', opacity: 0.85 }} aria-hidden="true" />
+          <CpuIcon className="size-12 text-primary opacity-85" aria-hidden="true" />
         </div>
 
         <h5 className="mb-1">Analysing file…</h5>
@@ -155,9 +154,12 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
 
         {/* Progress bar */}
         {barPct != null && (
-          <div className="flex overflow-hidden rounded-full bg-primary/15 mb-4" style={{ height: 8 }}>
+          <div
+            className="flex overflow-hidden rounded-full bg-primary/15 mb-4"
+            style={{ height: 8 }}
+          >
             <div
-              className="flex overflow-hidden rounded-full bg-primary/15 -bar progress-bar-striped progress-bar-animated"
+              className="flex h-full items-center justify-center bg-primary text-xs text-primary-foreground transition-[width] duration-300 tp-progress-striped"
               role="progressbar"
               aria-valuenow={Math.round(barPct)}
               aria-valuemin={0}

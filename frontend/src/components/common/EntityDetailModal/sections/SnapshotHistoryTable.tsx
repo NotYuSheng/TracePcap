@@ -118,14 +118,20 @@ export function SnapshotHistoryTable({
                   aria-sort={sortDir === 'desc' ? 'descending' : 'ascending'}
                 >
                   Snapshot
-                  <Icon name={sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'} className="ml-1" aria-hidden="true" />
+                  <Icon
+                    name={sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'}
+                    className="ml-1"
+                    aria-hidden="true"
+                  />
                 </TableHead>
                 <TableHead className="text-muted-foreground font-normal">
                   {entityType === 'DEVICE' ? 'IP(s)' : 'MAC Address'}
                 </TableHead>
                 <TableHead className="text-muted-foreground font-normal">Device Type</TableHead>
                 <TableHead className="text-muted-foreground font-normal">Role</TableHead>
-                <TableHead className="text-muted-foreground font-normal">Protocols / Apps</TableHead>
+                <TableHead className="text-muted-foreground font-normal">
+                  Protocols / Apps
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -137,7 +143,10 @@ export function SnapshotHistoryTable({
                     </TableCell>
                     <TableCell>
                       <small className="text-muted-foreground block">{formatSnapTime(snap)}</small>
-                      <small className="text-muted-foreground break-words" style={{ fontSize: '0.7rem' }}>
+                      <small
+                        className="text-muted-foreground break-words"
+                        style={{ fontSize: '0.7rem' }}
+                      >
                         {snap.fileName}
                       </small>
                     </TableCell>

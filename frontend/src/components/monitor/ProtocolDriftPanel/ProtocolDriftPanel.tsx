@@ -234,7 +234,13 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
     <>
       {hasData && (
         <div className="mb-4">
-          <Input type="search" className="h-8 text-sm" placeholder="Search applications & protocols…" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input
+            type="search"
+            className="h-8 text-sm"
+            placeholder="Search applications & protocols…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
         </div>
       )}
       {(apps.active.length > 0 || apps.absent.length > 0) && (

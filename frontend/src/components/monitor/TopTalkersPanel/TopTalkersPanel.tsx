@@ -127,7 +127,7 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
                 return (
                   <tr key={t.ip}>
                     <td className="font-mono">{t.ip}</td>
-                    <td className={`text-right${sentHigh ? ' text-danger fw-semibold' : ''}`}>
+                    <td className={`text-right${sentHigh ? ' text-danger font-semibold' : ''}`}>
                       {formatBytes(t.sent)}
                     </td>
                     <td className="text-right">{formatBytes(t.received)}</td>

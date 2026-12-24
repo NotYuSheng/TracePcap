@@ -24,12 +24,12 @@
 }
 
 .attack-tile:focus-visible {
-  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
 .attack-tile-id {
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   opacity: 0.85;
 }
@@ -56,7 +56,7 @@
 }
 
 .attack-chip {
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   padding: 1px 5px;
   border-radius: 4px;
@@ -102,7 +102,7 @@
 }
 
 .attack-tile.is-selected {
-  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -132,11 +132,26 @@
   white-space: nowrap;
 }
 
-.attack-source.src-RULE { background: #dbeafe; color: #1e3a8a; }
-.attack-source.src-CHECK { background: #ede9fe; color: #4c1d95; }
-.attack-source.src-RULE_CLASS { background: #f1f5f9; color: #334155; }
-.attack-source.src-ANALYST { background: #ccfbf1; color: #115e59; }
-.attack-source.src-DETECTION_RULE { background: #fce7f3; color: #831843; }
+.attack-source.src-RULE {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.attack-source.src-CHECK {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+.attack-source.src-RULE_CLASS {
+  background: #f1f5f9;
+  color: #334155;
+}
+.attack-source.src-ANALYST {
+  background: #ccfbf1;
+  color: #115e59;
+}
+.attack-source.src-DETECTION_RULE {
+  background: #fce7f3;
+  color: #831843;
+}
 
 .attack-mini {
   display: grid;
@@ -208,11 +223,29 @@
   border: 1px solid transparent;
 }
 
-.attack-status.is-ANSWERED { background: #166534; color: #fff; }
-.attack-status.is-OPEN { background: #fef3c7; color: #92400e; border-color: #b45309; }
-.attack-status.is-UNCHECKED { background: #fff; color: #374151; border-color: #9ca3af; }
-.attack-status.is-RULED_OUT { background: #e5e7eb; color: #525a68; }
-.attack-status.is-NOT_OBSERVABLE { background: #fff; color: #525a68; border: 1px dashed #9ca3af; }
+.attack-status.is-ANSWERED {
+  background: #166534;
+  color: #fff;
+}
+.attack-status.is-OPEN {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #b45309;
+}
+.attack-status.is-UNCHECKED {
+  background: #fff;
+  color: #374151;
+  border-color: #9ca3af;
+}
+.attack-status.is-RULED_OUT {
+  background: #e5e7eb;
+  color: #525a68;
+}
+.attack-status.is-NOT_OBSERVABLE {
+  background: #fff;
+  color: #525a68;
+  border: 1px dashed #9ca3af;
+}
 
 /* A check's headline can carry a URL and a hash: four lines, the rest in the tactic's drawer. */
 .attack-flow-what {

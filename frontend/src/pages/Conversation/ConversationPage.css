@@ -73,7 +73,7 @@
   box-shadow: none;
   background: transparent;
 }
-.conv-pane .cd-bare > .card-body {
+.conv-pane .cd-bare > [data-slot='card-content'] {
   padding: 0;
 }
 

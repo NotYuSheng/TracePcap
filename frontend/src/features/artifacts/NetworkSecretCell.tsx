@@ -86,7 +86,9 @@ export function NetworkSecretCell({
       >
         {MASK}
       </span>
-      {distinct > 1 && <span className="text-sm text-muted-foreground">{formatNumber(distinct)} different</span>}
+      {distinct > 1 && (
+        <span className="text-sm text-muted-foreground">{formatNumber(distinct)} different</span>
+      )}
       {reveal.allowed ? (
         <Button
           variant="outline"

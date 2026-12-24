@@ -101,9 +101,11 @@ export function AgentInvestigationPanel({
         </div>
       </CardHeader>
       <CardContent>
-        {stopped && STOPPED[stopped] && <p className="text-sm text-muted-foreground mb-4">{STOPPED[stopped]}</p>}
+        {stopped && STOPPED[stopped] && (
+          <p className="text-sm text-muted-foreground mb-4">{STOPPED[stopped]}</p>
+        )}
         {hypotheses.length > 0 && (
-          <ul className="list-unstyled mb-4">
+          <ul className="list-none pl-0 mb-4">
             {hypotheses.map((h, i) => {
               const s = STATUS[h.status] ?? STATUS.OPEN;
               return (
@@ -116,7 +118,9 @@ export function AgentInvestigationPanel({
                     {h.confidence.toLowerCase()} confidence
                   </span>
                   <span>{h.hypothesis}</span>
-                  {h.evidence && <div className="text-sm text-muted-foreground ml-1 mt-1">{h.evidence}</div>}
+                  {h.evidence && (
+                    <div className="text-sm text-muted-foreground ml-1 mt-1">{h.evidence}</div>
+                  )}
                 </li>
               );
             })}

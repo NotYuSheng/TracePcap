@@ -38,7 +38,7 @@ function useAnalysisPhase(fileId: string | undefined): Phase | null {
     const poll = async () => {
       try {
         const { data } = await apiClient.get<{ status: string; packetCount?: number | null }>(
-          API_ENDPOINTS.FILE_METADATA(fileId),
+          API_ENDPOINTS.FILE_METADATA(fileId)
         );
         const status = data.status.toUpperCase();
         if (!alive) return;
@@ -192,7 +192,14 @@ export function UploadQueue({
         ))}
       </ol>
       {!busy && (
-        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 self-start text-muted-foreground')} onClick={onClear}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 self-start text-muted-foreground'
+          )}
+          onClick={onClear}
+        >
           Clear these
         </button>
       )}

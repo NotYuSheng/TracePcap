@@ -191,7 +191,9 @@ export function HuntPage() {
                     </option>
                   ))}
                 </NativeSelect>
-                {source && <div className="text-sm text-muted-foreground mt-1">{source.description}</div>}
+                {source && (
+                  <div className="text-sm text-muted-foreground mt-1">{source.description}</div>
+                )}
               </div>
 
               <div className="col-span-12 md:col-span-4">
@@ -221,7 +223,9 @@ export function HuntPage() {
                     </NativeSelect>
                   ) : null
                 )}
-                {problems.groupBy && <div className="text-sm text-destructive">{problems.groupBy}</div>}
+                {problems.groupBy && (
+                  <div className="text-sm text-destructive">{problems.groupBy}</div>
+                )}
               </div>
 
               <div className="col-span-12 md:col-span-4">
@@ -245,7 +249,9 @@ export function HuntPage() {
                     }
                   />
                 ))}
-                {problems.measures && <div className="text-sm text-destructive">{problems.measures}</div>}
+                {problems.measures && (
+                  <div className="text-sm text-destructive">{problems.measures}</div>
+                )}
               </div>
             </div>
 
@@ -489,10 +495,23 @@ function HuntTable({
                   <td key={c.key} className="break-words hunt-cell">
                     <span className={v === null ? 'text-muted-foreground' : undefined}>{text}</span>
                     <span className="ml-1 whitespace-nowrap">
-                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1')} aria-label={`Only ${c.label.toLowerCase()} = ${text}`} onClick={() => onPivot(c.key, v, true)}>
+                      <button
+                        type="button"
+                        className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1')}
+                        aria-label={`Only ${c.label.toLowerCase()} = ${text}`}
+                        onClick={() => onPivot(c.key, v, true)}
+                      >
                         <FunnelIcon aria-hidden="true" />
                       </button>
-                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1 text-destructive')} aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`} onClick={() => onPivot(c.key, v, false)}>
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 px-1 text-destructive'
+                        )}
+                        aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`}
+                        onClick={() => onPivot(c.key, v, false)}
+                      >
                         <BanIcon aria-hidden="true" />
                       </button>
                     </span>
@@ -603,17 +622,21 @@ function SavedHuntsDrawer({
             placeholder="e.g. Top talkers to 443"
             onChange={e => setName(e.target.value)}
           />
-          <div className="text-sm text-muted-foreground mt-1">A saved hunt runs on any capture.</div>
+          <div className="text-sm text-muted-foreground mt-1">
+            A saved hunt runs on any capture.
+          </div>
         </form>
         {saved.length === 0 ? (
           <p className="text-sm text-muted-foreground">None saved yet.</p>
         ) : (
-          <ul className="list-unstyled" data-testid="saved-hunts">
+          <ul className="list-none pl-0" data-testid="saved-hunts">
             {saved.map(h => (
               <li key={h.id} className="flex items-center gap-2 border rounded p-2 mb-2">
                 <div className="grow min-w-0">
                   <div className="font-semibold truncate">{h.name}</div>
-                  {h.createdBy && <div className="text-sm text-muted-foreground">by {h.createdBy}</div>}
+                  {h.createdBy && (
+                    <div className="text-sm text-muted-foreground">by {h.createdBy}</div>
+                  )}
                 </div>
                 <Button variant="outline" size="sm" onClick={() => onLoad(h)}>
                   Run here

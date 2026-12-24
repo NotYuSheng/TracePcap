@@ -13,7 +13,15 @@ import { networkAddressService } from '@/features/networkAddress/networkAddressS
 import type { SubnetDefinition, SubnetOverlapWarning } from '@/features/subnets/types/subnet.types';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { cn } from '@/lib/utils';
-import { LayersIcon, NetworkIcon, PlusIcon, SearchIcon, Trash2Icon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
+import {
+  LayersIcon,
+  NetworkIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  WorkflowIcon,
+} from 'lucide-react';
 
 interface SubnetsPanelProps {
   networkId: string;
@@ -254,7 +262,13 @@ export const SubnetsPanel = ({
                       </td>
                       <td className="text-sm text-muted-foreground">{subnet.description || '—'}</td>
                       <td>
-                        <span className={cn(badgeVariants({ variant: 'secondary' }), `${subnet.source === 'AUTO' ? 'bg-info text-dark' : 'bg-secondary'}`)} style={{ fontSize: '0.65rem' }}>
+                        <span
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            `${subnet.source === 'AUTO' ? 'bg-info text-dark' : 'bg-secondary'}`
+                          )}
+                          style={{ fontSize: '0.65rem' }}
+                        >
                           {subnet.source === 'AUTO' ? 'Detected' : 'Manual'}
                         </span>
                       </td>
@@ -342,7 +356,9 @@ export const SubnetsPanel = ({
                     <tr key={subnetKey(c)}>
                       <td className="text-sm">
                         <span className="font-mono">{c.cidr}</span>
-                        {c.segmentLabel && <div className="text-muted-foreground">on {c.segmentLabel}</div>}
+                        {c.segmentLabel && (
+                          <div className="text-muted-foreground">on {c.segmentLabel}</div>
+                        )}
                       </td>
                       <td className="text-sm text-muted-foreground">{c.hostCount ?? '—'}</td>
                       <td className="text-sm text-muted-foreground">
@@ -350,7 +366,13 @@ export const SubnetsPanel = ({
                       </td>
                       <td className="text-sm">
                         {c.snapshotsSeen != null && c.totalSnapshots != null ? (
-                          <span className={cn(badgeVariants({ variant: 'secondary' }), `${c.snapshotsSeen === c.totalSnapshots ? 'bg-success' : c.snapshotsSeen === 1 ? 'bg-warning text-dark' : 'bg-secondary'}`)} style={{ fontSize: '0.65rem' }}>
+                          <span
+                            className={cn(
+                              badgeVariants({ variant: 'secondary' }),
+                              `${c.snapshotsSeen === c.totalSnapshots ? 'bg-success' : c.snapshotsSeen === 1 ? 'bg-warning text-dark' : 'bg-secondary'}`
+                            )}
+                            style={{ fontSize: '0.65rem' }}
+                          >
                             {c.snapshotsSeen}/{c.totalSnapshots} snapshots
                           </span>
                         ) : (

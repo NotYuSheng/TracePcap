@@ -499,7 +499,10 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         aria-label={`${file.favourite ? 'Unfavourite' : 'Favourite'} ${file.fileName}`}
                         onClick={() => setFavourite(file, !file.favourite)}
                       >
-                        <Icon name={file.favourite ? 'bi-star-fill' : 'bi-star'} aria-hidden="true" />
+                        <Icon
+                          name={file.favourite ? 'bi-star-fill' : 'bi-star'}
+                          aria-hidden="true"
+                        />
                       </button>
                       <Link to={`/analysis/${file.fileId}`} className="captures-name">
                         {file.fileName}

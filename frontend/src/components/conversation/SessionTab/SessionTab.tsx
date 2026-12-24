@@ -164,7 +164,10 @@ function HttpMessageBlock({
               {showHeaders ? '▾' : '▸'} Headers ({headerEntries.length})
             </Button>
             {showHeaders && (
-              <table className="data-table data-table-sm data-table-borderless mb-0 mt-1" style={{ fontSize: '0.75rem' }}>
+              <table
+                className="data-table data-table-sm data-table-borderless mb-0 mt-1"
+                style={{ fontSize: '0.75rem' }}
+              >
                 <tbody>
                   {headerEntries.map(([k, v]) => (
                     <tr key={k}>
@@ -274,7 +277,10 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} #{index + 1}
-        <span className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2')} style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}>
+        <span
+          className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2')}
+          style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}
+        >
           {msg.direction}
         </span>
         <code className="ml-2" style={{ fontSize: '0.78rem' }}>
@@ -307,7 +313,10 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
             </span>
           </div>
           {attrEntries.length > 0 && (
-            <table className="data-table data-table-sm data-table-borderless mb-0" style={{ fontSize: '0.75rem' }}>
+            <table
+              className="data-table data-table-sm data-table-borderless mb-0"
+              style={{ fontSize: '0.75rem' }}
+            >
               <tbody>
                 {attrEntries.map(([k, v]) => (
                   <tr key={k}>
@@ -365,11 +374,17 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
           {info.mediaType} stream detected — {info.containerFormat}
         </div>
         {rows.length > 0 && (
-          <table className="data-table data-table-sm data-table-borderless mb-0" style={{ fontSize: '0.8rem' }}>
+          <table
+            className="data-table data-table-sm data-table-borderless mb-0"
+            style={{ fontSize: '0.8rem' }}
+          >
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="text-muted-foreground pr-4" style={{ whiteSpace: 'nowrap', width: '1%' }}>
+                  <td
+                    className="text-muted-foreground pr-4"
+                    style={{ whiteSpace: 'nowrap', width: '1%' }}
+                  >
                     {k}
                   </td>
                   <td>{v}</td>
@@ -508,7 +523,14 @@ export function SessionTab({ conversationId }: SessionTabProps) {
           </div>
         )}
 
-        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto session-refresh')} onClick={handleReconstruct}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 ml-auto session-refresh'
+          )}
+          onClick={handleReconstruct}
+        >
           <RotateCwIcon aria-hidden="true" className="mr-1" />
           Rebuild the session
         </button>

@@ -85,7 +85,9 @@ export function EntityStatsSection({
                         title="View IP details"
                       >
                         <TableCell className="font-mono text-sm">{peer.ip}</TableCell>
-                        <TableCell className="text-right text-sm">{formatBytes(peer.bytes)}</TableCell>
+                        <TableCell className="text-right text-sm">
+                          {formatBytes(peer.bytes)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

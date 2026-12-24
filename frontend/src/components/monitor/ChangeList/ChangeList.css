@@ -12,12 +12,12 @@
   margin-bottom: 4px;
 }
 
-.change-list-tools .form-control {
+.change-list-tools input {
   flex: 1 1 200px;
   max-width: 320px;
 }
 
-.change-list-tools .form-select {
+.change-list-tools select {
   width: auto;
   flex: 0 0 auto;
 }
@@ -63,7 +63,7 @@
   font-size: 0.82rem;
 }
 
-.change-list-compact .change-list-tools .form-control {
+.change-list-compact .change-list-tools input {
   max-width: none;
 }
 

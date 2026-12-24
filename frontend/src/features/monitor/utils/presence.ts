@@ -48,7 +48,11 @@ export function presenceOf(
 }
 
 /** Badge styling for something not in the latest capture: struck through if gone, dashed if quiet. */
-export function absentBadge(entity: AbsentEntity): { className: string; style: CSSProperties; title: string } {
+export function absentBadge(entity: AbsentEntity): {
+  className: string;
+  style: CSSProperties;
+  title: string;
+} {
   if (entity.presence === 'quiet') {
     return {
       className: 'py-0 px-1',

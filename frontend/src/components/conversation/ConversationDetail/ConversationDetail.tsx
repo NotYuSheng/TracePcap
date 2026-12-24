@@ -244,7 +244,10 @@ function HostFlowCard({
       {label && (
         <span className="cd-identity">
           <span className="cd-identity-ico" style={{ backgroundColor: iconColor }}>
-            <Icon name={deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'} aria-hidden="true" />
+            <Icon
+              name={deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'}
+              aria-hidden="true"
+            />
           </span>
           <span className="cd-identity-who">
             <strong>{label}</strong>
@@ -388,7 +391,7 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
 function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: string }) {
   const groups = groupIdsAlerts(alerts);
   return (
-    <ul className="list-unstyled mb-0 flex flex-col gap-2" data-testid="ids-alerts">
+    <ul className="list-none pl-0 mb-0 flex flex-col gap-2" data-testid="ids-alerts">
       {groups.map((g, i) => {
         const a = g.first;
         const fromServer = a.srcIp != null && a.srcIp !== clientIp;
@@ -433,7 +436,9 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
                   {a.httpMethod ? `${a.httpMethod} ` : ''}
                   {a.httpUrl}
                 </code>
-                {a.httpStatus != null && <span className="text-muted-foreground"> → {a.httpStatus}</span>}
+                {a.httpStatus != null && (
+                  <span className="text-muted-foreground"> → {a.httpStatus}</span>
+                )}
               </div>
             )}
           </li>
@@ -775,7 +780,7 @@ export const ConversationDetail = ({
                 note="malformed or one-sided traffic, not attacks"
               >
                 <ul
-                  className="list-unstyled mb-0 flex flex-col gap-1"
+                  className="list-none pl-0 mb-0 flex flex-col gap-1"
                   data-testid="protocol-anomalies"
                 >
                   {groupAnomalies(conversation.anomalies!).map((g, i) => (

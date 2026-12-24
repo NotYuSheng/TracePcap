@@ -32,7 +32,11 @@ export const MonitorInfoCard = () => {
           <InfoIcon className="mr-2" aria-hidden="true" />
           How network monitoring works
         </h6>
-        <Icon name={collapsed ? 'chevron-down' : 'chevron-up'} className="text-muted-foreground" aria-hidden="true" />
+        <Icon
+          name={collapsed ? 'chevron-down' : 'chevron-up'}
+          className="text-muted-foreground"
+          aria-hidden="true"
+        />
       </CardHeader>
       {!collapsed && (
         <CardContent className="text-sm text-muted-foreground">

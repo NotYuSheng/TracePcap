@@ -14,7 +14,16 @@ import type { SubnetDefinition } from '@/features/subnets/types/subnet.types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { CHECK_BOX_CLASS } from '@components/common/Check';
-import { CircleCheckIcon, CloudUploadIcon, HistoryIcon, NetworkIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import {
+  CircleCheckIcon,
+  CloudUploadIcon,
+  HistoryIcon,
+  NetworkIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+  UploadIcon,
+} from 'lucide-react';
 import { Icon } from '@components/common/Icon';
 
 interface AddSnapshotModalProps {
@@ -279,7 +288,9 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
               ) : (
                 <>
                   <div className="font-semibold">{uploadFiles.length} files selected</div>
-                  <small className="text-muted-foreground">{uploadFiles.map(f => f.name).join(', ')}</small>
+                  <small className="text-muted-foreground">
+                    {uploadFiles.map(f => f.name).join(', ')}
+                  </small>
                 </>
               )
             ) : isDragActive ? (
@@ -296,7 +307,14 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
 
           {/* Analysis options collapsible */}
           <div className="border rounded mb-4">
-            <button type="button" className={cn(buttonVariants({ variant: 'outline' }), 'text-foreground w-full text-left flex items-center justify-between px-4 py-2')} onClick={() => setShowAnalysisOptions(v => !v)}>
+            <button
+              type="button"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'text-foreground w-full text-left flex items-center justify-between px-4 py-2'
+              )}
+              onClick={() => setShowAnalysisOptions(v => !v)}
+            >
               <span className="flex items-center gap-2">
                 <SlidersHorizontalIcon className="text-muted-foreground" aria-hidden="true" />
                 <span className="font-semibold text-sm">Analysis options</span>
@@ -310,8 +328,11 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 )}
               </span>
               <Icon
-                name={showAnalysisOptions ? 'chevron-up' : 'chevron-down'} className="text-muted-foreground"
-                style={{ fontSize: '0.75rem' }} aria-hidden="true" />
+                name={showAnalysisOptions ? 'chevron-up' : 'chevron-down'}
+                className="text-muted-foreground"
+                style={{ fontSize: '0.75rem' }}
+                aria-hidden="true"
+              />
             </button>
 
             {showAnalysisOptions && (
@@ -336,7 +357,13 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                     <span>
                       <span className="font-semibold text-sm block">
                         Suricata IDS threat detection
-                        <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary ml-2 text-secondary-foreground')} style={{ fontSize: '0.6rem' }}>
+                        <span
+                          className={cn(
+                            badgeVariants({ variant: 'default' }),
+                            'bg-secondary ml-2 text-secondary-foreground'
+                          )}
+                          style={{ fontSize: '0.6rem' }}
+                        >
                           Optional
                         </span>
                       </span>
@@ -371,7 +398,14 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
 
           {/* Subnet Overrides collapsible */}
           <div className="border rounded mb-4">
-            <button type="button" className={cn(buttonVariants({ variant: 'outline' }), 'text-foreground w-full text-left flex items-center justify-between px-4 py-2')} onClick={handleToggleSubnets}>
+            <button
+              type="button"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'text-foreground w-full text-left flex items-center justify-between px-4 py-2'
+              )}
+              onClick={handleToggleSubnets}
+            >
               <span className="flex items-center gap-2">
                 <NetworkIcon className="text-muted-foreground" aria-hidden="true" />
                 <span className="font-semibold text-sm">Subnet Overrides</span>
@@ -390,8 +424,11 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 )}
               </span>
               <Icon
-                name={showSubnets ? 'chevron-up' : 'chevron-down'} className="text-muted-foreground"
-                style={{ fontSize: '0.75rem' }} aria-hidden="true" />
+                name={showSubnets ? 'chevron-up' : 'chevron-down'}
+                className="text-muted-foreground"
+                style={{ fontSize: '0.75rem' }}
+                aria-hidden="true"
+              />
             </button>
 
             {showSubnets && (
@@ -399,20 +436,25 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 {loadingSubnets ? (
                   <div className="text-center py-4">
                     <Spinner animation="border" size="sm" className="text-primary" />
-                    <span className="ml-2 text-muted-foreground text-sm">Loading global subnets…</span>
+                    <span className="ml-2 text-muted-foreground text-sm">
+                      Loading global subnets…
+                    </span>
                   </div>
                 ) : (
                   <>
                     <p className="text-muted-foreground mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
                       Pre-populated from global subnet definitions. Modify to override
                       internal/external classification for this snapshot only.
-                      <strong className="block mt-1">Inherited</strong> ranges came from the
-                      global config; you can remove or edit them.
+                      <strong className="block mt-1">Inherited</strong> ranges came from the global
+                      config; you can remove or edit them.
                     </p>
 
                     {subnetOverrides.length > 0 ? (
                       <div className="overflow-x-auto mb-2">
-                        <table className="data-table data-table-sm data-table-bordered mb-0" style={{ fontSize: '0.8rem' }}>
+                        <table
+                          className="data-table data-table-sm data-table-bordered mb-0"
+                          style={{ fontSize: '0.8rem' }}
+                        >
                           <thead className="bg-muted/50">
                             <tr>
                               <th style={{ width: '38%' }}>CIDR</th>
@@ -424,20 +466,46 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                             {subnetOverrides.map((o, i) => (
                               <tr key={i}>
                                 <td>
-                                  <Input className="h-8 text-sm font-mono" value={o.cidr} onChange={e => updateOverride(i, 'cidr', e.target.value)} style={{ fontSize: '0.78rem' }} />
+                                  <Input
+                                    className="h-8 text-sm font-mono"
+                                    value={o.cidr}
+                                    onChange={e => updateOverride(i, 'cidr', e.target.value)}
+                                    style={{ fontSize: '0.78rem' }}
+                                  />
                                 </td>
                                 <td>
-                                  <Input className="h-8 text-sm" value={o.label ?? ''} onChange={e =>
+                                  <Input
+                                    className="h-8 text-sm"
+                                    value={o.label ?? ''}
+                                    onChange={e =>
                                       updateOverride(i, 'label', e.target.value || null)
-                                    } placeholder="Optional" style={{ fontSize: '0.78rem' }} />
+                                    }
+                                    placeholder="Optional"
+                                    style={{ fontSize: '0.78rem' }}
+                                  />
                                 </td>
                                 <td className="text-center align-middle">
                                   {o.inherited && (
-                                    <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary mr-1 text-secondary-foreground')} style={{ fontSize: '0.6rem' }}>
+                                    <span
+                                      className={cn(
+                                        badgeVariants({ variant: 'default' }),
+                                        'bg-secondary mr-1 text-secondary-foreground'
+                                      )}
+                                      style={{ fontSize: '0.6rem' }}
+                                    >
                                       Inherited
                                     </span>
                                   )}
-                                  <button type="button" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'text-destructive p-0')} style={{ width: 22, height: 22, lineHeight: 1 }} onClick={() => removeOverride(i)} title="Remove">
+                                  <button
+                                    type="button"
+                                    className={cn(
+                                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                                      'text-destructive p-0'
+                                    )}
+                                    style={{ width: 22, height: 22, lineHeight: 1 }}
+                                    onClick={() => removeOverride(i)}
+                                    title="Remove"
+                                  >
                                     <Trash2Icon style={{ fontSize: '0.7rem' }} aria-hidden="true" />
                                   </button>
                                 </td>
@@ -453,18 +521,32 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                     )}
 
                     <div className="flex gap-2 items-center flex-wrap">
-                      <Input className="h-8 text-sm font-mono" placeholder="e.g. 192.168.1.0/24" value={newCidr} onChange={e => setNewCidr(e.target.value)} onKeyDown={e => {
+                      <Input
+                        className="h-8 text-sm font-mono"
+                        placeholder="e.g. 192.168.1.0/24"
+                        value={newCidr}
+                        onChange={e => setNewCidr(e.target.value)}
+                        onKeyDown={e => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
                             addOverride();
                           }
-                        }} style={{ maxWidth: 200, fontSize: '0.8rem' }} />
-                      <Input className="h-8 text-sm" placeholder="Label (optional)" value={newLabel} onChange={e => setNewLabel(e.target.value)} onKeyDown={e => {
+                        }}
+                        style={{ maxWidth: 200, fontSize: '0.8rem' }}
+                      />
+                      <Input
+                        className="h-8 text-sm"
+                        placeholder="Label (optional)"
+                        value={newLabel}
+                        onChange={e => setNewLabel(e.target.value)}
+                        onKeyDown={e => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
                             addOverride();
                           }
-                        }} style={{ maxWidth: 200, fontSize: '0.8rem' }} />
+                        }}
+                        style={{ maxWidth: 200, fontSize: '0.8rem' }}
+                      />
                       <Button
                         variant="outline"
                         size="sm"
@@ -491,7 +573,8 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
         <div className="text-center py-6">
           {uploadPhase === 'done' ? (
             <div className="text-success font-semibold text-lg">
-              <CircleCheckIcon className="mr-2" aria-hidden="true" />Added!
+              <CircleCheckIcon className="mr-2" aria-hidden="true" />
+              Added!
             </div>
           ) : (
             <>
@@ -501,8 +584,14 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 {phaseLabel[uploadPhase]}
               </div>
               {uploadPhase === 'uploading' && (
-                <div className="flex overflow-hidden rounded-full bg-primary/15 mt-2" style={{ height: 6 }}>
-                  <div className="flex overflow-hidden rounded-full bg-primary/15 -bar" style={{ width: `${uploadProgress}%` }} />
+                <div
+                  className="flex overflow-hidden rounded-full bg-primary/15 mt-2"
+                  style={{ height: 6 }}
+                >
+                  <div
+                    className="flex h-full items-center justify-center bg-primary text-xs text-primary-foreground transition-[width] duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
                 </div>
               )}
               {uploadPhase === 'analyzing' && (

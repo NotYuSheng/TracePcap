@@ -234,7 +234,9 @@ export function RecentActivity({ retentionHours }: { retentionHours: number | nu
             Loading…
           </div>
         )}
-        {events?.length === 0 && <p className="text-muted-foreground text-sm py-4 mb-0">Nothing yet.</p>}
+        {events?.length === 0 && (
+          <p className="text-muted-foreground text-sm py-4 mb-0">Nothing yet.</p>
+        )}
         {events && events.length > 0 && (
           <ul className="home-events">
             {events.map(e => (

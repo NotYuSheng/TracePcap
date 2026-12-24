@@ -80,7 +80,12 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
           </Badge>
           <span className="font-semibold text-sm">{step.query.label}</span>
           {step.hypothesis && (
-            <span className={cn(badgeVariants({ variant: 'secondary' }), `${confidenceBadge[step.hypothesis.confidence] ?? 'bg-secondary'}`)}>
+            <span
+              className={cn(
+                badgeVariants({ variant: 'secondary' }),
+                `${confidenceBadge[step.hypothesis.confidence] ?? 'bg-secondary'}`
+              )}
+            >
               {step.hypothesis.confidence}
             </span>
           )}
@@ -102,12 +107,17 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
             </p>
           )}
 
-          {!hasResults && <p className="text-muted-foreground text-sm mb-0">No matching conversations found.</p>}
+          {!hasResults && (
+            <p className="text-muted-foreground text-sm mb-0">No matching conversations found.</p>
+          )}
 
           {hasResults && (
             <>
               <div className="overflow-x-auto">
-                <table className="data-table data-table-sm data-table-hover mb-0" style={{ fontSize: '0.78rem' }}>
+                <table
+                  className="data-table data-table-sm data-table-hover mb-0"
+                  style={{ fontSize: '0.78rem' }}
+                >
                   <thead className="bg-muted/50">
                     <tr>
                       <th>Source</th>

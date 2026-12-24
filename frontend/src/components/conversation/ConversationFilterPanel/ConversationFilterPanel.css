@@ -42,7 +42,7 @@
   border: 1px solid transparent !important;
 }
 
-/* Override Bootstrap .badge's white text for the inactive (deselected) state */
+/* Inactive (deselected) pills read in the body text colour. */
 .filter-pill:not(.active) {
   color: var(--tp-text, #333);
 }

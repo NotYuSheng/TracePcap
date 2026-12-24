@@ -52,7 +52,13 @@ function AnnotationRow({
   if (editing) {
     return (
       <div className="border rounded p-2 mb-2 bg-muted">
-        <Textarea className="h-8 text-sm mb-2" rows={3} value={draft} onChange={e => setDraft(e.target.value)} autoFocus />
+        <Textarea
+          className="h-8 text-sm mb-2"
+          rows={3}
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          autoFocus
+        />
         <div className="flex gap-2">
           <Button size="sm" onClick={handleSave} disabled={saving || !draft.trim()}>
             {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
@@ -171,7 +177,13 @@ export const NetworkAnnotationsPanel = ({
             {error}
           </Alert>
         )}
-        <Textarea className="h-8 text-sm mb-2" rows={3} placeholder="Write an analyst annotation… (e.g. 'New PLC installed on 192.168.1.45 during maintenance window')" value={body} onChange={e => setBody(e.target.value)} />
+        <Textarea
+          className="h-8 text-sm mb-2"
+          rows={3}
+          placeholder="Write an analyst annotation… (e.g. 'New PLC installed on 192.168.1.45 during maintenance window')"
+          value={body}
+          onChange={e => setBody(e.target.value)}
+        />
         <Button variant="outline" size="sm" type="submit" disabled={saving || !body.trim()}>
           {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
           Add Annotation

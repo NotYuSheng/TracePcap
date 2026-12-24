@@ -22,7 +22,9 @@ describe('CaptureQualityNote (#1268)', () => {
     );
     render(<CaptureQualityNote fileId="f1" />);
     expect(await screen.findByTestId('capture-quality-gaps')).toHaveTextContent('2 gaps');
-    expect(screen.getByTestId('capture-quality-gaps')).toHaveClass('text-amber-700 dark:text-amber-300');
+    expect(screen.getByTestId('capture-quality-gaps')).toHaveClass(
+      'text-amber-700 dark:text-amber-300'
+    );
     expect(screen.getByTestId('capture-quality-depth')).toHaveClass('text-muted-foreground');
   });
 
@@ -35,7 +37,7 @@ describe('CaptureQualityNote (#1268)', () => {
       })
     );
     const { container } = render(<CaptureQualityNote fileId="f2" />);
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 50));
     expect(asked).toBe(true);
     expect(container).toBeEmptyDOMElement();
   });

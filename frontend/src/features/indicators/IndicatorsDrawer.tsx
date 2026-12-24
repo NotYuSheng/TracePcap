@@ -99,7 +99,9 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
         them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON for a block list.
       </p>
       {!canDownload && (
-        <p className="text-sm text-muted-foreground">You don&apos;t have permission to download reports.</p>
+        <p className="text-sm text-muted-foreground">
+          You don&apos;t have permission to download reports.
+        </p>
       )}
       {downloadError && <p className="text-sm text-destructive">{downloadError}</p>}
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -117,7 +119,10 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
       )}
       {items && items.length > 0 && (
         <>
-          <table className="data-table data-table-sm text-sm align-middle" data-testid="indicators-table">
+          <table
+            className="data-table data-table-sm text-sm align-middle"
+            data-testid="indicators-table"
+          >
             <thead>
               <tr>
                 <th scope="col">Type</th>
@@ -140,7 +145,9 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
                     )}
                   </td>
                   <td className="text-right">{i.confidence}</td>
-                  <td className="whitespace-nowrap">{i.firstSeen ? formatDateTime(i.firstSeen) : '—'}</td>
+                  <td className="whitespace-nowrap">
+                    {i.firstSeen ? formatDateTime(i.firstSeen) : '—'}
+                  </td>
                   <td>
                     {i.sources.join('; ')}
                     {i.techniques.length > 0 && (

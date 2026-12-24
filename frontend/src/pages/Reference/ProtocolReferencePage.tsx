@@ -296,7 +296,7 @@ export function ProtocolDetail({
       {protocol.detection.length > 0 && (
         <>
           <h3 className="reference-detail-heading">How nDPI recognises it</h3>
-          <ul className="list-unstyled mb-4">
+          <ul className="list-none pl-0 mb-4">
             {protocol.detection.map(d => (
               <li key={d.type + d.label} className="mb-1">
                 <span className={`reference-ev reference-ev-${d.type} mr-2`}>
@@ -332,7 +332,9 @@ export function ProtocolDetail({
                 </Link>
               ))}
               {captures.length > 8 && (
-                <div className="reference-capture text-muted-foreground">+ {captures.length - 8} more</div>
+                <div className="reference-capture text-muted-foreground">
+                  + {captures.length - 8} more
+                </div>
               )}
             </div>
           )}

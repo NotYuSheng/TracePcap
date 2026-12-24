@@ -48,7 +48,6 @@ interface SignalSection {
   rows: SignalRow[];
 }
 
-
 /** Group one signal across all edges: value → distinct flows (deduped by label). */
 function aggregate(edges: GraphEdge[], pick: (e: GraphEdge) => string[] | undefined): SignalRow[] {
   const byValue = new Map<string, Map<string, Flow>>();
@@ -95,23 +94,37 @@ function SignalSectionView({
   return (
     <div className="mb-6">
       <div className="flex items-center gap-2 mb-1">
-        <Icon name={section.icon} style={{ color: severityHex(section.severity) }} aria-hidden="true" />
+        <Icon
+          name={section.icon}
+          style={{ color: severityHex(section.severity) }}
+          aria-hidden="true"
+        />
         <span className="font-semibold">{section.title}</span>
-        <span className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full')} style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}>
+        <span
+          className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full')}
+          style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}
+        >
           {section.rows.length}
         </span>
       </div>
-      <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>{section.blurb}</p>
+      <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
+        {section.blurb}
+      </p>
       {section.key === 'ids' && <SuricataRulesetNote className="mb-2" />}
       {section.rows.length === 0 ? (
         <p className="text-muted-foreground text-sm mb-0 pl-1">None detected.</p>
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="data-table data-table-sm data-table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
+            <table
+              className="data-table data-table-sm data-table-bordered mb-0"
+              style={{ fontSize: '0.82rem' }}
+            >
               <thead className="bg-muted/50">
                 <tr>
-                  <th style={{ width: '55%' }}>{section.title === 'Detected File Types' ? 'File type' : 'Signal'}</th>
+                  <th style={{ width: '55%' }}>
+                    {section.title === 'Detected File Types' ? 'File type' : 'Signal'}
+                  </th>
                   <th>Flows</th>
                 </tr>
               </thead>
@@ -173,7 +186,12 @@ interface SnapshotSecurityTabProps {
   networkId?: string;
 }
 
-export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: SnapshotSecurityTabProps) => {
+export const SnapshotSecurityTab = ({
+  edges,
+  loading,
+  fileId,
+  networkId,
+}: SnapshotSecurityTabProps) => {
   /**
    * Build a deep-link into analysis mode's conversation table, pre-filtered to this signal
    * (and optionally one exact src → dst flow). The conversation page reads every filter from URL
@@ -246,7 +264,11 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
   if (totalSignals === 0) {
     return (
       <div className="text-center text-muted-foreground py-12">
-        <ShieldCheckIcon style={{ fontSize: '2rem' }} className="text-success block mb-2" aria-hidden="true" />
+        <ShieldCheckIcon
+          style={{ fontSize: '2rem' }}
+          className="text-success block mb-2"
+          aria-hidden="true"
+        />
         No security signals detected in this capture.
       </div>
     );

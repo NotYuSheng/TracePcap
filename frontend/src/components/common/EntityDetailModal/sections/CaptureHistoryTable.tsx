@@ -70,8 +70,12 @@ export function CaptureHistoryTable({
                 <TableRow>
                   <TableHead className="text-muted-foreground font-normal">File</TableHead>
                   <TableHead className="text-muted-foreground font-normal">Capture Start</TableHead>
-                  <TableHead className="text-right text-muted-foreground font-normal">Packets</TableHead>
-                  <TableHead className="text-right text-muted-foreground font-normal">Bytes</TableHead>
+                  <TableHead className="text-right text-muted-foreground font-normal">
+                    Packets
+                  </TableHead>
+                  <TableHead className="text-right text-muted-foreground font-normal">
+                    Bytes
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

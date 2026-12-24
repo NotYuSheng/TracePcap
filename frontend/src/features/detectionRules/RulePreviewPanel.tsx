@@ -95,7 +95,9 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
         </Button>
       </div>
       {!canTest && (
-        <div className="text-sm text-muted-foreground mt-1">Fix the form first; then you can test it.</div>
+        <div className="text-sm text-muted-foreground mt-1">
+          Fix the form first; then you can test it.
+        </div>
       )}
       {error && <div className="text-sm text-destructive mt-1">{error}</div>}
       {result && (

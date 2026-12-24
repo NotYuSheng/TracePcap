@@ -35,7 +35,11 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         role="status"
         data-testid="ai-job-status"
       >
-        <Icon name={waiting ? 'bi-hourglass-split' : 'bi-stars'} aria-hidden="true" className="mr-1" />
+        <Icon
+          name={waiting ? 'bi-hourglass-split' : 'bi-stars'}
+          aria-hidden="true"
+          className="mr-1"
+        />
         {waiting ? (
           <>Waiting for the model · {placeInLine(job.position)}.</>
         ) : (
@@ -65,7 +69,11 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   return (
     <div className="ai-job-status" role="status" data-testid="ai-job-status">
-      <Icon name={waiting ? 'bi-hourglass-split' : 'bi-stars'} aria-hidden="true" className="ai-job-status-icon" />
+      <Icon
+        name={waiting ? 'bi-hourglass-split' : 'bi-stars'}
+        aria-hidden="true"
+        className="ai-job-status-icon"
+      />
       <div className="ai-job-status-text">
         {waiting ? (
           <>
@@ -87,7 +95,9 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
               · started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
               {typical ? `, usually about ${shortDuration(typical)}` : ''}
             </span>
-            <div className="text-muted-foreground text-sm">You can leave this page or reload it. {whenDone}</div>
+            <div className="text-muted-foreground text-sm">
+              You can leave this page or reload it. {whenDone}
+            </div>
             {share !== null && (
               <div className="ai-job-status-bar" aria-hidden="true">
                 <i style={{ width: `${Math.round(share * 100)}%` }} />

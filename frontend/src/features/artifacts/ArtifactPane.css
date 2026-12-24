@@ -27,10 +27,10 @@
   font-size: 1rem;
   font-weight: 600;
 }
-.artifacts-pane-title > .bi {
+.artifacts-pane-title > svg {
   color: #5925dc;
 }
-[data-theme='dark'] .artifacts-pane-title > .bi {
+[data-theme='dark'] .artifacts-pane-title > svg {
   color: #c9b8ff;
 }
 .artifacts-pane-count {

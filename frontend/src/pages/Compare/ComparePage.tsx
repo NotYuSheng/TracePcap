@@ -443,7 +443,9 @@ export const ComparePage = () => {
               <FileCodeIcon className="mr-1" aria-hidden="true" />
               {label}
             </Badge>
-            {i < labels.length - 1 && <span className="text-muted-foreground text-sm ml-2">vs</span>}
+            {i < labels.length - 1 && (
+              <span className="text-muted-foreground text-sm ml-2">vs</span>
+            )}
           </span>
         ))}
       </div>

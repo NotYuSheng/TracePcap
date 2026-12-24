@@ -167,10 +167,18 @@ export function FileTabPage() {
               Re-analyse with other options
             </Button>
           </div>
-          <ul className="list-unstyled mb-0 text-sm">
+          <ul className="list-none pl-0 mb-0 text-sm">
             {OPTIONS.map(o => (
               <li key={o.key} className="py-1">
-                <Icon name={current[o.key] ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'} aria-hidden="true" className="mr-2" />
+                <Icon
+                  name={
+                    current[o.key]
+                      ? 'bi-check-circle-fill text-success'
+                      : 'bi-dash-circle text-muted'
+                  }
+                  aria-hidden="true"
+                  className="mr-2"
+                />
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
               </li>
             ))}

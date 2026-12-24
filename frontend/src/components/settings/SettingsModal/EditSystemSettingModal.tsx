@@ -106,7 +106,9 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
             {error}
           </Alert>
         )}
-        {setting.description && <p className="text-sm text-muted-foreground">{setting.description}</p>}
+        {setting.description && (
+          <p className="text-sm text-muted-foreground">{setting.description}</p>
+        )}
         <div className="mb-4">
           <Label htmlFor={inputId}>Value</Label>
           {setting.type === 'CHOICE' ? (
@@ -150,8 +152,7 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
               <>A secret: it's never shown again once saved. </>
             ) : (
               <>
-                The deployment sets{' '}
-                <span className="font-mono">{setting.deployValue}</span>{' '}
+                The deployment sets <span className="font-mono">{setting.deployValue}</span>{' '}
               </>
             )}
             (<span className="font-mono">{setting.key}</span>).

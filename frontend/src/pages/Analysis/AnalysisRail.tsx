@@ -93,7 +93,10 @@ export function AnalysisRail({
         aria-expanded={expanded}
         aria-label={expanded ? 'Narrow the menu' : 'Widen the menu'}
       >
-        <Icon name={expanded ? 'bi-chevron-double-left' : 'bi-chevron-double-right'} aria-hidden="true" />
+        <Icon
+          name={expanded ? 'bi-chevron-double-left' : 'bi-chevron-double-right'}
+          aria-hidden="true"
+        />
       </button>
     </nav>
   );

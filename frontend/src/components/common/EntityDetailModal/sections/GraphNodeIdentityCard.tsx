@@ -148,9 +148,10 @@ export function GraphNodeIdentityCard({
           type="button"
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground ml-auto self-start lg:hidden"
           aria-label="Close (Esc)"
-          onClick={onClose}>
-<X className="size-4" aria-hidden="true" />
-</button>
+          onClick={onClose}
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
       </div>
 
       <dl className="node-card-facts">

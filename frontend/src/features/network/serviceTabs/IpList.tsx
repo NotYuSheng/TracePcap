@@ -13,7 +13,12 @@ export function IpList({ ips }: { ips: string[] }) {
     <>
       <span className="font-mono">{shown.join(', ')}</span>
       {rest > 0 && (
-        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-1 svc-more')} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <button
+          type="button"
+          className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-1 svc-more')}
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+        >
           {open ? 'show fewer' : `+${rest} more`}
         </button>
       )}

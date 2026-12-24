@@ -56,10 +56,9 @@ export function retentionText(hours: number): string {
 
 /** What the analysis will add to the standard pass, in a few words: "Suricata and file extraction". */
 export function stagesText(o: AnalysisOptions): string {
-  const on = [
-    o.enableSuricata && 'Suricata',
-    o.enableFileExtraction && 'file extraction',
-  ].filter((x): x is string => !!x);
+  const on = [o.enableSuricata && 'Suricata', o.enableFileExtraction && 'file extraction'].filter(
+    (x): x is string => !!x
+  );
   if (on.length === 0) return 'the standard analysis';
   return on.length === 1 ? on[0] : `${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}`;
 }
@@ -196,7 +195,8 @@ export function StartPanel({
               <span className="font-semibold">Write the story when analysis finishes</span>
               <br />
               <span className="text-muted-foreground">
-                The LLM writes it in the background, one capture at a time, so it is ready when you open Story.
+                The LLM writes it in the background, one capture at a time, so it is ready when you
+                open Story.
               </span>
             </span>
           </label>

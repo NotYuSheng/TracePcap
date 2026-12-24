@@ -164,9 +164,7 @@ export function CapturePane({
                 onBlur={() => setHoverGone(h => (h === g.id ? null : h))}
               >
                 <span className="font-mono">{g.data.ip}</span>
-                {g.data.mac && (
-                  <span className="capture-gone-mac font-mono">{g.data.mac}</span>
-                )}
+                {g.data.mac && <span className="capture-gone-mac font-mono">{g.data.mac}</span>}
               </button>
             </li>
           ))}

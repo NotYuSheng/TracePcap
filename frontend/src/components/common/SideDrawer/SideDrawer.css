@@ -5,19 +5,18 @@
 .side-drawer.filter-drawer .side-drawer-body {
   padding-top: 4px;
 }
-.side-drawer.filter-drawer .side-drawer-body .row {
-  --bs-gutter-y: 0;
+.side-drawer.filter-drawer .side-drawer-body .grid {
+  row-gap: 0;
   margin-top: 0;
 }
-.side-drawer.filter-drawer .side-drawer-body .row > [class*='col-'] {
-  flex: 0 0 100%;
-  max-width: 100%;
+.side-drawer.filter-drawer .side-drawer-body .grid > [class*='col-span-'] {
+  grid-column: 1 / -1;
   margin-top: 0;
   padding-top: 14px;
   padding-bottom: 14px;
   border-top: 1px solid var(--tp-border, #eceef3);
 }
-.side-drawer.filter-drawer .side-drawer-body .row > [class*='col-']:first-child {
+.side-drawer.filter-drawer .side-drawer-body .grid > [class*='col-span-']:first-child {
   border-top: 0;
 }
 .side-drawer.filter-drawer .filter-pill-scroll {

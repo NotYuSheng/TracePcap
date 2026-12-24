@@ -13,7 +13,7 @@
 .node-dialog {
   max-width: min(1120px, calc(100vw - 32px));
 }
-.node-dialog .modal-content {
+.node-dialog {
   overflow: hidden;
 }
 .node-dialog-body {
@@ -250,7 +250,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.role-action-btn.btn {
+.role-action-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -261,7 +261,7 @@
   letter-spacing: normal;
   white-space: nowrap;
 }
-.role-action-btn .bi {
+.role-action-btn svg {
   font-size: 0.8rem;
   line-height: 1;
 }

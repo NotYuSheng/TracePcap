@@ -203,7 +203,9 @@ export function TrafficCard({
               })}
             </ol>
           )}
-          <p className="text-sm text-muted-foreground mt-2 mb-0">Click a pair to highlight it in the diagram.</p>
+          <p className="text-sm text-muted-foreground mt-2 mb-0">
+            Click a pair to highlight it in the diagram.
+          </p>
         </div>
       )}
 
@@ -221,7 +223,7 @@ export function TrafficCard({
           }}
         >
           <DialogContent
-            className="h-screen max-h-screen w-screen max-w-none sm:max-w-none rounded-none"
+            className="tp-heatmap-fullscreen flex h-screen max-h-screen w-screen max-w-none flex-col rounded-none sm:max-w-none"
             aria-describedby={undefined}
           >
             <DialogHeader>
