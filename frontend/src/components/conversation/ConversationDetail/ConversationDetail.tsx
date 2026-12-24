@@ -994,7 +994,7 @@ export const ConversationDetail = ({
 
         {activeTab === 'packets' && (
           <div role="tabpanel">
-            <div className="cd-packets-scroll max-h-125 overflow-y-auto">
+            <div className="cd-packets-scroll max-h-125 overflow-auto">
               <table className="cd-packets-table">
                 <thead>
                   <tr>

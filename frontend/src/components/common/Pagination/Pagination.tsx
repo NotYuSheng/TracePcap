@@ -75,7 +75,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         )}
       </div>
 
-      <nav aria-label="Page navigation" className="flex items-center gap-1">
+      <nav aria-label="Page navigation" className="flex flex-wrap items-center gap-1">
         <Button
           variant="ghost"
           size={compact ? 'icon-sm' : 'sm'}
@@ -84,7 +84,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           aria-label="Previous page"
         >
           <ChevronLeft aria-hidden="true" />
-          {!compact && 'Previous'}
+          {!compact && <span className="max-sm:hidden">Previous</span>}
         </Button>
         {pageWindow(currentPage, totalPages, compact ? 3 : 5).map((p, i) =>
           p === 'gap' ? (
@@ -110,7 +110,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage >= totalPages}
           aria-label="Next page"
         >
-          {!compact && 'Next'}
+          {!compact && <span className="max-sm:hidden">Next</span>}
           <ChevronRight aria-hidden="true" />
         </Button>
       </nav>

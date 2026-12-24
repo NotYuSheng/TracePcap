@@ -651,7 +651,7 @@ export const ComparePage = () => {
       <div className="grid grid-cols-12 gap-x-6">
         <div className="col-span-12">
           <Card ref={graphCardRef}>
-            <CardHeader className="flex justify-between items-center">
+            <CardHeader className="flex flex-wrap justify-between items-center gap-2">
               <strong>Topology Diagram</strong>
               <FullscreenToggle
                 isFullscreen={isFullscreen}

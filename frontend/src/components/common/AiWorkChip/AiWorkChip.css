@@ -17,8 +17,9 @@
   outline-offset: 2px;
 }
 .ai-work-popover {
-  min-width: 340px;
-  max-width: 400px;
+  /* Never wider than a phone's screen (#348). */
+  min-width: min(340px, calc(100vw - 24px));
+  max-width: min(400px, calc(100vw - 24px));
 }
 
 .ai-work-list {

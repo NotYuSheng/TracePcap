@@ -44,7 +44,13 @@
   }
   .conv-list-card {
     position: static;
-    max-height: 420px;
+    /* Its head and pagination take ~250px on a phone: leave room for rows (#348). */
+    max-height: min(680px, 75vh);
+  }
+  /* At least a screen tall, so tapping a row can bring the detail to the top even while it
+     loads, or when it is short (#348). */
+  .conv-pane {
+    min-height: calc(100vh - var(--tp-header-h, 64px));
   }
 }
 /* Docked in the pane: the detail's own outer card goes, the pane is the frame. */

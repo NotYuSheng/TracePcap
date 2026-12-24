@@ -75,7 +75,7 @@ export function AgentInvestigationPanel({
   const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
   return (
     <Card data-testid="agent-investigation">
-      <CardHeader className="flex items-center justify-between">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <h6 className="mb-0 flex items-center">
           <SearchIcon aria-hidden="true" className="mr-2" />
           LLM investigation
