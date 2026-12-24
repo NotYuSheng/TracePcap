@@ -142,6 +142,7 @@ a.reference-capture:hover {
   }
   .reference-rail {
     position: static;
+    align-self: stretch;
     width: auto;
     height: auto;
     display: flex;

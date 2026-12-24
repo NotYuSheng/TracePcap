@@ -228,6 +228,8 @@ details.cd-group[open] > summary .cd-group-chev {
 
 .cd-packets-table {
   width: 100%;
+  /* Narrower than this (a phone) the table scrolls sideways rather than squeeze Info (#348). */
+  min-width: 32rem;
   border-collapse: collapse;
   font-size: 0.82rem;
 }

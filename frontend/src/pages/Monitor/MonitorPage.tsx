@@ -241,7 +241,8 @@ export const MonitorPage = () => {
           </div>
 
           <div className="monitor-table-card [box-shadow:0_1px_2px_rgba(16,_24,_40,_0.06),_0_1px_3px_rgba(16,_24,_40,_0.04)] bg-(--tp-surface) border border-(--tp-card-border) rounded-[14px] overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* relative: the header's sr-only label is absolute, and would widen the page (#348). */}
+            <div className="overflow-x-auto relative">
               <table className="data-table align-middle mb-0 monitor-table">
                 <thead>
                   <tr>

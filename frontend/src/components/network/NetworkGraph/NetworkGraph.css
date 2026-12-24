@@ -11,6 +11,12 @@
   overflow: hidden;
   /* bg is set inline per dark/light mode */
 }
+/* A phone: room to scroll past the graph, which takes touch drags as pans (#348). */
+@media (max-width: 767.98px) {
+  .network-graph-wrapper {
+    height: max(320px, 55vh);
+  }
+}
 
 /* Empty state — absolute overlay inside .network-graph-wrapper */
 .network-graph-empty {

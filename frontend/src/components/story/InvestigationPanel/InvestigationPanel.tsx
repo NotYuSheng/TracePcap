@@ -170,7 +170,7 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
 
   return (
     <Card>
-      <CardHeader className="flex items-center justify-between">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
         <h6 className="mb-0 flex items-center">
           <SearchIcon className="mr-2" aria-hidden="true" />
           LLM Investigation

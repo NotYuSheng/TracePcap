@@ -77,7 +77,7 @@ export const ChangeEventBadge = ({
   return (
     <div className="py-2 border-b">
       <div
-        className={`flex items-start gap-4${localReviewed ? ' opacity-50' : ''}`}
+        className={`flex flex-wrap items-start gap-x-4 gap-y-1${localReviewed ? ' opacity-50' : ''}`}
         style={{ transition: 'opacity 0.2s' }}
       >
         <Icon
@@ -86,7 +86,8 @@ export const ChangeEventBadge = ({
           className="shrink-0 mt-1"
           aria-hidden="true"
         />
-        <div className="grow min-w-0">
+        {/* The text wants 12rem: narrower than that, the time and buttons drop below it (#348). */}
+        <div className="grow basis-48 min-w-0">
           <div className="break-words" style={{ overflowWrap: 'anywhere' }}>
             {describeEvent(event)}
           </div>
@@ -103,7 +104,7 @@ export const ChangeEventBadge = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {!compact && (
             <small className="text-muted-foreground whitespace-nowrap">{formattedTime}</small>
           )}

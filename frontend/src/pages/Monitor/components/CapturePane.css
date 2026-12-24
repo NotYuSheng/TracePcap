@@ -13,7 +13,8 @@
 }
 
 .capture-title {
-  flex: 1;
+  /* A 14rem basis: on a narrow pane the nav wraps below instead of squeezing the name (#348). */
+  flex: 1 1 14rem;
   min-width: 0;
 }
 

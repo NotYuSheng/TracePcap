@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -59,6 +59,7 @@ export const ConversationPage = () => {
   const [suricataAlertOptions, setSuricataAlertOptions] = useState<string[]>([]);
   const [attackOptions, setAttackOptions] = useState<AttackOption[]>([]);
   const [countryOptions, setCountryOptions] = useState<string[]>([]);
+  const paneRef = useRef<HTMLElement>(null);
   const [facetCounts, setFacetCounts] = useState<ConversationFacetCounts | null>(null);
   const [signatureSeverities, setSignatureSeverities] = useState<Record<string, string>>({});
   const [signatureScopes, setSignatureScopes] = useState<Record<string, string>>({});
@@ -238,9 +239,17 @@ export const ConversationPage = () => {
   }, [conversations]);
   useEffect(() => {
     if (!selectedConversation) return;
-    document
-      .querySelector(`[data-conversation-id="${selectedConversation.id}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
+    // Scroll the list's own box only: scrollIntoView would move the page too, and on a phone
+    // pull it back up from the detail just scrolled to (#348).
+    const row = document.querySelector<HTMLElement>(
+      `[data-conversation-id="${selectedConversation.id}"]`
+    );
+    const box = row?.closest<HTMLElement>('.conv-list-scroll');
+    if (!row || !box) return;
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   }, [selectedConversation]);
 
   const exportConversationCsv = useCallback((conversation: Conversation) => {
@@ -382,14 +391,14 @@ export const ConversationPage = () => {
     <div className="conversation-page">
       <div className="grid grid-cols-12 gap-x-6 mb-4">
         <div className="col-span-12">
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
             <h4 className="mb-0">
               Network Conversations
               <span className="text-muted-foreground text-base font-normal ml-2">
                 ({totalItems.toLocaleString()})
               </span>
             </h4>
-            <div className="flex gap-2 items-center">
+            <div className="flex flex-wrap gap-2 items-center">
               {exportPackets.allowed ? (
                 <>
                   <a
@@ -500,7 +509,15 @@ export const ConversationPage = () => {
             <ConversationListCompact
               conversations={conversations}
               selectedId={selectedConversation?.id ?? null}
-              onSelect={(c, i) => openConversation(c, i)}
+              onSelect={(c, i) => {
+                openConversation(c, i);
+                // Stacked (narrow screens), the detail is below the list: bring it up (#348).
+                if (window.matchMedia('(max-width: 991.98px)').matches) {
+                  requestAnimationFrame(() =>
+                    paneRef.current?.scrollIntoView({ block: 'start' })
+                  );
+                }
+              }}
             />
           </div>
           {totalPages > 1 && (
@@ -517,7 +534,7 @@ export const ConversationPage = () => {
             </div>
           )}
         </section>
-        <section className="conv-pane" aria-label="Conversation detail">
+        <section className="conv-pane" aria-label="Conversation detail" ref={paneRef}>
           {selectedConversation ? (
             <>
               <div className="conv-pane-head flex items-center flex-wrap gap-y-2 gap-x-3 py-3 px-4 border-b border-b-(--tp-border)">
