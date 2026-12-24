@@ -735,7 +735,7 @@ export const ConversationTracerModal = ({
                   className="data-table data-table-sm data-table-hover mb-0"
                   style={{ fontSize: 11 }}
                 >
-                  <thead className="bg-muted/50 sticky top-0">
+                  <thead className="sticky top-0 z-[1] bg-muted">
                     <tr>
                       <th>#</th>
                       <th>Dir</th>
