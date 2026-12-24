@@ -76,7 +76,12 @@ export const NodeLabelSettingsModal = ({
 
   const handleSave = () => {
     // Drop blank lines on save so empty rows don't render as gaps under nodes.
-    const newConfig: NodeLabelConfig = { fields, customText: customText.filter(t => t.trim()) };
+    // Keep the rest of the config: the map's edge route is stored with the labels (#1633).
+    const newConfig: NodeLabelConfig = {
+      ...config,
+      fields,
+      customText: customText.filter(t => t.trim()),
+    };
     setNodeLabelConfig(newConfig);
     onHide();
   };
