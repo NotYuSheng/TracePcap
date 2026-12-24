@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -34,7 +38,7 @@ const PROTOCOLS: { key: string; label: string; note: string }[] = [
   },
 ];
 
-const STATUS_VARIANT: Record<AnonymisedExport['status'], string> = {
+const STATUS_VARIANT: Record<AnonymisedExport['status'], BadgeVariant> = {
   PENDING: 'secondary',
   RUNNING: 'info',
   DONE: 'success',
@@ -139,7 +143,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
           <Button variant="secondary" onClick={onHide}>
             Close
           </Button>
-          <Button type="submit" form="anonymised-export-form" variant="primary" disabled={saving}>
+          <Button type="submit" form="anonymised-export-form" disabled={saving}>
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -167,7 +171,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
           <div className="fw-semibold mb-1">This export’s key, shown once</div>
           <code className="d-block text-break mb-2">{newKey}</code>
           Give it again to anonymise another capture the same way, so the two line up.{' '}
-          <Button size="sm" variant="outline-primary" onClick={() => void copyKey()}>
+          <Button variant="outline" size="sm" onClick={() => void copyKey()}>
             <i className="bi bi-clipboard me-1" aria-hidden="true" />
             {copied ? 'Copied' : 'Copy key'}
           </Button>
@@ -176,79 +180,44 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
 
       <form id="anonymised-export-form" onSubmit={e => void submit(e)} className="mb-4">
         {filtered && (
-          <Form.Group className="mb-3" data-testid="anonymised-scope">
+          <div className="mb-3" data-testid="anonymised-scope">
             <div className="fw-semibold mb-1">Export</div>
-            <Form.Check
-              type="radio"
-              id="anon-scope-shown"
-              name="anon-scope"
-              checked={!wholeCapture}
-              onChange={() => setWholeCapture(false)}
-              label={
+            <Check type="radio" id="anon-scope-shown" name="anon-scope" checked={!wholeCapture} onChange={() => setWholeCapture(false)} label={
                 shownCount != null
                   ? `What this page shows (${plural(shownCount, 'conversation')})`
                   : 'What this page shows'
-              }
-            />
-            <Form.Check
-              type="radio"
-              id="anon-scope-all"
-              name="anon-scope"
-              checked={wholeCapture}
-              onChange={() => setWholeCapture(true)}
-              label="The whole capture"
-            />
+              } />
+            <Check type="radio" id="anon-scope-all" name="anon-scope" checked={wholeCapture} onChange={() => setWholeCapture(true)} label="The whole capture" />
             {errors.filterQuery && <div className="small text-danger">{errors.filterQuery}</div>}
-          </Form.Group>
+          </div>
         )}
-        <Form.Group className="mb-3">
+        <div className="mb-3">
           <div className="fw-semibold mb-1">Keep payloads for</div>
           {PROTOCOLS.map(p => (
-            <Form.Check
-              key={p.key}
-              id={`anon-keep-${p.key}`}
-              type="checkbox"
-              checked={keepPayload.includes(p.key)}
-              onChange={() => toggle(p.key)}
-              label={
+            <Check key={p.key} id={`anon-keep-${p.key}`} type="checkbox" checked={keepPayload.includes(p.key)} onChange={() => toggle(p.key)} label={
                 <>
                   {p.label} <span className="small text-muted d-block">{p.note}</span>
                 </>
-              }
-            />
+              } />
           ))}
           {errors.keepPayload && <div className="small text-danger">{errors.keepPayload}</div>}
           <div className="small text-muted mt-1">Every other payload is cut after its headers.</div>
-        </Form.Group>
-        <Form.Check
-          id="anon-keep-vendor"
-          type="checkbox"
-          className="mb-3"
-          checked={keepVendorPrefix}
-          onChange={e => setKeepVendorPrefix(e.target.checked)}
-          label={
+        </div>
+        <Check id="anon-keep-vendor" type="checkbox" className="mb-3" checked={keepVendorPrefix} onChange={e => setKeepVendorPrefix(e.target.checked)} label={
             <>
               Keep MAC vendor prefixes{' '}
               <span className="small text-muted d-block">
                 The recipient sees each device’s maker (the first half of its MAC), not the device.
               </span>
             </>
-          }
-        />
-        <Form.Group>
-          <Form.Label htmlFor="anon-key" className="fw-semibold">
+          } />
+        <div>
+          <Label htmlFor="anon-key" className="fw-semibold">
             Reuse a key <span className="fw-normal text-muted">(optional)</span>
-          </Form.Label>
-          <Form.Control
-            id="anon-key"
-            value={key}
-            onChange={e => setKey(e.target.value)}
-            placeholder="64 hex characters, from an earlier export"
-            isInvalid={!!errors.key}
-            className="font-monospace"
-          />
-          <Form.Control.Feedback type="invalid">{errors.key}</Form.Control.Feedback>
-        </Form.Group>
+          </Label>
+          <Input id="anon-key" value={key} onChange={e => setKey(e.target.value)} placeholder="64 hex characters, from an earlier export" aria-invalid={!!errors.key} className="font-monospace" />
+          <p className="field-feedback mt-1 text-sm text-destructive">{errors.key}</p>
+        </div>
       </form>
 
       <h3 className="h6">Exports of this capture</h3>
@@ -259,7 +228,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
           {exports.map(e => (
             <li key={e.id} className="border rounded p-2 mb-2 small">
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <Badge bg={STATUS_VARIANT[e.status]}>{e.status.toLowerCase()}</Badge>
+                <Badge variant={STATUS_VARIANT[e.status]}>{e.status.toLowerCase()}</Badge>
                 <span>{formatDateTime(e.createdAt)}</span>
                 {e.createdBy && <span className="text-muted">by {e.createdBy}</span>}
                 <span className="text-muted">
@@ -300,12 +269,7 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
                   </>
                 )}
                 {(e.status === 'DONE' || e.status === 'FAILED') && (
-                  <Button
-                    size="sm"
-                    variant="outline-danger"
-                    onClick={() => void remove(e.id)}
-                    aria-label="Delete this export"
-                  >
+                  <Button variant="outline" size="sm" onClick={() => void remove(e.id)} aria-label="Delete this export" className="text-destructive">
                     <i className="bi bi-trash" aria-hidden="true" />
                   </Button>
                 )}

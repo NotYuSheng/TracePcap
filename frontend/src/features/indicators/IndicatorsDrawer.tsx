@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -64,13 +64,7 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
   const footer = (
     <>
       {(['stix', 'csv', 'json'] as const).map(f => (
-        <Button
-          key={f}
-          type="button"
-          variant={f === 'stix' ? 'primary' : 'outline-primary'}
-          disabled={!canDownload || empty || items === null || busy !== null}
-          onClick={() => void download(f)}
-        >
+        <Button key={f} type="button" variant={f === 'stix' ? 'default' : 'outline'} disabled={!canDownload || empty || items === null || busy !== null} onClick={() => void download(f)}>
           {f === 'stix' ? 'STIX 2.1 bundle' : f.toUpperCase()}
         </Button>
       ))}

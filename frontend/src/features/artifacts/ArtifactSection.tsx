@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ScrollableTable } from '@components/common/ScrollableTable';
@@ -181,13 +181,7 @@ export function ArtifactTable<Row>({
           <span className="input-group-text">
             <i className="bi bi-search" aria-hidden="true"></i>
           </span>
-          <Form.Control
-            type="search"
-            placeholder={searchLabel}
-            aria-label={searchLabel}
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
+          <Input type="search" placeholder={searchLabel} aria-label={searchLabel} value={query} onChange={e => setQuery(e.target.value)} />
         </div>
         {toolbarExtra}
         <span className="small text-muted ms-auto" aria-live="polite">

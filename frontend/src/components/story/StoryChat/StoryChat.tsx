@@ -1,6 +1,8 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useRef, useEffect } from 'react';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -231,30 +233,12 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
           </div>
         )}
         <div className="story-chat-composer">
-          <Form.Control
-            ref={inputRef}
-            as="textarea"
-            size="sm"
-            rows={2}
-            placeholder={
+          <Textarea ref={inputRef} rows={2} placeholder={
               ai.allowed
                 ? 'Ask a question… (Enter to send)'
                 : "Your roles don't allow asking the AI"
-            }
-            aria-label="Ask a question about this capture"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            disabled={busy || !ai.allowed}
-            style={{ resize: 'none' }}
-          />
-          <Button
-            variant="primary"
-            size="sm"
-            className="flex-shrink-0"
-            onClick={() => void submit()}
-            disabled={busy || !input.trim() || !ai.allowed}
-          >
+            } aria-label="Ask a question about this capture" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown} disabled={busy || !ai.allowed} style={{ resize: 'none' }} />
+          <Button size="sm" className="flex-shrink-0" onClick={() => void submit()} disabled={busy || !input.trim() || !ai.allowed}>
             {busy ? <Spinner animation="border" size="sm" /> : 'Ask'}
           </Button>
           <PermissionLock action="ASK_AI" className="align-self-center" />

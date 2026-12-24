@@ -3,7 +3,10 @@ import type { GraphLayoutType } from '@/features/network/types';
 import { FullscreenToggle } from '@components/common/FullscreenToggle';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Badge, Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -384,12 +387,7 @@ export const ComparePage = () => {
           Compare Topology
         </h4>
         <div className="d-flex flex-column align-items-end gap-1">
-          <Button
-            variant="outline-primary"
-            size="sm"
-            onClick={handleDownloadReport}
-            disabled={reportLoading || !report.allowed}
-          >
+          <Button variant="outline" size="sm" onClick={handleDownloadReport} disabled={reportLoading || !report.allowed}>
             {reportLoading ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -411,12 +409,10 @@ export const ComparePage = () => {
       <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
         {labels.map((label, i) => (
           <span key={label}>
-            <Badge
-              style={{
+            <Badge style={{
                 fontSize: '0.8rem',
                 backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
-              }}
-            >
+              }}>
               <i className="bi bi-file-earmark-binary me-1" />
               {label}
             </Badge>
@@ -427,20 +423,18 @@ export const ComparePage = () => {
 
       {/* Per-file stats — one column per file, wraps naturally */}
       <Card className="mb-3">
-        <Card.Header>
+        <CardHeader>
           <strong>Comparison Overview</strong>
-        </Card.Header>
-        <Card.Body className="py-2 px-3">
+        </CardHeader>
+        <CardContent className="py-2 px-3">
           <div className="d-flex flex-wrap gap-3">
             {perFileStats.map(({ label, stats }, i) => (
               <div key={label} style={{ minWidth: 200 }}>
                 <div className="mb-2">
-                  <Badge
-                    style={{
+                  <Badge style={{
                       fontSize: '0.7rem',
                       backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
-                    }}
-                  >
+                    }}>
                     {label}
                   </Badge>
                 </div>
@@ -471,7 +465,7 @@ export const ComparePage = () => {
           <div className="mt-2 text-muted small">
             {filteredNodes.length} nodes · {filteredEdges.length} connections shown
           </div>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       {totalNodes > NODE_LIMIT_PRESETS[0] &&
@@ -503,37 +497,16 @@ export const ComparePage = () => {
                   <div className="d-flex align-items-center gap-2 mt-2 flex-wrap">
                     <span className="text-muted small fw-semibold me-1">Show:</span>
                     {presets.map(p => (
-                      <Button
-                        key={p}
-                        size="sm"
-                        variant={nodeLimit === p ? 'info' : 'outline-secondary'}
-                        style={{ minWidth: 52 }}
-                        onClick={() => setNodeLimit(p)}
-                      >
+                      <Button key={p} size="sm" variant={nodeLimit === p ? 'default' : 'outline'} style={{ minWidth: 52 }} onClick={() => setNodeLimit(p)}>
                         Top {p}
                       </Button>
                     ))}
-                    <Button
-                      size="sm"
-                      variant={nodeLimit >= totalNodes ? 'info' : 'outline-secondary'}
-                      style={{ minWidth: 52 }}
-                      onClick={() => setNodeLimit(totalNodes)}
-                    >
+                    <Button size="sm" variant={nodeLimit >= totalNodes ? 'default' : 'outline'} style={{ minWidth: 52 }} onClick={() => setNodeLimit(totalNodes)}>
                       All {totalNodes}
                     </Button>
                     <span className="text-muted small ms-2 me-1">or</span>
                     <div className="input-group input-group-sm" style={{ width: 120 }}>
-                      <Form.Control
-                        type="number"
-                        size="sm"
-                        placeholder="Custom…"
-                        min={1}
-                        max={totalNodes}
-                        value={customInput}
-                        onChange={e => setCustomInput(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && applyCustom()}
-                        onBlur={applyCustom}
-                      />
+                      <Input type="number" placeholder="Custom…" min={1} max={totalNodes} value={customInput} onChange={e => setCustomInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && applyCustom()} onBlur={applyCustom} className="h-8 text-sm" />
                     </div>
                   </div>
                 </div>
@@ -600,17 +573,11 @@ export const ComparePage = () => {
           const color = SOURCE_COLORS[i % SOURCE_COLORS.length];
           const hidden = hiddenSources.has(label);
           return (
-            <Button
-              key={label}
-              size="sm"
-              style={{
+            <Button key={label} size="sm" style={{
                 backgroundColor: hidden ? 'transparent' : color,
                 borderColor: color,
                 color: hidden ? color : '#fff',
-              }}
-              onClick={() => toggleSource(label)}
-              title={hidden ? `Show ${label}` : `Hide ${label}`}
-            >
+              }} onClick={() => toggleSource(label)} title={hidden ? `Show ${label}` : `Hide ${label}`}>
               <i className={`bi ${hidden ? 'bi-eye-slash' : 'bi-eye'} me-1`} />
               {label}
             </Button>
@@ -626,11 +593,11 @@ export const ComparePage = () => {
       <div className="row">
         <div className="col-12">
           <Card ref={graphCardRef}>
-            <Card.Header className="d-flex justify-content-between align-items-center">
+            <CardHeader className="d-flex justify-content-between align-items-center">
               <strong>Topology Diagram</strong>
               <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} hintSignal={fullscreenHint} hintId="fullscreen-hint-compare" />
-            </Card.Header>
-            <Card.Body className="p-0 network-diagram-graph-body">
+            </CardHeader>
+            <CardContent className="p-0 network-diagram-graph-body">
               <NetworkGraph
                 key={layoutType}
                 onFitViewRepeated={() => setFullscreenHint(n => n + 1)}
@@ -641,7 +608,7 @@ export const ComparePage = () => {
                 onLayoutChange={setLayoutType}
                 primarySource={primaryLabel}
               />
-            </Card.Body>
+            </CardContent>
           </Card>
         </div>
       </div>

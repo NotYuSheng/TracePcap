@@ -4,7 +4,11 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Card, Container, Form } from '@govtechsg/sgds-react';
+import { Container } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -116,7 +120,7 @@ export const NetworkDetailPage = () => {
     return (
       <Container className="py-4">
         <Alert variant="danger">{error ?? 'Network not found.'}</Alert>
-        <Button type="button" variant="secondary" onClick={() => navigate('/monitor')}>
+        <Button variant="secondary" type="button" onClick={() => navigate('/monitor')}>
           Back to Monitor
         </Button>
       </Container>
@@ -216,30 +220,13 @@ export const NetworkDetailPage = () => {
               {lastUpdated && (
                 <small className="text-muted">Updated {formatClock(lastUpdated)}</small>
               )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline-secondary"
-                onClick={() => reload(false)}
-                aria-label="Refresh now"
-              >
+              <Button variant="outline" type="button" size="sm" onClick={() => reload(false)} aria-label="Refresh now">
                 <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline-secondary"
-                onClick={() => setShowSettings(true)}
-              >
+              <Button variant="outline" type="button" size="sm" onClick={() => setShowSettings(true)}>
                 <i className="bi bi-gear me-1" aria-hidden="true"></i>Settings
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                onClick={() => setShowAddSnapshot(true)}
-                disabled={!addCaptures.allowed}
-              >
+              <Button type="button" size="sm" onClick={() => setShowAddSnapshot(true)} disabled={!addCaptures.allowed}>
                 <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a capture
               </Button>
               <PermissionLock action="NETWORK_CAPTURES" className="align-self-center" />
@@ -284,7 +271,7 @@ export const NetworkDetailPage = () => {
                 </div>
 
                 <Card>
-                  <Card.Body>
+                  <CardContent>
                     <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
                       <h2 className="h6 mb-0">What changed in the latest capture</h2>
                       {last && (
@@ -318,13 +305,13 @@ export const NetworkDetailPage = () => {
                         reviewFilter={false}
                       />
                     )}
-                  </Card.Body>
+                  </CardContent>
                 </Card>
 
                 {latest && (
                   <div className="network-overview-grid">
                     <Card>
-                      <Card.Body>
+                      <CardContent>
                         <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
                           <h2 className="h6 mb-0">Network map · latest capture</h2>
                           <span className="small text-muted">{latest.fileName} · {day(latest)}</span>
@@ -344,10 +331,10 @@ export const NetworkDetailPage = () => {
                           changeEvents={changeEvents}
                           height={380}
                         />
-                      </Card.Body>
+                      </CardContent>
                     </Card>
                     <Card>
-                      <Card.Body>
+                      <CardContent>
                         <div className="d-flex align-items-center mb-2">
                           <h2 className="h6 mb-0">Insights</h2>
                         <HelpPopover
@@ -393,26 +380,26 @@ export const NetworkDetailPage = () => {
                           job={data.insightJob}
                           onCancelJob={data.cancelInsightJob}
                         />
-                      </Card.Body>
+                      </CardContent>
                     </Card>
                   </div>
                 )}
 
                 {snapshots.length >= 2 && (
                   <Card>
-                    <Card.Body>
+                    <CardContent>
                       <h2 className="h6 mb-3">Traffic</h2>
                       <SnapshotTrafficChart snapshots={snapshots} />
-                    </Card.Body>
+                    </CardContent>
                   </Card>
                 )}
 
                 {snapshots.length >= 1 && networkId && (
                   <Card>
-                    <Card.Body>
+                    <CardContent>
                       <h2 className="h6 mb-3">Top talkers</h2>
                       <TopTalkersPanel networkId={networkId} snapshots={snapshots} settings={network.settings} />
-                    </Card.Body>
+                    </CardContent>
                   </Card>
                 )}
 
@@ -462,7 +449,7 @@ export const NetworkDetailPage = () => {
                     </button>
                   ))}
                 </div>
-                <Card.Body role="tabpanel">
+                <CardContent role="tabpanel">
                   {inventoryTab === 'devices' && (
                     <DeviceDriftPanel snapshots={snapshots} settings={network.settings} />
                   )}
@@ -478,7 +465,7 @@ export const NetworkDetailPage = () => {
                   {inventoryTab === 'apps' && (
                     <ProtocolDriftPanel snapshots={snapshots} settings={network.settings} />
                   )}
-                </Card.Body>
+                </CardContent>
               </Card>
             )}
           </main>
@@ -603,35 +590,29 @@ export const NetworkDetailPage = () => {
         <section className="network-settings-section">
           <h3 className="h6 mb-2">More</h3>
           <div className="network-settings-links">
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowInactivity(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowInactivity(true)}>
               When a device counts as gone
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowRules(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowRules(true)}>
               Detection rules
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowAddresses(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowAddresses(true)}>
               Address labels
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowDevices(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowDevices(true)}>
               Device labels
             </Button>
           </div>
-          <Form.Label htmlFor="network-refresh" className="small text-muted mt-3 mb-1">
+          <Label htmlFor="network-refresh" className="small text-muted mt-3 mb-1">
             Refresh this page
-          </Form.Label>
-          <Form.Select
-            id="network-refresh"
-            size="sm"
-            value={pollInterval}
-            onChange={e => setPollInterval(Number(e.target.value))}
-            style={{ maxWidth: 200 }}
-          >
+          </Label>
+          <NativeSelect id="network-refresh" size="sm" value={pollInterval} onChange={e => setPollInterval(Number(e.target.value))} style={{ maxWidth: 200 }}>
             <option value={10}>Every 10s</option>
             <option value={30}>Every 30s</option>
             <option value={60}>Every 1m</option>
             <option value={300}>Every 5m</option>
             <option value={0}>Manual only</option>
-          </Form.Select>
+          </NativeSelect>
         </section>
       </SideDrawer>
 

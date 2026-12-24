@@ -34,6 +34,9 @@ const badgeVariants = cva(
   }
 )
 
+/** A badge colour: shadcn's, plus the SGDS colour names the app uses (danger, warning, info…). */
+export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>
+
 function Badge({
   className,
   variant = "default",

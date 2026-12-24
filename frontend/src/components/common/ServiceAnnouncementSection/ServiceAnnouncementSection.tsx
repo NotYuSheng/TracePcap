@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { conversationService } from '@/features/conversation/services/conversationService';
@@ -45,7 +46,7 @@ function AboutButton() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About what devices announce">
+      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About what devices announce">
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -72,8 +73,8 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
   return (
     <div className="mb-3" data-testid="service-announcement">
       <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-        <Badge bg="secondary">{a.protocol}</Badge>
-        {a.kind && <Badge bg="light" text="dark" className="border fw-normal">{a.kind}</Badge>}
+        <Badge variant="secondary">{a.protocol}</Badge>
+        {a.kind && <Badge variant="light" className="border fw-normal">{a.kind}</Badge>}
         {a.name && <strong className="text-break">{a.name}</strong>}
       </div>
       {a.protocol === 'SNMP' && (a.details?.community || a.details?.['set-requests']) && (

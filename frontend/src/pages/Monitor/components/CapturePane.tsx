@@ -2,7 +2,9 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Check } from '@components/common/Check';
 import { NetworkDiagramView } from '@/pages/NetworkDiagram/NetworkDiagramView';
 import { useNetworkDiagramFilterState } from '@/features/network/hooks/useNetworkDiagramFilterState';
 import { useGoneDevices } from '@/features/monitor/hooks/useGoneDevices';
@@ -116,14 +118,7 @@ export function CapturePane({
               <span className="capture-dot capture-dot-gone" aria-hidden="true" />
               {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'} gone since the capture before
             </span>
-            <Form.Check
-              id={`ghosts-${snapshot.id}`}
-              type="switch"
-              className="capture-ghosts"
-              label="Show them on the map, faded"
-              checked={ghosts}
-              onChange={e => setGhosts(e.target.checked)}
-            />
+            <Check id={`ghosts-${snapshot.id}`} type="switch" className="capture-ghosts" label="Show them on the map, faded" checked={ghosts} onChange={e => setGhosts(e.target.checked)} />
           </>
         )}
       </div>
@@ -160,16 +155,16 @@ export function CapturePane({
           </span>
         </div>
         <div className="capture-nav">
-          <Button size="sm" variant="outline-secondary" disabled={index <= 0} onClick={() => onStep(-1)} aria-label="Earlier capture">
+          <Button variant="outline" size="sm" disabled={index <= 0} onClick={() => onStep(-1)} aria-label="Earlier capture">
             <i className="bi bi-chevron-left" aria-hidden="true" />
           </Button>
           <span className="small text-muted">
             {index + 1} of {total}
           </span>
-          <Button size="sm" variant="outline-secondary" disabled={index >= total - 1} onClick={() => onStep(1)} aria-label="Later capture">
+          <Button variant="outline" size="sm" disabled={index >= total - 1} onClick={() => onStep(1)} aria-label="Later capture">
             <i className="bi bi-chevron-right" aria-hidden="true" />
           </Button>
-          <Button size="sm" variant="outline-secondary" onClick={() => navigate(`/analysis/${snapshot.fileId}`)}>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/analysis/${snapshot.fileId}`)}>
             Open the capture <i className="bi bi-box-arrow-up-right ms-1" aria-hidden="true" />
           </Button>
         </div>

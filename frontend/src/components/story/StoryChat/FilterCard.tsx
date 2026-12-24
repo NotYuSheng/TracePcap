@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { CheckedFilter } from '@/features/chat/chatService';
 import { FilterPacketsDrawer } from './FilterPacketsDrawer';
 
@@ -25,10 +25,10 @@ export function FilterCard({ fileId, filter }: { fileId: string; filter: Checked
           <i className="bi bi-check-circle me-1" aria-hidden="true" />
           Valid · {n.toLocaleString()} {n === 1 ? 'packet matches' : 'packets match'}
         </span>
-        <Button size="sm" variant="outline-secondary" onClick={copy}>
+        <Button variant="outline" size="sm" onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
-        <Button size="sm" variant="outline-secondary" onClick={() => setShow(true)} disabled={n === 0}>
+        <Button variant="outline" size="sm" onClick={() => setShow(true)} disabled={n === 0}>
           Show packets
         </Button>
       </div>

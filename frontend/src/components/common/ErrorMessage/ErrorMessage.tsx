@@ -1,4 +1,4 @@
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import './ErrorMessage.css';
 
@@ -19,7 +19,7 @@ export const ErrorMessage = ({ title = 'Error', message, onRetry }: ErrorMessage
           <h5 className="error-title">{title}</h5>
           <p className="error-text">{message}</p>
           {onRetry && (
-            <Button size="sm" variant="outline-danger" onClick={onRetry}>
+            <Button variant="outline" size="sm" onClick={onRetry} className="text-destructive">
               <i className="bi bi-arrow-clockwise"></i> Retry
             </Button>
           )}

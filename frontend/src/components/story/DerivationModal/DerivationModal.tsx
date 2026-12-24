@@ -1,6 +1,5 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Link } from 'react-router-dom';
-import {  } from '@govtechsg/sgds-react';
 import type { Answer } from '@/types';
 
 /** Grade → chip colour and wording, as on the answer itself. */

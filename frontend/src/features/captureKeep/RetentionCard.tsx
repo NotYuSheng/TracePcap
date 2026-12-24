@@ -1,7 +1,8 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert } from '@components/common/Alert';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -122,7 +123,7 @@ export function RetentionCard({ fileId }: { fileId: string }) {
 
   return (
     <Card className="mb-4">
-      <Card.Body>
+      <CardContent>
         <h5 className="mb-2">Retention</h5>
         <p className="mb-3">{summary}</p>
         {error && (
@@ -134,7 +135,7 @@ export function RetentionCard({ fileId }: { fileId: string }) {
           <div className="d-flex flex-wrap gap-2 align-items-center">
             {facts.keepForever ? (
               <>
-                <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => change({ keepForever: false })}>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => change({ keepForever: false })}>
                   Let it expire
                 </Button>
                 {backIsPast && (
@@ -146,21 +147,15 @@ export function RetentionCard({ fileId }: { fileId: string }) {
             ) : (
               <>
                 {EXTEND_DAYS.map(d => (
-                  <Button
-                    key={d}
-                    size="sm"
-                    variant="outline-primary"
-                    disabled={busy}
-                    onClick={() => change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })}
-                  >
+                  <Button variant="outline" key={d} size="sm" disabled={busy} onClick={() => change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })}>
                     Keep {d} {d === 1 ? 'day' : 'days'} longer
                   </Button>
                 ))}
-                <Button size="sm" variant="primary" disabled={busy} onClick={() => change({ keepForever: true })}>
+                <Button size="sm" disabled={busy} onClick={() => change({ keepForever: true })}>
                   Keep forever
                 </Button>
                 {own != null && (
-                  <Button size="sm" variant="link" disabled={busy} onClick={() => change({ keepForever: false })}>
+                  <Button variant="link" size="sm" disabled={busy} onClick={() => change({ keepForever: false })}>
                     Back to the retention window
                   </Button>
                 )}
@@ -168,7 +163,7 @@ export function RetentionCard({ fileId }: { fileId: string }) {
             )}
           </div>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }

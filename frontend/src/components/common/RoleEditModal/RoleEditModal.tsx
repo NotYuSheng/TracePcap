@@ -1,6 +1,9 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -131,15 +134,15 @@ export function RoleEditModal({
           <div className="d-flex justify-content-between w-100">
             <div>
               {stale && hasRole && (
-                <Button variant="outline-secondary" size="sm" onClick={dismiss} disabled={saving || !labels.allowed}>
+                <Button variant="outline" size="sm" onClick={dismiss} disabled={saving || !labels.allowed}>
                   <i className="bi bi-check-lg me-1" />Dismiss — still correct
                 </Button>
               )}
             </div>
             <div className="d-flex gap-2">
-              <Button variant="outline-secondary" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
               <PermissionLock action="LABEL_HOSTS" className="align-self-center" />
-              <Button variant="primary" size="sm" onClick={save} disabled={saving || loading || !label.trim() || !labels.allowed}>
+              <Button size="sm" onClick={save} disabled={saving || loading || !label.trim() || !labels.allowed}>
                 {saving ? <><Spinner size="sm" className="me-1" />Saving…</> : 'Save'}
               </Button>
             </div>
@@ -167,31 +170,11 @@ export function RoleEditModal({
               <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" /><span>{error}</span>
             </Alert>
           )}
-          <Form.Label className="small mb-1">Role label</Form.Label>
-          <Form.Control
-            size="sm"
-            className="mb-2"
-            placeholder="e.g. File Server (SMB)"
-            value={label}
-            onChange={e => setLabel(e.target.value)}
-            autoFocus
-          />
-          <Form.Label className="small mb-1">Description (optional)</Form.Label>
-          <Form.Control
-            as="textarea"
-            size="sm"
-            className="mb-2"
-            rows={2}
-            placeholder="Short description of what this host does"
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-          />
-          <Button
-            variant="outline-primary"
-            size="sm"
-            onClick={suggest}
-            disabled={suggesting || saving || !ai.allowed}
-          >
+          <Label className="small mb-1">Role label</Label>
+          <Input className="h-8 text-sm mb-2" placeholder="e.g. File Server (SMB)" value={label} onChange={e => setLabel(e.target.value)} autoFocus />
+          <Label className="small mb-1">Description (optional)</Label>
+          <Textarea className="mb-2" rows={2} placeholder="Short description of what this host does" value={description} onChange={e => setDescription(e.target.value)} />
+          <Button variant="outline" size="sm" onClick={suggest} disabled={suggesting || saving || !ai.allowed}>
             {suggesting
               ? <><Spinner size="sm" className="me-1" />Suggesting…</>
               : <><i className="bi bi-stars me-1" />Suggest with AI</>}

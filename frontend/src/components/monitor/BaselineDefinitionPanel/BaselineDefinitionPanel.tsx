@@ -1,6 +1,10 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type {
@@ -151,7 +155,7 @@ export const BaselineDefinitionPanel = ({
               {visibleDefinitions.map(def => (
                 <tr key={def.id}>
                   <td>
-                    <Badge bg="light" text="dark" className="border">
+                    <Badge variant="light" className="border">
                       {ENTRY_TYPE_LABELS[def.entryType] ?? def.entryType}
                     </Badge>
                   </td>
@@ -167,12 +171,7 @@ export const BaselineDefinitionPanel = ({
                     <small className="text-muted">{def.notes ?? '—'}</small>
                   </td>
                   <td>
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      onClick={() => handleDelete(def.id)}
-                      disabled={deletingId === def.id}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(def.id)} disabled={deletingId === def.id} className="text-destructive">
                       {deletingId === def.id ? (
                         <Spinner animation="border" size="sm" />
                       ) : (
@@ -202,80 +201,48 @@ export const BaselineDefinitionPanel = ({
           {error && <Alert variant="danger" className="py-2 small">{error}</Alert>}
           <div className="row g-2">
             <div className="col-sm-3">
-              <Form.Label className="small fw-semibold">Type</Form.Label>
-              <Form.Select
-                size="sm"
-                value={entryType}
-                onChange={e => {
+              <Label className="small fw-semibold">Type</Label>
+              <NativeSelect size="sm" value={entryType} onChange={e => {
                   setEntryType(e.target.value as BaselineEntryType);
                   setEntityKey('');
                   setEntityValue('');
-                }}
-              >
+                }}>
                 {ENTRY_TYPES.map(t => (
                   <option key={t} value={t}>{ENTRY_TYPE_LABELS[t]}</option>
                 ))}
-              </Form.Select>
+              </NativeSelect>
             </div>
             <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-sm-3' : 'col-sm-5'}>
-              <Form.Label className="small fw-semibold">
+              <Label className="small fw-semibold">
                 {FIELD_CONFIG[entryType].keyLabel} <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder={FIELD_CONFIG[entryType].keyPlaceholder}
-                value={entityKey}
-                onChange={e => setEntityKey(e.target.value)}
-                required
-              />
+              </Label>
+              <Input type="text" placeholder={FIELD_CONFIG[entryType].keyPlaceholder} value={entityKey} onChange={e => setEntityKey(e.target.value)} required className="h-8 text-sm" />
             </div>
             {FIELD_CONFIG[entryType].valueLabel && (
               <div className="col-sm-3">
-                <Form.Label className="small fw-semibold">
+                <Label className="small fw-semibold">
                   {FIELD_CONFIG[entryType].valueLabel}
-                </Form.Label>
-                <Form.Control
-                  size="sm"
-                  type="text"
-                  placeholder={FIELD_CONFIG[entryType].valuePlaceholder}
-                  value={entityValue}
-                  onChange={e => setEntityValue(e.target.value)}
-                />
+                </Label>
+                <Input type="text" placeholder={FIELD_CONFIG[entryType].valuePlaceholder} value={entityValue} onChange={e => setEntityValue(e.target.value)} className="h-8 text-sm" />
               </div>
             )}
             <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-sm-3' : 'col-sm-4'}>
-              <Form.Label className="small fw-semibold">Notes</Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder="Optional"
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-              />
+              <Label className="small fw-semibold">Notes</Label>
+              <Input type="text" placeholder="Optional" value={notes} onChange={e => setNotes(e.target.value)} className="h-8 text-sm" />
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">
-            <Button size="sm" type="submit" variant="primary" disabled={saving || !entityKey.trim()}>
+            <Button size="sm" type="submit" disabled={saving || !entityKey.trim()}>
               {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
               Add Entry
             </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setShowForm(false)}
-              disabled={saving}
-            >
+            <Button variant="secondary" size="sm" onClick={() => setShowForm(false)} disabled={saving}>
               Cancel
             </Button>
           </div>
         </form>
       ) : (
-        <Button
-          size="sm"
-          variant="outline-primary"
-          onClick={() => setShowForm(true)}
-        >
+        <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
           <i className="bi bi-plus-lg me-1"></i>Add Entry
         </Button>
       )}

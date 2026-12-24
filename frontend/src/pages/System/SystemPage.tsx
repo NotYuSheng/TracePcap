@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Card } from '@govtechsg/sgds-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { AnalysisRail, type RailItem } from '@pages/Analysis/AnalysisRail';
 import { SystemSettingsTab } from '@components/settings/SettingsModal/SystemSettingsTab';
 import { PersonalSettingsTab } from '@components/settings/SettingsModal/PersonalSettingsTab';
@@ -42,7 +42,7 @@ function SectionCard({ bare, children }: { bare: boolean; children: ReactNode })
   if (bare) return <>{children}</>;
   return (
     <Card>
-      <Card.Body>{children}</Card.Body>
+      <CardContent>{children}</CardContent>
     </Card>
   );
 }

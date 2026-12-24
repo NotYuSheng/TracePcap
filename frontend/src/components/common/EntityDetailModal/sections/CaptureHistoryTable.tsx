@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Table } from '@govtechsg/sgds-react';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -48,45 +48,37 @@ export function CaptureHistoryTable({ history, historyLoading, historyError, onC
       {!historyLoading && !historyError && history.length > 0 && (
         <>
         <div className="rounded border overflow-hidden">
-          <Table size="sm" hover responsive className="mb-0">
-            <Table.Header className="table-light" style={{ fontSize: '0.8rem' }}>
-              <Table.Row>
-                <Table.HeaderCell className="text-muted fw-normal">File</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Capture Start</Table.HeaderCell>
-                <Table.HeaderCell className="text-end text-muted fw-normal">Packets</Table.HeaderCell>
-                <Table.HeaderCell className="text-end text-muted fw-normal">Bytes</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
+          <Table className="mb-0">
+            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+              <TableRow>
+                <TableHead className="text-muted fw-normal">File</TableHead>
+                <TableHead className="text-muted fw-normal">Capture Start</TableHead>
+                <TableHead className="text-end text-muted fw-normal">Packets</TableHead>
+                <TableHead className="text-end text-muted fw-normal">Bytes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {visible.map(entry => (
-                <Table.Row
-                  key={entry.fileId}
-                  style={{ cursor: 'pointer' }}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => { onClose(); navigate(`/analysis/${entry.fileId}`); }}
-                  onKeyDown={e => {
+                <TableRow key={entry.fileId} style={{ cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => { onClose(); navigate(`/analysis/${entry.fileId}`); }} onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       onClose();
                       navigate(`/analysis/${entry.fileId}`);
                     }
-                  }}
-                  title="Open in analysis"
-                >
-                  <Table.DataCell className="small">{entry.fileName}</Table.DataCell>
-                  <Table.DataCell className="small text-muted">
+                  }} title="Open in analysis">
+                  <TableCell className="small">{entry.fileName}</TableCell>
+                  <TableCell className="small text-muted">
                     {entry.startTime ? formatDateTime(entry.startTime) : '—'}
-                  </Table.DataCell>
-                  <Table.DataCell className="text-end small text-muted">
+                  </TableCell>
+                  <TableCell className="text-end small text-muted">
                     {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}
-                  </Table.DataCell>
-                  <Table.DataCell className="text-end small text-muted">
+                  </TableCell>
+                  <TableCell className="text-end small text-muted">
                     {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
-                  </Table.DataCell>
-                </Table.Row>
+                  </TableCell>
+                </TableRow>
               ))}
-            </Table.Body>
+            </TableBody>
           </Table>
         </div>
         {totalPages > 1 && (

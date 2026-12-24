@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { usePermission } from '@/features/me/useMe';
 import { RuleEditorModal } from '@/pages/System/RuleEditorModal';
@@ -70,22 +73,17 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
 
   return (
     <Card className="mb-4" data-testid="capture-rules-card">
-      <Card.Body className="py-3">
+      <CardContent className="py-3">
         <div className="d-flex align-items-center gap-2 mb-1">
           <h6 className="mb-0 me-auto">
             <i className="bi bi-shield-check me-2" aria-hidden="true" />
             Rules for this capture{' '}
             {rules.length > 0 && <span className="text-muted">({rules.length})</span>}
           </h6>
-          <Button
-            size="sm"
-            variant="outline-primary"
-            disabled={!canEdit}
-            onClick={() => {
+          <Button variant="outline" size="sm" disabled={!canEdit} onClick={() => {
               setEditing(null);
               setShowEditor(true);
-            }}
-          >
+            }}>
             <i className="bi bi-plus me-1" aria-hidden="true" />
             Add rule
           </Button>
@@ -122,63 +120,38 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           <ul className="list-unstyled mb-0 small">
             {rules.map(r => (
               <li key={r.id} className="d-flex align-items-center gap-2 border-top py-2">
-                <Form.Check
-                  type="switch"
-                  id={`cap-rule-on-${r.id}`}
-                  aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`}
-                  checked={r.enabled}
-                  disabled={!canEdit || busy}
-                  onChange={() =>
+                <Check type="switch" id={`cap-rule-on-${r.id}`} aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`} checked={r.enabled} disabled={!canEdit || busy} onChange={() =>
                     run(
                       () =>
                         detectionRulesService.update(r.id, { ...toInput(r), enabled: !r.enabled }),
                       r.enabled ? `${r.name} switched off.` : `${r.name} switched on; checking it against this capture…`
                     )
-                  }
-                />
+                  } />
                 <span className="me-auto">
                   <span className="font-monospace fw-semibold">{r.name}</span>{' '}
                   <span className="text-muted font-monospace">{describeCriteria(r)}</span>
                 </span>
-                <Button
-                  size="sm"
-                  variant="outline-secondary"
-                  aria-label={`Promote ${r.name} to a global rule`}
-                  disabled={!globalPerm.allowed || busy}
-                  title={globalPerm.allowed ? undefined : (globalPerm.reason ?? undefined)}
-                  onClick={() => {
+                <Button variant="outline" size="sm" aria-label={`Promote ${r.name} to a global rule`} disabled={!globalPerm.allowed || busy} title={globalPerm.allowed ? undefined : (globalPerm.reason ?? undefined)} onClick={() => {
                     setKeepOriginal(true);
                     setPromoting(r);
-                  }}
-                >
+                  }}>
                   <i className="bi bi-arrow-up-circle me-1" aria-hidden="true" />
                   Promote
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline-primary"
-                  aria-label={`${canEdit ? 'Edit' : 'View'} ${r.name}`}
-                  onClick={() => {
+                <Button variant="outline" size="sm" aria-label={`${canEdit ? 'Edit' : 'View'} ${r.name}`} onClick={() => {
                     setEditing(r);
                     setShowEditor(true);
-                  }}
-                >
+                  }}>
                   <i className={`bi ${canEdit ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline-danger"
-                  aria-label={`Delete ${r.name}`}
-                  disabled={!canEdit || busy}
-                  onClick={() => setDeleting(r)}
-                >
+                <Button variant="outline" size="sm" aria-label={`Delete ${r.name}`} disabled={!canEdit || busy} onClick={() => setDeleting(r)} className="text-destructive">
                   <i className="bi bi-trash" aria-hidden="true" />
                 </Button>
               </li>
             ))}
           </ul>
         )}
-      </Card.Body>
+      </CardContent>
 
       <RuleEditorModal
         show={showEditor}
@@ -195,32 +168,23 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
         }
       />
 
-      <Modal show={promoting !== null} onHide={() => !busy && setPromoting(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Promote to a global rule</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="small">
+      <Dialog open={promoting !== null} onOpenChange={(open) => { if (!open) !busy && setPromoting(null); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Promote to a global rule</DialogTitle>
+        </DialogHeader>
+        <div className="small">
           <p>
             Makes a global copy of <strong className="font-monospace">{promoting?.name}</strong>, so
             it flags matching conversations in every capture. Other captures show as out of date
             until the rules are re-applied to them.
           </p>
-          <Form.Check
-            id="promote-keep"
-            label="Keep this capture's rule as well"
-            checked={keepOriginal}
-            onChange={e => setKeepOriginal(e.target.checked)}
-            disabled={busy}
-          />
-        </Modal.Body>
-        <Modal.Footer>
+          <Check id="promote-keep" label="Keep this capture's rule as well" checked={keepOriginal} onChange={e => setKeepOriginal(e.target.checked)} disabled={busy} />
+        </div>
+        <DialogFooter>
           <Button variant="secondary" onClick={() => setPromoting(null)} disabled={busy}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={async () => {
+          <Button disabled={busy} onClick={async () => {
               const r = promoting;
               setPromoting(null);
               if (r)
@@ -228,38 +192,33 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                   () => detectionRulesService.promote(r.id, keepOriginal),
                   `${r.name} is now a global rule. Re-apply in Settings › Detection rules to check other captures.`
                 );
-            }}
-          >
+            }}>
             Promote
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
 
-      <Modal show={deleting !== null} onHide={() => !busy && setDeleting(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete rule</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="small">
+      <Dialog open={deleting !== null} onOpenChange={(open) => { if (!open) !busy && setDeleting(null); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Delete rule</DialogTitle>
+        </DialogHeader>
+        <div className="small">
           Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
           capture go with it. The deletion is recorded in the audit log.
-        </Modal.Body>
-        <Modal.Footer>
+        </div>
+        <DialogFooter>
           <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
             Cancel
           </Button>
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={async () => {
+          <Button variant="destructive" disabled={busy} onClick={async () => {
               const r = deleting;
               setDeleting(null);
               if (r) await run(() => detectionRulesService.remove(r.id), `${r.name} deleted.`);
-            }}
-          >
+            }}>
             Delete
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
     </Card>
   );
 }

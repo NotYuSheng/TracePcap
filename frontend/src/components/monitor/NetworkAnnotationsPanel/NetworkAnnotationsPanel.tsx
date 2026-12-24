@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -58,11 +58,11 @@ function AnnotationRow({
           autoFocus
         />
         <div className="d-flex gap-2">
-          <Button size="sm" variant="primary" onClick={handleSave} disabled={saving || !draft.trim()}>
+          <Button size="sm" onClick={handleSave} disabled={saving || !draft.trim()}>
             {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Save
           </Button>
-          <Button size="sm" variant="outline-secondary" onClick={() => { setEditing(false); setDraft(annotation.body); }} disabled={saving}>
+          <Button variant="outline" size="sm" onClick={() => { setEditing(false); setDraft(annotation.body); }} disabled={saving}>
             Cancel
           </Button>
         </div>
@@ -80,10 +80,10 @@ function AnnotationRow({
         </div>
       </div>
       <div className="d-flex gap-1 ms-2 flex-shrink-0">
-        <Button size="sm" variant="outline-secondary" onClick={() => setEditing(true)}>
+        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           <i className="bi bi-pencil" />
         </Button>
-        <Button size="sm" variant="outline-danger" onClick={handleDelete} disabled={deleting}>
+        <Button variant="outline" size="sm" onClick={handleDelete} disabled={deleting} className="text-destructive">
           {deleting ? <Spinner animation="border" size="sm" /> : <i className="bi bi-trash" />}
         </Button>
       </div>
@@ -167,7 +167,7 @@ export const NetworkAnnotationsPanel = ({
           value={body}
           onChange={e => setBody(e.target.value)}
         />
-        <Button size="sm" type="submit" variant="outline-primary" disabled={saving || !body.trim()}>
+        <Button variant="outline" size="sm" type="submit" disabled={saving || !body.trim()}>
           {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
           Add Annotation
         </Button>

@@ -2,7 +2,9 @@ import { formatDateTime, toMs } from '@/utils/formatters/time';
 
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeList } from '@/components/monitor/ChangeList';
 import { changeSummary } from '@/features/monitor/utils/describeChange';
@@ -148,32 +150,25 @@ export function NetworkTimeline({
             {chip('notes', 'Notes and events', counts.notes)}
           </div>
           <div className="nt-actions">
-            <Button size="sm" variant="outline-secondary" onClick={onAddNote}>
+            <Button variant="outline" size="sm" onClick={onAddNote}>
               <i className="bi bi-sticky me-1" aria-hidden="true" />
               Note
             </Button>
-            <Button size="sm" variant="outline-secondary" onClick={onAddEvent}>
+            <Button variant="outline" size="sm" onClick={onAddEvent}>
               <i className="bi bi-calendar-event me-1" aria-hidden="true" />
               Outside event
             </Button>
-            <Button size="sm" variant="link" className="p-0" onClick={onManage}>
+            <Button variant="link" size="sm" className="p-0" onClick={onManage}>
               Manage captures
             </Button>
           </div>
         </div>
         {paged && (
           <div className="nt-search">
-            <Form.Control
-              size="sm"
-              type="search"
-              placeholder="Search: capture name, event, note…"
-              aria-label="Search the timeline"
-              value={query}
-              onChange={e => {
+            <Input type="search" placeholder="Search: capture name, event, note…" aria-label="Search the timeline" value={query} onChange={e => {
                 setQuery(e.target.value);
                 setPage(1);
-              }}
-            />
+              }} className="h-8 text-sm" />
           </div>
         )}
         <ol className="nt-list">
@@ -225,12 +220,7 @@ export function NetworkTimeline({
                       ) : (
                         <>
                           <p className="nt-change-summary">{changeSummary(changes)}</p>
-                          <Button
-                            size="sm"
-                            variant="link"
-                            className="nt-link"
-                            onClick={() => setOpenChanges(prev => new Set(prev).add(s.id))}
-                          >
+                          <Button variant="link" size="sm" className="nt-link" onClick={() => setOpenChanges(prev => new Set(prev).add(s.id))}>
                             Show the {changes.length.toLocaleString()} changes
                           </Button>
                         </>
@@ -244,7 +234,7 @@ export function NetworkTimeline({
                     </p>
                   ))}
                   <div className="nt-capture-links">
-                    <Button size="sm" variant="link" className="nt-link" onClick={() => navigate(`/analysis/${s.fileId}`)}>
+                    <Button variant="link" size="sm" className="nt-link" onClick={() => navigate(`/analysis/${s.fileId}`)}>
                       Open the capture
                     </Button>
                   </div>
@@ -299,9 +289,9 @@ export function NetworkTimeline({
         />
       ) : (
         <Card className="nt-map-card">
-          <Card.Body>
+          <CardContent>
             <p className="text-muted mb-0">A capture's map and details show here once the network has one.</p>
-          </Card.Body>
+          </CardContent>
         </Card>
       )}
     </div>

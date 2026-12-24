@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { conversationService } from '@/features/conversation/services/conversationService';
@@ -45,7 +46,7 @@ function AboutButton() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About LLDP and CDP">
+      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About LLDP and CDP">
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -67,7 +68,7 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
   return (
     <div className="mb-3" data-testid="link-announcement">
       <div className="d-flex align-items-center gap-2 mb-1">
-        <Badge bg="secondary">{a.protocol}</Badge>
+        <Badge variant="secondary">{a.protocol}</Badge>
         <strong className="text-break">{a.systemName ?? a.mac}</strong>
       </div>
       <dl className="row small mb-0">
@@ -77,7 +78,7 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
         {a.capabilities.length > 0 && (
           <Row label="Says it is">
             {a.capabilities.map(c => (
-              <Badge key={c} bg="light" text="dark" className="border me-1 fw-normal">
+              <Badge key={c} variant="light" className="border me-1 fw-normal">
                 {CAPABILITY_LABEL[c] ?? c}
               </Badge>
             ))}

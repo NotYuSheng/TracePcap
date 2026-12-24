@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -115,7 +118,7 @@ export function LlmConnectionDrawer({
     });
 
   const locked = (s?: SystemSetting) =>
-    s && !s.editable ? <Form.Text muted>{s.lockedReason ?? "You can't change this here."}</Form.Text> : null;
+    s && !s.editable ? <p className="mt-1 block text-xs text-muted-foreground">{s.lockedReason ?? "You can't change this here."}</p> : null;
 
   return (
     <SideDrawer
@@ -126,19 +129,14 @@ export function LlmConnectionDrawer({
       footer={
         <>
           {overridden.length > 0 && (
-            <Button type="button" variant="link" className="me-auto" disabled={saving} onClick={reset}>
+            <Button variant="link" type="button" className="me-auto" disabled={saving} onClick={reset}>
               Reset to the deployment's values
             </Button>
           )}
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={saving}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            form="llm-connection-form"
-            variant="primary"
-            disabled={saving || !changed || incomplete}
-          >
+          <Button type="submit" form="llm-connection-form" disabled={saving || !changed || incomplete}>
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -167,45 +165,24 @@ export function LlmConnectionDrawer({
           The server Story, Insights and the chat send captures' details to. Enter its URL and key,
           pick one of its models, and test before saving.
         </p>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-base-url">Server URL</Form.Label>
-          <Form.Control
-            id="llm-base-url"
-            type="url"
-            value={baseUrl}
-            placeholder="http://host:1234/v1"
-            autoComplete="off"
-            onChange={e => setBaseUrl(e.target.value)}
-            disabled={saving || !urlSetting?.editable}
-          />
-          {locked(urlSetting) ?? <Form.Text muted>The API's base URL; it usually ends in /v1.</Form.Text>}
-        </Form.Group>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-api-key">API key</Form.Label>
-          <Form.Control
-            id="llm-api-key"
-            type="password"
-            value={apiKey}
-            autoComplete="new-password"
-            placeholder={keySetting?.set ? 'Leave blank to keep the current key' : 'Blank if the server needs none'}
-            onChange={e => setApiKey(e.target.value)}
-            disabled={saving || !keySetting?.editable}
-          />
+        <div className="mb-3">
+          <Label htmlFor="llm-base-url">Server URL</Label>
+          <Input id="llm-base-url" type="url" value={baseUrl} placeholder="http://host:1234/v1" autoComplete="off" onChange={e => setBaseUrl(e.target.value)} disabled={saving || !urlSetting?.editable} />
+          {locked(urlSetting) ?? <p className="mt-1 block text-xs text-muted-foreground">The API's base URL; it usually ends in /v1.</p>}
+        </div>
+        <div className="mb-3">
+          <Label htmlFor="llm-api-key">API key</Label>
+          <Input id="llm-api-key" type="password" value={apiKey} autoComplete="new-password" placeholder={keySetting?.set ? 'Leave blank to keep the current key' : 'Blank if the server needs none'} onChange={e => setApiKey(e.target.value)} disabled={saving || !keySetting?.editable} />
           {locked(keySetting)}
-        </Form.Group>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-model">Model</Form.Label>
+        </div>
+        <div className="mb-3">
+          <Label htmlFor="llm-model">Model</Label>
           {picking ? (
-            <Form.Select
-              id="llm-model"
-              value={offered ? model : UNLISTED}
-              onChange={e =>
+            <NativeSelect id="llm-model" value={offered ? model : UNLISTED} onChange={e =>
                 e.target.value === OTHER
                   ? setTyping(true)
                   : e.target.value !== UNLISTED && setModel(e.target.value)
-              }
-              disabled={saving || !modelSetting?.editable}
-            >
+              } disabled={saving || !modelSetting?.editable}>
               {!offered && (
                 <option value={UNLISTED}>{model ? `${model} (not on this server)` : 'Pick a model'}</option>
               )}
@@ -216,18 +193,12 @@ export function LlmConnectionDrawer({
                 </option>
               ))}
               <option value={OTHER}>Type another name…</option>
-            </Form.Select>
+            </NativeSelect>
           ) : (
-            <Form.Control
-              id="llm-model"
-              value={model}
-              autoComplete="off"
-              onChange={e => setModel(e.target.value)}
-              disabled={saving || !modelSetting?.editable}
-            />
+            <Input id="llm-model" value={model} autoComplete="off" onChange={e => setModel(e.target.value)} disabled={saving || !modelSetting?.editable} />
           )}
           {locked(modelSetting) ?? (
-            <Form.Text muted aria-live="polite">
+            <p aria-live="polite" className="mt-1 block text-xs text-muted-foreground">
               {listing ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-1" />
@@ -244,9 +215,9 @@ export function LlmConnectionDrawer({
                   Pick from the server's models
                 </Button>
               ) : null}
-            </Form.Text>
+            </p>
           )}
-        </Form.Group>
+        </div>
         <div className="mb-3">
           <LlmTestPanel
             // Only what differs from the saved values: testing those needs no permission.

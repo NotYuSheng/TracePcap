@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
@@ -60,12 +60,7 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
         value={notesDraft}
         onChange={e => setNotesDraft(e.target.value)}
       />
-      <Button
-        size="sm"
-        variant="primary"
-        onClick={handleSaveContext}
-        disabled={savingContext || !contextChanged}
-      >
+      <Button size="sm" onClick={handleSaveContext} disabled={savingContext || !contextChanged}>
         {savingContext
           ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
           : <><i className="bi bi-floppy me-1" />Save</>

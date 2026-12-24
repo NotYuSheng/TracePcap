@@ -2,7 +2,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { useState, useEffect, type CSSProperties } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
@@ -144,29 +144,11 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
       </div>
       <div className="d-flex flex-wrap gap-2">
         {pageItems.map(item => item.active ? (
-          <Button
-            key={item.mac}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="border-0 py-0 px-1"
-            style={{ fontSize: '0.75em', ...hashBadgeStyle(item.mac) }}
-            onClick={() => setSelectedMac({ mac: item.mac, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
-            title="View device history"
-          >
+          <Button variant="secondary" key={item.mac} type="button" size="sm" className="border-0 py-0 px-1" style={{ fontSize: '0.75em', ...hashBadgeStyle(item.mac) }} onClick={() => setSelectedMac({ mac: item.mac, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })} title="View device history">
             {item.mac}
           </Button>
         ) : (
-          <Button
-            key={item.entity.key}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className={absentBadge(item.entity).className}
-            style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
-            onClick={() => setSelectedAbsent(item.entity)}
-            title={absentBadge(item.entity).title}
-          >
+          <Button variant="secondary" key={item.entity.key} type="button" size="sm" className={absentBadge(item.entity).className} style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }} onClick={() => setSelectedAbsent(item.entity)} title={absentBadge(item.entity).title}>
             {item.entity.key}
           </Button>
         ))}

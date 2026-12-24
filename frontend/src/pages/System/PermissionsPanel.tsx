@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, Dropdown, Form, Modal } from '@govtechsg/sgds-react';
+import { Dropdown } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { env } from '@/config/env';
@@ -148,15 +153,9 @@ export function PermissionsPanel() {
   return (
     <div className="roles-layout">
       <Card className="roles-list-card">
-        <Card.Body>
+        <CardContent>
           {canManage && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline-primary"
-              className="w-100 mb-3"
-              onClick={() => setForm('new')}
-            >
+            <Button variant="outline" type="button" size="sm" className="w-100 mb-3" onClick={() => setForm('new')}>
               <i className="bi bi-plus-lg me-1" aria-hidden="true" />
               New role
             </Button>
@@ -206,13 +205,7 @@ export function PermissionsPanel() {
               <label htmlFor="default-role" className="mb-1">
                 Someone whose sign-in carries none of these roles is a
               </label>
-              <Form.Select
-                id="default-role"
-                size="sm"
-                value={defaultRole?.key ?? ''}
-                disabled={!canManage || saving}
-                onChange={e => save(e.target.value, { defaultRole: true })}
-              >
+              <NativeSelect id="default-role" size="sm" value={defaultRole?.key ?? ''} disabled={!canManage || saving} onChange={e => save(e.target.value, { defaultRole: true })}>
                 {roles
                   .filter(r => r.editable)
                   .map(r => (
@@ -220,17 +213,17 @@ export function PermissionsPanel() {
                       {r.label}
                     </option>
                   ))}
-              </Form.Select>
+              </NativeSelect>
             </div>
           )}
           <p className="small text-muted mt-3 mb-0" data-testid="my-roles">
             You: <strong className="text-body">{mine.length ? mine.join(', ') : 'no role'}</strong>
           </p>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       <Card className="roles-detail-card">
-        <Card.Body>
+        <CardContent>
           <div className="d-flex align-items-center flex-wrap gap-2">
             <h3 className="h5 mb-0">{role.label}</h3>
             <span className="roles-tag">{role.builtIn ? 'built-in' : 'custom'}</span>
@@ -265,21 +258,11 @@ export function PermissionsPanel() {
               )}
               {canManage && !role.builtIn && (
                 <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline-secondary"
-                    onClick={() => setForm('edit')}
-                  >
+                  <Button variant="outline" type="button" size="sm" onClick={() => setForm('edit')}>
                     <i className="bi bi-pencil me-1" aria-hidden="true" />
                     Edit
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline-danger"
-                    onClick={() => setConfirmDelete(true)}
-                  >
+                  <Button variant="outline" type="button" size="sm" onClick={() => setConfirmDelete(true)} className="text-destructive">
                     <i className="bi bi-trash me-1" aria-hidden="true" />
                     Delete role
                   </Button>
@@ -362,14 +345,7 @@ export function PermissionsPanel() {
                   const id = `perm-${role.key}-${p.action}`;
                   return (
                     <div key={p.action} className="roles-perm">
-                      <Form.Check
-                        type="checkbox"
-                        id={id}
-                        checked={role.permissions.includes(p.action)}
-                        disabled={!canManage || !role.editable || p.fixed || saving}
-                        aria-label={`${role.label}: ${p.label}`}
-                        onChange={e => toggle(role, p.action, e.target.checked)}
-                      />
+                      <Check type="checkbox" id={id} checked={role.permissions.includes(p.action)} disabled={!canManage || !role.editable || p.fixed || saving} aria-label={`${role.label}: ${p.label}`} onChange={e => toggle(role, p.action, e.target.checked)} />
                       <label htmlFor={id} className="roles-perm-text">
                         <span>{p.label}</span>
                         <span className="small text-muted d-block">{p.description}</span>
@@ -380,7 +356,7 @@ export function PermissionsPanel() {
               </section>
             ))}
           </div>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       <RoleFormModal
@@ -390,11 +366,11 @@ export function PermissionsPanel() {
         onHide={() => setForm(null)}
         onSubmit={submitForm}
       />
-      <Modal show={confirmDelete} onHide={() => !deleting && setConfirmDelete(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete {role.label}?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <Dialog open={confirmDelete} onOpenChange={(open) => { if (!open) !deleting && setConfirmDelete(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Delete {role.label}?</DialogTitle>
+        </DialogHeader>
+        <div>
           <p className="mb-2">
             Anyone Keycloak gives <code>{role.key}</code> stops getting anything from it at their
             next request. If that leaves them with no TracePcap role, they get the default role (
@@ -404,22 +380,17 @@ export function PermissionsPanel() {
             The client role stays in Keycloak; remove it there too if no other app uses it. The
             deletion is recorded in the audit log.
           </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            type="button"
-            variant="outline-secondary"
-            onClick={() => setConfirmDelete(false)}
-            disabled={deleting}
-          >
+        </div>
+        <DialogFooter>
+          <Button variant="outline" type="button" onClick={() => setConfirmDelete(false)} disabled={deleting}>
             Cancel
           </Button>
-          <Button type="button" variant="outline-danger" onClick={remove} disabled={deleting}>
+          <Button variant="outline" type="button" onClick={remove} disabled={deleting} className="text-destructive">
             {deleting && <Spinner animation="border" size="sm" className="me-1" />}
             Delete role
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
     </div>
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -61,25 +64,14 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
       footer={
         <>
           {setting.overridden && (
-            <Button
-              type="button"
-              variant="link"
-              className="me-auto"
-              disabled={saving}
-              onClick={() => run(() => settingsService.resetSystemSetting(setting.key))}
-            >
+            <Button variant="link" type="button" className="me-auto" disabled={saving} onClick={() => run(() => settingsService.resetSystemSetting(setting.key))}>
               Reset to the deployment's value
             </Button>
           )}
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={saving}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            form="edit-setting-form"
-            variant="primary"
-            disabled={saving || unchanged || value.trim() === ''}
-          >
+          <Button type="submit" form="edit-setting-form" disabled={saving || unchanged || value.trim() === ''}>
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -105,45 +97,30 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
           </Alert>
         )}
         {setting.description && <p className="small text-muted">{setting.description}</p>}
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor={inputId}>Value</Form.Label>
+        <div className="mb-3">
+          <Label htmlFor={inputId}>Value</Label>
           {setting.type === 'CHOICE' ? (
-            <Form.Select
-              id={inputId}
-              value={value}
-              onChange={e => setValue(e.target.value)}
-              disabled={saving}
-            >
+            <NativeSelect id={inputId} value={value} onChange={e => setValue(e.target.value)} disabled={saving}>
               {(setting.choices ?? []).map(c => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           ) : (
-            <Form.Control
-              id={inputId}
-              value={value}
-              type={setting.secret ? 'password' : setting.type === 'URL' ? 'url' : 'text'}
-              autoComplete={setting.secret ? 'new-password' : 'off'}
-              placeholder={
+            <Input id={inputId} value={value} type={setting.secret ? 'password' : setting.type === 'URL' ? 'url' : 'text'} autoComplete={setting.secret ? 'new-password' : 'off'} placeholder={
                 setting.secret
                   ? setting.set
                     ? 'Enter a new key to replace the current one'
                     : 'Enter the key'
                   : undefined
-              }
-              inputMode={
+              } inputMode={
                 setting.type === 'INT' || setting.type === 'RATIO' || setting.type === 'DECIMAL'
                   ? 'decimal'
                   : undefined
-              }
-              onChange={e => setValue(e.target.value)}
-              disabled={saving}
-              autoFocus
-            />
+              } onChange={e => setValue(e.target.value)} disabled={saving} autoFocus />
           )}
-          <Form.Text muted>
+          <p className="mt-1 block text-xs text-muted-foreground">
             {setting.secret ? (
               <>A secret: it's never shown again once saved. </>
             ) : (
@@ -154,8 +131,8 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
             )}
             (<span className="font-monospace">{setting.key}</span>).
             {setting.takesEffect && <> Takes effect: {setting.takesEffect}</>}
-          </Form.Text>
-        </Form.Group>
+          </p>
+        </div>
         <p className="small mb-0">
           Applies to everyone using this install, and is recorded in the audit log
           {setting.secret ? ' (that it changed, not the key)' : ''}.

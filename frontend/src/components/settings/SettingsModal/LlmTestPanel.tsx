@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { settingsService, type LlmTestResult } from '@/features/settings';
 
@@ -48,7 +48,7 @@ export function LlmTestPanel({
 
   return (
     <div className="llm-test">
-      <Button size="sm" variant="outline-primary" onClick={run} disabled={running}>
+      <Button variant="outline" size="sm" onClick={run} disabled={running}>
         {running ? (
           <>
             <Spinner animation="border" size="sm" className="me-2" />
@@ -89,14 +89,7 @@ export function LlmTestPanel({
             <div className="small">
               <span className="text-muted me-1">The server's models:</span>
               {result.models.map(m => (
-                <Button
-                  key={m}
-                  size="sm"
-                  variant={m === result.model ? 'primary' : 'outline-secondary'}
-                  className="me-1 mb-1 py-0"
-                  onClick={() => onPickModel(m)}
-                  disabled={m === result.model}
-                >
+                <Button key={m} size="sm" variant={m === result.model ? 'default' : 'outline'} className="me-1 mb-1 py-0" onClick={() => onPickModel(m)} disabled={m === result.model}>
                   {m}
                 </Button>
               ))}

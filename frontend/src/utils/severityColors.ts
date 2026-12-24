@@ -35,8 +35,8 @@ export function severityIcon(severity: string | null | undefined): string {
   return SEVERITY_ICON[severity as MonitorSeverity] ?? 'bi-circle-fill';
 }
 
-/** A Story finding's severity (CRITICAL, HIGH, MEDIUM, LOW) as a Badge's `bg` variant. */
-export function findingBadgeBg(severity: string | null | undefined): string {
+/** A Story finding's severity (CRITICAL, HIGH, MEDIUM, LOW) as a Badge's variant. */
+export function findingBadgeBg(severity: string | null | undefined): 'danger' | 'warning' | 'info' | 'secondary' {
   switch (severity) {
     case 'CRITICAL': return 'danger';
     case 'HIGH': return 'warning';

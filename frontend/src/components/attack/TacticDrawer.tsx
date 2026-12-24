@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { SideDrawer } from '@components/common/SideDrawer';
 import type { CategoryStatus, TechniqueEvidence } from '@/types';
 import type { HostAttackFlow } from '@/features/attack/types';
@@ -105,7 +108,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
   const inForm = mode.kind !== 'view';
   const footer = inForm ? (
     <>
-      <Button type="button" variant="secondary" disabled={busy} onClick={() => setMode({ kind: 'view' })}>Cancel</Button>
+      <Button variant="secondary" type="button" disabled={busy} onClick={() => setMode({ kind: 'view' })}>Cancel</Button>
       <Button type="submit" form={FORM_ID} disabled={busy || !reason.trim() || (mode.kind === 'add' && !idOk)}>
         {mode.kind === 'add' ? 'Add it' : 'Dismiss it'}
       </Button>
@@ -137,23 +140,21 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           ) : (
             <>
               <div>
-                <Form.Label htmlFor="attack-add-id" className="small mb-1">Technique id (leave empty for the tactic alone)</Form.Label>
-                <Form.Control id="attack-add-id" value={techniqueId} placeholder="T1071" isInvalid={!idOk}
-                  onChange={e => setTechniqueId(e.target.value)} />
+                <Label htmlFor="attack-add-id" className="small mb-1">Technique id (leave empty for the tactic alone)</Label>
+                <Input id="attack-add-id" value={techniqueId} placeholder="T1071" aria-invalid={!idOk} onChange={e => setTechniqueId(e.target.value)} />
                 {!idOk && <div className="small text-danger">A technique id looks like T1071 or T1071.001.</div>}
               </div>
               <div>
-                <Form.Label htmlFor="attack-add-name" className="small mb-1">Its name</Form.Label>
-                <Form.Control id="attack-add-name" value={name} maxLength={NAME_MAX} placeholder="Application Layer Protocol"
-                  onChange={e => setName(e.target.value)} />
+                <Label htmlFor="attack-add-name" className="small mb-1">Its name</Label>
+                <Input id="attack-add-name" value={name} maxLength={NAME_MAX} placeholder="Application Layer Protocol" onChange={e => setName(e.target.value)} />
               </div>
             </>
           )}
           <div>
-            <Form.Label htmlFor="attack-call-reason" className="small mb-1">
+            <Label htmlFor="attack-call-reason" className="small mb-1">
               {mode.kind === 'dismiss' ? "Why isn't it right here?" : 'Why: what in this capture shows it'}
-            </Form.Label>
-            <Form.Control id="attack-call-reason" as="textarea" rows={3} value={reason} onChange={e => setReason(e.target.value)} />
+            </Label>
+            <Textarea id="attack-call-reason" rows={3} value={reason} onChange={e => setReason(e.target.value)} />
           </div>
           {error && <p className="small text-danger mb-0">{error}</p>}
         </form>
@@ -185,11 +186,11 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                       <span className="small text-muted">{t.evidence}</span>
                     </div>
                     {t.source === 'ANALYST' ? (
-                      <Button type="button" variant="link" size="sm" className="p-0" disabled={busy} onClick={() => remove(t)}>
+                      <Button variant="link" type="button" size="sm" className="p-0" disabled={busy} onClick={() => remove(t)}>
                         Remove
                       </Button>
                     ) : (
-                      <Button type="button" variant="link" size="sm" className="p-0" onClick={() => open({ kind: 'dismiss', technique: t })}>
+                      <Button variant="link" type="button" size="sm" className="p-0" onClick={() => open({ kind: 'dismiss', technique: t })}>
                         I disagree
                       </Button>
                     )}
@@ -210,7 +211,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                       {d.reason}
                       {d.actor ? ` (${d.actor})` : ''}
                     </span>
-                    <Button type="button" variant="link" size="sm" className="p-0" disabled={busy} onClick={() => undo(d.techniqueId)}>
+                    <Button variant="link" type="button" size="sm" className="p-0" disabled={busy} onClick={() => undo(d.techniqueId)}>
                       Undo
                     </Button>
                   </li>
@@ -220,7 +221,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           )}
 
           <div>
-            <Button type="button" variant="outline-primary" size="sm" onClick={() => open({ kind: 'add' })}>
+            <Button variant="outline" type="button" size="sm" onClick={() => open({ kind: 'add' })}>
               Add a technique
             </Button>
             {error && <p className="small text-danger mt-2 mb-0">{error}</p>}

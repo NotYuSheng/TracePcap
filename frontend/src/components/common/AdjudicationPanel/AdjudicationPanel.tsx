@@ -1,6 +1,10 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -75,29 +79,24 @@ function LabelField({
   const mode = otherSelected || isOtherValue ? OTHER : value;
   if (!options || options.length === 0) {
     return (
-      <Form.Control size="sm" className="mb-2" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
+      <Input className="h-8 text-sm mb-2" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
     );
   }
   return (
     <>
-      <Form.Select
-        size="sm"
-        className="mb-2"
-        value={mode}
-        onChange={e => {
+      <NativeSelect size="sm" className="mb-2" value={mode} onChange={e => {
           const v = e.target.value;
           setOtherSelected(v === OTHER);
           onChange(v === OTHER ? '' : v);
-        }}
-      >
+        }}>
         <option value="">Select a label…</option>
         {options.map(o => (
           <option key={o} value={o}>{o}</option>
         ))}
         <option value={OTHER}>Other…</option>
-      </Form.Select>
+      </NativeSelect>
       {mode === OTHER && (
-        <Form.Control size="sm" className="mb-2" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
+        <Input className="h-8 text-sm mb-2" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
       )}
     </>
   );
@@ -263,14 +262,7 @@ export function AdjudicationPanel({
       <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center justify-content-between">
         <span>{title}</span>
         {!loading && !override && !overriding && (
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            className="py-0"
-            style={{ fontSize: '0.75rem' }}
-            onClick={() => { setOverriding(true); setOverrideLabel(''); }}
-            disabled={locked}
-          >
+          <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={() => { setOverriding(true); setOverrideLabel(''); }} disabled={locked}>
             <i className="bi bi-pencil me-1" />I disagree
           </Button>
         )}
@@ -336,27 +328,12 @@ export function AdjudicationPanel({
                   ? verdict.candidates.map(c => c.label)
                   : [verdict.label]
                 ).map(label => (
-                  <Button
-                    key={label}
-                    variant="outline-primary"
-                    size="sm"
-                    className="py-0"
-                    style={{ fontSize: '0.72rem' }}
-                    onClick={() => handleResolve(label)}
-                    disabled={busy || locked}
-                  >
+                  <Button variant="outline" key={label} size="sm" className="py-0" style={{ fontSize: '0.72rem' }} onClick={() => handleResolve(label)} disabled={busy || locked}>
                     <i className="bi bi-check2 me-1" />{label}
                   </Button>
                 ))}
                 {/* None of the candidates is right — set a different answer via the override editor. */}
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
-                  className="py-0"
-                  style={{ fontSize: '0.72rem' }}
-                  onClick={() => { setOverriding(true); setOverrideLabel(''); }}
-                  disabled={busy || locked}
-                >
+                <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.72rem' }} onClick={() => { setOverriding(true); setOverrideLabel(''); }} disabled={busy || locked}>
                   <i className="bi bi-pencil me-1" />Other…
                 </Button>
               </div>
@@ -375,12 +352,7 @@ export function AdjudicationPanel({
                 )}
                 . Re-affirm the answer, or revert to the machine verdict below.
               </div>
-              <Button
-                variant="outline-primary"
-                size="sm"
-                className="py-0 mt-1"
-                style={{ fontSize: '0.72rem' }}
-                onClick={() =>
+              <Button variant="outline" size="sm" className="py-0 mt-1" style={{ fontSize: '0.72rem' }} onClick={() =>
                   runAction('Re-affirming the override', async () => {
                     // Re-saving the same answer flips the row to MANUAL server-side, clearing the
                     // stale flags and re-baselining drift from this snapshot.
@@ -389,9 +361,7 @@ export function AdjudicationPanel({
                     refresh();
                     onChanged();
                   })
-                }
-                disabled={busy || locked}
-              >
+                } disabled={busy || locked}>
                 <i className="bi bi-check-lg me-1" />Re-affirm “{override.label}”
               </Button>
             </Alert>
@@ -405,14 +375,7 @@ export function AdjudicationPanel({
                 Overridden by <strong>{attributed(override.actor)}</strong>
                 {override.rationale && <>: {override.rationale}</>}
               </div>
-              <Button
-                variant="link"
-                size="sm"
-                className="p-0 mt-1 text-muted"
-                style={{ fontSize: '0.72rem' }}
-                onClick={handleClearOverride}
-                disabled={busy || locked}
-              >
+              <Button variant="link" size="sm" className="p-0 mt-1 text-muted" style={{ fontSize: '0.72rem' }} onClick={handleClearOverride} disabled={busy || locked}>
                 <i className="bi bi-arrow-counterclockwise me-1" />Revert to machine verdict
               </Button>
             </Alert>
@@ -427,20 +390,12 @@ export function AdjudicationPanel({
                 options={labelOptions}
                 placeholder="Correct label (e.g. Domain Controller)"
               />
-              <Form.Control
-                as="textarea"
-                size="sm"
-                rows={2}
-                className="mb-2"
-                placeholder="Why (optional)"
-                value={overrideRationale}
-                onChange={e => setOverrideRationale(e.target.value)}
-              />
+              <Textarea rows={2} className="mb-2" placeholder="Why (optional)" value={overrideRationale} onChange={e => setOverrideRationale(e.target.value)} />
               <div className="d-flex gap-2">
-                <Button variant="primary" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={handleSaveOverride} disabled={busy || locked || !overrideLabel.trim()}>
+                <Button size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={handleSaveOverride} disabled={busy || locked || !overrideLabel.trim()}>
                   {busy ? <><Spinner size="sm" className="me-1" />Saving…</> : <><i className="bi bi-floppy me-1" />Save override</>}
                 </Button>
-                <Button variant="outline-secondary" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={() => setOverriding(false)} disabled={busy || locked}>
+                <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={() => setOverriding(false)} disabled={busy || locked}>
                   Cancel
                 </Button>
               </div>
@@ -475,14 +430,7 @@ export function AdjudicationPanel({
                 Analyst evidence{evidence.length > 0 ? ` (${evidence.length})` : ''}
               </span>
               {!addingEvidence && (
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="p-0 text-muted"
-                  style={{ fontSize: '0.72rem' }}
-                  onClick={() => { setEditingEvidenceId(null); setEvLabel(''); setEvWeight(40); setEvReason(''); setAddingEvidence(true); }}
-                  disabled={locked}
-                >
+                <Button variant="link" size="sm" className="p-0 text-muted" style={{ fontSize: '0.72rem' }} onClick={() => { setEditingEvidenceId(null); setEvLabel(''); setEvWeight(40); setEvReason(''); setAddingEvidence(true); }} disabled={locked}>
                   <i className="bi bi-plus-circle me-1" />Add evidence
                 </Button>
               )}
@@ -538,15 +486,10 @@ export function AdjudicationPanel({
             titleId="evidence-edit-title"
             footer={
               <>
-                <Button variant="outline-secondary" size="sm" onClick={resetEvidenceForm} disabled={busy || locked}>
+                <Button variant="outline" size="sm" onClick={resetEvidenceForm} disabled={busy || locked}>
                   Cancel
                 </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSaveEvidence}
-                  disabled={busy || locked || !evLabel.trim() || !evReason.trim()}
-                >
+                <Button size="sm" onClick={handleSaveEvidence} disabled={busy || locked || !evLabel.trim() || !evReason.trim()}>
                   {busy ? (
                     <><Spinner size="sm" className="me-1" />Saving…</>
                   ) : (
@@ -556,14 +499,14 @@ export function AdjudicationPanel({
               </>
             }
           >
-            <Form.Label className="small mb-1">Supports which label</Form.Label>
+            <Label className="small mb-1">Supports which label</Label>
             <LabelField
               value={evLabel}
               onChange={setEvLabel}
               options={labelOptions}
               placeholder="e.g. SERVER"
             />
-            <Form.Label className="small mb-1">Weight: {evWeight}</Form.Label>
+            <Label className="small mb-1">Weight: {evWeight}</Label>
             <input
               type="range"
               min={1}
@@ -578,16 +521,8 @@ export function AdjudicationPanel({
               40–60, and 70+ should mean you are about as sure as the strongest signal already
               shown.
             </div>
-            <Form.Label className="small mb-1">Reason (required)</Form.Label>
-            <Form.Control
-              as="textarea"
-              size="sm"
-              rows={3}
-              className="mb-2"
-              placeholder="e.g. confirmed running sshd out-of-band"
-              value={evReason}
-              onChange={e => setEvReason(e.target.value)}
-            />
+            <Label className="small mb-1">Reason (required)</Label>
+            <Textarea rows={3} className="mb-2" placeholder="e.g. confirmed running sshd out-of-band" value={evReason} onChange={e => setEvReason(e.target.value)} />
             <div className="text-muted" style={{ fontSize: '0.72rem' }}>
               Evidence informs the vote and shows in the trail — it does not override the machine.
               Use “I disagree” to set the answer directly.

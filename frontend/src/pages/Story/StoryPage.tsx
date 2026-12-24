@@ -3,7 +3,10 @@ import { formatDateTime } from '@/utils/formatters/time';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
-import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -156,14 +159,14 @@ export const StoryPage = () => {
   );
 
   const howItWorks = (
-    <Modal show={showHowItWorks} onHide={() => setShowHowItWorks(false)} size="lg" scrollable>
-      <Modal.Header closeButton>
-        <Modal.Title>How the story is written</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
+    <Dialog open={showHowItWorks} onOpenChange={(open) => { if (!open) setShowHowItWorks(false); }}><DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogHeader>
+        <DialogTitle>How the story is written</DialogTitle>
+      </DialogHeader>
+      <div>
         <StoryHowItWorks />
-      </Modal.Body>
-    </Modal>
+      </div>
+    </DialogContent></Dialog>
   );
 
   const rereadInvestigation = useCallback(() => setInvestigationRev(r => r + 1), []);
@@ -203,7 +206,7 @@ export const StoryPage = () => {
       <div className="story-start">
         {summary}
         <Card className="story-start-card" data-testid="story-waiting">
-          <Card.Body>
+          <CardContent>
             <span className="story-pill story-pill-writing">Queued</span>
             <h1 className="story-start-title">The story is waiting its turn</h1>
             <p className="text-muted">
@@ -214,11 +217,11 @@ export const StoryPage = () => {
               leave this page; it shows here when it is ready.
             </p>
             {job.trigger !== 'UPLOAD' && (
-              <Button variant="outline-secondary" size="sm" onClick={() => cancelJob()}>
+              <Button variant="outline" size="sm" onClick={() => cancelJob()}>
                 Cancel
               </Button>
             )}
-          </Card.Body>
+          </CardContent>
         </Card>
       </div>
     );
@@ -250,28 +253,13 @@ export const StoryPage = () => {
           Edit the prompt below to reduce its size (e.g. remove findings or aggregates sections),
           then retry:
         </p>
-        <Form.Control
-          as="textarea"
-          size="sm"
-          className="font-monospace mb-3"
-          rows={20}
-          value={editablePrompt}
-          onChange={e => setEditablePrompt(e.target.value)}
-        />
+        <Textarea className="font-monospace mb-3" rows={20} value={editablePrompt} onChange={e => setEditablePrompt(e.target.value)} />
         <div className="d-flex gap-2">
-          <Button
-            variant="primary"
-            onClick={() => handleGenerateStory(editablePrompt)}
-            disabled={generating}
-          >
+          <Button onClick={() => handleGenerateStory(editablePrompt)} disabled={generating}>
             <i className="bi bi-arrow-repeat me-2"></i>
             Retry with edited prompt
           </Button>
-          <Button
-            variant="outline-secondary"
-            onClick={() => { setContextError(null); setEditablePrompt(''); }}
-            disabled={generating}
-          >
+          <Button variant="outline" onClick={() => { setContextError(null); setEditablePrompt(''); }} disabled={generating}>
             Start over
           </Button>
         </div>
@@ -295,7 +283,7 @@ export const StoryPage = () => {
       <div className="story-start">
         {summary}
         <Card className="story-start-card" data-testid="story-background">
-          <Card.Body>
+          <CardContent>
             <span className="story-pill story-pill-writing">
               {background.status === 'QUEUED' ? 'Queued' : 'Writing…'}
             </span>
@@ -308,7 +296,7 @@ export const StoryPage = () => {
               It was asked for when this capture was uploaded and is written in the background, one
               capture at a time. You can leave this page; it shows here when it is ready.
             </p>
-          </Card.Body>
+          </CardContent>
         </Card>
       </div>
     );
@@ -341,7 +329,7 @@ export const StoryPage = () => {
           </Alert>
         )}
         <Card className="story-start-card">
-          <Card.Body>
+          <CardContent>
             <span className="story-pill">No story yet</span>
             <h1 className="story-start-title">Have the LLM write this capture's story</h1>
             <p className="text-muted">
@@ -352,12 +340,12 @@ export const StoryPage = () => {
               </Button>
             </p>
             {settings}
-            <Button variant="primary" className="mt-3" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
+            <Button className="mt-3" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
               <i className="bi bi-stars me-2" aria-hidden="true"></i>
               Write the story
             </Button>
             <PermissionLock action="ASK_AI" className="ms-2 mt-3" />
-          </Card.Body>
+          </CardContent>
         </Card>
         {howItWorks}
       </div>
@@ -384,7 +372,7 @@ export const StoryPage = () => {
         <Button variant="link" size="sm" onClick={() => setShowHowItWorks(true)}>
           How it works
         </Button>
-        <Button variant="outline-primary" size="sm" onClick={() => setShowRegenerate(true)} disabled={generating || !ai.allowed}>
+        <Button variant="outline" size="sm" onClick={() => setShowRegenerate(true)} disabled={generating || !ai.allowed}>
           <i className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} me-1`} aria-hidden="true"></i>
           {generating ? 'Writing…' : 'Regenerate…'}
         </Button>
@@ -428,16 +416,13 @@ export const StoryPage = () => {
         wide
         footer={
           <>
-            <Button variant="outline-secondary" onClick={() => setShowRegenerate(false)}>
+            <Button variant="outline" onClick={() => setShowRegenerate(false)}>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
+            <Button onClick={() => {
                 setShowRegenerate(false);
                 handleGenerateStory();
-              }}
-            >
+              }}>
               Regenerate
             </Button>
           </>

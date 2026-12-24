@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ButtonGroup, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -101,18 +102,13 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
             the groups it talks to.
           </p>
         </SourceTag>
-        <ButtonGroup size="sm" className="ms-auto" aria-label="Group by">
+        <div className="inline-flex items-center gap-1 ms-auto" aria-label="Group by" role="group">
           {(Object.keys(VIEW_LABEL) as View[]).map(v => (
-            <Button
-              key={v}
-              variant={view === v ? 'primary' : 'outline-primary'}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-            >
+            <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
             </Button>
           ))}
-        </ButtonGroup>
+        </div>
       </div>
 
       {!data ? (
@@ -280,15 +276,7 @@ function GroupDrawer({
 
             <h3 className="ov-group-h">Hosts</h3>
             {members.length > MEMBERS_SHOWN && (
-              <Form.Control
-                type="search"
-                size="sm"
-                placeholder="Search addresses"
-                aria-label="Search this group's hosts"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                className="mb-2"
-              />
+              <Input type="search" placeholder="Search addresses" aria-label="Search this group's hosts" value={query} onChange={e => setQuery(e.target.value)} className="h-8 text-sm mb-2" />
             )}
             <table className="ov-group-table">
               <thead>

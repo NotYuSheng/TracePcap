@@ -1,6 +1,10 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Check } from '@components/common/Check';
 import { Link } from 'react-router-dom';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@/components/common/Pagination';
@@ -250,31 +254,16 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
             )}
 
             <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <Form.Label htmlFor="devices-search" className="visually-hidden">
+              <Label htmlFor="devices-search" className="visually-hidden">
                 Search devices
-              </Form.Label>
-              <Form.Control
-                id="devices-search"
-                type="search"
-                size="sm"
-                placeholder="Search name, MAC, address, vendor or label"
-                value={q}
-                onChange={e => setQ(e.target.value)}
-                style={{ flex: '1 1 280px', maxWidth: 420 }}
-              />
+              </Label>
+              <Input id="devices-search" type="search" placeholder="Search name, MAC, address, vendor or label" value={q} onChange={e => setQ(e.target.value)} style={{ flex: '1 1 280px', maxWidth: 420 }} className="h-8 text-sm" />
               <div role="group" aria-label="Show" className="d-flex gap-1">
                 {chips.map(c => (
-                  <Button
-                    key={c.key}
-                    type="button"
-                    size="sm"
-                    variant={filter === c.key ? 'primary' : 'outline-secondary'}
-                    aria-pressed={filter === c.key}
-                    onClick={() => {
+                  <Button key={c.key} type="button" size="sm" variant={filter === c.key ? 'default' : 'outline'} aria-pressed={filter === c.key} onClick={() => {
                       setFilter(c.key);
                       setPage(1);
-                    }}
-                  >
+                    }}>
                     {c.label}
                     {c.count != null && (
                       <>
@@ -285,17 +274,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                   </Button>
                 ))}
               </div>
-              <Form.Check
-                type="switch"
-                id="devices-observed-names"
-                className="mb-0 small align-self-center"
-                label="Observed names only"
-                checked={observedOnly}
-                onChange={e => {
+              <Check type="switch" id="devices-observed-names" className="mb-0 small align-self-center" label="Observed names only" checked={observedOnly} onChange={e => {
                   setObservedOnly(e.target.checked);
                   setPage(1);
-                }}
-              />
+                }} />
             </div>
 
             {error && (
@@ -348,34 +330,24 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                       </ul>
                     </div>
                     <div className="d-flex gap-2 flex-shrink-0">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="primary"
-                        onClick={() =>
+                      <Button type="button" size="sm" onClick={() =>
                           setPending({
                             macA: sg.macA,
                             macB: sg.macB,
                             name: sg.nameB ?? sg.macB,
                             decision: 'same',
                           })
-                        }
-                      >
+                        }>
                         Same device
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline-secondary"
-                        onClick={() =>
+                      <Button variant="outline" type="button" size="sm" onClick={() =>
                           setPending({
                             macA: sg.macA,
                             macB: sg.macB,
                             name: sg.nameB ?? sg.macB,
                             decision: 'not_same',
                           })
-                        }
-                      >
+                        }>
                         Not the same
                       </Button>
                     </div>
@@ -533,10 +505,10 @@ function DecisionModal({
       titleId="same-device-title"
       footer={
         <>
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={busy}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button type="button" variant="primary" onClick={save} disabled={busy || !reason.trim()}>
+          <Button type="button" onClick={save} disabled={busy || !reason.trim()}>
             {same ? 'Link as one device' : 'Mark as different'}
           </Button>
         </>
@@ -556,19 +528,12 @@ function DecisionModal({
             {err}
           </Alert>
         )}
-        <Form.Label htmlFor="device-link-reason">Reason</Form.Label>
-        <Form.Control
-          id="device-link-reason"
-          as="textarea"
-          rows={2}
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-          placeholder={
+        <Label htmlFor="device-link-reason">Reason</Label>
+        <Textarea id="device-link-reason" rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder={
             same
               ? "e.g. Bob's phone rotated its private address"
               : 'e.g. two staff with the same phone model'
-          }
-        />
+          } />
       </div>
     </SideDrawer>
   );

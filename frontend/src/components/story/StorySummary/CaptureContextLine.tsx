@@ -1,6 +1,6 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { CaptureContext } from '@/types';
 import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import { contextParts, vantageDescribed } from '@/features/insights/captureContext';

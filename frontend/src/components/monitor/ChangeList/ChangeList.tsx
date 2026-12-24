@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeEventBadge } from '@/components/monitor/ChangeEventBadge/ChangeEventBadge';
 import { changeKind, changeSummary, describeEvent } from '@/features/monitor/utils/describeChange';
@@ -88,49 +89,32 @@ export function ChangeList({
             })}
           </div>
           {kinds.length > 1 && (
-            <Form.Select
-              size="sm"
-              aria-label="Kind of change"
-              value={kind}
-              onChange={e => {
+            <NativeSelect size="sm" aria-label="Kind of change" value={kind} onChange={e => {
                 setKind(e.target.value);
                 reset();
-              }}
-            >
+              }}>
               <option value="ALL">Every kind</option>
               {kinds.map(k => (
                 <option key={k} value={k}>
                   {k.charAt(0).toUpperCase() + k.slice(1)}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           )}
           {reviewFilter && (
-            <Form.Select
-              size="sm"
-              aria-label="Reviewed"
-              value={reviewed}
-              onChange={e => {
+            <NativeSelect size="sm" aria-label="Reviewed" value={reviewed} onChange={e => {
                 setReviewed(e.target.value as typeof reviewed);
                 reset();
-              }}
-            >
+              }}>
               <option value="ALL">Reviewed or not</option>
               <option value="UNREVIEWED">Unreviewed</option>
               <option value="REVIEWED">Reviewed</option>
-            </Form.Select>
+            </NativeSelect>
           )}
-          <Form.Control
-            size="sm"
-            type="search"
-            placeholder="Search: MAC, address, app…"
-            aria-label="Search changes"
-            value={query}
-            onChange={e => {
+          <Input type="search" placeholder="Search: MAC, address, app…" aria-label="Search changes" value={query} onChange={e => {
               setQuery(e.target.value);
               reset();
-            }}
-          />
+            }} className="h-8 text-sm" />
         </div>
       )}
       {slice.map(e => (

@@ -1,6 +1,9 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -103,8 +106,8 @@ export function SubnetSnapshotEditModal({ subnetId, networkId, cidr, snapshot, o
       footer={
         <>
           <div className="d-flex justify-content-end gap-2 w-100">
-            <Button variant="outline-secondary" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button variant="primary" size="sm" onClick={save} disabled={saving}>
+            <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <><Spinner size="sm" className="me-1" />Saving…</> : 'Save'}
             </Button>
           </div>
@@ -121,31 +124,11 @@ export function SubnetSnapshotEditModal({ subnetId, networkId, cidr, snapshot, o
           <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" /><span>{error}</span>
         </Alert>
       )}
-      <Form.Label className="small mb-1">Label</Form.Label>
-      <Form.Control
-        size="sm"
-        className="mb-2"
-        placeholder="e.g. IoT sensor cluster"
-        value={label}
-        onChange={e => setLabel(e.target.value)}
-        autoFocus
-      />
-      <Form.Label className="small mb-1">Description (optional)</Form.Label>
-      <Form.Control
-        as="textarea"
-        size="sm"
-        className="mb-2"
-        rows={3}
-        placeholder="What this subnet was in this snapshot"
-        value={description}
-        onChange={e => setDescription(e.target.value)}
-      />
-      <Button
-        variant="outline-primary"
-        size="sm"
-        onClick={suggest}
-        disabled={suggesting || saving || !ai.allowed}
-      >
+      <Label className="small mb-1">Label</Label>
+      <Input className="h-8 text-sm mb-2" placeholder="e.g. IoT sensor cluster" value={label} onChange={e => setLabel(e.target.value)} autoFocus />
+      <Label className="small mb-1">Description (optional)</Label>
+      <Textarea className="mb-2" rows={3} placeholder="What this subnet was in this snapshot" value={description} onChange={e => setDescription(e.target.value)} />
+      <Button variant="outline" size="sm" onClick={suggest} disabled={suggesting || saving || !ai.allowed}>
         {suggesting
           ? <><Spinner size="sm" className="me-1" />Suggesting…</>
           : <><i className="bi bi-stars me-1" />Suggest with AI</>}

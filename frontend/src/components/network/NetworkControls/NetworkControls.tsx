@@ -15,7 +15,10 @@ import {
 } from '@/utils/appColors';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { FilterPillCount } from '@components/common/SideDrawer';
-import { Badge, Button, Form, Popover } from '@govtechsg/sgds-react';
+import { Popover } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { useEscapeLayer } from '@/utils/useEscapeLayer';
 import './NetworkControls.css';
 
@@ -28,13 +31,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 text-muted ms-1"
-        style={{ lineHeight: 1 }}
-        aria-label={`About ${title}`}
-      >
+      <Button variant="link" type="button" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label={`About ${title}`}>
         <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -249,26 +246,16 @@ export function NetworkControls({
         {/* Toggle button */}
         <div className="d-flex align-items-center gap-2">
           {!embedded && (
-          <Button
-            size="sm"
-            variant="outline-secondary"
-            onClick={() => setIsOpen(o => !o)}
-          >
+          <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
             <i className="bi bi-funnel me-1"></i>
             Filters
             {activeFilterCount > 0 && (
-              <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>
+              <Badge variant="primary" className="ms-2">{activeFilterCount}</Badge>
             )}
             <i className={`bi ms-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
           </Button>
           )}
-          <Button
-            size="sm"
-            variant="link"
-            className="p-0 text-muted"
-            onClick={() => setShowColorInfo(true)}
-            title="How are node colours determined?"
-          >
+          <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowColorInfo(true)} title="How are node colours determined?">
             <i className="bi bi-info-circle me-1"></i>Node colours
           </Button>
         </div>
@@ -285,17 +272,9 @@ export function NetworkControls({
                     <span className="input-group-text">
                       <i className="bi bi-search" />
                     </span>
-                    <Form.Control
-                      type="text"
-                      placeholder="e.g. 192.168.1.1"
-                      value={ipInput}
-                      onChange={e => handleIpChange(e.target.value)}
-                    />
+                    <Input type="text" placeholder="e.g. 192.168.1.1" value={ipInput} onChange={e => handleIpChange(e.target.value)} />
                     {ipInput && (
-                      <Button
-                        variant="outline-secondary"
-                        onClick={() => handleIpChange('')}
-                      >
+                      <Button variant="outline" onClick={() => handleIpChange('')}>
                         ×
                       </Button>
                     )}
@@ -306,18 +285,9 @@ export function NetworkControls({
                 <div className="col-md-2">
                   <label className="filter-section-label d-block mb-2">Port</label>
                   <div className="input-group input-group-sm tp-compact-search">
-                    <Form.Control
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="e.g. 443"
-                      value={portInput}
-                      onChange={e => handlePortChange(e.target.value)}
-                    />
+                    <Input type="text" inputMode="numeric" placeholder="e.g. 443" value={portInput} onChange={e => handlePortChange(e.target.value)} />
                     {portInput && (
-                      <Button
-                        variant="outline-secondary"
-                        onClick={() => handlePortChange('')}
-                      >
+                      <Button variant="outline" onClick={() => handlePortChange('')}>
                         ×
                       </Button>
                     )}
@@ -875,11 +845,7 @@ export function NetworkControls({
 
               {!embedded && activeFilterCount > 0 && (
                 <div className="mt-3 pt-2 border-top">
-                  <Button
-                    size="sm"
-                    variant="outline-secondary"
-                    onClick={onClearAllFilters}
-                  >
+                  <Button variant="outline" size="sm" onClick={onClearAllFilters}>
                     <i className="bi bi-x-circle me-1" />
                     Clear filters
                   </Button>

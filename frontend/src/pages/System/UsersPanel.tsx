@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -93,16 +93,7 @@ export function UsersPanel() {
       </div>
 
       {!error && (
-        <Form.Control
-          type="search"
-          size="sm"
-          className="mb-3"
-          style={{ maxWidth: 320 }}
-          placeholder="Search by username or name…"
-          aria-label="Search users"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <Input type="search" className="h-8 text-sm mb-3" style={{ maxWidth: 320 }} placeholder="Search by username or name…" aria-label="Search users" value={search} onChange={e => setSearch(e.target.value)} />
       )}
 
       {error && (

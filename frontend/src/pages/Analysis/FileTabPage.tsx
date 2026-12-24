@@ -5,7 +5,9 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { CaptureRulesCard } from '@/features/detectionRules/CaptureRulesCard';
 import { RetentionCard } from '@/features/captureKeep/RetentionCard';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Check } from '@components/common/Check';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
@@ -151,15 +153,10 @@ export function FileTabPage() {
       )}
 
       <Card className="mb-4">
-        <Card.Body>
+        <CardContent>
           <div className="d-flex align-items-start mb-2">
             <h5 className="mb-0 me-auto">How this capture was analysed</h5>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={openModal}
-              disabled={current.status !== 'completed' && current.status !== 'failed'}
-            >
+            <Button size="sm" onClick={openModal} disabled={current.status !== 'completed' && current.status !== 'failed'}>
               <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />
               Re-analyse with other options
             </Button>
@@ -189,12 +186,12 @@ export function FileTabPage() {
               <> · analysed {formatDateTime(current.uploadedAt)}</>
             )}
           </p>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       {versions.length > 1 && (
         <Card>
-          <Card.Body>
+          <CardContent>
             <h5 className="mb-2">Versions</h5>
             <table className="table table-sm small align-middle mb-0">
               <thead>
@@ -225,11 +222,7 @@ export function FileTabPage() {
                       {v.fileId === fileId ? (
                         <span className="text-muted">viewing</span>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="outline-primary"
-                          onClick={() => navigate(`/analysis/${v.fileId}`)}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => navigate(`/analysis/${v.fileId}`)}>
                           Open
                         </Button>
                       )}
@@ -238,7 +231,7 @@ export function FileTabPage() {
                 ))}
               </tbody>
             </table>
-          </Card.Body>
+          </CardContent>
         </Card>
       )}
 
@@ -252,7 +245,7 @@ export function FileTabPage() {
             <Button variant="secondary" onClick={() => setShow(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={reanalyse} disabled={busy}>
+            <Button onClick={reanalyse} disabled={busy}>
               {busy ? (
                 <Spinner animation="border" size="sm" />
               ) : unchanged ? (
@@ -281,21 +274,12 @@ export function FileTabPage() {
           </Alert>
         )}
         {OPTIONS.map(o => (
-          <Form.Check
-            key={o.key}
-            type="switch"
-            id={`reanalyse-${o.key}`}
-            className="mb-2"
-            label={
+          <Check key={o.key} type="switch" id={`reanalyse-${o.key}`} className="mb-2" label={
               <>
                 {o.label}
                 <div className="small text-muted">{o.help}</div>
               </>
-            }
-            checked={opts[o.key]}
-            onChange={e => setOpts(p => ({ ...p, [o.key]: e.target.checked }))}
-            disabled={busy}
-          />
+            } checked={opts[o.key]} onChange={e => setOpts(p => ({ ...p, [o.key]: e.target.checked }))} disabled={busy} />
         ))}
       </SideDrawer>
     </div>

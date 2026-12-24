@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
@@ -392,22 +394,18 @@ export const ConversationPage = () => {
                     <i className="bi bi-download me-1"></i>
                     Export PCAP
                   </a>
-                  <Button
-                    size="sm"
-                    variant="outline-secondary"
-                    onClick={() => setShowAnonymised(true)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setShowAnonymised(true)}>
                     <i className="bi bi-incognito me-1" aria-hidden="true"></i>
                     Anonymised…
                   </Button>
                 </>
               ) : (
                 <>
-                  <Button size="sm" variant="outline-secondary" disabled>
+                  <Button variant="outline" size="sm" disabled>
                     <i className="bi bi-download me-1"></i>
                     Export CSV
                   </Button>
-                  <Button size="sm" variant="outline-secondary" disabled>
+                  <Button variant="outline" size="sm" disabled>
                     <i className="bi bi-download me-1"></i>
                     Export PCAP
                   </Button>
@@ -444,19 +442,13 @@ export const ConversationPage = () => {
         <div className="conv-split">
           <section className="conv-list-card" aria-label="Conversation list">
             <div className="conv-list-head">
-              <Form.Label htmlFor="conv-sort" className="mb-0 small text-muted">
+              <Label htmlFor="conv-sort" className="mb-0 small text-muted">
                 Sort
-              </Form.Label>
-              <Form.Select
-                id="conv-sort"
-                size="sm"
-                className="conv-sort"
-                value={`${filters.sortBy}:${filters.sortDir}`}
-                onChange={e => {
+              </Label>
+              <NativeSelect id="conv-sort" size="sm" className="conv-sort" value={`${filters.sortBy}:${filters.sortDir}`} onChange={e => {
                   const [sortBy, sortDir] = e.target.value.split(':') as [SortField, 'asc' | 'desc'];
                   setFilters({ sortBy, sortDir, page: 1 });
-                }}
-              >
+                }}>
                 <option value=":asc">In capture order</option>
                 <option value="startTime:desc">Newest first</option>
                 <option value="bytes:desc">Most bytes</option>
@@ -467,7 +459,7 @@ export const ConversationPage = () => {
                 <option value="duration:desc">Longest</option>
                 <option value="srcIp:asc">Source address</option>
                 <option value="dstIp:asc">Destination address</option>
-              </Form.Select>
+              </NativeSelect>
             </div>
             <div className="conv-list-scroll" style={{ opacity: loading ? 0.4 : 1 }}>
               {loading && conversations.length === 0 && (
@@ -502,24 +494,10 @@ export const ConversationPage = () => {
                 <div className="conv-pane-head">
                   <h2 className="conv-pane-title">{modalTitle}</h2>
                   <div className="conv-pane-actions">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline-info"
-            className="ms-2"
-            onClick={() => selectedConversation && setTracerConversationId(selectedConversation.id)}
-            title="Step through packets with AI explanations"
-          >
+          <Button type="button" size="sm" className="ms-2" onClick={() => selectedConversation && setTracerConversationId(selectedConversation.id)} title="Step through packets with AI explanations">
             <i className="bi bi-play-circle me-1"></i>Trace
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline-secondary"
-            className="ms-2"
-            onClick={() => selectedConversation && exportConversationCsv(selectedConversation)}
-            title="Export this conversation as CSV"
-          >
+          <Button variant="outline" type="button" size="sm" className="ms-2" onClick={() => selectedConversation && exportConversationCsv(selectedConversation)} title="Export this conversation as CSV">
             <i className="bi bi-download me-1"></i>CSV
           </Button>
           {selectedConversation && (

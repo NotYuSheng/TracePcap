@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { useStore, type ThemeMode } from '@/store';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
@@ -52,25 +54,20 @@ export function PersonalSettingsTab() {
         <p className="small text-muted">Saved to your account, so they follow you to any browser.</p>
       )}
 
-      <Form.Group className="mb-3">
-        <Form.Label htmlFor="pref-theme">Theme</Form.Label>
-        <Form.Select id="pref-theme" value={themeMode} onChange={e => setThemeMode(e.target.value as ThemeMode)}>
+      <div className="mb-3">
+        <Label htmlFor="pref-theme">Theme</Label>
+        <NativeSelect id="pref-theme" value={themeMode} onChange={e => setThemeMode(e.target.value as ThemeMode)}>
           {THEMES.map(t => (
             <option key={t.value} value={t.value}>
               {t.label}
             </option>
           ))}
-        </Form.Select>
-      </Form.Group>
+        </NativeSelect>
+      </div>
 
-      <Form.Group className="mb-3">
-        <Form.Label htmlFor="pref-time-zone">Show times in</Form.Label>
-        <Form.Select
-          id="pref-time-zone"
-          value={displayTimeZone}
-          onChange={e => setDisplayTimeZone(e.target.value)}
-          aria-describedby="pref-time-zone-help"
-        >
+      <div className="mb-3">
+        <Label htmlFor="pref-time-zone">Show times in</Label>
+        <NativeSelect id="pref-time-zone" value={displayTimeZone} onChange={e => setDisplayTimeZone(e.target.value)} aria-describedby="pref-time-zone-help">
           <option value={BROWSER_ZONE}>This browser's zone ({browserZone})</option>
           <option value="UTC">UTC</option>
           <optgroup label="Another zone">
@@ -80,14 +77,14 @@ export function PersonalSettingsTab() {
               </option>
             ))}
           </optgroup>
-        </Form.Select>
-        <Form.Text id="pref-time-zone-help" className="small text-muted">
+        </NativeSelect>
+        <p id="pref-time-zone-help" className="mt-1 block text-xs text-muted-foreground small text-muted">
           Times are stored in UTC; this only changes the clock you read them on, here and in reports
           and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story text
           the AI wrote don't change: they say UTC, except in stories written before times were stored
           in UTC, which used the server's zone.
-        </Form.Text>
-      </Form.Group>
+        </p>
+      </div>
 
       <div className="mb-3">
         <div className="fw-semibold small">Network diagram labels</div>
@@ -95,7 +92,7 @@ export function PersonalSettingsTab() {
           <span className="small text-muted">
             {nodeLabelCount} label{nodeLabelCount === 1 ? '' : 's'} shown on each node.
           </span>
-          <Button type="button" size="sm" variant="outline-secondary" onClick={() => setShowLabels(true)}>
+          <Button variant="outline" type="button" size="sm" onClick={() => setShowLabels(true)}>
             Edit labels
           </Button>
         </div>

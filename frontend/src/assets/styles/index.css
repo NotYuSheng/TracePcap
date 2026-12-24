@@ -482,3 +482,16 @@ html {
 .border > .table > tfoot > tr:last-child > * {
   border-bottom-width: 0;
 }
+
+/*
+ * A field's validation message (`.field-feedback`, after the field): shown only once the field is
+ * invalid (aria-invalid), as Bootstrap's .invalid-feedback was. NativeSelect wraps its <select>, so
+ * the wrapper counts too.
+ */
+.field-feedback {
+  display: none;
+}
+[aria-invalid='true'] ~ .field-feedback,
+:has(> [aria-invalid='true']) ~ .field-feedback {
+  display: block;
+}

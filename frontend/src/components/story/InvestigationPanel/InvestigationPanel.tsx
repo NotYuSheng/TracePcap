@@ -2,7 +2,9 @@ import { formatClock } from '@/utils/formatters/time';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState } from 'react';
-import { Badge, Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { InvestigationStep } from '@/types';
 import { formatBytes } from '@/utils/formatters';
 
@@ -30,13 +32,7 @@ function InvestigationInfo() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 text-muted ms-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About Investigation"
-      >
+      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About Investigation">
         <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -57,14 +53,9 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
 
   return (
     <div className="border rounded mb-2">
-      <Button
-        variant="link"
-        className="w-100 text-start text-decoration-none p-3 d-flex align-items-center justify-content-between"
-        onClick={() => setExpanded(e => !e)}
-        type="button"
-      >
+      <Button variant="link" className="w-100 text-start text-decoration-none p-3 d-flex align-items-center justify-content-between" onClick={() => setExpanded(e => !e)} type="button">
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          <Badge bg="secondary" className="font-monospace">{step.query.id}</Badge>
+          <Badge variant="secondary" className="font-monospace">{step.query.id}</Badge>
           <span className="fw-semibold small">{step.query.label}</span>
           {step.hypothesis && (
             <span
@@ -124,12 +115,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                         <td>
                           {conv.flowRisks && conv.flowRisks.length > 0 ? (
                             conv.flowRisks.map(r => (
-                              <Badge
-                                key={r}
-                                bg="danger"
-                                className="me-1"
-                                style={{ fontSize: '0.65rem' }}
-                              >
+                              <Badge key={r} variant="danger" className="me-1" style={{ fontSize: '0.65rem' }}>
                                 {r}
                               </Badge>
                             ))
@@ -162,23 +148,23 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
 
   return (
     <Card>
-      <Card.Header className="d-flex align-items-center justify-content-between">
+      <CardHeader className="d-flex align-items-center justify-content-between">
         <h6 className="mb-0 d-flex align-items-center">
           <i className="bi bi-search me-2"></i>
           LLM Investigation
           <InvestigationInfo />
         </h6>
         <div className="d-flex gap-2">
-          <Badge bg="primary">
+          <Badge variant="primary">
             {steps.length} quer{steps.length !== 1 ? 'ies' : 'y'}
           </Badge>
-          <Badge bg="secondary">
+          <Badge variant="secondary">
             {hypothesisCount} hypothesis{hypothesisCount !== 1 ? 'es' : ''}
           </Badge>
-          <Badge bg="success">{withEvidenceCount} with evidence</Badge>
+          <Badge variant="success">{withEvidenceCount} with evidence</Badge>
         </div>
-      </Card.Header>
-      <Card.Body>
+      </CardHeader>
+      <CardContent>
         <p className="text-muted small mb-3">
           The LLM analysed the findings and timeline, then issued {steps.length} targeted quer
           {steps.length !== 1 ? 'ies' : 'y'} to retrieve real conversation evidence before writing
@@ -187,7 +173,7 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
         {steps.map(step => (
           <QueryResultTable key={step.query.id} step={step} />
         ))}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };

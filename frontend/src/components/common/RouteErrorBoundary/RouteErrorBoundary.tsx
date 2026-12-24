@@ -1,4 +1,5 @@
-import { Button, Container } from '@govtechsg/sgds-react';
+import { Container } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { isRouteErrorResponse, useRouteError, useNavigate } from 'react-router-dom';
 import './RouteErrorBoundary.css';
@@ -61,10 +62,10 @@ export const RouteErrorBoundary = () => {
             <pre className="route-error-detail">{detail}</pre>
           )}
           <div className="route-error-actions">
-            <Button size="sm" variant="danger" onClick={() => window.location.reload()}>
+            <Button variant="destructive" size="sm" onClick={() => window.location.reload()}>
               <i className="bi bi-arrow-clockwise"></i> Reload page
             </Button>
-            <Button size="sm" variant="outline-danger" onClick={() => navigate('/')}>
+            <Button variant="outline" size="sm" onClick={() => navigate('/')} className="text-destructive">
               <i className="bi bi-house"></i> Go to home
             </Button>
           </div>

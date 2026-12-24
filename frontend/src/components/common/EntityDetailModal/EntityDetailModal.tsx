@@ -1,7 +1,7 @@
 import { ServiceAnnouncementSection } from '@components/common/ServiceAnnouncementSection';
 import { formatClock } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Modal } from '@govtechsg/sgds-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import '@components/common/SideDrawer/SideDrawer.css';
 import { useEntityRole } from './hooks/useEntityRole';
 import { useEntityStats } from './hooks/useEntityStats';
@@ -192,14 +192,9 @@ export function EntityDetailModal({
     ];
     return (
       <>
-        <Modal
-          show
-          onHide={onClose}
-          dialogClassName="side-drawer side-drawer-host node-dialog"
-          contentClassName="side-drawer-content"
-          aria-labelledby="entity-detail-title"
-        >
-          <Modal.Body className="p-0 node-dialog-body">
+        <Sheet open onOpenChange={open => { if (!open) onClose(); }}>
+        <SheetContent side="right" showCloseButton={false} aria-labelledby="entity-detail-title" aria-describedby={undefined} className="side-drawer side-drawer-host node-dialog gap-0 w-full">
+          <div className="p-0 node-dialog-body">
             <GraphNodeIdentityCard
               node={node}
               fileId={fileId}
@@ -320,8 +315,9 @@ export function EntityDetailModal({
                 )}
               </div>
             </section>
-          </Modal.Body>
-        </Modal>
+          </div>
+        </SheetContent>
+      </Sheet>
         {nested}
       </>
     );
@@ -330,14 +326,15 @@ export function EntityDetailModal({
   // Every entity opens in the right-hand drawer, like the app's other side panels.
   return (
     <>
-    <Modal show onHide={onClose} dialogClassName="side-drawer side-drawer-wide" contentClassName="side-drawer-content">
-      <Modal.Header closeButton closeLabel="Close (Esc)">
-            <Modal.Title as="h5" className="d-flex align-items-center gap-2 flex-wrap">
+    <Sheet open onOpenChange={open => { if (!open) onClose(); }}>
+      <SheetContent side="right" aria-labelledby="entity-detail-title" aria-describedby={undefined} className="side-drawer side-drawer-wide gap-0 w-full sm:max-w-[640px]">
+      <SheetHeader className="border-b px-5 py-3.5">
+            <SheetTitle id="entity-detail-title" className="flex flex-wrap items-center gap-2 text-base font-bold">
               {displayName}
               {badge}
               {statusBadge}
-            </Modal.Title>
-      </Modal.Header>
+            </SheetTitle>
+      </SheetHeader>
 
           {/* Tabs — graph context adds a History tab (cross-capture role trail) and service-role tabs. */}
           <div className="modal-header py-0 border-bottom-0">
@@ -365,7 +362,7 @@ export function EntityDetailModal({
             </ul>
           </div>
 
-          <Modal.Body className="side-drawer-body">
+          <div className="side-drawer-body">
 
             {/* ── DETAILS TAB ──────────────────────────────────────── */}
             {activeTab === 'details' && (
@@ -478,8 +475,9 @@ export function EntityDetailModal({
                 onDelete={note.remove}
               />
             )}
-          </Modal.Body>
-    </Modal>
+          </div>
+    </SheetContent>
+      </Sheet>
 
     {nested}
     </>

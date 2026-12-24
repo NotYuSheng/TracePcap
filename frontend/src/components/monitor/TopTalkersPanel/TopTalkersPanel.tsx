@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { apiClient } from '@/services/api/client';
 import { MONITOR_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkSettings, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
@@ -60,25 +61,25 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
   return (
     <div data-testid="top-talkers">
       <div className="d-flex gap-2 flex-wrap align-items-end mb-2">
-        <Form.Group>
-          <Form.Label htmlFor="top-talkers-capture" className="small mb-1">Capture</Form.Label>
-          <Form.Select id="top-talkers-capture" size="sm" value={snapshotId} onChange={e => setSnapshotId(e.target.value)}>
+        <div>
+          <Label htmlFor="top-talkers-capture" className="small mb-1">Capture</Label>
+          <NativeSelect id="top-talkers-capture" size="sm" value={snapshotId} onChange={e => setSnapshotId(e.target.value)}>
             {[...snapshots].reverse().map(s => (
               <option key={s.id} value={s.id}>
                 {s.fileName ?? 'capture'}
                 {s.startTime ? ` · ${formatDate(s.startTime as unknown as string)}` : ''}
               </option>
             ))}
-          </Form.Select>
-        </Form.Group>
-        <Form.Group>
-          <Form.Label htmlFor="top-talkers-by" className="small mb-1">Most</Form.Label>
-          <Form.Select id="top-talkers-by" size="sm" value={by} onChange={e => setBy(e.target.value as By)}>
+          </NativeSelect>
+        </div>
+        <div>
+          <Label htmlFor="top-talkers-by" className="small mb-1">Most</Label>
+          <NativeSelect id="top-talkers-by" size="sm" value={by} onChange={e => setBy(e.target.value as By)}>
             <option value="TOTAL">traffic</option>
             <option value="SENT">sent (uploads)</option>
             <option value="FLOWS">conversations</option>
-          </Form.Select>
-        </Form.Group>
+          </NativeSelect>
+        </div>
       </div>
       {!current && <p className="small text-muted mb-0">Loading…</p>}
       {current?.error && <p className="small text-danger mb-0">{current.error}</p>}

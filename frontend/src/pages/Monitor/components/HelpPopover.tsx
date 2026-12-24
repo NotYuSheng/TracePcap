@@ -1,6 +1,6 @@
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type { ReactNode, CSSProperties } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
 
 interface HelpPopoverProps {
@@ -32,15 +32,7 @@ export const HelpPopover = ({ id, title, children, maxWidth = 380, buttonTitle, 
       </InfoPopover>
     }
   >
-    <Button
-      type="button"
-      size="sm"
-      variant="link"
-      className="text-muted p-0 ms-2"
-      style={{ fontSize: '0.85rem', ...buttonStyle }}
-      title={buttonTitle}
-      aria-label={buttonTitle ?? title}
-    >
+    <Button variant="link" type="button" size="sm" className="text-muted p-0 ms-2" style={{ fontSize: '0.85rem', ...buttonStyle }} title={buttonTitle} aria-label={buttonTitle ?? title}>
       <i className="bi bi-info-circle"></i>
     </Button>
   </EscapableOverlayTrigger>

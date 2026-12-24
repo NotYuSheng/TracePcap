@@ -1,6 +1,7 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useMemo, useState } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { SubnetSnapshotHistory } from '@components/monitor/SubnetsPanel/SubnetSnapshotHistory';
@@ -58,8 +59,8 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
       title={<><i className="bi bi-diagram-2 me-2" />
               <span className="font-monospace">{subnet.cidr}</span>
               {subnet.source === 'AUTO'
-                ? <Badge bg="info" text="dark" className="ms-2" style={{ fontSize: '0.6rem' }}>Detected</Badge>
-                : <Badge bg="secondary" className="ms-2" style={{ fontSize: '0.6rem' }}>Manual</Badge>}</>}
+                ? <Badge variant="info" className="ms-2" style={{ fontSize: '0.6rem' }}>Detected</Badge>
+                : <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.6rem' }}>Manual</Badge>}</>}
       titleId="subnet-detail-title"
       wide
     >
@@ -103,15 +104,7 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
               </div>
             </div>
             <div className="mt-2">
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="py-0"
-                style={{ fontSize: '0.75rem' }}
-                onClick={dismiss}
-                disabled={dismissing}
-                title="Mark the label as still correct and reset the composition baseline"
-              >
+              <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={dismiss} disabled={dismissing} title="Mark the label as still correct and reset the composition baseline">
                 {dismissing
                   ? <><Spinner size="sm" className="me-1" />Dismissing…</>
                   : <><i className="bi bi-check-lg me-1" />Dismiss — label is still correct</>}
@@ -124,7 +117,7 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
             <div className="fw-semibold">
               {presentDayLabel}
               {staleSince && (
-                <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.6rem' }}>
+                <Badge variant="warning" className="ms-2" style={{ fontSize: '0.6rem' }}>
                   <i className="bi bi-exclamation-triangle me-1" />Stale
                 </Badge>
               )}

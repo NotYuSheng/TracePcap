@@ -1,6 +1,8 @@
 import { formatClock, formatDate } from '@/utils/formatters/time';
 import { useState, useMemo } from 'react';
-import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   BarChart,
   Bar,
@@ -64,7 +66,7 @@ function CustomTooltip({ active, payload, label, viewMode }: CustomTooltipProps)
   const total = payload.reduce((s, e) => s + (e.value ?? 0), 0);
   return (
     <Card className="shadow-sm" style={{ minWidth: '220px' }}>
-      <Card.Body className="p-2">
+      <CardContent className="p-2">
         <p className="mb-2 fw-semibold small">{formatTimestamp(label)}</p>
         <div className="mb-1 small">
           <strong>Total {viewMode === 'packets' ? 'Packets' : 'Bytes'}:</strong>{' '}
@@ -80,7 +82,7 @@ function CustomTooltip({ active, payload, label, viewMode }: CustomTooltipProps)
             ))}
           </ul>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }
@@ -138,40 +140,26 @@ export const TrafficTimeline = ({
             <label htmlFor="granularity-select" className="text-muted small mb-0">
               Granularity:
             </label>
-            <Form.Select
-              id="granularity-select"
-              size="sm"
-              style={{ width: 'auto' }}
-              value={granularity === 'auto' ? 'auto' : String(granularity)}
-              onChange={e => {
+            <NativeSelect id="granularity-select" size="sm" style={{ width: 'auto' }} value={granularity === 'auto' ? 'auto' : String(granularity)} onChange={e => {
                 const val = e.target.value;
                 onGranularityChange(val === 'auto' ? 'auto' : Number(val));
-              }}
-            >
+              }}>
               <option value="auto">{autoLabel}</option>
               {GRANULARITY_OPTIONS.map(({ label, seconds }) => (
                 <option key={seconds} value={String(seconds)}>
                   {label}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           </div>
-          <ButtonGroup size="sm" aria-label="View mode">
-            <Button
-              type="button"
-              variant={viewMode === 'packets' ? 'primary' : 'outline-primary'}
-              onClick={() => setViewMode('packets')}
-            >
+          <div aria-label="View mode" role="group" className="inline-flex items-center gap-1">
+            <Button type="button" variant={viewMode === 'packets' ? 'default' : 'outline'} onClick={() => setViewMode('packets')}>
               Packets
             </Button>
-            <Button
-              type="button"
-              variant={viewMode === 'bytes' ? 'primary' : 'outline-primary'}
-              onClick={() => setViewMode('bytes')}
-            >
+            <Button type="button" variant={viewMode === 'bytes' ? 'default' : 'outline'} onClick={() => setViewMode('bytes')}>
               Bytes
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
       </div>
 

@@ -3,7 +3,10 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Container, Dropdown, Form, Modal } from '@govtechsg/sgds-react';
+import { Container, Dropdown } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -134,16 +137,10 @@ export const MonitorPage = () => {
           </p>
         </div>
         <div className="d-flex align-items-center">
-          <Button
-            type="button"
-            variant="outline-secondary"
-            className="me-2"
-            onClick={() => setShowImport(true)}
-            disabled={!create.allowed}
-          >
+          <Button variant="outline" type="button" className="me-2" onClick={() => setShowImport(true)} disabled={!create.allowed}>
             <i className="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Import
           </Button>
-          <Button type="button" variant="primary" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
+          <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>New network
           </Button>
           <PermissionLock action="NETWORK_CREATE" />
@@ -186,7 +183,7 @@ export const MonitorPage = () => {
             A network collects captures of the same place over time. TracePcap compares each one
             with the last and flags what changed.
           </p>
-          <Button type="button" variant="primary" onClick={() => setShowCreate(true)}>
+          <Button type="button" onClick={() => setShowCreate(true)}>
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Create your first network
           </Button>
         </div>
@@ -206,15 +203,7 @@ export const MonitorPage = () => {
                 </button>
               ))}
             </div>
-            <Form.Control
-              type="search"
-              size="sm"
-              className="monitor-search"
-              placeholder="Search networks"
-              aria-label="Search networks"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-            />
+            <Input type="search" className="h-8 text-sm monitor-search" placeholder="Search networks" aria-label="Search networks" value={query} onChange={e => setQuery(e.target.value)} />
           </div>
 
           <div className="monitor-table-card">
@@ -297,7 +286,7 @@ export const MonitorPage = () => {
                         </td>
                         <td className="text-end text-nowrap">
                           {st.to.includes('add=1') && !addCaptures.allowed ? (
-                            <Button size="sm" variant="outline-secondary" disabled>
+                            <Button variant="outline" size="sm" disabled>
                               {st.action}
                             </Button>
                           ) : (
@@ -415,37 +404,27 @@ export const MonitorPage = () => {
         onSave={handleUpdate}
       />
 
-      <Modal show={!!confirmDeleteId} onHide={() => setConfirmDeleteId(null)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete Network</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <Dialog open={!!confirmDeleteId} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Delete Network</DialogTitle>
+        </DialogHeader>
+        <div>
           <p className="mb-0">
             Are you sure you want to delete{' '}
             <strong>{networks.find(n => n.id === confirmDeleteId)?.name}</strong>? The original PCAP
             files will not be deleted.
           </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            type="button"
-            variant="outline-secondary"
-            onClick={() => setConfirmDeleteId(null)}
-            disabled={deleting}
-          >
+        </div>
+        <DialogFooter>
+          <Button variant="outline" type="button" onClick={() => setConfirmDeleteId(null)} disabled={deleting}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            variant="outline-danger"
-            onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
-            disabled={deleting}
-          >
+          <Button variant="outline" type="button" onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)} disabled={deleting} className="text-destructive">
             {deleting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Delete
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
     </Container>
   );
 };

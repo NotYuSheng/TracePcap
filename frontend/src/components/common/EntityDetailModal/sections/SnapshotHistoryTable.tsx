@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Badge, Button, Table } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination';
 import { RoleEditModal } from '@components/common/RoleEditModal';
@@ -82,36 +84,30 @@ export function SnapshotHistoryTable({
       )}
       {!ipHistoryLoading && ipSnapHistory.length > 0 && (
         <div className="rounded border overflow-hidden">
-          <Table size="sm" hover responsive className="mb-0">
-            <Table.Header className="table-light" style={{ fontSize: '0.8rem' }}>
-              <Table.Row>
-                <Table.HeaderCell className="text-muted fw-normal">#</Table.HeaderCell>
-                <Table.HeaderCell
-                  className="text-muted fw-normal user-select-none"
-                  style={{ cursor: 'pointer' }}
-                  onClick={toggleSort}
-                  title="Sort by capture date"
-                  aria-sort={sortDir === 'desc' ? 'descending' : 'ascending'}
-                >
+          <Table className="mb-0">
+            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+              <TableRow>
+                <TableHead className="text-muted fw-normal">#</TableHead>
+                <TableHead className="text-muted fw-normal user-select-none" style={{ cursor: 'pointer' }} onClick={toggleSort} title="Sort by capture date" aria-sort={sortDir === 'desc' ? 'descending' : 'ascending'}>
                   Snapshot
                   <i className={`bi ms-1 ${sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'}`} />
-                </Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">{entityType === 'DEVICE' ? 'IP(s)' : 'MAC Address'}</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Device Type</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Role</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Protocols / Apps</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
+                </TableHead>
+                <TableHead className="text-muted fw-normal">{entityType === 'DEVICE' ? 'IP(s)' : 'MAC Address'}</TableHead>
+                <TableHead className="text-muted fw-normal">Device Type</TableHead>
+                <TableHead className="text-muted fw-normal">Role</TableHead>
+                <TableHead className="text-muted fw-normal">Protocols / Apps</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {pagedHistory.map(({ snap, host, protocols, apps, roleLabel, roleOrigin, roleStale, macs, ips }) => (
-                <Table.Row key={snap.id}>
-                  <Table.DataCell><small className="text-muted">{snap.snapshotOrder + 1}</small></Table.DataCell>
-                  <Table.DataCell>
+                <TableRow key={snap.id}>
+                  <TableCell><small className="text-muted">{snap.snapshotOrder + 1}</small></TableCell>
+                  <TableCell>
                     <small className="text-muted d-block">{formatSnapTime(snap)}</small>
                     <small className="text-muted text-break" style={{ fontSize: '0.7rem' }}>{snap.fileName}</small>
-                  </Table.DataCell>
+                  </TableCell>
                   {entityType === 'DEVICE' ? (
-                    <Table.DataCell>
+                    <TableCell>
                       {ips.length === 0 ? (
                         <code style={{ fontSize: '0.75rem' }}>—</code>
                       ) : (
@@ -120,13 +116,13 @@ export function SnapshotHistoryTable({
                         </div>
                       )}
                       {ips.length > 1 && (
-                        <Badge bg="danger" className="ms-1" style={{ fontSize: '0.6rem' }} title="This MAC claimed more than one IP in this snapshot — a device using multiple addresses (router/NAT, or spoofing)">
+                        <Badge variant="danger" className="ms-1" style={{ fontSize: '0.6rem' }} title="This MAC claimed more than one IP in this snapshot — a device using multiple addresses (router/NAT, or spoofing)">
                           <i className="bi bi-diagram-3 me-1" />conflict — {ips.length} IPs
                         </Badge>
                       )}
-                    </Table.DataCell>
+                    </TableCell>
                   ) : (
-                    <Table.DataCell>
+                    <TableCell>
                       {macs.length === 0 ? (
                         <code style={{ fontSize: '0.75rem' }}>—</code>
                       ) : (
@@ -135,31 +131,31 @@ export function SnapshotHistoryTable({
                         </div>
                       )}
                       {macs.length > 1 && (
-                        <Badge bg="danger" className="ms-1" style={{ fontSize: '0.6rem' }} title="This IP was claimed by more than one MAC in this snapshot — possible overlapping networks">
+                        <Badge variant="danger" className="ms-1" style={{ fontSize: '0.6rem' }} title="This IP was claimed by more than one MAC in this snapshot — possible overlapping networks">
                           <i className="bi bi-diagram-3 me-1" />conflict — {macs.length} MACs
                         </Badge>
                       )}
                       {host?.mac && prevMacBySnapId.get(snap.id) && host.mac !== prevMacBySnapId.get(snap.id) && (
-                        <Badge bg="warning" text="dark" className="ms-1" style={{ fontSize: '0.65rem' }}>changed</Badge>
+                        <Badge variant="warning" className="ms-1" style={{ fontSize: '0.65rem' }}>changed</Badge>
                       )}
-                    </Table.DataCell>
+                    </TableCell>
                   )}
-                  <Table.DataCell><small className="text-muted">{host?.deviceType ?? '—'}</small></Table.DataCell>
-                  <Table.DataCell>
+                  <TableCell><small className="text-muted">{host?.deviceType ?? '—'}</small></TableCell>
+                  <TableCell>
                     <div className="d-flex align-items-center gap-1">
                       {roleLabel ? <small>{roleLabel}</small> : <small className="text-muted">—</small>}
                       {roleLabel && roleOrigin === 'CARRIED_FORWARD' && (
-                        <Badge bg="light" text="secondary" className="border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward), not set here">carried</Badge>
+                        <Badge variant="light" className="border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward), not set here">carried</Badge>
                       )}
                       {roleStale && (
-                        <Badge bg="warning" text="dark" style={{ fontSize: '0.6rem' }} title="Label flagged stale in this snapshot"><i className="bi bi-exclamation-triangle" /></Badge>
+                        <Badge variant="warning" style={{ fontSize: '0.6rem' }} title="Label flagged stale in this snapshot"><i className="bi bi-exclamation-triangle" /></Badge>
                       )}
                       <Button variant="link" size="sm" className="p-0 ms-1 text-muted" style={{ fontSize: '0.75rem', lineHeight: 1 }} title="Edit role for this snapshot" onClick={() => setEditing({ fileId: snap.fileId, name: snap.fileName })}>
                         <i className="bi bi-pencil" />
                       </Button>
                     </div>
-                  </Table.DataCell>
-                  <Table.DataCell>
+                  </TableCell>
+                  <TableCell>
                     {protocols.length === 0 && apps.length === 0 ? (
                       <small className="text-muted">—</small>
                     ) : (
@@ -172,10 +168,10 @@ export function SnapshotHistoryTable({
                         ))}
                       </div>
                     )}
-                  </Table.DataCell>
-                </Table.Row>
+                  </TableCell>
+                </TableRow>
               ))}
-            </Table.Body>
+            </TableBody>
           </Table>
         </div>
       )}

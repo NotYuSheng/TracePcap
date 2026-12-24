@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { InfoPopover } from '@components/common/InfoPopover';
@@ -29,7 +29,7 @@ function AboutSources() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="bottom" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About ATT&CK tags">
+      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About ATT&CK tags">
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -115,14 +115,7 @@ function AttackView({ fileId }: { fileId?: string }) {
             MITRE ATT&amp;CK
             <AboutSources />
           </h2>
-          <Button
-            type="button"
-            variant="outline-primary"
-            size="sm"
-            className="ms-auto"
-            disabled={exporting}
-            onClick={exportLayer}
-          >
+          <Button variant="outline" type="button" size="sm" className="ms-auto" disabled={exporting} onClick={exportLayer}>
             <i className="bi bi-download me-1" aria-hidden="true" />
             Navigator layer
           </Button>

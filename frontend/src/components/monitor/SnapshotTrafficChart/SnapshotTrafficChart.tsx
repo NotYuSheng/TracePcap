@@ -1,7 +1,9 @@
 import { formatClock, formatDate } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState, useMemo } from 'react';
-import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   BarChart,
   Bar,
@@ -76,7 +78,7 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
   const snapLabel = payload[0]?.payload?.snapLabel;
   return (
     <Card className="shadow-sm" style={{ minWidth: 200 }}>
-      <Card.Body className="p-2 small">
+      <CardContent className="p-2 small">
         {snapLabel && <p className="mb-0 text-muted" style={{ fontSize: '0.7rem' }}>{snapLabel}</p>}
         <p className="mb-1 fw-semibold">{label}</p>
         <div className="mb-1">
@@ -93,7 +95,7 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
             ))}
           </ul>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }
@@ -193,35 +195,24 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
         <div className="d-flex align-items-center gap-2 flex-wrap">
           <div className="d-flex align-items-center gap-1">
             <label className="text-muted small mb-0">Granularity:</label>
-            <Form.Select
-              size="sm"
-              style={{ width: 'auto' }}
-              value={granularity === 'auto' ? 'auto' : String(granularity)}
-              onChange={e => {
+            <NativeSelect size="sm" style={{ width: 'auto' }} value={granularity === 'auto' ? 'auto' : String(granularity)} onChange={e => {
                 const val = e.target.value;
                 setGranularity(val === 'auto' ? 'auto' : Number(val));
-              }}
-            >
+              }}>
               <option value="auto">{autoLabel}</option>
               {GRANULARITY_OPTIONS.map(({ label, seconds }) => (
                 <option key={seconds} value={String(seconds)}>{label}</option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           </div>
-          <ButtonGroup size="sm">
-            <Button
-              variant={viewMode === 'packets' ? 'primary' : 'outline-primary'}
-              onClick={() => setViewMode('packets')}
-            >
+          <div role="group" className="inline-flex items-center gap-1">
+            <Button variant={viewMode === 'packets' ? 'default' : 'outline'} onClick={() => setViewMode('packets')}>
               Packets
             </Button>
-            <Button
-              variant={viewMode === 'bytes' ? 'primary' : 'outline-primary'}
-              onClick={() => setViewMode('bytes')}
-            >
+            <Button variant={viewMode === 'bytes' ? 'default' : 'outline'} onClick={() => setViewMode('bytes')}>
               Bytes
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
       </div>
 

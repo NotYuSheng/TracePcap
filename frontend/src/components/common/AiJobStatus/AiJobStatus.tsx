@@ -1,4 +1,4 @@
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { AiJob } from '@/features/aiJobs/aiJobs.types';
 import { clock, placeInLine, runningFor, shortDuration } from '@/features/aiJobs/aiJobText';
 import { useNow } from '@/features/aiJobs/useNow';
@@ -81,7 +81,7 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         )}
       </div>
       {waiting && onCancel && (
-        <Button size="sm" variant="outline-secondary" onClick={onCancel} disabled={cancelling}>
+        <Button variant="outline" size="sm" onClick={onCancel} disabled={cancelling}>
           Cancel
         </Button>
       )}

@@ -1,7 +1,7 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots } from '@/types';
 import { statusCounts, summarySentence, worthALookNext } from '@/features/insights/categoryStatus';
 import { plural } from '@/utils/formatters';

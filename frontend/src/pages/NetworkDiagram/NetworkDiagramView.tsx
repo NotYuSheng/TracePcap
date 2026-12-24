@@ -21,7 +21,12 @@ import { useNetworkContext } from '@/features/detectionRules/useNetworkContext';
 import { useState, useMemo, useRef, useEffect, type MutableRefObject, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './NetworkDiagramView.css';
-import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import type { GraphNode } from '@/features/network/types';
 import {
@@ -799,14 +804,9 @@ export const NetworkDiagramView = ({
               </>
             )}
           </span>
-          <Form.Select
-            size="sm"
-            aria-label="How many hosts to show"
-            value={nodeLimit >= stats.totalNodes ? 'all' : String(nodeLimit)}
-            onChange={e =>
+          <NativeSelect size="sm" aria-label="How many hosts to show" value={nodeLimit >= stats.totalNodes ? 'all' : String(nodeLimit)} onChange={e =>
               setNodeLimit(e.target.value === 'all' ? stats.totalNodes : parseInt(e.target.value, 10))
-            }
-          >
+            }>
             {NODE_LIMIT_PRESETS.filter(p => p < stats.totalNodes).map(p => (
               <option key={p} value={p}>
                 Top {p.toLocaleString()}
@@ -816,14 +816,8 @@ export const NetworkDiagramView = ({
               <option value={nodeLimit}>Top {nodeLimit.toLocaleString()}</option>
             )}
             <option value="all">All {stats.totalNodes.toLocaleString()}</option>
-          </Form.Select>
-          <Button
-            variant="link"
-            size="sm"
-            className="p-0"
-            onClick={() => setShowSignificanceModal(true)}
-            aria-label="How significance is decided"
-          >
+          </NativeSelect>
+          <Button variant="link" size="sm" className="p-0" onClick={() => setShowSignificanceModal(true)} aria-label="How significance is decided">
             <i className="bi bi-info-circle" aria-hidden="true" />
           </Button>
         </div>
@@ -833,7 +827,7 @@ export const NetworkDiagramView = ({
       <div className="row">
         <div className="col-12">
           <Card className={isFullscreen ? 'nd-css-fullscreen' : ''} ref={graphCardRef}>
-            <Card.Header className="d-flex justify-content-between align-items-center">
+            <CardHeader className="d-flex justify-content-between align-items-center">
               <strong>Topology Diagram</strong>
               <div className="d-flex align-items-center gap-3 flex-wrap">
                 {/* Colour is a single channel — transport, application, and volume are offered as
@@ -841,35 +835,22 @@ export const NetworkDiagramView = ({
                     its legend. Transport = base protocol (TCP/UDP/ICMP); Application = deepest
                     identified protocol (HTTPS, DNS, QUIC…). */}
                 <div className="d-flex align-items-center gap-2">
-                  <Form.Label className="mb-0 text-muted small">Edges</Form.Label>
-                  <Form.Select
-                    size="sm"
-                    aria-label="Edges"
-                    style={{ width: 150 }}
-                    value={edgeColorMode}
-                    onChange={e => setEdgeColorMode(e.target.value as EdgeColorMode)}
-                  >
+                  <Label className="mb-0 text-muted small">Edges</Label>
+                  <NativeSelect size="sm" aria-label="Edges" style={{ width: 150 }} value={edgeColorMode} onChange={e => setEdgeColorMode(e.target.value as EdgeColorMode)}>
                     <option value="transport">By transport</option>
                     <option value="application">By application</option>
                     <option value="volume">By volume</option>
                     <option value="hidden">Hidden</option>
-                  </Form.Select>
+                  </NativeSelect>
                 </div>
                 {layoutType === 'grouped' && edgeColorMode !== 'hidden' && (
                   <div className="d-flex align-items-center gap-2">
-                    <Form.Label className="mb-0 text-muted small" htmlFor="edge-routing">Route</Form.Label>
-                    <Form.Select
-                      id="edge-routing"
-                      size="sm"
-                      aria-label="How edges avoid devices"
-                      style={{ width: 190 }}
-                      value={edgeRouting}
-                      onChange={e => setNodeLabelConfig({ ...nodeLabelConfig, edgeRouting: e.target.value as EdgeRouting })}
-                    >
+                    <Label className="mb-0 text-muted small" htmlFor="edge-routing">Route</Label>
+                    <NativeSelect id="edge-routing" size="sm" aria-label="How edges avoid devices" style={{ width: 190 }} value={edgeRouting} onChange={e => setNodeLabelConfig({ ...nodeLabelConfig, edgeRouting: e.target.value as EdgeRouting })}>
                       <option value="bend">Bend around devices</option>
                       <option value="lanes">Along the gaps</option>
                       <option value="straight">Straight lines</option>
-                    </Form.Select>
+                    </NativeSelect>
                   </div>
                 )}
                 {edgeColorMode === 'volume' && (
@@ -898,29 +879,15 @@ export const NetworkDiagramView = ({
                     Reset map
                   </Button>
                 )}
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="p-0 text-muted"
-                  onClick={downloadMap}
-                  disabled={filteredNodes.length === 0}
-                  title="Download the network map as a draw.io diagram"
-                  aria-label="Download the network map as a draw.io diagram"
-                >
+                <Button variant="link" size="sm" className="p-0 text-muted" onClick={downloadMap} disabled={filteredNodes.length === 0} title="Download the network map as a draw.io diagram" aria-label="Download the network map as a draw.io diagram">
                   <i className="bi bi-download" aria-hidden="true" />
                 </Button>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="p-0 text-muted"
-                  onClick={() => setShowLabelModal(true)}
-                  title="Customize node labels"
-                >
+                <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowLabelModal(true)} title="Customize node labels">
                   <i className="bi bi-tags" />
                 </Button>
                 <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} hintSignal={fullscreenHint} hintId="fullscreen-hint-diagram" />
               </div>
-            </Card.Header>
+            </CardHeader>
             {mapError && (
               <Alert variant="danger" className="m-2 mb-0" dismissible onClose={() => setMapError(null)}>
                 {mapError}
@@ -940,14 +907,7 @@ export const NetworkDiagramView = ({
                     arranged, placed in {newDevices.length === 1 ? 'its' : 'their'} automatic group:
                   </span>
                   {newDevices.slice(0, NEW_DEVICES_SHOWN).map(n => (
-                    <Button
-                      key={n.id}
-                      size="sm"
-                      variant="outline-primary"
-                      className="py-0 px-2"
-                      onClick={() => setSelectedNode(n)}
-                      aria-label={`Open ${n.data.hostname || n.data.ip}`}
-                    >
+                    <Button variant="outline" key={n.id} size="sm" className="py-0 px-2" onClick={() => setSelectedNode(n)} aria-label={`Open ${n.data.hostname || n.data.ip}`}>
                       {n.data.hostname ? `${n.data.hostname} · ${n.data.ip}` : n.data.ip}
                     </Button>
                   ))}
@@ -955,7 +915,7 @@ export const NetworkDiagramView = ({
                     <span className="text-muted">and {newDevices.length - NEW_DEVICES_SHOWN} more</span>
                   )}
                   {mapPermission.allowed && (
-                    <Button size="sm" variant="link" className="p-0 ms-auto" onClick={() => editMap(mapEdits)}>
+                    <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => editMap(mapEdits)}>
                       Mark as placed
                     </Button>
                   )}
@@ -980,16 +940,10 @@ export const NetworkDiagramView = ({
                   {plural(movedDevices, 'device')} moved address during this capture
                   {oneNodePerDevice ? ': each is drawn once, on its last address.' : ', drawn on each address it used.'}
                 </span>
-                <Form.Check
-                  type="switch"
-                  id="one-node-per-device"
-                  label="One node per device"
-                  checked={oneNodePerDevice}
-                  onChange={e => setOneNodePerDevice(e.target.checked)}
-                />
+                <Check type="switch" id="one-node-per-device" label="One node per device" checked={oneNodePerDevice} onChange={e => setOneNodePerDevice(e.target.checked)} />
               </div>
             )}
-            <Card.Body className="p-0 network-diagram-graph-body">
+            <CardContent className="p-0 network-diagram-graph-body">
               <NetworkGraph
                 key={layoutType}
                 onFitViewRepeated={() => setFullscreenHint(n => n + 1)}
@@ -1042,7 +996,7 @@ export const NetworkDiagramView = ({
                 }
                 deviceLinks={shownDeviceLinks}
               />
-            </Card.Body>
+            </CardContent>
           </Card>
           {monitor?.belowGraph}
         </div>
@@ -1063,36 +1017,27 @@ export const NetworkDiagramView = ({
           onClose={() => setSelectedNode(null)}
           graphActions={
             <>
-              <Button
-                variant="outline-primary"
-                onClick={() => {
+              <Button variant="outline" onClick={() => {
                   setFocus({ kind: 'hops', ids: [selectedNode.id], depth: 1 });
                   setSelectedNode(null);
-                }}
-              >
+                }}>
                 <i className="bi bi-bullseye me-2" aria-hidden="true" />
                 Focus on this host
               </Button>
               {focus?.kind === 'hops' && !focus.ids.includes(selectedNode.id) && (
-                <Button
-                  variant="outline-primary"
-                  onClick={() => {
+                <Button variant="outline" onClick={() => {
                     setFocus({ ...focus, ids: [...focus.ids, selectedNode.id] });
                     setSelectedNode(null);
-                  }}
-                >
+                  }}>
                   <i className="bi bi-arrows-angle-expand me-2" aria-hidden="true" />
                   Expand its neighbours
                 </Button>
               )}
               {focus?.kind === 'hops' && focus.ids.length === 1 && focus.ids[0] !== selectedNode.id && (
-                <Button
-                  variant="outline-primary"
-                  onClick={() => {
+                <Button variant="outline" onClick={() => {
                     setFocus({ kind: 'path', from: focus.ids[0], to: selectedNode.id });
                     setSelectedNode(null);
-                  }}
-                >
+                  }}>
                   <i className="bi bi-signpost-split me-2" aria-hidden="true" />
                   Route from the focus to here
                 </Button>
@@ -1113,23 +1058,23 @@ export const NetworkDiagramView = ({
           onHide={() => setGroupsDialog(null)}
         />
       )}
-      <Modal show={confirmMapReset} onHide={() => setConfirmMapReset(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Reset the network map?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <Dialog open={confirmMapReset} onOpenChange={(open) => { if (!open) setConfirmMapReset(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>Reset the network map?</DialogTitle>
+        </DialogHeader>
+        <div>
           Every device you moved goes back to its automatic group, for everyone who opens this capture.
           This can't be undone.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline-secondary" onClick={() => setConfirmMapReset(false)}>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setConfirmMapReset(false)}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={resetMap}>
+          <Button onClick={resetMap}>
             Reset map
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
 
       <NodeLabelSettingsModal
         show={showLabelModal}
@@ -1208,11 +1153,11 @@ export const NetworkDiagramView = ({
           />
       </SideDrawer>
 
-      <Modal show={showSignificanceModal} onHide={() => setShowSignificanceModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>How node significance is determined</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      <Dialog open={showSignificanceModal} onOpenChange={(open) => { if (!open) setShowSignificanceModal(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>How node significance is determined</DialogTitle>
+        </DialogHeader>
+        <div>
           <p className="text-muted small mb-3">
             When a PCAP has more nodes than the current display limit, TracePcap ranks every host by
             a significance score and shows only the top-ranked ones. The score is a weighted sum of
@@ -1254,13 +1199,13 @@ export const NetworkDiagramView = ({
               </tr>
             </tbody>
           </table>
-        </Modal.Body>
-        <Modal.Footer>
+        </div>
+        <DialogFooter>
           <Button variant="secondary" onClick={() => setShowSignificanceModal(false)}>
             Close
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
     </div>
   );
 };

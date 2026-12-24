@@ -1,4 +1,5 @@
-import { Row, Col, Table } from '@govtechsg/sgds-react';
+import { Row, Col } from '@govtechsg/sgds-react';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { formatBytes, formatNumber } from '../format';
@@ -47,34 +48,26 @@ export function EntityStatsSection({ stats, statsLoading, statsError, onSelectPe
                 Top IPs{stats.topPeers.length === 10 ? ' (top 10)' : ''}
               </h6>
               <div className="rounded border overflow-hidden">
-                <Table size="sm" hover responsive className="mb-0">
-                  <Table.Header className="table-light" style={{ fontSize: '0.8rem' }}>
-                    <Table.Row>
-                      <Table.HeaderCell>IP Address</Table.HeaderCell>
-                      <Table.HeaderCell className="text-end">Bytes</Table.HeaderCell>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
+                <Table className="mb-0">
+                  <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+                    <TableRow>
+                      <TableHead>IP Address</TableHead>
+                      <TableHead className="text-end">Bytes</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {stats.topPeers.map(peer => (
-                      <Table.Row
-                        key={peer.ip}
-                        style={{ cursor: 'pointer' }}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => onSelectPeer(peer.ip)}
-                        onKeyDown={e => {
+                      <TableRow key={peer.ip} style={{ cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => onSelectPeer(peer.ip)} onKeyDown={e => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             onSelectPeer(peer.ip);
                           }
-                        }}
-                        title="View IP details"
-                      >
-                        <Table.DataCell className="font-monospace small">{peer.ip}</Table.DataCell>
-                        <Table.DataCell className="text-end small">{formatBytes(peer.bytes)}</Table.DataCell>
-                      </Table.Row>
+                        }} title="View IP details">
+                        <TableCell className="font-monospace small">{peer.ip}</TableCell>
+                        <TableCell className="text-end small">{formatBytes(peer.bytes)}</TableCell>
+                      </TableRow>
                     ))}
-                  </Table.Body>
+                  </TableBody>
                 </Table>
               </div>
             </>

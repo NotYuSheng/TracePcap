@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { subnetService } from '@/features/subnets/services/subnetService';
@@ -119,7 +119,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
         <div className="text-center py-4 border rounded bg-light">
           <i className="bi bi-diagram-2 text-muted d-block mb-2" style={{ fontSize: '2rem' }} />
           <p className="text-muted small mb-3">Using global subnet definitions for change detection.</p>
-          <Button size="sm" variant="outline-primary" disabled={loadingGlobals} onClick={handleLoadGlobalSubnets}>
+          <Button variant="outline" size="sm" disabled={loadingGlobals} onClick={handleLoadGlobalSubnets}>
             {loadingGlobals
               ? <><Spinner animation="border" size="sm" className="me-1" />Loading…</>
               : <><i className="bi bi-pencil me-1" />Customize for this snapshot</>}
@@ -133,13 +133,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               <span className="text-success">{subnetDraft.filter(o => o.inherited).length} inherited</span>,&nbsp;
               <span className="text-primary">{subnetDraft.filter(o => !o.inherited).length} custom</span>
             </span>
-            <Button
-              size="sm"
-              variant="outline-danger"
-              disabled={savingSubnets}
-              onClick={handleResetSubnets}
-              title="Remove all overrides and fall back to global definitions"
-            >
+            <Button variant="outline" size="sm" disabled={savingSubnets} onClick={handleResetSubnets} title="Remove all overrides and fall back to global definitions" className="text-destructive">
               <i className="bi bi-arrow-counterclockwise me-1" />Reset to global
             </Button>
           </div>
@@ -216,17 +210,12 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSubnetRow(); } }}
               style={{ maxWidth: 200, fontSize: '0.82rem' }}
             />
-            <Button size="sm" variant="outline-primary" onClick={addSubnetRow} disabled={!subnetNewCidr.trim()}>
+            <Button variant="outline" size="sm" onClick={addSubnetRow} disabled={!subnetNewCidr.trim()}>
               <i className="bi bi-plus me-1" />Add CIDR
             </Button>
           </div>
 
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={handleSaveSubnets}
-            disabled={savingSubnets || !subnetChanged}
-          >
+          <Button size="sm" onClick={handleSaveSubnets} disabled={savingSubnets || !subnetChanged}>
             {savingSubnets
               ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
               : <><i className="bi bi-floppy me-1" />Save subnet overrides</>}

@@ -1,5 +1,7 @@
 import { formatDateTime } from '@/utils/formatters/time';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
@@ -37,31 +39,17 @@ export function NotesTab({
       <p className="text-muted small mb-2">
         Notes are saved globally for this {entityLabel} and persist across all captures.
       </p>
-      <Form.Label htmlFor="entity-note-textarea" className="visually-hidden">
+      <Label htmlFor="entity-note-textarea" className="visually-hidden">
         Notes for {displayName}
-      </Form.Label>
-      <Form.Control
-        as="textarea"
-        id="entity-note-textarea"
-        className="mb-2"
-        rows={6}
-        style={{ fontSize: '0.875rem' }}
-        placeholder={`Add notes about ${displayName}…`}
-        value={noteText}
-        onChange={e => setNoteText(e.target.value)}
-      />
+      </Label>
+      <Textarea id="entity-note-textarea" className="mb-2" rows={6} style={{ fontSize: '0.875rem' }} placeholder={`Add notes about ${displayName}…`} value={noteText} onChange={e => setNoteText(e.target.value)} />
       {savedNote && (
         <p className="text-muted" style={{ fontSize: '0.7rem' }}>
           Last updated: {formatDateTime(savedNote.updatedAt)}
         </p>
       )}
       <div className="d-flex gap-2">
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onSave}
-          disabled={noteSaving || noteDeleting || !noteChanged || !labels.allowed}
-        >
+        <Button size="sm" onClick={onSave} disabled={noteSaving || noteDeleting || !noteChanged || !labels.allowed}>
           {noteSaving ? (
             <><Spinner size="sm" className="me-1" />Saving…</>
           ) : (
@@ -70,12 +58,7 @@ export function NotesTab({
         </Button>
         <PermissionLock action="LABEL_HOSTS" className="align-self-center" />
         {savedNote && (
-          <Button
-            variant="outline-danger"
-            size="sm"
-            onClick={onDelete}
-            disabled={noteDeleting || noteSaving || !labels.allowed}
-          >
+          <Button variant="outline" size="sm" onClick={onDelete} disabled={noteDeleting || noteSaving || !labels.allowed} className="text-destructive">
             {noteDeleting
               ? <Spinner size="sm" />
               : <><i className="bi bi-trash me-1" />Delete</>

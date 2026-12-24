@@ -1,6 +1,6 @@
 import { formatDate } from '@/utils/formatters/time';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type { AgentHypothesis, Finding, StoryAggregates, StoryTimelineEvent, TimelineDataPoint } from '@/types';
@@ -43,7 +43,7 @@ function Explainer({ id, label, title, source, anchor, children }: {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button type="button" variant="link" className="briefing-info p-0" aria-label={label}>
+      <Button variant="link" type="button" className="briefing-info p-0" aria-label={label}>
         <i className="bi bi-info-circle" aria-hidden="true"></i>
       </Button>
     </EscapableOverlayTrigger>

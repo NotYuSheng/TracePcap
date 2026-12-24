@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
 import { Addresses, HashBadges, OutcomeBadge, When } from './ArtifactCells';
 import type { ArtifactColumn } from './ArtifactSection';
 import { SecretCell } from './SecretCell';
@@ -50,7 +50,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         r.answered ? (
           <span className="font-monospace text-break">{list(r.resolvedTo)}</span>
         ) : (
-          <Badge bg="warning" text="dark">{list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}</Badge>
+          <Badge variant="warning">{list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}</Badge>
         ),
     },
     { header: 'DNS servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
@@ -79,7 +79,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         <span className="text-break">
           {r.subject ?? '—'}
           {r.selfSigned && (
-            <Badge bg="warning" text="dark" className="ms-1">
+            <Badge variant="warning" className="ms-1">
               Self-signed
             </Badge>
           )}
@@ -96,7 +96,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
           <span>
             {r.notBefore ? formatDate(r.notBefore) : '?'} – {r.notAfter ? formatDate(r.notAfter) : '?'}
             {expired && (
-              <Badge bg="danger" className="ms-1" title="Already expired when this traffic was captured">
+              <Badge variant="danger" className="ms-1" title="Already expired when this traffic was captured">
                 Expired
               </Badge>
             )}
@@ -122,7 +122,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
       header: 'Protocol',
       cell: r => (
         <span className="text-nowrap">
-          <Badge bg={r.secretKind === 'hash' ? 'dark' : 'secondary'}>{r.protocol}</Badge>{' '}
+          <Badge variant={r.secretKind === 'hash' ? 'dark' : 'secondary'}>{r.protocol}</Badge>{' '}
           <span className="small text-muted">{r.mechanism}</span>
         </span>
       ),
@@ -133,7 +133,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         <span className="text-break">
           <span className="font-monospace">{r.username || <em className="text-muted">(none)</em>}</span>
           {r.anonymous && (
-            <Badge bg="light" text="dark" className="ms-1" title="An anonymous login: its password is usually an email address">
+            <Badge variant="light" className="ms-1" title="An anonymous login: its password is usually an email address">
               Anonymous
             </Badge>
           )}

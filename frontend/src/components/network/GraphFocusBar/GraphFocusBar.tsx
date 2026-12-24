@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import type { GraphNode } from '@/features/network/types';
 import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { plural } from '@/utils/formatters';
@@ -41,19 +43,13 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
           <span>
             Showing <strong>{focus.ids.map(id => nameOf(nodes, id)).join(', ')}</strong> and the hosts within
           </span>
-          <Form.Select
-            size="sm"
-            aria-label="Hops"
-            style={{ width: 'auto' }}
-            value={focus.depth}
-            onChange={e => onChange({ ...focus, depth: Number(e.target.value) })}
-          >
+          <NativeSelect size="sm" aria-label="Hops" style={{ width: 'auto' }} value={focus.depth} onChange={e => onChange({ ...focus, depth: Number(e.target.value) })}>
             {[1, 2, 3].map(d => (
               <option key={d} value={d}>
                 {plural(d, 'hop')}
               </option>
             ))}
-          </Form.Select>
+          </NativeSelect>
           <span className="text-muted">({plural(shown, 'host')})</span>
           {focus.ids.length === 1 && (
             <form
@@ -67,15 +63,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                 }
               }}
             >
-              <Form.Control
-                size="sm"
-                list="graph-focus-hosts"
-                aria-label="Route to another host"
-                placeholder="Route to… (address or name)"
-                value={to}
-                onChange={e => setTo(e.target.value)}
-                style={{ width: 220 }}
-              />
+              <Input list="graph-focus-hosts" aria-label="Route to another host" placeholder="Route to… (address or name)" value={to} onChange={e => setTo(e.target.value)} style={{ width: 220 }} className="h-8 text-sm" />
               <datalist id="graph-focus-hosts">
                 {nodes.slice(0, 500).map(n => (
                   <option key={n.id} value={n.data.ip}>
@@ -83,7 +71,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                   </option>
                 ))}
               </datalist>
-              <Button size="sm" variant="outline-primary" type="submit" disabled={!pick(to.trim())}>
+              <Button variant="outline" size="sm" type="submit" disabled={!pick(to.trim())}>
                 Show route
               </Button>
             </form>
@@ -108,7 +96,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
       <span className="text-muted">
         · as seen in this capture: other contacts may fall outside it
       </span>
-      <Button size="sm" variant="outline-secondary" className="ms-auto" onClick={() => onChange(null)}>
+      <Button variant="outline" size="sm" className="ms-auto" onClick={() => onChange(null)}>
         Show everything
       </Button>
     </div>

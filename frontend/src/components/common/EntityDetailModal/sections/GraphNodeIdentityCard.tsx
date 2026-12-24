@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import type { GraphNode } from '@/features/network/types';
@@ -118,7 +119,7 @@ export function GraphNodeIdentityCard({
             <div className="d-flex flex-wrap align-items-center gap-1 mt-1 small" data-testid="node-card-services">
               <span className="text-muted">Serves</span>
               {orderedServiceRoles(d.serviceRoles).map(role => (
-                <Badge key={role} bg="light" text="dark" className="border fw-normal">
+                <Badge key={role} variant="light" className="border fw-normal">
                   <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
                   {serviceRoleLabel(role)}
                   <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
@@ -206,17 +207,11 @@ export function GraphNodeIdentityCard({
           </span>
           <div className="d-flex flex-wrap gap-1">
             {candidates.map(c => (
-              <Button
-                key={c.label}
-                size="sm"
-                variant="outline-primary"
-                disabled={busy || !canOverride.allowed}
-                onClick={() => confirm(c.label)}
-              >
+              <Button variant="outline" key={c.label} size="sm" disabled={busy || !canOverride.allowed} onClick={() => confirm(c.label)}>
                 {deviceTypeLabel(c.label as DeviceType)}
               </Button>
             ))}
-            <Button size="sm" variant="outline-secondary" onClick={onShowEvidence}>
+            <Button variant="outline" size="sm" onClick={onShowEvidence}>
               {candidates.length > 0 ? 'Other…' : 'See the evidence'}
             </Button>
             {candidates.length > 0 && (
@@ -233,7 +228,7 @@ export function GraphNodeIdentityCard({
 
       <div className="node-card-actions">
         {!isL2 && (
-          <Button variant="primary" onClick={onShowConversations}>
+          <Button onClick={onShowConversations}>
             <i className="bi bi-chat-dots me-2" aria-hidden="true" />
             Show its conversations
           </Button>

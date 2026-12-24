@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { settingsService, type SystemSetting } from '@/features/settings';
@@ -82,7 +83,7 @@ function SettingRow({ setting, onEdit }: { setting: SystemSetting; onEdit: (s: S
             </p>
           )}
           {setting.editable && (
-            <Button size="sm" variant="outline-primary" className="mb-2" onClick={() => onEdit(setting)}>
+            <Button variant="outline" size="sm" className="mb-2" onClick={() => onEdit(setting)}>
               Change…
             </Button>
           )}
@@ -155,15 +156,7 @@ export function SystemSettingsTab() {
         have permission. Click any setting to see more.
       </p>
       <SuricataRulesetNote className="mb-3" />
-      <Form.Control
-        type="search"
-        size="sm"
-        className="mb-3"
-        placeholder="Search settings…"
-        aria-label="Search settings"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-      />
+      <Input type="search" className="h-8 text-sm mb-3" placeholder="Search settings…" aria-label="Search settings" value={search} onChange={e => setSearch(e.target.value)} />
       {GROUPS.map(g => {
         const rows = filtered.filter(s => s.group === g.key);
         if (rows.length === 0) return null;
@@ -174,7 +167,7 @@ export function SystemSettingsTab() {
             {g.key === 'LLM' && (
               <div className="mb-2 d-flex flex-wrap gap-2 align-items-start">
                 {canConnect && (
-                  <Button size="sm" variant="primary" onClick={() => setConnecting(true)}>
+                  <Button size="sm" onClick={() => setConnecting(true)}>
                     <i className="bi bi-hdd-network me-1" aria-hidden="true" />
                     Change connection…
                   </Button>

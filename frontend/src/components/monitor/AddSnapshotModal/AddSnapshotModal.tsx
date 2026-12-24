@@ -1,7 +1,8 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Alert } from '@components/common/Alert';
 import { useDropzone } from 'react-dropzone';
 import { apiClient } from '@/services/api/client';
@@ -219,10 +220,10 @@ export const AddSnapshotModal = ({
       footer={
         uploadPhase === 'idle' || uploadPhase === 'error' ? (
           <>
-            <Button variant="outline-secondary" onClick={handleClose}>
+            <Button variant="outline" onClick={handleClose}>
               Cancel
             </Button>
-            <Button variant="primary" disabled={uploadFiles.length === 0} onClick={handleUploadAndAdd}>
+            <Button disabled={uploadFiles.length === 0} onClick={handleUploadAndAdd}>
               <i className="bi bi-upload me-1"></i>
               {uploadFiles.length > 1
                 ? `Upload ${uploadFiles.length} files & add to network`
@@ -279,7 +280,7 @@ export const AddSnapshotModal = ({
                 <span className="fw-semibold small">Analysis options</span>
                 <span className="text-muted" style={{ fontSize: '0.75rem' }}>optional</span>
                 {enableSuricata && (
-                  <Badge bg="warning" text="dark" style={{ fontSize: '0.65rem' }}>
+                  <Badge variant="warning" style={{ fontSize: '0.65rem' }}>
                     Suricata on
                   </Badge>
                 )}
@@ -352,7 +353,7 @@ export const AddSnapshotModal = ({
                 <span className="fw-semibold small">Subnet Overrides</span>
                 <span className="text-muted" style={{ fontSize: '0.75rem' }}>optional</span>
                 {subnetOverridesActive && (
-                  <Badge bg={subnetOverrides.length > 0 ? 'primary' : 'secondary'} style={{ fontSize: '0.65rem' }}>
+                  <Badge variant={subnetOverrides.length > 0 ? 'primary' : 'secondary'} style={{ fontSize: '0.65rem' }}>
                     {subnetOverrides.length > 0 ? `${subnetOverrides.length} ranges` : 'empty — no subnets'}
                   </Badge>
                 )}
@@ -447,7 +448,7 @@ export const AddSnapshotModal = ({
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOverride(); } }}
                         style={{ maxWidth: 200, fontSize: '0.8rem' }}
                       />
-                      <Button size="sm" variant="outline-primary" onClick={addOverride} disabled={!newCidr.trim()}>
+                      <Button variant="outline" size="sm" onClick={addOverride} disabled={!newCidr.trim()}>
                         <i className="bi bi-plus me-1" />Add CIDR
                       </Button>
                     </div>

@@ -1,6 +1,8 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Badge, Button, ButtonGroup, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert } from '@components/common/Alert';
 import './SessionTab.css';
 import { conversationService } from '@/features/conversation/services/conversationService';
@@ -139,7 +141,7 @@ function HttpMessageBlock({
         </span>
         <code style={{ fontSize: '0.8rem', color: '#fff', flex: 1 }}>{message.firstLine}</code>
         {message.bodyDecompressed && (
-          <Badge bg="light" text="dark" style={{ fontSize: '0.65rem' }}>
+          <Badge variant="light" style={{ fontSize: '0.65rem' }}>
             {message.bodyEncoding ?? 'compressed'} decoded
             {message.bodyCompressedLength > 0 &&
               ` (${formatBytes(message.bodyCompressedLength)} → ${formatBytes(message.bodyLength)})`}
@@ -150,13 +152,7 @@ function HttpMessageBlock({
       <div style={{ padding: '0.5rem 0.75rem' }}>
         {headerEntries.length > 0 && (
           <div className="mb-2">
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0 text-muted"
-              onClick={() => setShowHeaders(h => !h)}
-              style={{ fontSize: '0.75rem', textDecoration: 'none' }}
-            >
+            <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowHeaders(h => !h)} style={{ fontSize: '0.75rem', textDecoration: 'none' }}>
               {showHeaders ? '▾' : '▸'} Headers ({headerEntries.length})
             </Button>
             {showHeaders && (
@@ -184,13 +180,7 @@ function HttpMessageBlock({
 
         {message.bodyLength > 0 && (
           <div>
-            <Button
-              variant="link"
-              size="sm"
-              className="p-0 text-muted"
-              onClick={() => setShowBody(b => !b)}
-              style={{ fontSize: '0.75rem', textDecoration: 'none' }}
-            >
+            <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowBody(b => !b)} style={{ fontSize: '0.75rem', textDecoration: 'none' }}>
               {showBody ? '▾' : '▸'} Body ({formatBytes(message.bodyLength)}
               {message.bodyTruncated ? ', truncated' : ''})
             </Button>
@@ -227,13 +217,7 @@ function HttpExchangeBlock({ exchange, index }: { exchange: HttpExchange; index:
 
   return (
     <div className="mb-3">
-      <Button
-        variant="link"
-        size="sm"
-        className="p-0 text-muted mb-2"
-        onClick={() => setCollapsed(c => !c)}
-        style={{ fontSize: '0.8rem', textDecoration: 'none' }}
-      >
+      <Button variant="link" size="sm" className="p-0 text-muted mb-2" onClick={() => setCollapsed(c => !c)} style={{ fontSize: '0.8rem', textDecoration: 'none' }}>
         {collapsed ? '▸' : '▾'} Exchange #{index + 1}
         {exchange.request && (
           <code className="ms-2" style={{ fontSize: '0.78rem' }}>
@@ -265,13 +249,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
 
   return (
     <div className="mb-2">
-      <Button
-        variant="link"
-        size="sm"
-        className="p-0 text-muted mb-1"
-        onClick={() => setCollapsed(c => !c)}
-        style={{ fontSize: '0.8rem', textDecoration: 'none' }}
-      >
+      <Button variant="link" size="sm" className="p-0 text-muted mb-1" onClick={() => setCollapsed(c => !c)} style={{ fontSize: '0.8rem', textDecoration: 'none' }}>
         {collapsed ? '▸' : '▾'} #{index + 1}
         <span
           className="badge ms-2"
@@ -364,7 +342,7 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
 
   return (
     <Card className="mb-3" style={{ fontSize: '0.85rem' }}>
-      <Card.Body className="p-3">
+      <CardContent className="p-3">
         <div className="fw-semibold mb-2">
           {info.mediaType} stream detected — {info.containerFormat}
         </div>
@@ -380,7 +358,7 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
             </tbody>
           </table>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }
@@ -436,7 +414,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
     return (
       <div className="text-center py-4">
         <p className="text-danger mb-3">{error}</p>
-        <Button size="sm" variant="outline-primary" onClick={handleReconstruct}>
+        <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
       </div>
@@ -449,7 +427,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
     return (
       <div className="py-4">
         <Alert variant="warning" className="mb-3">{session.errorMessage}</Alert>
-        <Button size="sm" variant="outline-primary" onClick={handleReconstruct}>
+        <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
       </div>
@@ -484,30 +462,21 @@ export function SessionTab({ conversationId }: SessionTabProps) {
         </div>
 
         {(hasHttp || hasStun) && (
-          <ButtonGroup size="sm">
+          <div role="group" className="inline-flex items-center gap-1">
             {hasHttp && (
-              <Button
-                variant={activeView === 'parsed' ? 'secondary' : 'outline-secondary'}
-                onClick={() => setActiveView('parsed')}
-              >
+              <Button variant={activeView === 'parsed' ? 'secondary' : 'outline'} onClick={() => setActiveView('parsed')}>
                 Parsed HTTP
               </Button>
             )}
             {hasStun && (
-              <Button
-                variant={activeView === 'stun' ? 'secondary' : 'outline-secondary'}
-                onClick={() => setActiveView('stun')}
-              >
+              <Button variant={activeView === 'stun' ? 'secondary' : 'outline'} onClick={() => setActiveView('stun')}>
                 STUN Messages
               </Button>
             )}
-            <Button
-              variant={activeView === 'raw' ? 'secondary' : 'outline-secondary'}
-              onClick={() => setActiveView('raw')}
-            >
+            <Button variant={activeView === 'raw' ? 'secondary' : 'outline'} onClick={() => setActiveView('raw')}>
               Raw Stream
             </Button>
-          </ButtonGroup>
+          </div>
         )}
 
         <button type="button" className="btn btn-link btn-sm p-0 ms-auto session-refresh" onClick={handleReconstruct}>

@@ -13,7 +13,8 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Link, useParams, Outlet, useNavigate, useLocation } from 'react-router-dom';
@@ -460,7 +461,7 @@ export const AnalysisPage = () => {
           <div className="analysis-body">
             {activeTab === 'file' && (
               <Card className="mb-4">
-                <Card.Body>
+                <CardContent>
                   <h2 className="h6 mb-1">Detection rules and report</h2>
                   <p className="small text-muted mb-3">
                     Which custom detection rules apply to this capture, a PDF of the whole
@@ -470,11 +471,11 @@ export const AnalysisPage = () => {
                     <NetworkContextPicker fileId={fileId!} />
                     <div className="d-flex flex-column align-items-end gap-1">
                       <div className="d-flex align-items-center">
-                        <Button variant="outline-primary" size="sm" onClick={() => setShowReport(true)} disabled={!report.allowed}>
+                        <Button variant="outline" size="sm" onClick={() => setShowReport(true)} disabled={!report.allowed}>
                           <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
                           Download report
                         </Button>
-                        <Button variant="outline-primary" size="sm" className="ms-2" onClick={() => setShowIndicators(true)}>
+                        <Button variant="outline" size="sm" className="ms-2" onClick={() => setShowIndicators(true)}>
                           <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
                           Export indicators
                         </Button>
@@ -482,7 +483,7 @@ export const AnalysisPage = () => {
                       </div>
                     </div>
                   </div>
-                </Card.Body>
+                </CardContent>
               </Card>
             )}
             <IndicatorsDrawer

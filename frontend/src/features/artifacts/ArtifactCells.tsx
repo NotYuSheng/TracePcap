@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
 import type { ArtifactRow } from './artifactsService';
 import { formatClock, formatDate, formatDateTime, formatNumber } from '@/utils/formatters';
 
@@ -31,12 +31,12 @@ export function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
   return (
     <span className="d-inline-flex flex-wrap gap-1">
       {row.hashcatMode != null && (
-        <Badge bg="info" text="dark">
+        <Badge variant="info">
           hashcat {row.hashcatMode}
         </Badge>
       )}
       {row.salted && (
-        <Badge bg="light" text="dark">
+        <Badge variant="light">
           Salted
         </Badge>
       )}
@@ -48,13 +48,13 @@ export function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
 export function OutcomeBadge({ outcome }: { outcome?: string }) {
   if (outcome === 'ACCEPTED')
     return (
-      <Badge bg="danger" title="The server accepted it: a working password, sent in the clear">
+      <Badge variant="danger" title="The server accepted it: a working password, sent in the clear">
         Accepted
       </Badge>
     );
-  if (outcome === 'REFUSED') return <Badge bg="secondary">Refused</Badge>;
+  if (outcome === 'REFUSED') return <Badge variant="secondary">Refused</Badge>;
   return (
-    <Badge bg="light" text="dark" title="The capture has no answer from the server">
+    <Badge variant="light" title="The capture has no answer from the server">
       No answer
     </Badge>
   );

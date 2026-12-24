@@ -3,7 +3,10 @@ import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrig
 import { InfoPopover as SharedInfoPopover } from '@components/common/InfoPopover';
 import React, { useState, useEffect, useRef } from 'react';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
-import { Badge, Button, Form, Popover } from '@govtechsg/sgds-react';
+import { Popover } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/common/SideDrawer';
 import type { AttackOption, ConversationFacetCounts, ConversationFilters } from '@/features/conversation/types';
 import { CONNECTION_OUTCOMES, CONNECTION_OUTCOME_LABELS } from '@/features/conversation/connectionOutcome';
@@ -71,13 +74,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 text-muted ms-1"
-        style={{ lineHeight: 1 }}
-        aria-label={`About ${title}`}
-      >
+      <Button variant="link" type="button" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label={`About ${title}`}>
         <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -107,7 +104,7 @@ function AttackFilterInfo() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label="About MITRE ATT&CK">
+      <Button variant="link" type="button" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label="About MITRE ATT&CK">
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.8rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -203,15 +200,7 @@ export function ConversationFilterPanel({
       {/* Quick filters, always in view: search by address, flagged only, the busiest apps.
           Everything else is under More filters. */}
       <div className="cfp-quick">
-        <Form.Control
-          type="search"
-          size="sm"
-          className="cfp-search"
-          placeholder="Search by IP address"
-          aria-label="Search conversations by IP address"
-          value={ipInput}
-          onChange={e => handleIpChange(e.target.value)}
-        />
+        <Input type="search" className="h-8 text-sm cfp-search" placeholder="Search by IP address" aria-label="Search conversations by IP address" value={ipInput} onChange={e => handleIpChange(e.target.value)} />
         <div role="group" aria-label="Quick filters" className="d-flex flex-wrap gap-2">
           <button
             type="button"
@@ -246,23 +235,18 @@ export function ConversationFilterPanel({
 
       {/* Toggle button */}
       <div className="d-flex align-items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline-secondary"
-          onClick={() => setIsOpen(true)}
-          aria-haspopup="dialog"
-        >
+        <Button variant="outline" size="sm" onClick={() => setIsOpen(true)} aria-haspopup="dialog">
           <i className="bi bi-funnel me-1"></i>
           More filters
           {activeFilterCount > 0 && (
-            <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>
+            <Badge variant="primary" className="ms-2">{activeFilterCount}</Badge>
           )}
         </Button>
         {/* Exact src → dst pair (#471). Only deep links set it, and no input in the panel edits it,
             so it's shown here (always visible) with its own remove button. Otherwise it would
             silently narrow the table. */}
         {(filters.srcIp || filters.dstIp) && (
-          <Badge bg="light" text="dark" className="border d-inline-flex align-items-center gap-1 font-monospace">
+          <Badge variant="light" className="border d-inline-flex align-items-center gap-1 font-monospace">
             <i className="bi bi-arrow-right-circle" aria-hidden="true"></i>
             {filters.srcIp || 'any'} → {filters.dstIp || 'any'}
             <button
@@ -314,17 +298,9 @@ export function ConversationFilterPanel({
                   <span className="input-group-text">
                     <i className="bi bi-search"></i>
                   </span>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g. 192.168.1.1"
-                    value={ipInput}
-                    onChange={e => handleIpChange(e.target.value)}
-                  />
+                  <Input type="text" placeholder="e.g. 192.168.1.1" value={ipInput} onChange={e => handleIpChange(e.target.value)} />
                   {ipInput && (
-                    <Button
-                      variant="outline-secondary"
-                      onClick={() => handleIpChange('')}
-                    >
+                    <Button variant="outline" onClick={() => handleIpChange('')}>
                       ×
                     </Button>
                   )}
@@ -342,18 +318,9 @@ export function ConversationFilterPanel({
                   />
                 </label>
                 <div className="input-group input-group-sm tp-compact-search">
-                  <Form.Control
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="e.g. 443"
-                    value={portInput}
-                    onChange={e => handlePortChange(e.target.value)}
-                  />
+                  <Input type="text" inputMode="numeric" placeholder="e.g. 443" value={portInput} onChange={e => handlePortChange(e.target.value)} />
                   {portInput && (
-                    <Button
-                      variant="outline-secondary"
-                      onClick={() => handlePortChange('')}
-                    >
+                    <Button variant="outline" onClick={() => handlePortChange('')}>
                       ×
                     </Button>
                   )}
@@ -381,17 +348,9 @@ export function ConversationFilterPanel({
                   <span className="input-group-text">
                     <i className="bi bi-search"></i>
                   </span>
-                  <Form.Control
-                    type="text"
-                    placeholder="e.g. GET /admin or 0x474554"
-                    value={payloadInput}
-                    onChange={e => handlePayloadChange(e.target.value)}
-                  />
+                  <Input type="text" placeholder="e.g. GET /admin or 0x474554" value={payloadInput} onChange={e => handlePayloadChange(e.target.value)} />
                   {payloadInput && (
-                    <Button
-                      variant="outline-secondary"
-                      onClick={() => handlePayloadChange('')}
-                    >
+                    <Button variant="outline" onClick={() => handlePayloadChange('')}>
                       ×
                     </Button>
                   )}

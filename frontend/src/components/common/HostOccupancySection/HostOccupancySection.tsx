@@ -2,7 +2,12 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { deviceTypeLabel } from '@/utils/deviceType';
 import type { DeviceType } from '@/types';
@@ -236,15 +241,10 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
       )}
 
       {data.firstActivity && (
-        <Button
-          variant="outline-secondary"
-          size="sm"
-          disabled={!data.canEdit}
-          onClick={() => {
+        <Button variant="outline" size="sm" disabled={!data.canEdit} onClick={() => {
             setActionError(null);
             setSplitOpen(true);
-          }}
-        >
+          }}>
           <i className="bi bi-scissors me-1" aria-hidden="true" />
           Split by time…
         </Button>
@@ -282,11 +282,11 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
         }}
       />
 
-      <Modal show={infoOpen} onHide={() => setInfoOpen(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '1rem' }}>Devices on an address</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ fontSize: '0.85rem' }}>
+      <Dialog open={infoOpen} onOpenChange={(open) => { if (!open) setInfoOpen(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle style={{ fontSize: '1rem' }}>Devices on an address</DialogTitle>
+        </DialogHeader>
+        <div style={{ fontSize: '0.85rem' }}>
           <p>
             An address can pass from one device to another during a capture, for example when DHCP
             hands a laptop's address to a phone. When ARP or DHCP shows a <strong>different MAC</strong>{' '}
@@ -303,8 +303,8 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
             phone rotating its private MAC. Both are kept with your reason, recorded in the audit log,
             and can be undone.
           </p>
-        </Modal.Body>
-      </Modal>
+        </div>
+      </DialogContent></Dialog>
     </div>
   );
 }
@@ -359,7 +359,7 @@ function SplitModal({
           <Button variant="secondary" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={submit} disabled={busy || !at || !reason.trim()}>
+          <Button onClick={submit} disabled={busy || !at || !reason.trim()}>
             Split
           </Button>
         </>
@@ -370,61 +370,29 @@ function SplitModal({
           From the time you pick, this address is treated as a different device. Labels, roles and
           evidence already on the device stay with the part before that time.
         </p>
-        <Form.Group className="mb-3">
-          <Form.Label className="small text-muted mb-1">Where</Form.Label>
+        <div className="mb-3">
+          <Label className="small text-muted mb-1">Where</Label>
           {data.suggestions.map(s => (
-            <Form.Check
-              key={s.key}
-              type="radio"
-              id={`split-${s.key}`}
-              name="split-at"
-              checked={choice === s.key}
-              onChange={() => setChoice(s.key)}
-              label={
+            <Check key={s.key} type="radio" id={`split-${s.key}`} name="split-at" checked={choice === s.key} onChange={() => setChoice(s.key)} label={
                 <>
                   {fmt(s.at)} <span className="text-muted">· {s.description}</span>
                 </>
-              }
-            />
+              } />
           ))}
-          <Form.Check
-            type="radio"
-            id="split-custom"
-            name="split-at"
-            checked={choice === 'custom'}
-            onChange={() => setChoice('custom')}
-            label={data.suggestions.length ? 'Another time' : 'At'}
-          />
+          <Check type="radio" id="split-custom" name="split-at" checked={choice === 'custom'} onChange={() => setChoice('custom')} label={data.suggestions.length ? 'Another time' : 'At'} />
           {choice === 'custom' && (
-            <Form.Control
-              type="datetime-local"
-              step={1}
-              aria-label="Split time"
-              className="mt-1"
-              value={custom}
-              min={toInputValue(data.firstActivity)}
-              max={toInputValue(data.lastActivity)}
-              onChange={e => setCustom(e.target.value)}
-            />
+            <Input type="datetime-local" step={1} aria-label="Split time" className="mt-1" value={custom} min={toInputValue(data.firstActivity)} max={toInputValue(data.lastActivity)} onChange={e => setCustom(e.target.value)} />
           )}
-          <Form.Text className="text-muted">
+          <p className="mt-1 block text-xs text-muted-foreground text-muted">
             Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}.
-          </Form.Text>
-        </Form.Group>
-        <Form.Group>
-          <Form.Label htmlFor="split-reason" className="small text-muted mb-1">
+          </p>
+        </div>
+        <div>
+          <Label htmlFor="split-reason" className="small text-muted mb-1">
             Why (kept with the split)
-          </Form.Label>
-          <Form.Control
-            id="split-reason"
-            as="textarea"
-            rows={2}
-            maxLength={1000}
-            value={reason}
-            onChange={e => setReason(e.target.value)}
-            placeholder="e.g. two VMs cloned from one image"
-          />
-        </Form.Group>
+          </Label>
+          <Textarea id="split-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. two VMs cloned from one image" />
+        </div>
         {error && (
           <Alert variant="danger" className="py-1 small mt-3 mb-0">
             {error}
@@ -476,7 +444,7 @@ function MergeModal({
           <Button variant="secondary" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={submit} disabled={busy || !reason.trim()}>
+          <Button onClick={submit} disabled={busy || !reason.trim()}>
             Merge
           </Button>
         </>
@@ -491,18 +459,10 @@ function MergeModal({
           Labels, roles and evidence on the later device move to the joined one. If it already has its
           own, the later device's are kept aside. Undoing the merge moves them back.
         </p>
-        <Form.Label htmlFor="merge-reason" className="small text-muted mb-1">
+        <Label htmlFor="merge-reason" className="small text-muted mb-1">
           Why (kept with the merge)
-        </Form.Label>
-        <Form.Control
-          id="merge-reason"
-          as="textarea"
-          rows={2}
-          maxLength={1000}
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-          placeholder="e.g. the same phone, rotating its private MAC"
-        />
+        </Label>
+        <Textarea id="merge-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. the same phone, rotating its private MAC" />
         {error && (
           <Alert variant="danger" className="py-1 small mt-3 mb-0">
             {error}

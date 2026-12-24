@@ -1,5 +1,5 @@
 import { formatCalendarDate } from '@/utils/formatters/time';
-import { Badge } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
 import { useSuricataStatus } from '@/features/suricata/useSuricataStatus';
 
 
@@ -25,7 +25,7 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
       {date ? `, from ${date}` : ''}
       {s.ageDays != null ? ` (${age(s.ageDays)})` : ''}.
       {s.stale && (
-        <Badge bg="warning" text="dark" className="ms-1" data-testid="suricata-ruleset-stale">
+        <Badge variant="warning" className="ms-1" data-testid="suricata-ruleset-stale">
           Older than {s.staleAfterDays} days: recent threats may be missed
         </Badge>
       )}

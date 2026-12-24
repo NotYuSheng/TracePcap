@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { usePermission } from '@/features/me/useMe';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { formatDate, formatNumber } from '@/utils/formatters';
@@ -66,12 +66,7 @@ export function NetworkSecretCell({
             <OutcomeBadge outcome={s.outcome} />
           </span>
         ))}
-        <Button
-          size="sm"
-          variant="link"
-          className="p-0 align-self-start"
-          onClick={() => setSecrets(null)}
-        >
+        <Button variant="link" size="sm" className="p-0 align-self-start" onClick={() => setSecrets(null)}>
           Hide
         </Button>
       </span>
@@ -87,14 +82,7 @@ export function NetworkSecretCell({
       </span>
       {distinct > 1 && <span className="small text-muted">{formatNumber(distinct)} different</span>}
       {reveal.allowed ? (
-        <Button
-          size="sm"
-          variant="outline-secondary"
-          className="py-0 text-nowrap"
-          disabled={busy}
-          onClick={show}
-          aria-label={`Reveal the ${noun}s for ${login.username || 'this login'}`}
-        >
+        <Button variant="outline" size="sm" className="py-0 text-nowrap" disabled={busy} onClick={show} aria-label={`Reveal the ${noun}s for ${login.username || 'this login'}`}>
           <i className="bi bi-eye me-1" aria-hidden="true" />
           Reveal
         </Button>

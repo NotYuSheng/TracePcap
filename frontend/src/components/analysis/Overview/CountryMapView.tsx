@@ -7,7 +7,7 @@ import {
   Marker,
   ZoomableGroup,
 } from 'react-simple-maps';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { ClusterGraphResponse, ClusterNode } from '@/features/cluster/services/clusterApi';
 import { clusterApi } from '@/features/cluster/services/clusterApi';
 import { formatBytes } from '@/utils/formatters';
@@ -140,13 +140,7 @@ export function CountryMapView({
       {/* Breadcrumb */}
       {isDrilled && (
         <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Button
-            size="sm"
-            variant="light"
-            className="border d-flex align-items-center gap-1"
-            style={{ fontSize: 12 }}
-            onClick={exitDrillDown}
-          >
+          <Button variant="ghost" size="sm" className="border d-flex align-items-center gap-1" style={{ fontSize: 12 }} onClick={exitDrillDown}>
             <i className="bi bi-arrow-left" />
             World
           </Button>
@@ -161,12 +155,9 @@ export function CountryMapView({
 
       {/* Zoom controls */}
       <div style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Button size="sm" variant="light" className="border" style={{ width: 28, height: 28, padding: 0, lineHeight: 1 }}
-          onClick={() => setZoom(z => Math.min(z * 1.5, 1200))} title="Zoom in">+</Button>
-        <Button size="sm" variant="light" className="border" style={{ width: 28, height: 28, padding: 0, lineHeight: 1 }}
-          onClick={() => setZoom(z => Math.max(z / 1.5, 1))} title="Zoom out">−</Button>
-        <Button size="sm" variant="light" className="border" style={{ width: 28, height: 28, padding: 0, fontSize: 10 }}
-          onClick={exitDrillDown} title="Reset view">⌂</Button>
+        <Button variant="ghost" size="sm" className="border" style={{ width: 28, height: 28, padding: 0, lineHeight: 1 }} onClick={() => setZoom(z => Math.min(z * 1.5, 1200))} title="Zoom in">+</Button>
+        <Button variant="ghost" size="sm" className="border" style={{ width: 28, height: 28, padding: 0, lineHeight: 1 }} onClick={() => setZoom(z => Math.max(z / 1.5, 1))} title="Zoom out">−</Button>
+        <Button variant="ghost" size="sm" className="border" style={{ width: 28, height: 28, padding: 0, fontSize: 10 }} onClick={exitDrillDown} title="Reset view">⌂</Button>
       </div>
 
       <ComposableMap

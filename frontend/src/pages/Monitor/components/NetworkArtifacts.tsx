@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Badge, Form } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
+import { Check } from '@components/common/Check';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { ArtifactTable, type TableColumn } from '@/features/artifacts/ArtifactSection';
 import { artifactColumns } from '@/features/artifacts/artifactColumns';
@@ -28,7 +29,7 @@ function SeenCell({ seen }: { seen?: ArtifactSeen }) {
   return (
     <span className="text-nowrap">
       {seen.newInLatest && (
-        <Badge bg="primary" className="me-1">
+        <Badge variant="primary" className="me-1">
           New
         </Badge>
       )}
@@ -81,7 +82,7 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
           )}
           {f?.malicious && (
             <span className="d-block">
-              <Badge bg="danger">Malicious</Badge>
+              <Badge variant="danger">Malicious</Badge>
               {f.scanDetail && <span className="small ms-1">{f.scanDetail}</span>}
             </span>
           )}
@@ -230,7 +231,7 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
       header: 'Protocol',
       cell: r => (
         <span className="text-nowrap">
-          <Badge bg="primary">{r.credential?.protocol}</Badge>
+          <Badge variant="primary">{r.credential?.protocol}</Badge>
           <span className="small text-muted ms-1">
             {(r.credential?.mechanisms ?? []).join(', ')}
           </span>
@@ -391,16 +392,12 @@ export function NetworkArtifacts({
                 <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
                 <span className="flex-grow-1 text-start">{s.label}</span>
                 {s.key === 'files' && (summary?.maliciousFiles ?? 0) > 0 && (
-                  <Badge
-                    bg="danger"
-                    className="me-1"
-                    aria-label={`${summary?.maliciousFiles} malicious`}
-                  >
+                  <Badge variant="danger" className="me-1" aria-label={`${summary?.maliciousFiles} malicious`}>
                     {formatNumber(summary?.maliciousFiles ?? 0)} malicious
                   </Badge>
                 )}
                 {fresh != null && fresh > 0 && (
-                  <Badge bg="primary" className="me-1" aria-label={`${fresh} new`}>
+                  <Badge variant="primary" className="me-1" aria-label={`${fresh} new`}>
                     +{formatNumber(fresh)}
                   </Badge>
                 )}
@@ -454,14 +451,7 @@ export function NetworkArtifacts({
               }
               noun={meta.noun}
               toolbarExtra={
-                <Form.Check
-                  type="switch"
-                  id="network-artifacts-new-only"
-                  className="ms-3 mb-0 small"
-                  label="New in the latest capture"
-                  checked={newOnly}
-                  onChange={e => setNewOnly(e.target.checked)}
-                />
+                <Check type="switch" id="network-artifacts-new-only" className="ms-3 mb-0 small" label="New in the latest capture" checked={newOnly} onChange={e => setNewOnly(e.target.checked)} />
               }
             />
           </ArtifactPane>

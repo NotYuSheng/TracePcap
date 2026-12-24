@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { SideDrawer } from '@components/common/SideDrawer';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
 import { useStore } from '@/store';
 import {
   NODE_LABEL_FIELD_META,
@@ -95,13 +98,13 @@ export const NodeLabelSettingsModal = ({
       container={container}
       footer={
         <>
-          <Button variant="outline-secondary" className="me-auto" onClick={handleReset}>
+          <Button variant="outline" className="me-auto" onClick={handleReset}>
             Reset to default
           </Button>
           <Button variant="secondary" onClick={onHide}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSave}>
+          <Button onClick={handleSave}>
             Apply
           </Button>
         </>
@@ -115,57 +118,26 @@ export const NodeLabelSettingsModal = ({
       <div className="d-flex flex-column gap-1 mb-3">
         {fields.map((f, i) => (
           <div key={f.field} className="d-flex align-items-center gap-2 border rounded px-2 py-1">
-            <Form.Check
-              type="checkbox"
-              id={`node-label-${f.field}`}
-              checked={f.enabled}
-              onChange={() => toggleField(i)}
-            />
+            <Check type="checkbox" id={`node-label-${f.field}`} checked={f.enabled} onChange={() => toggleField(i)} />
             <i className={`bi ${NODE_LABEL_FIELD_META[f.field].icon} text-muted`} />
             <span className="flex-grow-1">{NODE_LABEL_FIELD_META[f.field].label}</span>
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              className="py-0 px-1"
-              title="Move up"
-              disabled={i === 0}
-              onClick={() => moveField(i, -1)}
-            >
+            <Button variant="outline" size="sm" className="py-0 px-1" title="Move up" disabled={i === 0} onClick={() => moveField(i, -1)}>
               <i className="bi bi-arrow-up" />
             </Button>
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              className="py-0 px-1"
-              title="Move down"
-              disabled={i === fields.length - 1}
-              onClick={() => moveField(i, 1)}
-            >
+            <Button variant="outline" size="sm" className="py-0 px-1" title="Move down" disabled={i === fields.length - 1} onClick={() => moveField(i, 1)}>
               <i className="bi bi-arrow-down" />
             </Button>
           </div>
         ))}
       </div>
 
-      <Form.Group className="mb-3">
-        <Form.Label className="small fw-semibold mb-1">Custom text (optional)</Form.Label>
+      <div className="mb-3">
+        <Label className="small fw-semibold mb-1">Custom text (optional)</Label>
         <div className="d-flex flex-column gap-1">
           {customText.map((line, i) => (
             <div key={i} className="d-flex align-items-center gap-2">
-              <Form.Control
-                type="text"
-                placeholder="e.g. Lab segment"
-                value={line}
-                maxLength={40}
-                onChange={e => setCustomLine(i, e.target.value)}
-              />
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="py-0 px-1"
-                title="Remove line"
-                onClick={() => removeCustomLine(i)}
-              >
+              <Input type="text" placeholder="e.g. Lab segment" value={line} maxLength={40} onChange={e => setCustomLine(i, e.target.value)} />
+              <Button variant="outline" size="sm" className="py-0 px-1" title="Remove line" onClick={() => removeCustomLine(i)}>
                 <i className="bi bi-x-lg" />
               </Button>
             </div>
@@ -175,10 +147,10 @@ export const NodeLabelSettingsModal = ({
           <i className="bi bi-plus-circle me-1" />
           Add custom line
         </Button>
-        <Form.Text className="text-muted d-block">
+        <p className="mt-1 block text-xs text-muted-foreground text-muted d-block">
           Shown as extra lines under every node, in order.
-        </Form.Text>
-      </Form.Group>
+        </p>
+      </div>
 
       <div
         className="border rounded p-3 text-center"

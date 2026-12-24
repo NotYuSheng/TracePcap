@@ -15,7 +15,10 @@ import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
-import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { RenderedViewDrawer } from '@components/extractedFiles/RenderedViewDrawer/RenderedViewDrawer';
@@ -74,7 +77,7 @@ const FilesExplainer = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => (
             rendering occurs. A safety disclaimer is shown before each download. Individual files
             larger than {maxFileSizeMb != null ? `${maxFileSizeMb} MB` : 'the configured limit'} are
             not stored; they appear in this list with a{' '}
-            <Badge bg="warning" text="dark" style={{ fontSize: '0.85em' }}>Too large</Badge>{' '}
+            <Badge variant="warning" style={{ fontSize: '0.85em' }}>Too large</Badge>{' '}
             badge so you can see they were detected but skipped.
           </p>
   </>
@@ -126,13 +129,7 @@ const ConvLinks = ({
     <>
       {shown.map((cid, i) => (
         <span key={cid}>
-          <Button
-            variant="link"
-            size="sm"
-            className="p-0 align-baseline font-monospace"
-            style={{ fontSize: 'inherit' }}
-            onClick={() => navigate(`/analysis/${fileId}/conversations?highlight=${cid}`)}
-          >
+          <Button variant="link" size="sm" className="p-0 align-baseline font-monospace" style={{ fontSize: 'inherit' }} onClick={() => navigate(`/analysis/${fileId}/conversations?highlight=${cid}`)}>
             {cid.slice(0, 8)}
           </Button>
           {i < shown.length - 1 ? ', ' : ''}
@@ -164,9 +161,9 @@ const METHOD_LABEL: Record<string, string> = {
 
 /** Renders a coloured badge for the extraction method. */
 function methodBadge(method: string | null) {
-  if (method === 'magic_bytes') return <Badge bg="secondary">Raw stream</Badge>;
-  if (method && METHOD_LABEL[method]) return <Badge bg="primary">{METHOD_LABEL[method]}</Badge>;
-  return <Badge bg="light" text="dark">{method ?? '—'}</Badge>;
+  if (method === 'magic_bytes') return <Badge variant="secondary">Raw stream</Badge>;
+  if (method && METHOD_LABEL[method]) return <Badge variant="primary">{METHOD_LABEL[method]}</Badge>;
+  return <Badge variant="light">{method ?? '—'}</Badge>;
 }
 
 /** Returns a copy of `files` sorted by the given field/direction (unchanged when no field). */
@@ -198,14 +195,7 @@ const CopyHash = ({ hash }: { hash: string }) => {
       <span className="font-monospace text-muted" style={{ fontSize: '0.75em' }} title={hash}>
         {hash.substring(0, 8)}…{hash.substring(hash.length - 8)}
       </span>
-      <Button
-        variant="link"
-        size="sm"
-        className="p-0 text-muted"
-        style={{ fontSize: '0.75em', lineHeight: 1 }}
-        onClick={copy}
-        title={copied ? 'Copied!' : 'Copy full hash'}
-      >
+      <Button variant="link" size="sm" className="p-0 text-muted" style={{ fontSize: '0.75em', lineHeight: 1 }} onClick={copy} title={copied ? 'Copied!' : 'Copy full hash'}>
         <i className={`bi ${copied ? 'bi-check text-success' : 'bi-clipboard'}`}></i>
       </Button>
     </span>
@@ -412,24 +402,13 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           <span className="input-group-text">
             <i className="bi bi-search" aria-hidden="true"></i>
           </span>
-          <Form.Control
-            type="search"
-            placeholder="Search name or SHA-256"
-            aria-label="Search files by name or SHA-256"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
+          <Input type="search" placeholder="Search name or SHA-256" aria-label="Search files by name or SHA-256" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
         {files.length > 0 && (
-          <Button
-            size="sm"
-            variant="outline-secondary"
-            onClick={() => setFilterOpen(true)}
-            aria-haspopup="dialog"
-          >
+          <Button variant="outline" size="sm" onClick={() => setFilterOpen(true)} aria-haspopup="dialog">
             <i className="bi bi-funnel me-1" aria-hidden="true"></i>
             Filters
-            {activeFilterCount > 0 && <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>}
+            {activeFilterCount > 0 && <Badge variant="primary" className="ms-2">{activeFilterCount}</Badge>}
           </Button>
         )}
         <span className="small text-muted ms-auto" aria-live="polite">
@@ -516,17 +495,11 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                           <>
                             {' '}
                             —{' '}
-                            <Button
-                              variant="link"
-                              size="sm"
-                              className="p-0 align-baseline"
-                              style={{ fontSize: 'inherit' }}
-                              onClick={() =>
+                            <Button variant="link" size="sm" className="p-0 align-baseline" style={{ fontSize: 'inherit' }} onClick={() =>
                                 navigate(
                                   `/analysis/${fileId}/conversations?highlight=${f.conversationId}`
                                 )
-                              }
-                            >
+                              }>
                               view conversation
                             </Button>
                           </>
@@ -586,7 +559,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                           {file.filename ?? '(unnamed)'}
                         </span>
                         {file.scanVerdict === 'malicious' && (
-                          <Badge bg="danger" className="ms-2" data-testid="file-malicious">
+                          <Badge variant="danger" className="ms-2" data-testid="file-malicious">
                             <i className="bi bi-shield-exclamation me-1" aria-hidden="true" />
                             Malicious
                           </Badge>
@@ -628,17 +601,11 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                       </td>
                       <td>
                         {file.conversationId ? (
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="p-0"
-                            style={{ fontSize: '0.8em' }}
-                            onClick={() =>
+                          <Button variant="link" size="sm" className="p-0" style={{ fontSize: '0.8em' }} onClick={() =>
                               navigate(
                                 `/analysis/${fileId}/conversations?highlight=${file.conversationId}`
                               )
-                            }
-                          >
+                            }>
                             View conversation
                           </Button>
                         ) : (
@@ -654,55 +621,32 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                       <td>{methodBadge(file.extractionMethod)}</td>
                       <td>
                         {isSkipped ? (
-                          <Badge
-                            bg="warning"
-                            text="dark"
-                            title={
+                          <Badge variant="warning" title={
                               warnings?.maxFileSizeMb != null
                                 ? `File exceeds the ${warnings.maxFileSizeMb} MB size limit and was not stored`
                                 : 'File exceeds the configured size limit and was not stored'
-                            }
-                          >
+                            }>
                             <i className="bi bi-slash-circle me-1"></i>
                             Too large
                           </Badge>
                         ) : (
                           <div className="d-flex gap-1">
                             {nativePreviewMode(file.mimeType) && (
-                              <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                className="text-nowrap"
-                                onClick={() => setPreviewFile(file)}
-                                title="Preview in browser"
-                              >
+                              <Button variant="outline" size="sm" className="text-nowrap" onClick={() => setPreviewFile(file)} title="Preview in browser">
                                 <i className="bi bi-play-circle me-1"></i>
                                 Preview
                               </Button>
                             )}
                             {renderableKind(file) && (
                               <>
-                                <Button
-                                  variant="outline-secondary"
-                                  size="sm"
-                                  className="text-nowrap"
-                                  onClick={() => setRenderedFile(file)}
-                                  disabled={!viewRendered.allowed}
-                                  aria-label={`Show ${renderableKind(file) === 'email' ? 'the email' : 'the page'} as it was shown`}
-                                >
+                                <Button variant="outline" size="sm" className="text-nowrap" onClick={() => setRenderedFile(file)} disabled={!viewRendered.allowed} aria-label={`Show ${renderableKind(file) === 'email' ? 'the email' : 'the page'} as it was shown`}>
                                   <i className="bi bi-window me-1" aria-hidden="true"></i>
                                   As shown
                                 </Button>
                                 <PermissionLock action="VIEW_RENDERED_SESSIONS" className="align-self-center" />
                               </>
                             )}
-                            <Button
-                              variant="outline-primary"
-                              size="sm"
-                              className="text-nowrap"
-                              onClick={() => handleDownloadRequest(file)}
-                              disabled={!exportPackets.allowed}
-                            >
+                            <Button variant="outline" size="sm" className="text-nowrap" onClick={() => handleDownloadRequest(file)} disabled={!exportPackets.allowed}>
                               <i className="bi bi-download me-1"></i>
                               Download
                             </Button>
@@ -830,11 +774,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             <Button variant="secondary" onClick={() => setPreviewFile(null)}>
               Close
             </Button>
-            <Button
-              variant="outline-primary"
-              onClick={() => { setPreviewFile(null); handleDownloadRequest(previewFile!); }}
-              disabled={!exportPackets.allowed}
-            >
+            <Button variant="outline" onClick={() => { setPreviewFile(null); handleDownloadRequest(previewFile!); }} disabled={!exportPackets.allowed}>
               <i className="bi bi-download me-1"></i>
               Download
             </Button>
@@ -879,14 +819,14 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
       </SideDrawer>
 
       {/* Safety disclaimer modal */}
-      <Modal show={pendingDownload !== null} onHide={() => setPendingDownload(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>
+      <Dialog open={pendingDownload !== null} onOpenChange={(open) => { if (!open) setPendingDownload(null); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>
             <i className="bi bi-exclamation-triangle-fill text-warning me-2"></i>
             Download Warning
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+          </DialogTitle>
+        </DialogHeader>
+        <div>
           <p>You are about to download a file that was extracted from a packet capture:</p>
           <Alert variant="secondary" className="font-monospace" style={{ fontSize: '0.85em' }}>
             {pendingDownload?.filename ?? '(unnamed)'}{' '}
@@ -899,17 +839,17 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             contain malware, scripts, or other active content. Do <strong>not</strong> open or
             execute it on a production system. Use an isolated, sandboxed environment for analysis.
           </Alert>
-        </Modal.Body>
-        <Modal.Footer>
+        </div>
+        <DialogFooter>
           <Button variant="secondary" onClick={() => setPendingDownload(null)}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={confirmDownload}>
+          <Button onClick={confirmDownload}>
             <i className="bi bi-download me-1"></i>
             Download anyway
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
       {fileId && (
         <RenderedViewDrawer fileId={fileId} file={renderedFile} onHide={() => setRenderedFile(null)} />
       )}

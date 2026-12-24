@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '@govtechsg/sgds-react';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { SourceTag } from '@components/common/SourceTag';
 import type { CategoryStatus } from '@/types';
 import { worthALookGroups } from '@/features/insights/categoryStatus';
 
-const STATUS: Record<CategoryStatus['status'], { label: string; bg: string }> = {
+const STATUS: Record<CategoryStatus['status'], { label: string; bg: BadgeVariant }> = {
   ANSWERED: { label: 'Answered', bg: 'success' },
   RULED_OUT: { label: 'Ruled out', bg: 'secondary' },
   OPEN: { label: 'Open', bg: 'warning' },
@@ -52,7 +52,7 @@ export function WorthALookCard({
             <div key={g.key} data-testid={`worth-${g.key}`}>
               <div className="d-flex align-items-center gap-2 mb-1">
                 <span className="fw-semibold" style={{ fontSize: '0.85rem' }}>{g.label}</span>
-                <Badge bg={s.bg} text={s.bg === 'light' ? 'dark' : undefined} style={{ fontSize: 9 }}>
+                <Badge variant={s.bg} style={{ fontSize: 9 }}>
                   {s.label}
                 </Badge>
               </div>

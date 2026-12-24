@@ -1,9 +1,9 @@
-import { Badge } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/utils/formatters/time';
 
 import { Alert } from '@components/common/Alert';
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from '@govtechsg/sgds-react';
 import { AdjudicationPanel, type AdjudicationVerdict } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import {
   AXIS_ORDER,
@@ -356,7 +356,7 @@ export function HostIdentitySection({
         <div className="d-flex flex-wrap align-items-center gap-1 small mb-3" data-testid="host-services">
           <span className="text-muted me-1">Serves</span>
           {orderedServiceRoles(evidence.serviceRoles).map(role => (
-            <Badge key={role} bg="light" text="dark" className="border fw-normal">
+            <Badge key={role} variant="light" className="border fw-normal">
               <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
               {serviceRoleLabel(role)}
               <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
@@ -503,11 +503,11 @@ export function HostIdentitySection({
       <GeoBlock ev={evidence} isPrivate={isPrivateIp(ip, customRanges)} />
 
       {/* Explainer modal — how Identity and the evidence axes relate (#499). */}
-      <Modal show={evidenceInfoOpen} onHide={() => setEvidenceInfoOpen(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '1rem' }}>How this host is classified</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ fontSize: '0.85rem' }}>
+      <Dialog open={evidenceInfoOpen} onOpenChange={(open) => { if (!open) setEvidenceInfoOpen(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle style={{ fontSize: '1rem' }}>How this host is classified</DialogTitle>
+        </DialogHeader>
+        <div style={{ fontSize: '0.85rem' }}>
           <p>
             <strong>Identity</strong> is the one answer to “what is this host?” — the adjudicated
             verdict. Its confidence and the per-candidate score breakdown live in the Identity panel’s
@@ -520,8 +520,8 @@ export function HostIdentitySection({
             the scores belong to Identity. Disagree with the verdict? Use “I disagree” to set it, or
             add evidence to feed the vote.
           </p>
-        </Modal.Body>
-      </Modal>
+        </div>
+      </DialogContent></Dialog>
     </>
   );
 }

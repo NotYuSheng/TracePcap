@@ -1,5 +1,7 @@
 import React from 'react';
-import { Form, Pagination as SgdsPagination } from '@govtechsg/sgds-react';
+import { Pagination as SgdsPagination } from '@govtechsg/sgds-react';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import './Pagination.css';
 
 interface PaginationProps {
@@ -57,20 +59,16 @@ export const Pagination: React.FC<PaginationProps> = ({
 
         {showPageSizeSelector && onPageSizeChange && (
           <div className="page-size-selector">
-            <Form.Label htmlFor="pageSize">
+            <Label htmlFor="pageSize">
               Items per page:
-            </Form.Label>
-            <Form.Select
-              id="pageSize"
-              value={pageSize}
-              onChange={handlePageSizeChange}
-            >
+            </Label>
+            <NativeSelect id="pageSize" value={pageSize} onChange={handlePageSizeChange}>
               {pageSizeOptions.map(size => (
                 <option key={size} value={size}>
                   {size}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           </div>
         )}
       </div>

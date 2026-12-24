@@ -1,6 +1,13 @@
 import { RulePreviewPanel } from '@/features/detectionRules/RulePreviewPanel';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Col, Form, Row } from '@govtechsg/sgds-react';
+import { Col, Row } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Check } from '@components/common/Check';
+import { cn } from '@/lib/utils';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { ATTACK_TACTICS, TECHNIQUE_ID } from '@/features/attack/tactics';
 import { Alert } from '@components/common/Alert';
@@ -195,16 +202,10 @@ export function RuleEditorModal({
               Version {rule.version} · last changed by {rule.updatedBy}
             </span>
           )}
-          <Button type="button" variant="secondary" onClick={onHide} disabled={saving}>
+          <Button variant="secondary" type="button" onClick={onHide} disabled={saving}>
             {readOnly ? 'Close' : 'Cancel'}
           </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            hidden={readOnly}
-            disabled={readOnly || saving || (touched && Object.keys(local).length > 0)}
-          >
+          <Button type="submit" form={formId} hidden={readOnly} disabled={readOnly || saving || (touched && Object.keys(local).length > 0)}>
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -235,54 +236,26 @@ export function RuleEditorModal({
 
           <Row className="g-2 mb-2">
             <Col md={8}>
-              <Form.Label htmlFor="rule-name">Name</Form.Label>
-              <Form.Control
-                id="rule-name"
-                value={draft.name}
-                onChange={e => update({ name: e.target.value }, ['name'])}
-                isInvalid={!!err('name')}
-                placeholder="c2_beacon"
-                disabled={saving || readOnly}
-              />
-              <Form.Control.Feedback type="invalid">{err('name')}</Form.Control.Feedback>
-              <Form.Text muted>Shown on every conversation the rule matches.</Form.Text>
+              <Label htmlFor="rule-name">Name</Label>
+              <Input id="rule-name" value={draft.name} onChange={e => update({ name: e.target.value }, ['name'])} aria-invalid={!!err('name')} placeholder="c2_beacon" disabled={saving || readOnly} />
+              <p className="field-feedback mt-1 text-sm text-destructive">{err('name')}</p>
+              <p className="mt-1 block text-xs text-muted-foreground">Shown on every conversation the rule matches.</p>
             </Col>
             <Col md={4}>
-              <Form.Label htmlFor="rule-severity">Severity</Form.Label>
-              <Form.Select
-                id="rule-severity"
-                value={draft.severity}
-                onChange={e => update({ severity: e.target.value as Severity }, ['severity'])}
-                isInvalid={!!err('severity')}
-                disabled={saving || readOnly}
-              >
+              <Label htmlFor="rule-severity">Severity</Label>
+              <NativeSelect id="rule-severity" value={draft.severity} onChange={e => update({ severity: e.target.value as Severity }, ['severity'])} aria-invalid={!!err('severity')} disabled={saving || readOnly}>
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
                 <option value="critical">Critical</option>
-              </Form.Select>
+              </NativeSelect>
             </Col>
           </Row>
-          <Form.Group className="mb-2">
-            <Form.Label htmlFor="rule-description">Description</Form.Label>
-            <Form.Control
-              id="rule-description"
-              as="textarea"
-              rows={2}
-              value={draft.description ?? ''}
-              onChange={e => update({ description: e.target.value })}
-              disabled={saving || readOnly}
-            />
-          </Form.Group>
-          <Form.Check
-            type="switch"
-            id="rule-enabled"
-            className="mb-3"
-            label="Enabled"
-            checked={draft.enabled}
-            onChange={e => update({ enabled: e.target.checked })}
-            disabled={saving || readOnly}
-          />
+          <div className="mb-2">
+            <Label htmlFor="rule-description">Description</Label>
+            <Textarea id="rule-description" rows={2} value={draft.description ?? ''} onChange={e => update({ description: e.target.value })} disabled={saving || readOnly} />
+          </div>
+          <Check type="switch" id="rule-enabled" className="mb-3" label="Enabled" checked={draft.enabled} onChange={e => update({ enabled: e.target.checked })} disabled={saving || readOnly} />
 
           <h6 className="mb-1">Match</h6>
           {err('match') && (
@@ -293,22 +266,13 @@ export function RuleEditorModal({
           <Row className="g-2 mb-3">
             {MATCH_FIELDS.map(f => (
               <Col md={6} key={f.key}>
-                <Form.Label htmlFor={`rule-match-${f.key}`} className="small mb-0">
+                <Label htmlFor={`rule-match-${f.key}`} className="small mb-0">
                   {f.label}
-                </Form.Label>
-                <Form.Control
-                  id={`rule-match-${f.key}`}
-                  size="sm"
-                  type={f.numeric ? 'number' : 'text'}
-                  placeholder={f.placeholder}
-                  value={draft.match[f.key] ?? ''}
-                  onChange={e => setMatch(f.key, e.target.value, f.numeric)}
-                  isInvalid={!!err(`match.${f.key}`)}
-                  disabled={saving || readOnly}
-                />
-                <Form.Control.Feedback type="invalid">
+                </Label>
+                <Input id={`rule-match-${f.key}`} type={f.numeric ? 'number' : 'text'} placeholder={f.placeholder} value={draft.match[f.key] ?? ''} onChange={e => setMatch(f.key, e.target.value, f.numeric)} aria-invalid={!!err(`match.${f.key}`)} disabled={saving || readOnly} className="h-8 text-sm" />
+                <p className="field-feedback mt-1 text-sm text-destructive">
                   {err(`match.${f.key}`)}
-                </Form.Control.Feedback>
+                </p>
               </Col>
             ))}
           </Row>
@@ -324,50 +288,30 @@ export function RuleEditorModal({
             return (
               <Row className="g-2 mb-1 align-items-start" key={`pc-${i}`}>
                 <Col xs={3}>
-                  <Form.Select
-                    size="sm"
-                    aria-label={`Payload pattern ${i + 1} type`}
-                    value={isHex ? 'hex' : 'ascii'}
-                    onChange={e => {
+                  <NativeSelect size="sm" aria-label={`Payload pattern ${i + 1} type`} value={isHex ? 'hex' : 'ascii'} onChange={e => {
                       const v = (p.hex ?? p.ascii ?? '') as string;
                       const next = [...draft.payloadContains];
                       next[i] = e.target.value === 'hex' ? { hex: v } : { ascii: v };
                       update({ payloadContains: next }, [key]);
-                    }}
-                    disabled={saving || readOnly}
-                  >
+                    }} disabled={saving || readOnly}>
                     <option value="ascii">Contains text</option>
                     <option value="hex">Contains hex</option>
-                  </Form.Select>
+                  </NativeSelect>
                 </Col>
                 <Col>
-                  <Form.Control
-                    size="sm"
-                    aria-label={`Payload pattern ${i + 1}`}
-                    className={isHex ? 'font-monospace' : undefined}
-                    value={(p.hex ?? p.ascii ?? '') as string}
-                    onChange={e => {
+                  <Input aria-label={`Payload pattern ${i + 1}`} className={cn('h-8 text-sm', isHex ? 'font-monospace' : undefined)} value={(p.hex ?? p.ascii ?? '') as string} onChange={e => {
                       const next = [...draft.payloadContains];
                       next[i] = isHex ? { hex: e.target.value } : { ascii: e.target.value };
                       update({ payloadContains: next }, [key]);
-                    }}
-                    isInvalid={!!msg}
-                    disabled={saving || readOnly}
-                  />
-                  <Form.Control.Feedback type="invalid">{msg}</Form.Control.Feedback>
+                    }} aria-invalid={!!msg} disabled={saving || readOnly} />
+                  <p className="field-feedback mt-1 text-sm text-destructive">{msg}</p>
                 </Col>
                 <Col xs="auto">
-                  <Button
-                    size="sm"
-                    variant="outline-danger"
-                    aria-label={`Remove payload pattern ${i + 1}`}
-                    onClick={() =>
+                  <Button variant="outline" size="sm" aria-label={`Remove payload pattern ${i + 1}`} onClick={() =>
                       update({ payloadContains: draft.payloadContains.filter((_, j) => j !== i) }, [
                         'payloadContains',
                       ])
-                    }
-                    disabled={saving || readOnly}
-                  >
+                    } disabled={saving || readOnly} className="text-destructive">
                     <i className="bi bi-x" aria-hidden="true" />
                   </Button>
                 </Col>
@@ -382,45 +326,24 @@ export function RuleEditorModal({
                   Matches regex
                 </Col>
                 <Col>
-                  <Form.Control
-                    size="sm"
-                    className="font-monospace"
-                    aria-label={`Regex ${i + 1}`}
-                    value={p.pattern}
-                    onChange={e => {
+                  <Input className="h-8 text-sm font-monospace" aria-label={`Regex ${i + 1}`} value={p.pattern} onChange={e => {
                       const next = [...draft.payloadRegex];
                       next[i] = { ...p, pattern: e.target.value };
                       update({ payloadRegex: next }, [key]);
-                    }}
-                    isInvalid={!!err(key)}
-                    disabled={saving || readOnly}
-                  />
-                  <Form.Control.Feedback type="invalid">{err(key)}</Form.Control.Feedback>
-                  <Form.Check
-                    id={`rule-regex-ci-${i}`}
-                    className="small"
-                    label="Ignore case"
-                    checked={p.caseInsensitive}
-                    onChange={e => {
+                    }} aria-invalid={!!err(key)} disabled={saving || readOnly} />
+                  <p className="field-feedback mt-1 text-sm text-destructive">{err(key)}</p>
+                  <Check id={`rule-regex-ci-${i}`} className="small" label="Ignore case" checked={p.caseInsensitive} onChange={e => {
                       const next = [...draft.payloadRegex];
                       next[i] = { ...p, caseInsensitive: e.target.checked };
                       update({ payloadRegex: next });
-                    }}
-                    disabled={saving || readOnly}
-                  />
+                    }} disabled={saving || readOnly} />
                 </Col>
                 <Col xs="auto">
-                  <Button
-                    size="sm"
-                    variant="outline-danger"
-                    aria-label={`Remove regex ${i + 1}`}
-                    onClick={() =>
+                  <Button variant="outline" size="sm" aria-label={`Remove regex ${i + 1}`} onClick={() =>
                       update({ payloadRegex: draft.payloadRegex.filter((_, j) => j !== i) }, [
                         'payloadRegex',
                       ])
-                    }
-                    disabled={saving || readOnly}
-                  >
+                    } disabled={saving || readOnly} className="text-destructive">
                     <i className="bi bi-x" aria-hidden="true" />
                   </Button>
                 </Col>
@@ -428,43 +351,26 @@ export function RuleEditorModal({
             );
           })}
           <div className="d-flex gap-2 mt-1 mb-2">
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              onClick={() =>
+            <Button variant="outline" size="sm" onClick={() =>
                 update({ payloadContains: [...draft.payloadContains, { ascii: '' }] }, ['match'])
-              }
-              disabled={saving || readOnly}
-            >
+              } disabled={saving || readOnly}>
               <i className="bi bi-plus me-1" aria-hidden="true" />
               Bytes or text
             </Button>
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              onClick={() =>
+            <Button variant="outline" size="sm" onClick={() =>
                 update(
                   {
                     payloadRegex: [...draft.payloadRegex, { pattern: '', caseInsensitive: false }],
                   },
                   ['match']
                 )
-              }
-              disabled={saving || readOnly}
-            >
+              } disabled={saving || readOnly}>
               <i className="bi bi-plus me-1" aria-hidden="true" />
               Regex
             </Button>
           </div>
           {payloadCount > 1 && (
-            <Form.Check
-              id="rule-match-all"
-              className="small"
-              label="Require every payload pattern (otherwise any one is enough)"
-              checked={draft.matchAll}
-              onChange={e => update({ matchAll: e.target.checked })}
-              disabled={saving || readOnly}
-            />
+            <Check id="rule-match-all" className="small" label="Require every payload pattern (otherwise any one is enough)" checked={draft.matchAll} onChange={e => update({ matchAll: e.target.checked })} disabled={saving || readOnly} />
           )}
 
           {!readOnly && (
@@ -490,19 +396,10 @@ export function RuleEditorModal({
           </p>
           <Row className="g-2 mb-2">
             <Col md={8}>
-              <Form.Label htmlFor="rule-device-type" className="small mb-0">
+              <Label htmlFor="rule-device-type" className="small mb-0">
                 Device type
-              </Form.Label>
-              <Form.Control
-                id="rule-device-type"
-                size="sm"
-                list="rule-device-type-options"
-                placeholder="e.g. IOT, or CCTV Camera"
-                value={draft.deviceType ?? ''}
-                onChange={e => update({ deviceType: e.target.value || null }, ['deviceType'])}
-                isInvalid={!!err('deviceType')}
-                disabled={saving || readOnly}
-              />
+              </Label>
+              <Input id="rule-device-type" list="rule-device-type-options" placeholder="e.g. IOT, or CCTV Camera" value={draft.deviceType ?? ''} onChange={e => update({ deviceType: e.target.value || null }, ['deviceType'])} aria-invalid={!!err('deviceType')} disabled={saving || readOnly} className="h-8 text-sm" />
               <datalist id="rule-device-type-options">
                 {[
                   'ROUTER',
@@ -519,72 +416,46 @@ export function RuleEditorModal({
               </datalist>
             </Col>
             <Col md={4}>
-              <Form.Label htmlFor="rule-device-weight" className="small mb-0">
+              <Label htmlFor="rule-device-weight" className="small mb-0">
                 Weight
-              </Form.Label>
-              <Form.Control
-                id="rule-device-weight"
-                size="sm"
-                type="number"
-                min={1}
-                max={100}
-                placeholder="40"
-                value={draft.deviceTypeWeight ?? ''}
-                onChange={e =>
+              </Label>
+              <Input id="rule-device-weight" type="number" min={1} max={100} placeholder="40" value={draft.deviceTypeWeight ?? ''} onChange={e =>
                   update(
                     { deviceTypeWeight: e.target.value === '' ? null : Number(e.target.value) },
                     ['deviceTypeWeight']
                   )
-                }
-                isInvalid={!!err('deviceTypeWeight')}
-                disabled={saving || readOnly || !draft.deviceType}
-              />
-              <Form.Control.Feedback type="invalid">
+                } aria-invalid={!!err('deviceTypeWeight')} disabled={saving || readOnly || !draft.deviceType} className="h-8 text-sm" />
+              <p className="field-feedback mt-1 text-sm text-destructive">
                 {err('deviceTypeWeight')}
-              </Form.Control.Feedback>
+              </p>
             </Col>
           </Row>
 
           {/* ATT&CK (#1481): what its matches show, on the ATT&CK tab and in the conversation filter. */}
           {!isNetworkRule && (
             <>
-          <Form.Label className="small fw-semibold mb-0 mt-3">MITRE ATT&amp;CK</Form.Label>
+          <Label className="small fw-semibold mb-0 mt-3">MITRE ATT&amp;CK</Label>
           <p className="small text-muted mb-2">
             The tactic, and optionally the technique, a match shows. Its matches then tag that tactic on
             the ATT&amp;CK tab, as <em>Detection rule</em>, and the conversation filter finds them.
           </p>
           <Row className="g-2 mb-2">
             <Col md={7}>
-              <Form.Label htmlFor="rule-attack-tactic" className="small mb-0">Tactic</Form.Label>
-              <Form.Select
-                id="rule-attack-tactic"
-                size="sm"
-                value={draft.attackTacticId ?? ''}
-                onChange={e => update(
+              <Label htmlFor="rule-attack-tactic" className="small mb-0">Tactic</Label>
+              <NativeSelect id="rule-attack-tactic" size="sm" value={draft.attackTacticId ?? ''} onChange={e => update(
                   { attackTacticId: e.target.value || null, ...(e.target.value ? {} : { attackTechniqueId: null }) },
-                  ['attackTacticId', 'attackTechniqueId'])}
-                isInvalid={!!err('attackTacticId')}
-                disabled={saving || readOnly}
-              >
+                  ['attackTacticId', 'attackTechniqueId'])} aria-invalid={!!err('attackTacticId')} disabled={saving || readOnly}>
                 <option value="">None</option>
                 {ATTACK_TACTICS.map(t => (
                   <option key={t.id} value={t.id}>{t.id} {t.name}</option>
                 ))}
-              </Form.Select>
-              <Form.Control.Feedback type="invalid">{err('attackTacticId')}</Form.Control.Feedback>
+              </NativeSelect>
+              <p className="field-feedback mt-1 text-sm text-destructive">{err('attackTacticId')}</p>
             </Col>
             <Col md={5}>
-              <Form.Label htmlFor="rule-attack-technique" className="small mb-0">Technique</Form.Label>
-              <Form.Control
-                id="rule-attack-technique"
-                size="sm"
-                placeholder="e.g. T1071"
-                value={draft.attackTechniqueId ?? ''}
-                onChange={e => update({ attackTechniqueId: e.target.value || null }, ['attackTechniqueId'])}
-                isInvalid={!!err('attackTechniqueId')}
-                disabled={saving || readOnly || !draft.attackTacticId}
-              />
-              <Form.Control.Feedback type="invalid">{err('attackTechniqueId')}</Form.Control.Feedback>
+              <Label htmlFor="rule-attack-technique" className="small mb-0">Technique</Label>
+              <Input id="rule-attack-technique" placeholder="e.g. T1071" value={draft.attackTechniqueId ?? ''} onChange={e => update({ attackTechniqueId: e.target.value || null }, ['attackTechniqueId'])} aria-invalid={!!err('attackTechniqueId')} disabled={saving || readOnly || !draft.attackTacticId} className="h-8 text-sm" />
+              <p className="field-feedback mt-1 text-sm text-destructive">{err('attackTechniqueId')}</p>
             </Col>
           </Row>
             </>

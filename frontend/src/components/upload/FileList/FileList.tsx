@@ -4,7 +4,12 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { Button, Dropdown, Form, Modal } from '@govtechsg/sgds-react';
+import { Dropdown } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -363,15 +368,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           Your captures
         </h2>
         {counts.all != null && <span className="captures-count">{counts.all}</span>}
-        <Form.Control
-          type="search"
-          size="sm"
-          className="captures-search"
-          placeholder="Search by name"
-          aria-label="Search captures"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <Input type="search" className="h-8 text-sm captures-search" placeholder="Search by name" aria-label="Search captures" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
       <div className="captures-filters">
         <div role="group" aria-label="Show" className="d-flex flex-wrap gap-2">
@@ -391,17 +388,10 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             </button>
           ))}
         </div>
-        <Form.Check
-          type="checkbox"
-          id="captures-show-monitor"
-          className="captures-monitor"
-          label="Show monitor uploads"
-          checked={showMonitor}
-          onChange={e => {
+        <Check type="checkbox" id="captures-show-monitor" className="captures-monitor" label="Show monitor uploads" checked={showMonitor} onChange={e => {
             setShowMonitor(e.target.checked);
             setPage(1);
-          }}
-        />
+          }} />
       </div>
 
       {keepError && (
@@ -427,12 +417,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             <thead>
               <tr>
                 <th scope="col" className="captures-check">
-                  <Form.Check
-                    type="checkbox"
-                    aria-label="Select all on this page"
-                    checked={allOnPage}
-                    onChange={toggleAllOnPage}
-                  />
+                  <Check type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={toggleAllOnPage} />
                 </th>
                 <th scope="col">Capture</th>
                 <th scope="col" className="captures-status-col">
@@ -460,12 +445,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                 return (
                   <tr key={file.fileId} className={isSel ? 'captures-row-selected' : undefined}>
                     <td className="captures-check">
-                      <Form.Check
-                        type="checkbox"
-                        aria-label={`Select ${file.fileName}`}
-                        checked={isSel}
-                        onChange={() => toggle(file)}
-                      />
+                      <Check type="checkbox" aria-label={`Select ${file.fileName}`} checked={isSel} onChange={() => toggle(file)} />
                     </td>
                     <td>
                       <button
@@ -533,11 +513,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                     <td className="text-end text-nowrap">
                       {/* The capture's name opens it; a button here only when there's something else to do. */}
                       {status.key === 'expiring' && keep.allowed && (
-                        <Button
-                          variant="outline-warning"
-                          size="sm"
-                          onClick={() => changeExpiry(file, { keepForever: false, expiresAt: extendedTo(expiry, 7, now) })}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => changeExpiry(file, { keepForever: false, expiresAt: extendedTo(expiry, 7, now) })}>
                           Keep 7 days longer
                         </Button>
                       )}
@@ -621,39 +597,23 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
       {selectedCount > 0 && (
         <div className="captures-selection" role="region" aria-label="Selected captures">
           <b>{selectedCount} selected</b>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={selectedCount < 2}
-            onClick={() => navigate(`/compare?files=${[...selected.keys()].join(',')}`)}
-          >
+          <Button size="sm" disabled={selectedCount < 2} onClick={() => navigate(`/compare?files=${[...selected.keys()].join(',')}`)}>
             Compare
           </Button>
-          <Button
-            size="sm"
-            variant="outline-light"
-            disabled={selectedCount < 2 || !upload.allowed}
-            onClick={() => {
+          <Button size="sm" disabled={selectedCount < 2 || !upload.allowed} onClick={() => {
               setMergeName(autoMergeName());
               setShowMerge(true);
-            }}
-          >
+            }}>
             Merge into one
           </Button>
           <PermissionLock action="UPLOAD_CAPTURES" className="text-white" />
-          <Button
-            size="sm"
-            variant="outline-danger"
-            className="captures-delete-selected"
-            disabled={!deleteOwn.allowed && !deleteAny.allowed}
-            onClick={() =>
+          <Button variant="outline" size="sm" className="text-destructive captures-delete-selected" disabled={!deleteOwn.allowed && !deleteAny.allowed} onClick={() =>
               setPendingDelete(
                 [...selected.entries()].map(
                   ([fileId, fileName]) => ({ fileId, fileName }) as FileMetadata
                 )
               )
-            }
-          >
+            }>
             Delete {selectedCount}
           </Button>
           {selectedCount < 2 && (
@@ -684,16 +644,16 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         </div>
       )}
 
-      <Modal show={!!pendingDelete} onHide={() => setPendingDelete(null)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>
+      <Dialog open={!!pendingDelete} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>
             Delete{' '}
             {pendingDelete && pendingDelete.length > 1
               ? `${pendingDelete.length} captures`
               : 'capture'}
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+          </DialogTitle>
+        </DialogHeader>
+        <div>
           {pendingDelete?.length === 1 ? (
             <p className="mb-0">
               Delete <strong>{pendingDelete[0].fileName}</strong> and its analysis?
@@ -704,16 +664,16 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
               a network leaves that network too.
             </p>
           )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button type="button" variant="outline-secondary" onClick={() => setPendingDelete(null)}>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" type="button" onClick={() => setPendingDelete(null)}>
             Cancel
           </Button>
-          <Button type="button" variant="danger" onClick={doDelete}>
+          <Button variant="destructive" type="button" onClick={doDelete}>
             Delete
           </Button>
-        </Modal.Footer>
-      </Modal>
+        </DialogFooter>
+      </DialogContent></Dialog>
 
       <SideDrawer
         show={showMerge}
@@ -723,20 +683,10 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         titleId="merge-captures-title"
         footer={
           <>
-            <Button
-              type="button"
-              variant="outline-secondary"
-              onClick={() => setShowMerge(false)}
-              disabled={merging}
-            >
+            <Button variant="outline" type="button" onClick={() => setShowMerge(false)} disabled={merging}>
               Cancel
             </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={doMerge}
-              disabled={merging || !mergeName.trim()}
-            >
+            <Button type="button" onClick={doMerge} disabled={merging || !mergeName.trim()}>
               {merging && <Spinner animation="border" size="sm" className="me-2" />}
               Merge and analyse
             </Button>
@@ -752,14 +702,9 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           The packets of all of them go into one new capture, which is then analysed. The
           originals stay as they are. To look at them side by side instead, use Compare.
         </p>
-        <Form.Label htmlFor="merge-name">Name</Form.Label>
+        <Label htmlFor="merge-name">Name</Label>
         <div className="input-group input-group-sm">
-          <Form.Control
-            id="merge-name"
-            value={mergeName}
-            onChange={e => setMergeName(e.target.value)}
-            disabled={merging}
-          />
+          <Input id="merge-name" value={mergeName} onChange={e => setMergeName(e.target.value)} disabled={merging} />
           <span className="input-group-text">.pcap</span>
         </div>
       </SideDrawer>

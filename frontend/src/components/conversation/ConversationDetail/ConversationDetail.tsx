@@ -2,7 +2,9 @@ import { formatClock } from '@/utils/formatters/time';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { Fragment, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
-import { Badge, Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import type { Conversation, ConversationGeoInfo, HostClassification, HostIdentity, IdsAlert, TlsCertificate } from '@/types';
@@ -92,11 +94,7 @@ function GeoSourceBadge({ source }: { source?: string }) {
 
   return (
     <>
-      <Badge
-        className="ms-2"
-        style={{ backgroundColor: info.bg, color: '#fff', fontSize: '0.7em', cursor: 'pointer' }}
-        onClick={handleClick}
-      >
+      <Badge className="ms-2" style={{ backgroundColor: info.bg, color: '#fff', fontSize: '0.7em', cursor: 'pointer' }} onClick={handleClick}>
         {info.label}
       </Badge>
       {popoverPos && createPortal(
@@ -121,7 +119,7 @@ function GeoSourceBadge({ source }: { source?: string }) {
           <div className="fw-semibold mb-1" style={{ fontSize: 12 }}>{info.title}</div>
           <div className="text-muted">{info.description}</div>
           <div className="text-end mt-2">
-            <Button size="sm" variant="outline-secondary" style={{ fontSize: 10, padding: '1px 8px' }} onClick={() => setPopoverPos(null)}>Close</Button>
+            <Button variant="outline" size="sm" style={{ fontSize: 10, padding: '1px 8px' }} onClick={() => setPopoverPos(null)}>Close</Button>
           </div>
         </div>,
         document.body
@@ -257,7 +255,7 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
               {cert.keyType}
               {cert.keyBits ? ` ${cert.keyBits}-bit` : ''}
             </small>
-            {cert.weakKey && <Badge bg="danger" className="ms-1">Weak key</Badge>}
+            {cert.weakKey && <Badge variant="danger" className="ms-1">Weak key</Badge>}
           </dd>
         </>
       )}
@@ -266,14 +264,14 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
           <dt>Signature</dt>
           <dd>
             <small>{cert.signatureAlgorithm}</small>
-            {cert.weakSignature && <Badge bg="danger" className="ms-1">SHA-1/MD5</Badge>}
+            {cert.weakSignature && <Badge variant="danger" className="ms-1">SHA-1/MD5</Badge>}
           </dd>
         </>
       )}
       <dt>Signed by</dt>
       <dd data-testid="tls-cert-signer">
         {cert.selfSigned ? (
-          <Badge bg="warning" text="dark">Self-signed</Badge>
+          <Badge variant="warning">Self-signed</Badge>
         ) : (
           <small>
             A CA ({cert.chainLength} certificate{cert.chainLength === 1 ? '' : 's'} sent)
@@ -289,7 +287,7 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
               {cert.sans.length > MAX_SHOWN && ` +${cert.sans.length - MAX_SHOWN} more`}
             </small>
             {cert.coversServerName === false && (
-              <Badge bg="danger" className="ms-1">Doesn't cover the server name</Badge>
+              <Badge variant="danger" className="ms-1">Doesn't cover the server name</Badge>
             )}
           </dd>
         </>
@@ -512,23 +510,16 @@ export const ConversationDetail = ({
   return (
     <div className="conversation-detail">
       <Card className={bare ? 'mb-4 cd-bare' : 'mb-4'}>
-        <Card.Header
-          className={`d-flex align-items-center justify-content-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}
-        >
+        <CardHeader className={`d-flex align-items-center justify-content-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}>
           <h5 className={bare ? 'visually-hidden' : 'mb-0'}>Conversation Details</h5>
           {extractedCount != null && extractedCount > 0 && fileId && (
-            <Button
-              size="sm"
-              variant="outline-warning"
-              onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
-              title="Files extracted from this conversation's stream"
-            >
+            <Button variant="outline" size="sm" onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)} title="Files extracted from this conversation's stream">
               <i className="bi bi-file-earmark-arrow-down me-1"></i>
               {extractedCount} extracted file{extractedCount !== 1 ? 's' : ''}
             </Button>
           )}
-        </Card.Header>
-        <Card.Body>
+        </CardHeader>
+        <CardContent>
           {/* Flow header — the two hosts facing each other across the connection. Each host opens
               the shared host-detail modal (identity + evidence axes + adjudication). */}
           <div className="cd-flow">
@@ -558,12 +549,12 @@ export const ConversationDetail = ({
                 </Badge>
               )}
               {conversation.vlanId != null && (
-                <Badge bg="secondary">
+                <Badge variant="secondary">
                   VLAN {conversation.vlanId}
                 </Badge>
               )}
               {conversation.fragmentedPackets != null && conversation.fragmentedPackets > 0 && (
-                <Badge bg="warning" text="dark">
+                <Badge variant="warning">
                   {plural(conversation.fragmentedPackets, 'IP fragment')}
                 </Badge>
               )}
@@ -725,7 +716,7 @@ export const ConversationDetail = ({
                       <dd>
                         <small>{conversation.tlsVersion}</small>
                         {/^(SSL|TLS 1\.[01]$)/.test(conversation.tlsVersion) && (
-                          <Badge bg="warning" text="dark" className="ms-1">Legacy</Badge>
+                          <Badge variant="warning" className="ms-1">Legacy</Badge>
                         )}
                       </dd>
                     </>
@@ -739,7 +730,7 @@ export const ConversationDetail = ({
                       <dd>
                         <small className={conversation.tlsNotAfter < Date.now() ? 'text-danger fw-semibold' : undefined}>
                           {formatTimestamp(conversation.tlsNotAfter)}
-                          {conversation.tlsNotAfter < Date.now() && <Badge bg="danger" className="ms-1">Expired</Badge>}
+                          {conversation.tlsNotAfter < Date.now() && <Badge variant="danger" className="ms-1">Expired</Badge>}
                         </small>
                       </dd>
                     </>
@@ -754,7 +745,7 @@ export const ConversationDetail = ({
               </MetaGroup>
             )}
           </div>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       <div className="cd-packets">

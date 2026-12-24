@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -67,33 +69,21 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
   return (
     <div className="border rounded p-2 mt-3" data-testid="rule-preview-panel">
       <div className="d-flex flex-wrap align-items-center gap-2">
-        <Form.Label htmlFor="rule-preview-file" className="small mb-0 fw-semibold">
+        <Label htmlFor="rule-preview-file" className="small mb-0 fw-semibold">
           Test against a capture
-        </Form.Label>
-        <Form.Select
-          id="rule-preview-file"
-          size="sm"
-          style={{ width: 'auto', maxWidth: 320 }}
-          value={fileId}
-          onChange={e => {
+        </Label>
+        <NativeSelect id="rule-preview-file" size="sm" style={{ width: 'auto', maxWidth: 320 }} value={fileId} onChange={e => {
             setFileId(e.target.value);
             setResult(null);
-          }}
-          disabled={busy || options.length === 0}
-        >
+          }} disabled={busy || options.length === 0}>
           {options.length === 0 && <option value="">No analysed captures</option>}
           {options.map(f => (
             <option key={f.fileId} value={f.fileId}>
               {f.fileName}
             </option>
           ))}
-        </Form.Select>
-        <Button
-          size="sm"
-          variant="outline-primary"
-          onClick={test}
-          disabled={!canTest || !fileId || busy}
-        >
+        </NativeSelect>
+        <Button variant="outline" size="sm" onClick={test} disabled={!canTest || !fileId || busy}>
           {busy ? <Spinner animation="border" size="sm" /> : 'Test'}
         </Button>
       </div>

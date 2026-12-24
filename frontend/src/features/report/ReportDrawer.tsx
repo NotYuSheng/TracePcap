@@ -1,6 +1,7 @@
 import { displayTimeZone } from '@/utils/formatters/time';
 import { useEffect, useState, type MutableRefObject } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Check } from '@components/common/Check';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -195,10 +196,10 @@ export function ReportDrawer({
               </>
             ) : null}
           </span>
-          <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={busy}>
+          <Button variant="outline" size="sm" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={download} disabled={busy || chosen.size === 0}>
+          <Button size="sm" onClick={download} disabled={busy || chosen.size === 0}>
             <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
             Download PDF
           </Button>
@@ -252,14 +253,7 @@ export function ReportDrawer({
           const off = unavailable.has(r.key);
           return (
             <div key={r.key} className={`report-drawer-row${off ? ' is-off' : ''}`}>
-              <Form.Check
-                type="checkbox"
-                id={`report-${r.key}`}
-                label={r.label}
-                checked={chosen.has(r.key)}
-                disabled={off}
-                onChange={() => toggle(r.key)}
-              />
+              <Check type="checkbox" id={`report-${r.key}`} label={r.label} checked={chosen.has(r.key)} disabled={off} onChange={() => toggle(r.key)} />
               <span className="report-drawer-hint">{off ? why[r.key] : r.hint}</span>
             </div>
           );

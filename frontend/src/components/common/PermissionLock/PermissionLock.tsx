@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { asSentence, usePermission } from '@/features/me/useMe';
@@ -31,14 +31,7 @@ export function PermissionLock({ action, className }: PermissionLockProps) {
         </InfoPopover>
       }
     >
-      <Button
-        type="button"
-        size="sm"
-        variant="link"
-        className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`}
-        aria-label={`Why can't I? ${label}`}
-        data-testid={`permission-lock-${action}`}
-      >
+      <Button variant="link" type="button" size="sm" className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`} aria-label={`Why can't I? ${label}`} data-testid={`permission-lock-${action}`}>
         <i className="bi bi-lock" aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>

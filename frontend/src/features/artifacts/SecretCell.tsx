@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { usePermission } from '@/features/me/useMe';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { artifactsService } from './artifactsService';
@@ -46,7 +46,7 @@ export function SecretCell({
         <code className="artifact-secret artifact-secret-wrap" data-testid="revealed-secret">
           {secret === '' ? <em className="text-muted">(empty)</em> : secret}
         </code>
-        <Button size="sm" variant="link" className="p-0" onClick={() => setSecret(null)}>
+        <Button variant="link" size="sm" className="p-0" onClick={() => setSecret(null)}>
           Hide
         </Button>
       </span>
@@ -58,14 +58,7 @@ export function SecretCell({
         {masked}
       </span>
       {reveal.allowed ? (
-        <Button
-          size="sm"
-          variant="outline-secondary"
-          className="py-0 text-nowrap"
-          disabled={busy}
-          onClick={show}
-          aria-label={`Reveal the ${noun} for ${username || 'this login'}`}
-        >
+        <Button variant="outline" size="sm" className="py-0 text-nowrap" disabled={busy} onClick={show} aria-label={`Reveal the ${noun} for ${username || 'this login'}`}>
           <i className="bi bi-eye me-1" aria-hidden="true" />
           Reveal
         </Button>

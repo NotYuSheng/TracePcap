@@ -1,6 +1,8 @@
 import { formatDate } from '@/utils/formatters/time';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Modal, Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { NetworkGraph } from '@/components/network/NetworkGraph';
 import { EntityDetailModal } from '@components/common/EntityDetailModal';
@@ -98,34 +100,29 @@ export function SubnetDiagramModal({ subnet, snapshots, onHide, defaultSnapId }:
 
   return (
     <>
-      <Modal show onHide={onHide} size="xl" centered>
-        <Modal.Header closeButton>
-          <Modal.Title>
+      <Dialog open onOpenChange={(open) => { if (!open) onHide(); }}><DialogContent className="sm:max-w-5xl" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>
             <i className="bi bi-diagram-2 me-2" />
             {subnet.label ? (
               <>{subnet.label} <span className="font-monospace fw-normal text-muted" style={{ fontSize: '0.85em' }}>({subnet.cidr})</span></>
             ) : (
               <span className="font-monospace">{subnet.cidr}</span>
             )}
-          </Modal.Title>
-        </Modal.Header>
+          </DialogTitle>
+        </DialogHeader>
 
-        <Modal.Body className="p-0" style={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+        <div className="p-0" style={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
           {/* Snapshot selector */}
           <div className="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
             <small className="text-muted fw-semibold">Snapshot:</small>
-            <Form.Select
-              size="sm"
-              style={{ width: 'auto', minWidth: 240 }}
-              value={selectedSnapId}
-              onChange={e => setSelectedSnapId(e.target.value)}
-            >
+            <NativeSelect size="sm" style={{ width: 'auto', minWidth: 240 }} value={selectedSnapId} onChange={e => setSelectedSnapId(e.target.value)}>
               {sorted.map((s, i) => (
                 <option key={s.id} value={s.id}>
                   {i + 1}. {s.fileName}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
             {selectedSnap?.startTime && (
               <small className="text-muted">
                 {formatDate(selectedSnap.startTime as unknown as string)}
@@ -164,18 +161,18 @@ export function SubnetDiagramModal({ subnet, snapshots, onHide, defaultSnapId }:
               />
             )}
           </div>
-        </Modal.Body>
+        </div>
 
-        <Modal.Footer className="py-2">
+        <DialogFooter className="py-2">
           {subnet.description && (
             <small className="text-muted me-auto">
               <i className="bi bi-info-circle me-1" />
               {subnet.description}
             </small>
           )}
-          <Button variant="outline-secondary" size="sm" onClick={onHide}>Close</Button>
-        </Modal.Footer>
-      </Modal>
+          <Button variant="outline" size="sm" onClick={onHide}>Close</Button>
+        </DialogFooter>
+      </DialogContent></Dialog>
 
       {selectedNode && selectedSnap && (
         <EntityDetailModal

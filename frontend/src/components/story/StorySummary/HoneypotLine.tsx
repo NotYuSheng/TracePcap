@@ -1,6 +1,6 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { HoneypotHost, Honeypots } from '@/types';
 import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import { honeypotGrade, honeypotLines, honeypotText, isHoneypot } from '@/features/insights/honeypots';

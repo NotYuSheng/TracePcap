@@ -1,6 +1,9 @@
 import { formatDateTime, fromZonedInputValue, toZonedInputValue } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -132,22 +135,10 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
                   </td>
                   <td>
                     <div className="d-flex gap-1 justify-content-end">
-                      <Button
-                        size="sm"
-                        variant="outline-secondary"
-                        title="Edit event"
-                        onClick={() => openEditForm(ev)}
-                        disabled={deletingId === ev.id}
-                      >
+                      <Button variant="outline" size="sm" title="Edit event" onClick={() => openEditForm(ev)} disabled={deletingId === ev.id}>
                         <i className="bi bi-pencil" />
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        title="Delete event"
-                        onClick={() => handleDelete(ev.id)}
-                        disabled={deletingId === ev.id}
-                      >
+                      <Button variant="outline" size="sm" title="Delete event" onClick={() => handleDelete(ev.id)} disabled={deletingId === ev.id} className="text-destructive">
                         {deletingId === ev.id
                           ? <Spinner animation="border" size="sm" />
                           : <i className="bi bi-trash" />
@@ -182,60 +173,40 @@ export const ExternalEventsPanel = ({ events, onAdd, onUpdate, onDelete }: Exter
           </p>
           <div className="row g-2">
             <div className="col-sm-4">
-              <Form.Label className="small fw-semibold">
+              <Label className="small fw-semibold">
                 Date &amp; Time <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                size="sm"
-                type="datetime-local"
-                value={eventTime}
-                onChange={e => setEventTime(e.target.value)}
-                required
-              />
-              <Form.Text className="text-muted" style={{ fontSize: '0.7rem' }}>
+              </Label>
+              <Input type="datetime-local" value={eventTime} onChange={e => setEventTime(e.target.value)} required className="h-8 text-sm" />
+              <p className="mt-1 block text-xs text-muted-foreground text-muted" style={{ fontSize: '0.7rem' }}>
                 When the event actually happened (not when you logged it).
-              </Form.Text>
+              </p>
             </div>
             <div className="col-sm-8">
-              <Form.Label className="small fw-semibold">
+              <Label className="small fw-semibold">
                 Title <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder="e.g. Audit notice issued to staff — policy violations flagged for remediation"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                required
-              />
-              <Form.Text className="text-muted" style={{ fontSize: '0.7rem' }}>
+              </Label>
+              <Input type="text" placeholder="e.g. Audit notice issued to staff — policy violations flagged for remediation" value={title} onChange={e => setTitle(e.target.value)} required className="h-8 text-sm" />
+              <p className="mt-1 block text-xs text-muted-foreground text-muted" style={{ fontSize: '0.7rem' }}>
                 A short, scannable summary of what happened.
-              </Form.Text>
+              </p>
             </div>
             <div className="col-12">
-              <Form.Label className="small fw-semibold">Description (optional)</Form.Label>
-              <Form.Control
-                as="textarea"
-                size="sm"
-                rows={2}
-                placeholder="Additional context — who/what was affected, expected impact, follow-up actions…"
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-              />
+              <Label className="small fw-semibold">Description (optional)</Label>
+              <Textarea rows={2} placeholder="Additional context — who/what was affected, expected impact, follow-up actions…" value={description} onChange={e => setDescription(e.target.value)} />
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">
-            <Button size="sm" type="submit" variant="primary" disabled={saving || !title.trim() || !eventTime}>
+            <Button size="sm" type="submit" disabled={saving || !title.trim() || !eventTime}>
               {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
               {editingId ? 'Save Changes' : 'Add Event'}
             </Button>
-            <Button size="sm" variant="secondary" onClick={resetForm} disabled={saving}>
+            <Button variant="secondary" size="sm" onClick={resetForm} disabled={saving}>
               Cancel
             </Button>
           </div>
         </form>
       ) : (
-        <Button size="sm" variant="outline-primary" onClick={openAddForm}>
+        <Button variant="outline" size="sm" onClick={openAddForm}>
           <i className="bi bi-plus-lg me-1" />Add Event
         </Button>
       )}

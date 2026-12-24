@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
-import { Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import type { Answer, Considered } from '@/types';
 import { DerivationModal } from '../DerivationModal/DerivationModal';
 import { QUESTION_META } from '@/features/story/questionMeta';
@@ -46,13 +47,7 @@ function InvestigationSummaryInfoPopover() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 text-muted ms-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About Investigation Summary"
-      >
+      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About Investigation Summary">
         <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -109,7 +104,7 @@ function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; i
       {/* "auto": on the Overview this panel sits in the right-hand column, where a popover
           placed to the right runs off the screen. */}
       <EscapableOverlayTrigger trigger="click" placement="auto" overlay={popover}>
-        <Button type="button" variant="link" className="p-0 text-muted" style={{ lineHeight: 1 }} aria-label={`About ${meta.title}`}>
+        <Button variant="link" type="button" className="p-0 text-muted" style={{ lineHeight: 1 }} aria-label={`About ${meta.title}`}>
           <i className="bi bi-info-circle" style={{ fontSize: '0.75rem' }} aria-hidden="true"></i>
         </Button>
       </EscapableOverlayTrigger>
@@ -139,13 +134,7 @@ export function HowWeGotHere({ answer, label, fileId }: { answer: Answer; label:
   if (!answer.derivation || answer.derivation.length === 0) return null;
   return (
     <>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 small text-decoration-none"
-        style={{ fontSize: '0.72rem' }}
-        onClick={() => setShow(true)}
-      >
+      <Button variant="link" type="button" className="p-0 small text-decoration-none" style={{ fontSize: '0.72rem' }} onClick={() => setShow(true)}>
         <i className="bi bi-signpost-split me-1" aria-hidden="true" />
         How we got here
       </Button>
@@ -163,14 +152,7 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
   if (items.length === 0) return null;
   return (
     <div className="mt-2">
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 small text-decoration-none"
-        style={{ fontSize: '0.75rem' }}
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
+      <Button variant="link" type="button" className="p-0 small text-decoration-none" style={{ fontSize: '0.75rem' }} aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <i className={`bi ${open ? 'bi-chevron-down' : 'bi-chevron-right'} me-1`} aria-hidden="true" />
         Considered and ruled out ({items.length})
       </Button>
@@ -256,7 +238,7 @@ export const ConfirmedFindingsPanel = ({
 }: ConfirmedFindingsPanelProps) => {
   return (
     <Card>
-      <Card.Body>
+      <CardContent>
         <h5 className="mb-1 d-flex align-items-center">
           <i className="bi bi-clipboard2-check me-2" aria-hidden="true" />
           Investigation Summary
@@ -344,7 +326,7 @@ export const ConfirmedFindingsPanel = ({
         </div>
         )}
         {!loading && <ConsideredList items={considered} fileId={fileId} />}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 };

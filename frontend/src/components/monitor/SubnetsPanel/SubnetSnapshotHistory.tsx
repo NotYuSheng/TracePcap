@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Badge, Button, Table } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { SubnetSnapshotEditModal } from '@components/monitor/SubnetsPanel/SubnetSnapshotEditModal';
 import { hashBadgeStyle } from '@components/common/EntityDetailModal/format';
@@ -70,29 +72,29 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
       )}
       {!loading && rows.length > 0 && (
         <div className="rounded border overflow-hidden">
-          <Table size="sm" hover responsive className="mb-0">
-            <Table.Header className="table-light" style={{ fontSize: '0.8rem' }}>
-              <Table.Row>
-                <Table.HeaderCell className="text-muted fw-normal">#</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Snapshot</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Members</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Device Types</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Protocols</Table.HeaderCell>
-                <Table.HeaderCell className="text-muted fw-normal">Label</Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
+          <Table className="mb-0">
+            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+              <TableRow>
+                <TableHead className="text-muted fw-normal">#</TableHead>
+                <TableHead className="text-muted fw-normal">Snapshot</TableHead>
+                <TableHead className="text-muted fw-normal">Members</TableHead>
+                <TableHead className="text-muted fw-normal">Device Types</TableHead>
+                <TableHead className="text-muted fw-normal">Protocols</TableHead>
+                <TableHead className="text-muted fw-normal">Label</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map(r => {
                 const snap = snapshots.find(s => s.id === r.snapshotId);
                 const ov = overrideFor(r.snapshotId);
                 return (
-                  <Table.Row key={r.snapshotId}>
-                    <Table.DataCell><small className="text-muted">{r.snapshotOrder + 1}</small></Table.DataCell>
-                    <Table.DataCell>
+                  <TableRow key={r.snapshotId}>
+                    <TableCell><small className="text-muted">{r.snapshotOrder + 1}</small></TableCell>
+                    <TableCell>
                       <small className="text-muted text-break" style={{ fontSize: '0.72rem' }}>{r.fileName}</small>
-                    </Table.DataCell>
-                    <Table.DataCell><small>{r.memberCount}</small></Table.DataCell>
-                    <Table.DataCell>
+                    </TableCell>
+                    <TableCell><small>{r.memberCount}</small></TableCell>
+                    <TableCell>
                       {r.deviceTypes.length === 0 ? (
                         <small className="text-muted">—</small>
                       ) : (
@@ -102,8 +104,8 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
                           ))}
                         </div>
                       )}
-                    </Table.DataCell>
-                    <Table.DataCell>
+                    </TableCell>
+                    <TableCell>
                       {r.protocols.length === 0 ? (
                         <small className="text-muted">—</small>
                       ) : (
@@ -113,39 +115,26 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
                           ))}
                         </div>
                       )}
-                    </Table.DataCell>
-                    <Table.DataCell>
+                    </TableCell>
+                    <TableCell>
                       <div className="d-flex align-items-center gap-1">
                         {ov.label ? <small>{ov.label}</small> : <small className="text-muted fst-italic">—</small>}
                         {ov.label && ov.inherited && (
-                          <Badge
-                            bg="light"
-                            text="secondary"
-                            className="border"
-                            style={{ fontSize: '0.55rem', fontWeight: 400 }}
-                            title="Inherited from an earlier snapshot (carried forward), not set here"
-                          >
+                          <Badge variant="light" className="border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward), not set here">
                             carried
                           </Badge>
                         )}
                         {snap && (
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="p-0 ms-1 text-muted"
-                            style={{ fontSize: '0.75rem', lineHeight: 1 }}
-                            title="Edit this subnet's label for this snapshot"
-                            onClick={() => setEditSnap(snap)}
-                          >
+                          <Button variant="link" size="sm" className="p-0 ms-1 text-muted" style={{ fontSize: '0.75rem', lineHeight: 1 }} title="Edit this subnet's label for this snapshot" onClick={() => setEditSnap(snap)}>
                             <i className="bi bi-pencil" />
                           </Button>
                         )}
                       </div>
-                    </Table.DataCell>
-                  </Table.Row>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </Table.Body>
+            </TableBody>
           </Table>
         </div>
       )}

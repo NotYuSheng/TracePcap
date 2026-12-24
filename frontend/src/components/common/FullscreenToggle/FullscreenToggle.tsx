@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useEscapeLayer } from '@utils/useEscapeLayer';
-import { Button, Overlay } from '@govtechsg/sgds-react';
+import { Overlay } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import './FullscreenToggle.css';
 
 interface Props {
@@ -50,17 +51,10 @@ export function FullscreenToggle({
   return (
     <>
       <span ref={target} className="d-inline-flex">
-        <Button
-          variant="link"
-          size="sm"
-          className={`p-0 text-muted${hint ? ' fullscreen-toggle-pulse' : ''}`}
-          onClick={() => {
+        <Button variant="link" size="sm" className={`p-0 text-muted${hint ? ' fullscreen-toggle-pulse' : ''}`} onClick={() => {
             setHint(false);
             onToggle();
-          }}
-          aria-label={label}
-          title={label}
-        >
+          }} aria-label={label} title={label}>
           <i
             className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'}`}
             aria-hidden="true"

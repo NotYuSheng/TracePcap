@@ -1,7 +1,8 @@
 import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { meService, type AuditLogEntry, type Paged } from '@/features/me/meService';
@@ -102,13 +103,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           ))}
         </div>
       )}
-      <Button
-        variant="outline-secondary"
-        size="sm"
-        className="align-self-start"
-        onClick={() => setRaw(r => !r)}
-        aria-expanded={raw}
-      >
+      <Button variant="outline" size="sm" className="align-self-start" onClick={() => setRaw(r => !r)} aria-expanded={raw}>
         {raw ? 'Hide the raw record' : 'Show the raw record'}
       </Button>
       {raw && (
@@ -182,14 +177,7 @@ export function AuditLogPanel() {
         for the details.
       </p>
       <div className="audit-toolbar">
-        <Form.Control
-          type="search"
-          size="sm"
-          placeholder="Search by who, action or target…"
-          aria-label="Search the audit log"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <Input type="search" placeholder="Search by who, action or target…" aria-label="Search the audit log" value={search} onChange={e => setSearch(e.target.value)} className="h-8 text-sm" />
         <div className="audit-chips" role="group" aria-label="Show">
           {[
             { key: null as string | null, label: 'All' },

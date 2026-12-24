@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Spinner } from '@components/common/Spinner/Spinner';
-import { Form } from '@govtechsg/sgds-react';
+import { Check } from '@components/common/Check';
 import { NetworkGraph } from '@/components/network/NetworkGraph';
 import type { GraphLayoutType, GraphNode } from '@/features/network/types';
 import { useNetworkData } from '@/features/network/hooks/useNetworkData';
@@ -134,14 +134,7 @@ export function SnapshotMap({
             </span>
           )}
           {gone.length > 0 && (
-            <Form.Check
-              id={`ghosts-${snapshot.id}`}
-              type="switch"
-              className="snapshot-map-ghosts"
-              label="Show them on the map, faded"
-              checked={ghosts}
-              onChange={e => setGhosts(e.target.checked)}
-            />
+            <Check id={`ghosts-${snapshot.id}`} type="switch" className="snapshot-map-ghosts" label="Show them on the map, faded" checked={ghosts} onChange={e => setGhosts(e.target.checked)} />
           )}
         </div>
       )}

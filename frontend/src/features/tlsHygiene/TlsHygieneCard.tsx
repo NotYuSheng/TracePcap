@@ -4,8 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { formatIpPort, formatNumber } from '@/utils/formatters';
 import { Pagination } from '@components/common/Pagination/Pagination';
-import { Badge } from '@govtechsg/sgds-react';
-import { findingBadgeBg, findingBadgeText } from '@/utils/severityColors';
+import { Badge } from '@/components/ui/badge';
+import { findingBadgeBg } from '@/utils/severityColors';
 
 /** Mirrors TlsHygieneService.Result (#1486). */
 export interface TlsFindings {
@@ -80,7 +80,7 @@ export function TlsHygieneCard({ fileId }: { fileId: string }) {
               </div>
               <div className="d-flex flex-wrap gap-1 mt-1">
                 {s.problems.map((p, i) => (
-                  <Badge key={p.kind} bg={findingBadgeBg(severityOf(p.kind))} text={findingBadgeText(severityOf(p.kind))}>
+                  <Badge key={p.kind} variant={findingBadgeBg(severityOf(p.kind))}>
                     {s.labels[i]}: {p.detail}
                   </Badge>
                 ))}

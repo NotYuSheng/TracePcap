@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Badge, Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { SubnetDiagramModal } from '@components/monitor/SubnetDiagramModal/SubnetDiagramModal';
@@ -197,26 +201,17 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
                         <div className="d-flex align-items-center gap-1">
                           {subnet.label || <span className="text-muted fst-italic">—</span>}
                           {subnet.scope === 'network' && (
-                            <Badge bg="primary" style={{ fontSize: '0.6rem' }}>
+                            <Badge variant="primary" style={{ fontSize: '0.6rem' }}>
                               {subnet.overridesDefault ? 'overridden here' : 'this network'}
                             </Badge>
                           )}
                           {subnet.staleSince && (
-                            <Badge
-                              bg="warning"
-                              text="dark"
-                              style={{ fontSize: '0.6rem' }}
-                              title="Composition drifted since this label was set — open to review"
-                            >
+                            <Badge variant="warning" style={{ fontSize: '0.6rem' }} title="Composition drifted since this label was set — open to review">
                               <i className="bi bi-exclamation-triangle me-1" />Stale
                             </Badge>
                           )}
                           {warning && (
-                            <Badge
-                              bg="danger"
-                              style={{ fontSize: '0.6rem' }}
-                              title={`${warning.conflictingIp} is claimed by ${warning.macs.length} MACs — this CIDR may be two overlapping networks. Open for details.`}
-                            >
+                            <Badge variant="danger" style={{ fontSize: '0.6rem' }} title={`${warning.conflictingIp} is claimed by ${warning.macs.length} MACs — this CIDR may be two overlapping networks. Open for details.`}>
                               <i className="bi bi-diagram-3 me-1" />Overlap?
                             </Badge>
                           )}
@@ -231,28 +226,17 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
                       <td onClick={e => e.stopPropagation()}>
                         <div className="d-flex gap-1">
                           {snapshots.length > 0 && (
-                            <Button
-                              size="sm"
-                              variant="outline-primary"
-                              title="View network diagram for this subnet"
-                              onClick={() => { setDiagramDefaultSnapId(undefined); setDiagramSubnet(subnet); }}
-                            >
+                            <Button variant="outline" size="sm" title="View network diagram for this subnet" onClick={() => { setDiagramDefaultSnapId(undefined); setDiagramSubnet(subnet); }}>
                               <i className="bi bi-diagram-2" />
                             </Button>
                           )}
-                          <Button
-                            size="sm"
-                            variant="outline-danger"
-                            aria-label={
+                          <Button variant="outline" size="sm" aria-label={
                               subnet.scope !== 'network'
                                 ? `Hide ${subnet.cidr} in this network`
                                 : subnet.overridesDefault
                                   ? `Revert ${subnet.cidr} to the default`
                                   : `Remove ${subnet.cidr}`
-                            }
-                            onClick={() => handleDelete(subnet)}
-                            disabled={deletingId === subnet.id}
-                          >
+                            } onClick={() => handleDelete(subnet)} disabled={deletingId === subnet.id} className="text-destructive">
                             {deletingId === subnet.id
                               ? <Spinner animation="border" size="sm" />
                               : <i className="bi bi-trash" />}
@@ -323,20 +307,10 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
                     </td>
                     <td>
                       <div className="d-flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline-secondary"
-                          title="View network diagram"
-                          onClick={() => { setDiagramDefaultSnapId(detectSnapshotId || undefined); setDiagramSubnet(c); }}
-                        >
+                        <Button variant="outline" size="sm" title="View network diagram" onClick={() => { setDiagramDefaultSnapId(detectSnapshotId || undefined); setDiagramSubnet(c); }}>
                           <i className="bi bi-diagram-2" />
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline-primary"
-                          onClick={() => handleSaveCandidate(c)}
-                          disabled={savingCidr === subnetKey(c)}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => handleSaveCandidate(c)} disabled={savingCidr === subnetKey(c)}>
                           {savingCidr === subnetKey(c)
                             ? <Spinner animation="border" size="sm" />
                             : <><i className="bi bi-plus-lg me-1" />Save</>}
@@ -365,35 +339,19 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
       <div className="d-flex gap-2 flex-wrap align-items-center">
         {snapshots.length > 0 && (
           <div className="d-flex gap-2 align-items-center flex-wrap">
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              onClick={handleDetectNetwork}
-              disabled={detecting}
-              title="Scan all snapshots and score subnets by consistency across captures"
-            >
+            <Button variant="outline" size="sm" onClick={handleDetectNetwork} disabled={detecting} title="Scan all snapshots and score subnets by consistency across captures">
               {detecting
                 ? <><Spinner animation="border" size="sm" className="me-1" />Detecting…</>
                 : <><i className="bi bi-layers me-1" />Scan All Snapshots</>}
             </Button>
             <span className="text-muted small">or scan one:</span>
-            <Form.Select
-              size="sm"
-              style={{ width: 'auto', minWidth: 200 }}
-              value={detectSnapshotId}
-              onChange={e => setDetectSnapshotId(e.target.value)}
-            >
+            <NativeSelect size="sm" style={{ width: 'auto', minWidth: 200 }} value={detectSnapshotId} onChange={e => setDetectSnapshotId(e.target.value)}>
               <option value="">Select snapshot…</option>
               {sortedSnapshots.map((s, i) => (
                 <option key={s.id} value={s.id}>{i + 1}. {s.fileName}</option>
               ))}
-            </Form.Select>
-            <Button
-              size="sm"
-              variant="outline-secondary"
-              onClick={handleDetect}
-              disabled={!detectSnapshotId || detecting}
-            >
+            </NativeSelect>
+            <Button variant="outline" size="sm" onClick={handleDetect} disabled={!detectSnapshotId || detecting}>
               {detecting
                 ? <><Spinner animation="border" size="sm" className="me-1" />Detecting…</>
                 : <><i className="bi bi-search me-1" />Detect</>}
@@ -402,7 +360,7 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
         )}
 
         {!showAddForm && (
-          <Button size="sm" variant="outline-primary" onClick={() => setShowAddForm(true)}>
+          <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
             <i className="bi bi-plus-lg me-1" />Add Manually
           </Button>
         )}
@@ -417,43 +375,24 @@ export const SubnetsPanel = ({ networkId, subnets, snapshots, onSaved, onDeleted
           </p>
           <div className="row g-2">
             <div className="col-sm-4">
-              <Form.Label className="small fw-semibold">CIDR <span className="text-danger">*</span></Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder="e.g. 10.0.0.0/16"
-                value={addCidr}
-                onChange={e => setAddCidr(e.target.value)}
-                required
-              />
+              <Label className="small fw-semibold">CIDR <span className="text-danger">*</span></Label>
+              <Input type="text" placeholder="e.g. 10.0.0.0/16" value={addCidr} onChange={e => setAddCidr(e.target.value)} required className="h-8 text-sm" />
             </div>
             <div className="col-sm-4">
-              <Form.Label className="small fw-semibold">Label</Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder="e.g. Corporate LAN"
-                value={addLabel}
-                onChange={e => setAddLabel(e.target.value)}
-              />
+              <Label className="small fw-semibold">Label</Label>
+              <Input type="text" placeholder="e.g. Corporate LAN" value={addLabel} onChange={e => setAddLabel(e.target.value)} className="h-8 text-sm" />
             </div>
             <div className="col-sm-4">
-              <Form.Label className="small fw-semibold">Description</Form.Label>
-              <Form.Control
-                size="sm"
-                type="text"
-                placeholder="Optional"
-                value={addDesc}
-                onChange={e => setAddDesc(e.target.value)}
-              />
+              <Label className="small fw-semibold">Description</Label>
+              <Input type="text" placeholder="Optional" value={addDesc} onChange={e => setAddDesc(e.target.value)} className="h-8 text-sm" />
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">
-            <Button size="sm" type="submit" variant="primary" disabled={addSaving || !addCidr.trim()}>
+            <Button size="sm" type="submit" disabled={addSaving || !addCidr.trim()}>
               {addSaving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
               Save
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => { setShowAddForm(false); setAddCidr(''); setAddLabel(''); setAddDesc(''); }} disabled={addSaving}>
+            <Button variant="secondary" size="sm" onClick={() => { setShowAddForm(false); setAddCidr(''); setAddLabel(''); setAddDesc(''); }} disabled={addSaving}>
               Cancel
             </Button>
           </div>

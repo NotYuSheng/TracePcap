@@ -1,4 +1,4 @@
-import { Card } from '@govtechsg/sgds-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 interface StoryProgressProps {
   elapsedSeconds: number;
@@ -39,7 +39,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
     <div className="row justify-content-center py-4">
       <div className="col-lg-8">
         <Card>
-          <Card.Body className="p-4 p-md-5">
+          <CardContent className="p-4 p-md-5">
             <div className="text-center mb-4">
               <i className="bi bi-journal-text text-primary" style={{ fontSize: '2.5rem' }} aria-hidden="true" />
               <h4 className="mt-3 mb-1">Generating the network traffic story</h4>
@@ -93,7 +93,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
                 Elapsed <strong>{elapsed}</strong> · usually ~4 min on a local model · times out at {timeoutLabel}
               </small>
             </div>
-          </Card.Body>
+          </CardContent>
         </Card>
       </div>
     </div>

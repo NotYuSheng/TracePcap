@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { chatService, toolCallingNote, type ChatTools } from '@/features/chat/chatService';
@@ -39,7 +39,7 @@ export function ChatToolsPopover() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="bottom-end" overlay={popover}>
-      <Button type="button" variant="outline-primary" size="sm" className="chat-tools-button">
+      <Button variant="outline" type="button" size="sm" className="chat-tools-button">
         <i className="bi bi-tools me-1" aria-hidden="true" />
         Tools · {tools.tools.length}
       </Button>

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import type { GroupNode } from '../services/networkGroups';
@@ -120,7 +124,7 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
       titleId="nm-groups-title"
       className="nm-groups-drawer"
       footer={
-        <Button variant="outline-secondary" className="side-drawer-primary" onClick={onHide}>
+        <Button variant="outline" className="side-drawer-primary" onClick={onHide}>
           Close
         </Button>
       }
@@ -135,37 +139,28 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
           then drag devices into it on the map.
         </p>
 
-        <Form
-          className="nm-add"
-          onSubmit={e => {
+        <form className="nm-add" onSubmit={e => {
             e.preventDefault();
             add();
-          }}
-        >
-          <Form.Group controlId="nm-new-name" className="nm-add-name">
-            <Form.Label>New group</Form.Label>
-            <Form.Control
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              placeholder="e.g. Payments (PCI scope)"
-              maxLength={120}
-              disabled={!canEdit}
-            />
-          </Form.Group>
-          <Form.Group controlId="nm-new-parent" className="nm-add-parent">
-            <Form.Label>Inside</Form.Label>
-            <Form.Select value={newParent} onChange={e => setNewParent(e.target.value)} disabled={!canEdit}>
+          }}>
+          <div className="nm-add-name">
+            <Label htmlFor="nm-new-name">New group</Label>
+            <Input id="nm-new-name" value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Payments (PCI scope)" maxLength={120} disabled={!canEdit} />
+          </div>
+          <div className="nm-add-parent">
+            <Label htmlFor="nm-new-parent">Inside</Label>
+            <NativeSelect id="nm-new-parent" value={newParent} onChange={e => setNewParent(e.target.value)} disabled={!canEdit}>
               {containers.map(r => (
                 <option key={r.group.id} value={r.group.id}>
                   {r.path}
                 </option>
               ))}
-            </Form.Select>
-          </Form.Group>
-          <Button type="submit" variant="primary" disabled={!canEdit || !newName.trim() || !newParent}>
+            </NativeSelect>
+          </div>
+          <Button type="submit" disabled={!canEdit || !newName.trim() || !newParent}>
             Add group
           </Button>
-        </Form>
+        </form>
 
         <ul className="nm-tree" aria-label="Groups">
           {rows.map(r => {
@@ -180,39 +175,28 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
                 style={{ paddingLeft: `${r.depth * 18 + 8}px` }}
               >
                 {open ? (
-                  <Form
-                    className="nm-edit"
-                    onSubmit={e => {
+                  <form className="nm-edit" onSubmit={e => {
                       e.preventDefault();
                       save(g);
-                    }}
-                  >
-                    <Form.Group controlId={`nm-name-${g.id}`}>
-                      <Form.Label>Name</Form.Label>
-                      <Form.Control value={draftName} onChange={e => setDraftName(e.target.value)} maxLength={120} autoFocus disabled={!canEdit} />
-                      {g.autoLabel && <Form.Text>Automatic name: {g.autoLabel}. Clear the field to go back to it.</Form.Text>}
-                    </Form.Group>
-                    <Form.Group controlId={`nm-note-${g.id}`}>
-                      <Form.Label>Note</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={2}
-                        value={draftNote}
-                        onChange={e => setDraftNote(e.target.value)}
-                        maxLength={2000}
-                        placeholder="Owner, location, purpose…"
-                        disabled={!canEdit}
-                      />
-                    </Form.Group>
+                    }}>
+                    <div>
+                      <Label htmlFor={`nm-name-${g.id}`}>Name</Label>
+                      <Input id={`nm-name-${g.id}`} value={draftName} onChange={e => setDraftName(e.target.value)} maxLength={120} autoFocus disabled={!canEdit} />
+                      {g.autoLabel && <p className="mt-1 block text-xs text-muted-foreground">Automatic name: {g.autoLabel}. Clear the field to go back to it.</p>}
+                    </div>
+                    <div>
+                      <Label htmlFor={`nm-note-${g.id}`}>Note</Label>
+                      <Textarea id={`nm-note-${g.id}`} rows={2} value={draftNote} onChange={e => setDraftNote(e.target.value)} maxLength={2000} placeholder="Owner, location, purpose…" disabled={!canEdit} />
+                    </div>
                     <div className="nm-edit-actions">
-                      <Button type="submit" variant="primary" size="sm" disabled={!canEdit}>
+                      <Button type="submit" size="sm" disabled={!canEdit}>
                         Save
                       </Button>
-                      <Button type="button" variant="outline-secondary" size="sm" onClick={() => setEditing(null)}>
+                      <Button variant="outline" type="button" size="sm" onClick={() => setEditing(null)}>
                         Cancel
                       </Button>
                     </div>
-                  </Form>
+                  </form>
                 ) : (
                   <>
                     <div className="nm-row-main">

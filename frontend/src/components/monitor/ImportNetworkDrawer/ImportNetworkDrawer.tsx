@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { monitorService, type NetworkBundleImport } from '@/features/monitor/services/monitorService';
@@ -61,10 +63,10 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
       closable={!busy}
       footer={
         <>
-          <Button type="button" variant="outline-secondary" onClick={close} disabled={busy}>
+          <Button variant="outline" type="button" onClick={close} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" form="import-network-form" variant="primary" disabled={!file || busy}>
+          <Button type="submit" form="import-network-form" disabled={!file || busy}>
             {busy ? 'Importing…' : 'Import'}
           </Button>
         </>
@@ -78,15 +80,10 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
           brings each capture: they're uploaded and analysed here first, then added with their reviews, notes and role
           labels. That takes as long as analysing them would.
         </p>
-        <Form.Group controlId="import-network-file">
-          <Form.Label>Bundle file</Form.Label>
-          <Form.Control
-            type="file"
-            accept=".json,.tar,application/json,application/x-tar"
-            disabled={busy}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </Form.Group>
+        <div>
+          <Label htmlFor="import-network-file">Bundle file</Label>
+          <Input id="import-network-file" type="file" accept=".json,.tar,application/json,application/x-tar" disabled={busy} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)} />
+        </div>
         {step && (
           <p className="small mt-3 mb-0" role="status">
             {step}

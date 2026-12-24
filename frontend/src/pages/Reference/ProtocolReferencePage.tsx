@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -158,14 +158,7 @@ export function ProtocolReferencePage() {
             <h1 className="reference-title">{heading}</h1>
             <p className="text-muted mb-0">{blurb}</p>
           </div>
-          <Form.Control
-            type="search"
-            className="reference-search"
-            placeholder={`Search all ${protocols?.length ?? ''}: name, port, what it does…`}
-            aria-label="Search protocols"
-            value={q}
-            onChange={e => update({ q: e.target.value || null, page: null })}
-          />
+          <Input type="search" className="reference-search" placeholder={`Search all ${protocols?.length ?? ''}: name, port, what it does…`} aria-label="Search protocols" value={q} onChange={e => update({ q: e.target.value || null, page: null })} />
         </div>
 
         {!protocols ? (

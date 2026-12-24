@@ -1,7 +1,8 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Button, Container, Navbar, Nav } from '@govtechsg/sgds-react';
+import { Container, Navbar, Nav } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Activity } from 'lucide-react';
 import { usePreferencesSync } from '@/features/preferences/usePreferencesSync';
 import { AuthMenu } from '@/auth/AuthMenu';
@@ -163,14 +164,7 @@ export const MainLayout = () => {
               <div className="d-flex align-items-center gap-2 ms-auto">
                 {/* Shown only while the model has background work: why something is waiting. */}
                 {backendReady === true && <AiWorkChip />}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline-secondary"
-                  onClick={cycleTheme}
-                  aria-label={THEME_LABELS[themeMode]}
-                  title={THEME_LABELS[themeMode]}
-                >
+                <Button variant="outline" type="button" size="sm" onClick={cycleTheme} aria-label={THEME_LABELS[themeMode]} title={THEME_LABELS[themeMode]}>
                   <i className={`bi ${THEME_ICONS[themeMode]}`}></i>
                 </Button>
                 {/* Settings: a page (your own, and the install's), opened from the gear on the right. */}

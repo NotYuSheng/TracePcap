@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, ProgressBar } from '@govtechsg/sgds-react';
+import { ProgressBar } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import {
   detectionRulesService,
@@ -170,7 +171,7 @@ export function RuleSyncBanner({
         >
           <span className="me-auto">{jobLine(job)}</span>
           {fileId && job.status === 'DONE' && (
-            <Button size="sm" variant="outline-primary" onClick={() => window.location.reload()}>
+            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
               Show updated matches
             </Button>
           )}
@@ -200,7 +201,7 @@ export function RuleSyncBanner({
             )}
             {!canReapply && reason && <> You can't re-apply: {reason}</>}
           </span>
-          <Button size="sm" variant="primary" onClick={() => start(fileId)} disabled={!canReapply}>
+          <Button size="sm" onClick={() => start(fileId)} disabled={!canReapply}>
             {fileId
               ? 'Re-apply to this capture'
               : `Re-apply to ${stale} capture${stale === 1 ? '' : 's'}`}

@@ -3,7 +3,11 @@ import { formatClock } from '@/utils/formatters/time';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Badge, Button, Form, Modal, Popover } from '@govtechsg/sgds-react';
+import { Popover } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PLAYBACK_SPEEDS, dotDurationMs, loadStepMs, saveStepMs } from './tracerPlayback';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -34,13 +38,7 @@ function AiExplanationInfoPopover() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        type="button"
-        variant="link"
-        className="p-0 text-muted"
-        style={{ lineHeight: 1, flexShrink: 0 }}
-        aria-label="About AI Explanation"
-      >
+      <Button variant="link" type="button" className="p-0 text-muted" style={{ lineHeight: 1, flexShrink: 0 }} aria-label="About AI Explanation">
         <i className="bi bi-info-circle" style={{ fontSize: '0.85rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -317,7 +315,7 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   dotEdgeRef.current = dotEdge;
 
   return (
-    <Modal show onHide={onClose} size="lg" centered>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="sm:max-w-3xl" aria-describedby={undefined}>
       <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '85vh', overflow: 'hidden' }}>
         {/* Header */}
           <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--tp-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -325,7 +323,7 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
               <div className="fw-semibold" style={{ fontSize: 14 }}>Conversation Tracer</div>
               <div style={{ fontSize: 11, color: 'var(--tp-text-muted)', fontFamily: 'monospace' }}>{title}</div>
               {tracer?.protocol && (
-                <Badge bg="secondary" className="ms-0 mt-1" style={{ fontSize: 10 }}>
+                <Badge variant="secondary" className="ms-0 mt-1" style={{ fontSize: 10 }}>
                   {tracer.protocol}{tracer.appName ? ` / ${tracer.appName}` : ''}
                 </Badge>
               )}
@@ -509,31 +507,19 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
 
               {/* Navigation */}
               <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--tp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-                <Button size="sm" variant="outline-secondary" onClick={prev} disabled={currentStep === 0}>‹ Prev</Button>
+                <Button variant="outline" size="sm" onClick={prev} disabled={currentStep === 0}>‹ Prev</Button>
                 <span style={{ fontSize: 12, color: 'var(--tp-text-muted)', minWidth: 90, textAlign: 'center' }}>
                   Step {currentStep + 1} / {tracer.steps.length}
                 </span>
-                <Button size="sm" variant="outline-secondary" onClick={next} disabled={currentStep >= tracer.steps.length - 1}>Next ›</Button>
-                <Button
-                  size="sm"
-                  variant={isPlaying ? 'warning' : 'outline-primary'}
-                  onClick={togglePlay}
-                  disabled={currentStep >= tracer.steps.length - 1}
-                  aria-label={isPlaying ? 'Pause' : 'Auto-play'}
-                >
+                <Button variant="outline" size="sm" onClick={next} disabled={currentStep >= tracer.steps.length - 1}>Next ›</Button>
+                <Button size="sm" variant={isPlaying ? 'default' : 'outline'} onClick={togglePlay} disabled={currentStep >= tracer.steps.length - 1} aria-label={isPlaying ? 'Pause' : 'Auto-play'}>
                   <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
                 </Button>
-                <Form.Select
-                  size="sm"
-                  aria-label="Auto-play speed"
-                  value={stepMs}
-                  onChange={e => { const ms = Number(e.target.value); setStepMs(ms); saveStepMs(ms); }}
-                  style={{ width: 'auto' }}
-                >
+                <NativeSelect size="sm" aria-label="Auto-play speed" value={stepMs} onChange={e => { const ms = Number(e.target.value); setStepMs(ms); saveStepMs(ms); }} style={{ width: 'auto' }}>
                   {PLAYBACK_SPEEDS.map(s => (
                     <option key={s.ms} value={s.ms}>{s.label}</option>
                   ))}
-                </Form.Select>
+                </NativeSelect>
               </div>
 
               {/* Packet list */}
@@ -583,6 +569,6 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
             </>
           )}
         </div>
-    </Modal>
+    </DialogContent></Dialog>
   );
 };

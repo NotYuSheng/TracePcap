@@ -1,7 +1,8 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { ScrollableTable } from '@/components/common/ScrollableTable';
@@ -66,7 +67,7 @@ export const ManagePcapsModal = ({
       wide
       footer={
         <>
-          <Button variant="outline-secondary" onClick={handleHide}>
+          <Button variant="outline" onClick={handleHide}>
             Done
           </Button>
         </>
@@ -76,7 +77,7 @@ export const ManagePcapsModal = ({
         <span className="text-muted">
           {snapshots.length} PCAP{snapshots.length !== 1 ? 's' : ''} in this network
         </span>
-        <Button size="sm" variant="primary" onClick={onAddSnapshot}>
+        <Button size="sm" onClick={onAddSnapshot}>
           <i className="bi bi-plus-lg me-1"></i>Add PCAP
         </Button>
       </div>
@@ -112,14 +113,7 @@ export const ManagePcapsModal = ({
                       </small>
                     </td>
                     <td className="text-end">
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        onClick={() => setConfirmTarget(snap)}
-                        disabled={removing !== null}
-                        title="Remove PCAP"
-                        aria-label={`Remove PCAP ${snap.fileName}`}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => setConfirmTarget(snap)} disabled={removing !== null} title="Remove PCAP" aria-label={`Remove PCAP ${snap.fileName}`} className="text-destructive">
                         <i className="bi bi-trash"></i>
                       </Button>
                     </td>
@@ -137,11 +131,11 @@ export const ManagePcapsModal = ({
       </p>
     </SideDrawer>
 
-    <Modal show={confirmTarget !== null} onHide={() => removing === null && setConfirmTarget(null)} centered>
-      <Modal.Header closeButton>
-        <Modal.Title className="h6 mb-0">Remove PCAP?</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
+    <Dialog open={confirmTarget !== null} onOpenChange={(open) => { if (!open) removing === null && setConfirmTarget(null); }}><DialogContent aria-describedby={undefined}>
+      <DialogHeader>
+        <DialogTitle className="h6 mb-0">Remove PCAP?</DialogTitle>
+      </DialogHeader>
+      <div>
         <p className="mb-2">
           Remove <span className="fw-medium text-break">{confirmTarget?.fileName}</span> from this
           network?
@@ -150,24 +144,16 @@ export const ManagePcapsModal = ({
           <i className="bi bi-info-circle me-1"></i>
           This only detaches it from the network — the original file is not deleted.
         </p>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button
-          variant="outline-secondary"
-          onClick={() => setConfirmTarget(null)}
-          disabled={removing !== null}
-        >
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setConfirmTarget(null)} disabled={removing !== null}>
           Cancel
         </Button>
-        <Button
-          variant="danger"
-          onClick={() => confirmTarget && handleRemove(confirmTarget.id)}
-          disabled={removing !== null}
-        >
+        <Button variant="destructive" onClick={() => confirmTarget && handleRemove(confirmTarget.id)} disabled={removing !== null}>
           {removing !== null ? <><Spinner animation="border" size="sm" className="me-1" />Removing…</> : 'Remove'}
         </Button>
-      </Modal.Footer>
-    </Modal>
+      </DialogFooter>
+    </DialogContent></Dialog>
     </>
   );
 };

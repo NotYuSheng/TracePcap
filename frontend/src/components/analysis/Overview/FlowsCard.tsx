@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { SideDrawer } from '@components/common/SideDrawer';
 import type { ClusterGraphResponse } from '@/features/cluster/services/clusterApi';
 import { getProtocolColor } from '@/features/network/constants';

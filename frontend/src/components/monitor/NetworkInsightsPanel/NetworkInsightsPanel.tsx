@@ -1,6 +1,7 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useState } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -22,7 +23,7 @@ interface NetworkInsightsPanelProps {
   onCancelJob?: () => Promise<void>;
 }
 
-const SEVERITY_VARIANT: Record<string, string> = {
+const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
   HIGH: 'danger',
   MEDIUM: 'warning',
   LOW: 'info',
@@ -97,12 +98,7 @@ export const NetworkInsightsPanel = ({
           <i className={`bi bi-chevron-${showOptions ? 'up' : 'down'} ms-1`} style={{ fontSize: '0.7rem' }} />
         </button>
 
-        <Button
-          size="sm"
-          variant={insight ? 'outline-secondary' : 'primary'}
-          onClick={handleGenerate}
-          disabled={generating || !llmAvailable || !ai.allowed}
-        >
+        <Button size="sm" variant={insight ? 'outline' : 'default'} onClick={handleGenerate} disabled={generating || !llmAvailable || !ai.allowed}>
           {generating ? (
             <><Spinner animation="border" size="sm" className="me-1" />{job?.status === 'WAITING' ? 'Queued…' : 'Generating…'}</>
           ) : (
@@ -233,12 +229,7 @@ export const NetworkInsightsPanel = ({
               </h6>
               {insight.anomalies.map((a, i) => (
                 <div key={i} className="d-flex align-items-start gap-2 mb-2">
-                  <Badge
-                    bg={SEVERITY_VARIANT[a.severity] ?? 'secondary'}
-                    text={a.severity === 'MEDIUM' ? 'dark' : undefined}
-                    className="flex-shrink-0 mt-1"
-                    style={{ fontSize: '0.65rem' }}
-                  >
+                  <Badge variant={SEVERITY_VARIANT[a.severity] ?? 'secondary'} className="flex-shrink-0 mt-1" style={{ fontSize: '0.65rem' }}>
                     {a.severity}
                   </Badge>
                   <div>

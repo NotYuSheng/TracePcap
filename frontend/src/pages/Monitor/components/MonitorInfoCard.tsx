@@ -1,38 +1,31 @@
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
-import { Badge, Card } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 /** Collapsible "How network monitoring works" explainer shown atop the detail page. */
 export const MonitorInfoCard = () => {
   const [collapsed, setCollapsed] = useState(true);
   return (
     <Card className="mb-4" style={{ overflow: 'hidden' }}>
-      <Card.Header
-        className="d-flex align-items-center justify-content-between"
-        role="button"
-        tabIndex={0}
-        aria-expanded={!collapsed}
-        style={{
+      <CardHeader className="d-flex align-items-center justify-content-between" role="button" tabIndex={0} aria-expanded={!collapsed} style={{
           cursor: 'pointer',
           userSelect: 'none',
           borderBottom: collapsed ? 'none' : undefined,
-        }}
-        onClick={() => setCollapsed(c => !c)}
-        onKeyDown={(e: KeyboardEvent) => {
+        }} onClick={() => setCollapsed(c => !c)} onKeyDown={(e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             setCollapsed(c => !c);
           }
-        }}
-      >
+        }}>
         <h6 className="mb-0">
           <i className="bi bi-info-circle me-2"></i>
           How network monitoring works
         </h6>
         <i className={`bi bi-chevron-${collapsed ? 'down' : 'up'} text-muted`}></i>
-      </Card.Header>
+      </CardHeader>
       {!collapsed && (
-        <Card.Body className="small text-muted">
+        <CardContent className="small text-muted">
           <p className="mb-2">
             Each PCAP you add becomes a <strong>snapshot</strong> ordered by its capture time.
             After adding a second snapshot, the system automatically compares consecutive snapshots
@@ -89,9 +82,9 @@ export const MonitorInfoCard = () => {
           </ul>
           <p className="mb-2">
             <strong>Severity guide:</strong>{' '}
-            <Badge bg="danger" className="me-1">CRITICAL</Badge> security-relevant (potential ARP spoof, gateway hijack) ·{' '}
-            <Badge bg="warning" text="dark" className="me-1">WARNING</Badge> notable change requiring review ·{' '}
-            <Badge bg="info" text="dark">INFO</Badge> informational drift
+            <Badge variant="danger" className="me-1">CRITICAL</Badge> security-relevant (potential ARP spoof, gateway hijack) ·{' '}
+            <Badge variant="warning" className="me-1">WARNING</Badge> notable change requiring review ·{' '}
+            <Badge variant="info">INFO</Badge> informational drift
           </p>
           <p className="mb-2">
             Click any row in the <strong>Capture Timeline</strong> to open the snapshot detail — including
@@ -122,7 +115,7 @@ export const MonitorInfoCard = () => {
               and external events.
             </li>
           </ul>
-        </Card.Body>
+        </CardContent>
       )}
     </Card>
   );

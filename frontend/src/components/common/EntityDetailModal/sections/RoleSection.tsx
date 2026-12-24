@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { staleTooltip } from '@/features/insights/utils/nodeRoleStaleness';
@@ -32,13 +36,13 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
             <div className="fw-semibold">
               {r.role.roleLabel || <span className="text-muted fst-italic">No label</span>}
               {r.role.llmSuggested && !r.role.confirmedByHuman && (
-                <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-stars me-1" />AI suggested</Badge>
+                <Badge variant="warning" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-stars me-1" />AI suggested</Badge>
               )}
               {r.role.confirmedByHuman && (
-                <Badge bg="secondary" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-tag me-1" />Manual label</Badge>
+                <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-tag me-1" />Manual label</Badge>
               )}
               {r.role.confirmedByHuman && r.role.staleSince && (
-                <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}><i className="bi bi-exclamation-triangle me-1" />Stale</Badge>
+                <Badge variant="warning" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}><i className="bi bi-exclamation-triangle me-1" />Stale</Badge>
               )}
             </div>
             {r.role.roleDescription && <div className="text-muted mt-1">{r.role.roleDescription}</div>}
@@ -64,36 +68,18 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
         </span>
         {!r.roleEditing && !r.roleLoading && (
           <div className="role-actions">
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              className="role-action-btn"
-              onClick={r.openEdit}
-            >
+            <Button variant="outline" size="sm" className="role-action-btn" onClick={r.openEdit}>
               <i className="bi bi-pencil" aria-hidden="true" />Edit
             </Button>
             {/* Removal for a confirmed role — AI suggestions already have their own Discard. */}
             {r.role?.confirmedByHuman && (
-              <Button
-                variant="outline-danger"
-                size="sm"
-                className="role-action-btn"
-                onClick={r.discard}
-                disabled={r.roleSaving}
-                title="Delete this role label and description"
-              >
+              <Button variant="outline" size="sm" className="text-destructive role-action-btn" onClick={r.discard} disabled={r.roleSaving} title="Delete this role label and description">
                 <i className="bi bi-trash" aria-hidden="true" />Remove
               </Button>
             )}
             {fileId && (
               <>
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
-                  className="role-action-btn"
-                  onClick={r.suggest}
-                  disabled={r.roleSuggesting}
-                >
+                <Button variant="outline" size="sm" className="role-action-btn" onClick={r.suggest} disabled={r.roleSuggesting}>
                   {r.roleSuggesting
                     ? <><Spinner size="sm" />Suggesting…</>
                     : <><i className="bi bi-stars" aria-hidden="true" />Suggest with AI</>
@@ -105,23 +91,19 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
         )}
       </h6>
 
-      <Modal
-        show={showRoleHelp}
-        onHide={() => setShowRoleHelp(false)}
-        centered
-      >
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '1rem' }}>What is a role?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ fontSize: '0.85rem' }}>
+      <Dialog open={showRoleHelp} onOpenChange={(open) => { if (!open) setShowRoleHelp(false); }}><DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle style={{ fontSize: '1rem' }}>What is a role?</DialogTitle>
+        </DialogHeader>
+        <div style={{ fontSize: '0.85rem' }}>
           <p className="mb-0">
             A <strong>role</strong> is a name you assign this host (e.g. <em>Finance DB</em>,{' '}
             <em>Guest Wi-Fi AP</em>, <em>Domain Controller</em>) — not a measured classification. It
             persists across captures and feeds Monitor change-detection, independent of the measured
             Identity above.
           </p>
-        </Modal.Body>
-      </Modal>
+        </div>
+      </DialogContent></Dialog>
 
       {r.roleInfoOpen && (
         <Alert variant="info" className="p-2 mb-2 small">
@@ -171,21 +153,16 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
           <div className="fw-semibold">
             {r.role.roleLabel || <span className="text-muted fst-italic">No label</span>}
             {r.role.llmSuggested && !r.role.confirmedByHuman && (
-              <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}>
+              <Badge variant="warning" className="ms-2" style={{ fontSize: '0.65rem' }}>
                 <i className="bi bi-stars me-1" />AI suggested
               </Badge>
             )}
             {r.role.confirmedByHuman && (
-              <Badge
-                bg="secondary"
-                className="ms-2"
-                style={{ fontSize: '0.65rem' }}
-                title={
+              <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.65rem' }} title={
                   r.role.confirmedBy && r.role.confirmedBy !== 'system'
                     ? `Manually labelled by ${r.role.confirmedBy}. Future deviating behaviour can still be flagged.`
                     : 'Manually labelled by an analyst. Future deviating behaviour can still be flagged.'
-                }
-              >
+                }>
                 <i className="bi bi-tag me-1" />Manual label
                 {r.role.confirmedBy && r.role.confirmedBy !== 'system' && (
                   <span className="ms-1 fw-normal">· {r.role.confirmedBy}</span>
@@ -193,7 +170,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
               </Badge>
             )}
             {r.role.confirmedByHuman && r.role.staleSince && (
-              <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}>
+              <Badge variant="warning" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}>
                 <i className="bi bi-exclamation-triangle me-1" />Stale
               </Badge>
             )}
@@ -208,40 +185,17 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 <span title={staleTooltip(r.role)}>{staleTooltip(r.role)}</span>
               </div>
               <div className="d-flex flex-wrap gap-2">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="py-0"
-                  style={{ fontSize: '0.75rem' }}
-                  onClick={r.openEdit}
-                  disabled={r.roleSaving}
-                >
+                <Button size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={r.openEdit} disabled={r.roleSaving}>
                   <i className="bi bi-pencil me-1" />Update label
                 </Button>
                 {fileId && (
-                  <Button
-                    variant="outline-primary"
-                    size="sm"
-                    className="py-0"
-                    style={{ fontSize: '0.75rem' }}
-                    onClick={r.suggestUpdate}
-                    disabled={r.roleSaving || r.roleSuggesting}
-                    title="Ask the AI to re-classify this node from its current traffic and pre-fill the editor"
-                  >
+                  <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={r.suggestUpdate} disabled={r.roleSaving || r.roleSuggesting} title="Ask the AI to re-classify this node from its current traffic and pre-fill the editor">
                     {r.roleSuggesting
                       ? <><Spinner size="sm" className="me-1" />Suggesting…</>
                       : <><i className="bi bi-stars me-1" />Suggest updated label</>}
                   </Button>
                 )}
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
-                  className="py-0"
-                  style={{ fontSize: '0.75rem' }}
-                  onClick={r.dismissStaleness}
-                  disabled={r.roleSaving || !fileId}
-                  title={!fileId ? 'Open from a file context to dismiss' : 'Mark the label as still correct and reset the baseline'}
-                >
+                <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={r.dismissStaleness} disabled={r.roleSaving || !fileId} title={!fileId ? 'Open from a file context to dismiss' : 'Mark the label as still correct and reset the baseline'}>
                   <i className="bi bi-check-lg me-1" />Dismiss — label is still correct
                 </Button>
               </div>
@@ -249,24 +203,10 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
           )}
           {r.role.llmSuggested && !r.role.confirmedByHuman && (
             <div className="d-flex gap-2 mt-2">
-              <Button
-                variant="success"
-                size="sm"
-                className="py-0"
-                style={{ fontSize: '0.75rem' }}
-                onClick={r.accept}
-                disabled={r.roleSaving}
-              >
+              <Button size="sm" className="bg-success text-white hover:bg-success/90 py-0" style={{ fontSize: '0.75rem' }} onClick={r.accept} disabled={r.roleSaving}>
                 <i className="bi bi-check-lg me-1" />Accept
               </Button>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="py-0"
-                style={{ fontSize: '0.75rem' }}
-                onClick={r.discard}
-                disabled={r.roleSaving}
-              >
+              <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={r.discard} disabled={r.roleSaving}>
                 <i className="bi bi-x-lg me-1" />Discard
               </Button>
             </div>
@@ -276,44 +216,16 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
 
       {r.roleEditing && (
         <div>
-          <Form.Control
-            size="sm"
-            className="mb-2"
-            placeholder="Role label (e.g. Finance DB, Domain Controller, Guest Wi-Fi AP, SCADA Controller)"
-            value={r.roleLabelDraft}
-            onChange={e => r.setRoleLabelDraft(e.target.value)}
-          />
-          <Form.Control
-            as="textarea"
-            size="sm"
-            className="mb-2"
-            rows={2}
-            placeholder="Description (optional)"
-            value={r.roleDescDraft}
-            onChange={e => r.setRoleDescDraft(e.target.value)}
-          />
+          <Input className="h-8 text-sm mb-2" placeholder="Role label (e.g. Finance DB, Domain Controller, Guest Wi-Fi AP, SCADA Controller)" value={r.roleLabelDraft} onChange={e => r.setRoleLabelDraft(e.target.value)} />
+          <Textarea className="mb-2" rows={2} placeholder="Description (optional)" value={r.roleDescDraft} onChange={e => r.setRoleDescDraft(e.target.value)} />
           <div className="d-flex gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              className="py-0"
-              style={{ fontSize: '0.75rem' }}
-              onClick={r.save}
-              disabled={r.roleSaving || !r.roleLabelDraft.trim()}
-            >
+            <Button size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={r.save} disabled={r.roleSaving || !r.roleLabelDraft.trim()}>
               {r.roleSaving
                 ? <><Spinner size="sm" className="me-1" />Saving…</>
                 : <><i className="bi bi-floppy me-1" />Save</>
               }
             </Button>
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              className="py-0"
-              style={{ fontSize: '0.75rem' }}
-              onClick={() => r.setRoleEditing(false)}
-              disabled={r.roleSaving}
-            >
+            <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={() => r.setRoleEditing(false)} disabled={r.roleSaving}>
               Cancel
             </Button>
           </div>

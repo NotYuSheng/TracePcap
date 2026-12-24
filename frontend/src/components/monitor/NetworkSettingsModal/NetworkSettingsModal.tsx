@@ -1,6 +1,9 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
@@ -98,24 +101,18 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
       titleId="network-settings-title"
       footer={
         <>
-          <Button
-            type="button"
-            variant="link"
-            className="me-auto"
-            onClick={() => {
+          <Button variant="link" type="button" className="me-auto" onClick={() => {
               setMode(DEFAULT_NETWORK_SETTINGS.inactivityMode);
               setThreshold(String(DEFAULT_NETWORK_SETTINGS.inactivityThreshold));
               setRatio(String(DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio));
               setMinMb(String(DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes! / BYTES_PER_MB));
-            }}
-            disabled={locked || isDefault}
-          >
+            }} disabled={locked || isDefault}>
             Reset to default
           </Button>
-          <Button type="button" variant="secondary" onClick={onHide} disabled={saving}>
+          <Button variant="secondary" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="network-settings-form" variant="primary" disabled={locked || !valid}>
+          <Button type="submit" form="network-settings-form" disabled={locked || !valid}>
             {saving ? <><Spinner animation="border" size="sm" className="me-2" />Saving…</> : 'Save'}
           </Button>
         </>
@@ -136,43 +133,28 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
           (dashed) rather than <strong>no longer seen</strong> (struck through).
         </p>
 
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="inactivity-mode">Count by</Form.Label>
-          <Form.Select
-            id="inactivity-mode"
-            value={mode}
-            onChange={e => setMode(e.target.value as NetworkSettings['inactivityMode'])}
-            disabled={locked}
-          >
+        <div className="mb-3">
+          <Label htmlFor="inactivity-mode">Count by</Label>
+          <NativeSelect id="inactivity-mode" value={mode} onChange={e => setMode(e.target.value as NetworkSettings['inactivityMode'])} disabled={locked}>
             <option value="SNAPSHOTS">Captures: missing from the last N captures</option>
             <option value="DAYS">Days: not seen for N days before the latest capture</option>
-          </Form.Select>
-          <Form.Text muted>
+          </NativeSelect>
+          <p className="mt-1 block text-xs text-muted-foreground">
             {mode === 'SNAPSHOTS'
               ? 'Suits irregular capture schedules.'
               : 'Suits regular schedules. Counted from the latest capture, not today, so reviewing old captures works.'}
-          </Form.Text>
-        </Form.Group>
+          </p>
+        </div>
 
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="inactivity-threshold">
+        <div className="mb-3">
+          <Label htmlFor="inactivity-threshold">
             {mode === 'SNAPSHOTS' ? 'Number of captures' : 'Number of days'}
-          </Form.Label>
-          <Form.Control
-            id="inactivity-threshold"
-            type="number"
-            min={1}
-            max={MAX_THRESHOLD}
-            step={1}
-            value={threshold}
-            onChange={e => setThreshold(e.target.value)}
-            isInvalid={!thresholdValid}
-            disabled={locked}
-          />
-          <Form.Control.Feedback type="invalid">
+          </Label>
+          <Input id="inactivity-threshold" type="number" min={1} max={MAX_THRESHOLD} step={1} value={threshold} onChange={e => setThreshold(e.target.value)} aria-invalid={!thresholdValid} disabled={locked} />
+          <p className="field-feedback mt-1 text-sm text-destructive">
             Enter a whole number from 1 to {MAX_THRESHOLD}.
-          </Form.Control.Feedback>
-        </Form.Group>
+          </p>
+        </div>
 
         {thresholdValid && (
           <p className="small mb-0" data-testid="rule-preview">
@@ -188,37 +170,16 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
           exfiltration; a large download, a note.
         </p>
         <div className="d-flex gap-3 flex-wrap">
-          <Form.Group className="mb-3">
-            <Form.Label htmlFor="volume-spike-ratio">Times its usual</Form.Label>
-            <Form.Control
-              id="volume-spike-ratio"
-              type="number"
-              min={1.5}
-              max={1000}
-              step={0.5}
-              value={ratio}
-              onChange={e => setRatio(e.target.value)}
-              isInvalid={!ratioValid}
-              disabled={locked}
-              style={{ width: 140 }}
-            />
-            <Form.Control.Feedback type="invalid">From 1.5 to 1000.</Form.Control.Feedback>
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label htmlFor="volume-spike-min">And at least (MB)</Form.Label>
-            <Form.Control
-              id="volume-spike-min"
-              type="number"
-              min={0}
-              step={0.5}
-              value={minMb}
-              onChange={e => setMinMb(e.target.value)}
-              isInvalid={!minValid}
-              disabled={locked}
-              style={{ width: 140 }}
-            />
-            <Form.Control.Feedback type="invalid">Zero or more.</Form.Control.Feedback>
-          </Form.Group>
+          <div className="mb-3">
+            <Label htmlFor="volume-spike-ratio">Times its usual</Label>
+            <Input id="volume-spike-ratio" type="number" min={1.5} max={1000} step={0.5} value={ratio} onChange={e => setRatio(e.target.value)} aria-invalid={!ratioValid} disabled={locked} style={{ width: 140 }} />
+            <p className="field-feedback mt-1 text-sm text-destructive">From 1.5 to 1000.</p>
+          </div>
+          <div className="mb-3">
+            <Label htmlFor="volume-spike-min">And at least (MB)</Label>
+            <Input id="volume-spike-min" type="number" min={0} step={0.5} value={minMb} onChange={e => setMinMb(e.target.value)} aria-invalid={!minValid} disabled={locked} style={{ width: 140 }} />
+            <p className="field-feedback mt-1 text-sm text-destructive">Zero or more.</p>
+          </div>
         </div>
         {ratioValid && minValid && (
           <p className="small mb-0" data-testid="spike-preview">

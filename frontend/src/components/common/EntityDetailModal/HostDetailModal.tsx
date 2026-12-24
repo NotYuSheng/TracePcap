@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Modal } from '@govtechsg/sgds-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useNetworkData } from '@/features/network/hooks/useNetworkData';
 import { EntityDetailModal } from './EntityDetailModal';
 import { graphNodeEntity } from './graphNodeEntity';
@@ -67,18 +67,12 @@ export function HostDetailModal({ fileId, ip, mac, onClose, onNavigate, monitor 
 
   if (loading) {
     return (
-      <Modal
-        show
-        onHide={onClose}
-        dialogClassName="side-drawer side-drawer-host"
-        contentClassName="side-drawer-content"
-        aria-label={`Loading ${label}`}
-      >
-        <Modal.Body className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
+      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent aria-label={`Loading ${label}`} className="side-drawer side-drawer-host side-drawer-content" aria-describedby={undefined}>
+        <div className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
           <span className="spinner-border spinner-border-sm" aria-hidden="true" />
           Loading {label}…
-        </Modal.Body>
-      </Modal>
+        </div>
+      </DialogContent></Dialog>
     );
   }
 

@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const DEFAULT_MAX_FINDINGS = 20;
 const DEFAULT_MAX_RISK_MATRIX = 15;
@@ -70,47 +73,20 @@ function CapControl({
     <div className="d-flex align-items-center gap-2 flex-wrap">
       <span className="text-muted small fw-semibold" style={{ minWidth: 140 }}>{label}:</span>
       {presets.map(p => (
-        <Button
-          key={p}
-          type="button"
-          size="sm"
-          variant={value === p ? 'info' : 'outline-secondary'}
-          style={{ minWidth: 44 }}
-          onClick={() => onChange(p)}
-        >
+        <Button key={p} type="button" size="sm" variant={value === p ? 'default' : 'outline'} style={{ minWidth: 44 }} onClick={() => onChange(p)}>
           {p}
         </Button>
       ))}
-      <Button
-        type="button"
-        size="sm"
-        variant={total !== undefined && value >= total ? 'info' : 'outline-secondary'}
-        style={{ minWidth: 44 }}
-        onClick={() => onChange(total ?? 999999)}
-      >
+      <Button type="button" size="sm" variant={total !== undefined && value >= total ? 'default' : 'outline'} style={{ minWidth: 44 }} onClick={() => onChange(total ?? 999999)}>
         {total !== undefined ? `All ${total}` : 'All'}
       </Button>
       {value !== defaultValue && !presets.includes(value) && (total === undefined || value < total) && (
-        <Button
-          type="button"
-          size="sm"
-          variant="info"
-          style={{ minWidth: 44 }}
-        >
+        <Button variant="secondary" type="button" size="sm" style={{ minWidth: 44 }}>
           {value}
         </Button>
       )}
       <div className="input-group input-group-sm" style={{ width: 110 }}>
-        <Form.Control
-          type="number"
-          size="sm"
-          placeholder="Custom…"
-          min={1}
-          value={customInput}
-          onChange={e => setCustomInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && applyCustom()}
-          onBlur={applyCustom}
-        />
+        <Input type="number" placeholder="Custom…" min={1} value={customInput} onChange={e => setCustomInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && applyCustom()} onBlur={applyCustom} className="h-8 text-sm" />
       </div>
     </div>
   );
@@ -214,35 +190,28 @@ export function StoryPromptSettings({
     <div className="story-prompt-settings">
       {onAdditionalContextChange !== undefined && (
         <div className="mt-3">
-          <Form.Label className="small fw-semibold mb-1">
+          <Label className="small fw-semibold mb-1">
             Additional context <span className="text-muted fw-normal">(optional)</span>
-          </Form.Label>
-          <Form.Control
-            as="textarea"
-            size="sm"
-            rows={3}
-            placeholder={
+          </Label>
+          <Textarea rows={3} placeholder={
               'Help the LLM produce a more relevant story by providing context it cannot see, e.g.:\n' +
               '• Known actors or devices involved\n' +
               '• Suspected incident type (e.g. data exfiltration, C2, lateral movement)\n' +
               '• Purpose of the capture session or environment details\n' +
               '• Specific IPs, ports, or time ranges to focus on'
-            }
-            value={additionalContext}
-            onChange={e => onAdditionalContextChange(e.target.value)}
-          />
+            } value={additionalContext} onChange={e => onAdditionalContextChange(e.target.value)} />
         </div>
       )}
       {(onMaxFindingsChange || onMaxRiskMatrixChange) && (
         <details className="mt-3 story-advanced">
           <summary className="small text-muted">Advanced: prompt limits</summary>
           <div className="mt-2">
-          <Form.Label className="small fw-semibold mb-2">
+          <Label className="small fw-semibold mb-2">
             Prompt limits{' '}
             <span className="text-muted fw-normal">
               (reduce if generation fails due to context length)
             </span>
-          </Form.Label>
+          </Label>
           <div className="d-flex flex-column gap-2">
             {onMaxFindingsChange && (
               <CapControl

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { GraphEdge, GraphNode } from '@/features/network/types';
 import { VolumeHeatmap, type VolumePair } from '@components/network/VolumeHeatmap';
 import { formatBytes } from '@/utils/formatters';
@@ -117,7 +119,7 @@ export function TrafficCard({
 
   return (
     <Card className={`mb-3 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
-      <Card.Body className="pb-0">
+      <CardContent className="pb-0">
         {!compact && <h2 className="traffic-title">Traffic</h2>}
         <div className="traffic-totals">
           <div>
@@ -155,18 +157,12 @@ export function TrafficCard({
             </button>
           ))}
           {view === 'matrix' && (
-            <Button
-              variant="link"
-              size="sm"
-              className="ms-auto text-muted"
-              onClick={() => setFullscreen(true)}
-              aria-label="Show the matrix full screen"
-            >
+            <Button variant="link" size="sm" className="ms-auto text-muted" onClick={() => setFullscreen(true)} aria-label="Show the matrix full screen">
               <i className="bi bi-fullscreen" aria-hidden="true" />
             </Button>
           )}
         </div>
-      </Card.Body>
+      </CardContent>
 
       {view === 'pairs' && (
         <div className="traffic-panel" role="tabpanel">
@@ -211,12 +207,12 @@ export function TrafficCard({
       )}
 
       {fullscreen && (
-        <Modal show onHide={() => setFullscreen(false)} fullscreen>
-          <Modal.Header closeButton>
-            <Modal.Title>Traffic between each pair of hosts</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="tp-heatmap-body">{heatmap}</Modal.Body>
-        </Modal>
+        <Dialog open onOpenChange={(open) => { if (!open) setFullscreen(false); }}><DialogContent className="h-screen max-h-screen w-screen max-w-none sm:max-w-none rounded-none" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Traffic between each pair of hosts</DialogTitle>
+          </DialogHeader>
+          <div className="tp-heatmap-body">{heatmap}</div>
+        </DialogContent></Dialog>
       )}
     </Card>
   );
