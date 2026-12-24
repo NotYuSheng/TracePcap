@@ -44,7 +44,7 @@ describe('LinkAnnouncementSection (#1459)', () => {
   it('explains itself behind the info button', async () => {
     server.use(http.get('*/files/f1/hosts/10.20.0.2/link-announcements', () => HttpResponse.json([coreSwitch])))
     render(<LinkAnnouncementSection fileId="f1" ip="10.20.0.2" />)
-    await userEvent.click(await screen.findByRole('button', { name: /How this is worked out/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /How this is worked out: LLDP and CDP/ }))
     expect(await screen.findByText(/nothing checks it/)).toBeInTheDocument()
   })
 

@@ -59,7 +59,8 @@ export function SourceTag({
       <button
         type="button"
         className={cn('tp-source-tag', className)}
-        aria-label={`How this is worked out: from ${source}`}
+        // The title tells two pills with the same source apart ("the device, unchecked").
+        aria-label={`How this is worked out: ${title}, from ${source}`}
       >
         from {source}
         <InfoIcon aria-hidden="true" className="ml-1" />
