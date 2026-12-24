@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { Check } from '@components/common/Check';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Dialog,
   DialogContent,
@@ -30,7 +30,15 @@ import {
 import { errorMessage, fieldErrors } from '@/features/detectionRules/detectionRulesService';
 import { formatBytes, formatNumber } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
-import { BanIcon, BookmarkIcon, FunnelIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
+import {
+  BanIcon,
+  BookmarkIcon,
+  CheckIcon,
+  FunnelIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 
 const BYTE_MEASURES = new Set(['bytes', 'bytesSent', 'bytesReceived']);
 
@@ -175,244 +183,243 @@ export function HuntPage() {
               void run(hunt);
             }}
           >
-            <div className="grid grid-cols-12 gap-4">
-              <div className="col-span-12 md:col-span-4">
-                <Label htmlFor="hunt-source" className="font-semibold">
-                  Look at
-                </Label>
-                <NativeSelect
-                  id="hunt-source"
-                  value={hunt.source}
-                  onChange={e => setSource(e.target.value)}
-                >
-                  {sources.map(s => (
-                    <option key={s.key} value={s.key}>
-                      {s.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-                {source && (
-                  <div className="text-sm text-muted-foreground mt-1">{source.description}</div>
-                )}
-              </div>
-
-              <div className="col-span-12 md:col-span-4">
-                <div className="font-semibold mb-2">Group by</div>
-                {[0, 1, 2].map(i =>
-                  i <= hunt.groupBy.length ? (
-                    <NativeSelect
-                      key={i}
-                      aria-label={i === 0 ? 'Group by' : 'Then by'}
-                      className="mb-1"
-                      size="sm"
-                      value={hunt.groupBy[i] ?? ''}
-                      onChange={e => {
-                        const next = [...hunt.groupBy];
-                        if (e.target.value) next[i] = e.target.value;
-                        else next.splice(i);
-                        setHunt(h => ({ ...h, groupBy: next, sortBy: null }));
-                      }}
-                    >
-                      <option value="">{i === 0 ? 'Nothing: one row of totals' : 'No more'}</option>
-                      {source?.fields.map(f => (
-                        <option key={f.key} value={f.key}>
-                          {i === 0 ? '' : 'then '}
-                          {f.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  ) : null
-                )}
-                {problems.groupBy && (
-                  <div className="text-sm text-destructive">{problems.groupBy}</div>
-                )}
-              </div>
-
-              <div className="col-span-12 md:col-span-4">
-                <div className="font-semibold mb-2">Count</div>
-                {source?.measures.map(m => (
-                  <Check
-                    key={m.key}
-                    id={`hunt-measure-${m.key}`}
-                    type="checkbox"
-                    label={m.label}
-                    checked={hunt.measures.includes(m.key)}
-                    disabled={!hunt.measures.includes(m.key) && hunt.measures.length >= 4}
-                    onChange={e =>
-                      setHunt(h => ({
-                        ...h,
-                        sortBy: null,
-                        measures: e.target.checked
-                          ? [...h.measures, m.key]
-                          : h.measures.filter(x => x !== m.key),
-                      }))
-                    }
-                  />
-                ))}
-                {problems.measures && (
-                  <div className="text-sm text-destructive">{problems.measures}</div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <div className="font-semibold mb-2">Where</div>
-              {hunt.filters.map((f, i) => {
-                const field = source?.fields.find(x => x.key === f.field);
-                const ops = HUNT_OPS[field?.kind ?? 'TEXT'];
-                return (
-                  <div
-                    key={i}
-                    className="flex gap-2 items-start mb-2 flex-wrap"
-                    data-testid="hunt-filter"
+            <div className="hunt-builder grid gap-x-6 gap-y-4 md:grid-cols-[7rem_1fr]">
+              <BuilderRow label="Look at" htmlFor="hunt-source">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <NativeSelect
+                    id="hunt-source"
+                    size="sm"
+                    value={hunt.source}
+                    onChange={e => setSource(e.target.value)}
                   >
-                    <NativeSelect
-                      size="sm"
-                      aria-label="Field"
-                      style={{ maxWidth: 220 }}
-                      value={f.field}
-                      onChange={e =>
-                        updateFilter(i, { field: e.target.value, op: 'eq', value: '' })
-                      }
-                    >
-                      {source?.fields.map(x => (
-                        <option key={x.key} value={x.key}>
-                          {x.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    <NativeSelect
-                      size="sm"
-                      aria-label="Comparison"
-                      style={{ maxWidth: 180 }}
-                      value={f.op}
-                      onChange={e => updateFilter(i, { op: e.target.value })}
-                    >
-                      {ops.map(o => (
-                        <option key={o.op} value={o.op}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    {takesValue(f.op) &&
-                      (field?.kind === 'BOOLEAN' ? (
-                        <NativeSelect
-                          size="sm"
-                          aria-label="Value"
-                          style={{ maxWidth: 120 }}
-                          value={f.value ?? ''}
-                          onChange={e => updateFilter(i, { value: e.target.value })}
-                        >
-                          <option value="">Pick…</option>
-                          <option value="true">yes</option>
-                          <option value="false">no</option>
-                        </NativeSelect>
-                      ) : (
-                        <div style={{ minWidth: 220, flex: 1, maxWidth: 360 }}>
-                          <Input
-                            aria-label="Value"
-                            value={f.value ?? ''}
-                            aria-invalid={!!problems[`filters[${i}]`]}
-                            placeholder={
-                              f.op.endsWith('Cidr')
-                                ? '10.0.0.0/8'
-                                : field?.kind === 'NUMBER'
-                                  ? '443'
-                                  : ''
-                            }
-                            onChange={e => updateFilter(i, { value: e.target.value })}
-                            className="h-8 text-sm"
-                          />
-                          <p className="field-feedback mt-1 text-sm text-destructive">
-                            {problems[`filters[${i}]`]}
-                          </p>
-                        </div>
-                      ))}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label="Remove this condition"
-                      onClick={() =>
-                        setHunt(h => ({ ...h, filters: h.filters.filter((_, j) => j !== i) }))
-                      }
-                    >
-                      <XIcon aria-hidden="true" />
-                    </Button>
-                  </div>
-                );
-              })}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!source || hunt.filters.length >= 20}
-                onClick={() =>
-                  setHunt(h => ({
-                    ...h,
-                    filters: [...h.filters, { field: source!.fields[0].key, op: 'eq', value: '' }],
-                  }))
-                }
-              >
-                <PlusIcon aria-hidden="true" className="mr-1" />
-                Add a condition
-              </Button>
-            </div>
+                    {sources.map(s => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  {source && (
+                    <span className="text-sm text-muted-foreground">{source.description}</span>
+                  )}
+                </div>
+              </BuilderRow>
 
-            <div className="flex gap-2 items-end flex-wrap mt-4">
-              <div>
-                <Label htmlFor="hunt-sort" className="text-sm mb-1">
-                  Sort by
-                </Label>
-                <NativeSelect
-                  id="hunt-sort"
+              <BuilderRow label="Group by">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[0, 1, 2].map(i =>
+                    i <= hunt.groupBy.length ? (
+                      <NativeSelect
+                        key={i}
+                        aria-label={i === 0 ? 'Group by' : 'Then by'}
+                        size="sm"
+                        value={hunt.groupBy[i] ?? ''}
+                        onChange={e => {
+                          const next = [...hunt.groupBy];
+                          if (e.target.value) next[i] = e.target.value;
+                          else next.splice(i);
+                          setHunt(h => ({ ...h, groupBy: next, sortBy: null }));
+                        }}
+                      >
+                        <option value="">
+                          {i === 0 ? 'Nothing: one row of totals' : 'No more'}
+                        </option>
+                        {source?.fields.map(f => (
+                          <option key={f.key} value={f.key}>
+                            {i === 0 ? '' : 'then '}
+                            {f.label}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    ) : null
+                  )}
+                </div>
+                {problems.groupBy && (
+                  <div className="text-sm text-destructive mt-1">{problems.groupBy}</div>
+                )}
+              </BuilderRow>
+
+              <BuilderRow label="Count" hint="up to 4">
+                <ToggleGroup
+                  type="multiple"
+                  variant="outline"
                   size="sm"
-                  value={hunt.sortBy ?? ''}
-                  onChange={e => setHunt(h => ({ ...h, sortBy: e.target.value || null }))}
+                  spacing={1}
+                  aria-label="Count"
+                  className="flex-wrap"
+                  value={hunt.measures}
+                  onValueChange={measures => setHunt(h => ({ ...h, sortBy: null, measures }))}
                 >
-                  <option value="">
-                    {sortChoices.find(c => c.key === hunt.measures[0])?.label ?? 'First count'}
-                  </option>
-                  {sortChoices.map(c => (
-                    <option key={c.key} value={c.key}>
-                      {c.label}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <div>
-                <Label htmlFor="hunt-dir" className="text-sm mb-1">
-                  Order
-                </Label>
-                <NativeSelect
-                  id="hunt-dir"
+                  {source?.measures.map(m => {
+                    const on = hunt.measures.includes(m.key);
+                    return (
+                      <ToggleGroupItem
+                        key={m.key}
+                        value={m.key}
+                        disabled={!on && hunt.measures.length >= 4}
+                        className="data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                      >
+                        {on && <CheckIcon aria-hidden="true" />}
+                        {m.label}
+                      </ToggleGroupItem>
+                    );
+                  })}
+                </ToggleGroup>
+                {problems.measures && (
+                  <div className="text-sm text-destructive mt-1">{problems.measures}</div>
+                )}
+              </BuilderRow>
+
+              <BuilderRow label="Where">
+                {hunt.filters.map((f, i) => {
+                  const field = source?.fields.find(x => x.key === f.field);
+                  const ops = HUNT_OPS[field?.kind ?? 'TEXT'];
+                  return (
+                    <div
+                      key={i}
+                      className="flex gap-2 items-start mb-2 flex-wrap"
+                      data-testid="hunt-filter"
+                    >
+                      <NativeSelect
+                        size="sm"
+                        aria-label="Field"
+                        style={{ maxWidth: 220 }}
+                        value={f.field}
+                        onChange={e =>
+                          updateFilter(i, { field: e.target.value, op: 'eq', value: '' })
+                        }
+                      >
+                        {source?.fields.map(x => (
+                          <option key={x.key} value={x.key}>
+                            {x.label}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                      <NativeSelect
+                        size="sm"
+                        aria-label="Comparison"
+                        style={{ maxWidth: 180 }}
+                        value={f.op}
+                        onChange={e => updateFilter(i, { op: e.target.value })}
+                      >
+                        {ops.map(o => (
+                          <option key={o.op} value={o.op}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                      {takesValue(f.op) &&
+                        (field?.kind === 'BOOLEAN' ? (
+                          <NativeSelect
+                            size="sm"
+                            aria-label="Value"
+                            style={{ maxWidth: 120 }}
+                            value={f.value ?? ''}
+                            onChange={e => updateFilter(i, { value: e.target.value })}
+                          >
+                            <option value="">Pick…</option>
+                            <option value="true">yes</option>
+                            <option value="false">no</option>
+                          </NativeSelect>
+                        ) : (
+                          <div style={{ minWidth: 220, flex: 1, maxWidth: 360 }}>
+                            <Input
+                              aria-label="Value"
+                              value={f.value ?? ''}
+                              aria-invalid={!!problems[`filters[${i}]`]}
+                              placeholder={
+                                f.op.endsWith('Cidr')
+                                  ? '10.0.0.0/8'
+                                  : field?.kind === 'NUMBER'
+                                    ? '443'
+                                    : ''
+                              }
+                              onChange={e => updateFilter(i, { value: e.target.value })}
+                              className="h-8 text-sm"
+                            />
+                            <p className="field-feedback mt-1 text-sm text-destructive">
+                              {problems[`filters[${i}]`]}
+                            </p>
+                          </div>
+                        ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label="Remove this condition"
+                        onClick={() =>
+                          setHunt(h => ({ ...h, filters: h.filters.filter((_, j) => j !== i) }))
+                        }
+                      >
+                        <XIcon aria-hidden="true" />
+                      </Button>
+                    </div>
+                  );
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
                   size="sm"
-                  value={hunt.sortDir ?? 'desc'}
-                  onChange={e =>
-                    setHunt(h => ({ ...h, sortDir: e.target.value as 'asc' | 'desc' }))
+                  disabled={!source || hunt.filters.length >= 20}
+                  onClick={() =>
+                    setHunt(h => ({
+                      ...h,
+                      filters: [
+                        ...h.filters,
+                        { field: source!.fields[0].key, op: 'eq', value: '' },
+                      ],
+                    }))
                   }
                 >
-                  <option value="desc">Largest first</option>
-                  <option value="asc">Smallest first</option>
-                </NativeSelect>
-              </div>
-              <div>
-                <Label htmlFor="hunt-limit" className="text-sm mb-1">
-                  Rows
-                </Label>
-                <Input
-                  id="hunt-limit"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  style={{ width: 100 }}
-                  value={hunt.limit ?? 100}
-                  aria-invalid={!!problems.limit}
-                  onChange={e => setHunt(h => ({ ...h, limit: Number(e.target.value) || 100 }))}
-                  className="h-8 text-sm"
-                />
-              </div>
-              <Button type="submit" size="sm" disabled={running || !source}>
-                {running ? <Spinner animation="border" size="sm" /> : 'Run'}
-              </Button>
+                  <PlusIcon aria-hidden="true" className="mr-1" />
+                  Add a condition
+                </Button>
+              </BuilderRow>
+
+              <BuilderRow label="Sort by" htmlFor="hunt-sort">
+                <div className="flex flex-wrap items-center gap-2">
+                  <NativeSelect
+                    id="hunt-sort"
+                    size="sm"
+                    value={hunt.sortBy ?? hunt.measures[0] ?? ''}
+                    onChange={e => setHunt(h => ({ ...h, sortBy: e.target.value || null }))}
+                  >
+                    {sortChoices.length === 0 && <option value="">First count</option>}
+                    {sortChoices.map(c => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  <NativeSelect
+                    aria-label="Order"
+                    size="sm"
+                    value={hunt.sortDir ?? 'desc'}
+                    onChange={e =>
+                      setHunt(h => ({ ...h, sortDir: e.target.value as 'asc' | 'desc' }))
+                    }
+                  >
+                    <option value="desc">Largest first</option>
+                    <option value="asc">Smallest first</option>
+                  </NativeSelect>
+                  <Label htmlFor="hunt-limit" className="text-sm text-muted-foreground ml-2">
+                    Rows
+                  </Label>
+                  <Input
+                    id="hunt-limit"
+                    type="number"
+                    min={1}
+                    max={1000}
+                    style={{ width: 90 }}
+                    value={hunt.limit ?? 100}
+                    aria-invalid={!!problems.limit}
+                    onChange={e => setHunt(h => ({ ...h, limit: Number(e.target.value) || 100 }))}
+                    className="h-8 text-sm"
+                  />
+                  <Button type="submit" size="sm" className="ml-auto" disabled={running || !source}>
+                    {running ? <Spinner animation="border" size="sm" /> : 'Run'}
+                  </Button>
+                </div>
+              </BuilderRow>
             </div>
           </form>
         </CardContent>
@@ -446,6 +453,35 @@ export function HuntPage() {
         }}
       />
     </div>
+  );
+}
+
+/** One line of the builder: its label on the left (above on narrow screens), the controls beside it. */
+function BuilderRow({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <div className="pt-1.5 md:text-right">
+        {htmlFor ? (
+          <Label htmlFor={htmlFor} className="font-semibold md:justify-end">
+            {label}
+          </Label>
+        ) : (
+          <div className="text-sm font-semibold">{label}</div>
+        )}
+        {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </>
   );
 }
 

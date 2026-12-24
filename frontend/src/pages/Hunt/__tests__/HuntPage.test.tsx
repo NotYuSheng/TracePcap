@@ -69,4 +69,18 @@ describe('HuntPage (#1491)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Run' }));
     expect(await screen.findByText('A whole number')).toBeInTheDocument();
   });
+
+  it('lists each sort choice once, and adding a condition does not run the hunt', async () => {
+    renderPage();
+    await screen.findByRole('button', { name: /Add a condition/ });
+    const labels = () =>
+      Array.from((screen.getByLabelText('Sort by') as HTMLSelectElement).options).map(o => o.text);
+    expect(labels()).toEqual(['Conversations']);
+    await userEvent.click(screen.getByRole('button', { name: 'Bytes' }));
+    expect(labels()).toEqual(['Conversations', 'Bytes']);
+
+    await userEvent.click(screen.getByRole('button', { name: /Add a condition/ }));
+    expect(screen.getAllByTestId('hunt-filter')).toHaveLength(1);
+    expect(svc.run).not.toHaveBeenCalled();
+  });
 });
