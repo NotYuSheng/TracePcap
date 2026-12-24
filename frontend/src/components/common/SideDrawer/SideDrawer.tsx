@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { Badge, Button, Modal } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import './SideDrawer.css';
 
 interface SideDrawerProps {
@@ -10,9 +13,9 @@ interface SideDrawerProps {
   titleId: string;
   /** A count beside the title, e.g. active filters. Hidden when 0 or absent. */
   badge?: number;
-  /** Extra class on the dialog, for content-specific styling. */
+  /** Extra class on the drawer, for content-specific styling. */
   className?: string;
-  /** Wider (640px, `.side-drawer-wide`), for forms with tables or several columns. */
+  /** Wider (640px), for forms with tables or several columns. */
   wide?: boolean;
   /** Shows the × (default). False while work is running that closing must not cut off. */
   closable?: boolean;
@@ -23,9 +26,9 @@ interface SideDrawerProps {
 }
 
 /**
- * A full-height sheet on the right edge: an SGDS Modal styled as a drawer, so Escape, the
- * backdrop and the × close it through `onHide` and it joins the modal stack like any Modal.
- * Every form that adds or edits something opens in one; centred modals are for viewers,
+ * A full-height sheet on the right edge (shadcn Sheet): Escape, the backdrop and the × close it
+ * through `onHide`, and Radix stacks it with the other dialogs so Escape closes only the topmost.
+ * Every form that adds or edits something opens in one; centred dialogs are for viewers,
  * explainers and yes/no confirmations.
  */
 export function SideDrawer({
@@ -42,27 +45,33 @@ export function SideDrawer({
   children,
 }: SideDrawerProps) {
   return (
-    <Modal
-      show={show}
-      onHide={onHide}
-      dialogClassName={`side-drawer${wide ? ' side-drawer-wide' : ''}${className ? ` ${className}` : ''}`}
-      contentClassName="side-drawer-content"
-      aria-labelledby={titleId}
-      container={container}
-    >
-      <Modal.Header closeButton={closable}>
-        <Modal.Title id={titleId} as="h2" className="side-drawer-title">
-          {title}
-          {badge !== undefined && badge > 0 && (
-            <Badge bg="primary" className="ms-2">
-              {badge}
-            </Badge>
-          )}
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body className="side-drawer-body">{children}</Modal.Body>
-      {footer && <Modal.Footer className="side-drawer-footer">{footer}</Modal.Footer>}
-    </Modal>
+    <Sheet open={show} onOpenChange={open => !open && onHide()}>
+      <SheetContent
+        side="right"
+        container={container}
+        showCloseButton={closable}
+        aria-labelledby={titleId}
+        aria-describedby={undefined}
+        className={cn(
+          'side-drawer w-full gap-0 sm:max-w-[440px]',
+          wide && 'side-drawer-wide sm:max-w-[640px]',
+          className,
+        )}
+      >
+        <SheetHeader className="border-b px-5 py-3.5">
+          <SheetTitle id={titleId} className="side-drawer-title flex items-center text-base font-bold">
+            {title}
+            {badge !== undefined && badge > 0 && <Badge className="ml-2">{badge}</Badge>}
+          </SheetTitle>
+        </SheetHeader>
+        <div className="side-drawer-body flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <SheetFooter className="side-drawer-footer flex-row flex-nowrap gap-2.5 border-t px-5 py-3">
+            {footer}
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -80,10 +89,10 @@ export function FilterDrawerFooter({
 }) {
   return (
     <>
-      <Button variant="outline-secondary" onClick={onClearAll} disabled={!canClear}>
+      <Button variant="outline" onClick={onClearAll} disabled={!canClear}>
         Clear all
       </Button>
-      <Button variant="primary" className="side-drawer-primary" onClick={onDone}>
+      <Button className="side-drawer-primary flex-1" onClick={onDone}>
         {doneLabel}
       </Button>
     </>

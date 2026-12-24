@@ -65,10 +65,27 @@ function paintsAbove(a: HTMLElement, b: HTMLElement): boolean {
 }
 
 /** True when a react-bootstrap modal is open above `el` (or, with no `el`, open at all). */
+/**
+ * Modal layers that close themselves on Escape: react-bootstrap's, and Radix's (shadcn/ui Dialog,
+ * Sheet, AlertDialog). Radix stacks its own layers and closes only the topmost.
+ */
+const FOREIGN_MODALS = [
+  '.modal.show:not([data-tp-escape-layer])',
+  '[data-state="open"][data-slot="dialog-content"]',
+  '[data-state="open"][data-slot="sheet-content"]',
+  '[data-state="open"][data-slot="alert-dialog-content"]',
+].join(', ');
+
+/**
+ * Radix's floating layers (popover, menu, select, tooltip): always above everything else, and each
+ * closes itself on Escape, topmost first.
+ */
+const RADIX_FLOATING =
+  '[data-state="open"][data-slot="popover-content"], [data-state="open"][data-slot="dropdown-menu-content"],' +
+  ' [data-state="open"][data-slot="select-content"]';
+
 function foreignModalAbove(el: HTMLElement | null | undefined): boolean {
-  const foreign = document.querySelectorAll<HTMLElement>(
-    '.modal.show:not([data-tp-escape-layer])',
-  );
+  const foreign = document.querySelectorAll<HTMLElement>(FOREIGN_MODALS);
   if (!el) return foreign.length > 0;
   return Array.from(foreign).some(m => paintsAbove(m, el));
 }
@@ -100,6 +117,8 @@ function onKeyDown(e: KeyboardEvent): void {
     e.stopImmediatePropagation();
     return;
   }
+  // A Radix popover or menu is open: it owns this Escape, and Radix closes just it.
+  if (document.querySelector(RADIX_FLOATING)) return;
 
   const top = topLayer();
   if (!top) return;

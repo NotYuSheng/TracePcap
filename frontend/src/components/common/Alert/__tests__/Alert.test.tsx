@@ -41,7 +41,8 @@ describe('Alert', () => {
     // transition defaults to false because react-transition-group's Fade also misbehaves under
     // React 19. With a transition the element is present but starts hidden, which reintroduces
     // the same "message never appeared" symptom by a different route.
-    const alert = screen.getByText('Immediate').closest('.alert')
+    const alert = screen.getByText('Immediate').closest('[data-slot="alert"]')
+    expect(alert).toBeVisible()
     expect(alert).not.toHaveClass('fade')
   })
 
@@ -49,7 +50,14 @@ describe('Alert', () => {
     render(<Alert variant="danger">Bad news</Alert>)
 
     // An alert that renders but looks neutral is nearly as bad as one that does not render.
-    expect(screen.getByText('Bad news').closest('.alert')).toHaveClass('alert-danger')
+    expect(screen.getByText('Bad news').closest('[data-slot="alert"]')).toHaveAttribute('data-variant', 'danger')
+  })
+
+  it('shows a close button only when dismissible, and it calls onClose', async () => {
+    let closed = 0
+    render(<Alert variant="danger" dismissible onClose={() => closed++}>Oops</Alert>)
+    screen.getByRole('button', { name: 'Close' }).click()
+    expect(closed).toBe(1)
   })
 
   it('exposes the Heading and Link subcomponents the wrapper re-attaches', () => {

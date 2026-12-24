@@ -17,6 +17,15 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        // The colour names the app's badges used under SGDS, so `bg="warning"` became `variant="warning"`.
+        primary: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        danger:
+          "bg-destructive text-white dark:bg-destructive/60 [a&]:hover:bg-destructive/90",
+        success: "bg-success text-white [a&]:hover:bg-success/90",
+        warning: "bg-warning text-black [a&]:hover:bg-warning/90",
+        info: "bg-info text-white [a&]:hover:bg-info/90",
+        light: "border-border bg-muted text-foreground",
+        dark: "bg-foreground text-background",
       },
     },
     defaultVariants: {
