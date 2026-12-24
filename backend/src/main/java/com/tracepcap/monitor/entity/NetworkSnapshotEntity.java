@@ -56,7 +56,6 @@ public class NetworkSnapshotEntity {
   @Column(name = "edit_version", nullable = false)
   private long editVersion;
 
-  @CreationTimestamp
   /**
    * The start time an analyst set by hand (#359), UTC; null = the capture's own. Read the start
    * through {@link #effectiveStartTime()}.
@@ -77,6 +76,7 @@ public class NetworkSnapshotEntity {
     return file.getEndTime().plus(java.time.Duration.between(file.getStartTime(), startTimeOverride));
   }
 
+  @CreationTimestamp
   @Column(name = "added_at", nullable = false, updatable = false)
   private LocalDateTime addedAt;
 }

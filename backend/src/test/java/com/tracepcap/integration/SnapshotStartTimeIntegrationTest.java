@@ -83,7 +83,11 @@ class SnapshotStartTimeIntegrationTest {
     jdbc.update("INSERT INTO networks (id, name) VALUES (?, ?)", net, "clock-" + net);
     UUID first = snapshot(net, file(5), 0);
     snapshot(net, file(12), 1);
-    snapshot(net, file(19), 2);
+    // Added the app's way: it starts with no time set by hand, and its added-at stamp.
+    NetworkSnapshotDto added = snapshots.addSnapshot(net, file(19), null);
+    assertThat(added.isStartTimeOverridden()).isFalse();
+    assertThat(added.getStartTime()).isEqualTo(LocalDateTime.of(2026, 1, 19, 9, 0));
+    assertThat(added.getAddedAt()).isNotNull();
 
     // Its clock was a month behind: it was really taken on the 26th, after the others.
     NetworkSnapshotDto moved = snapshots.setStartTime(net, first, Instant.parse("2026-01-26T09:00:00Z"));
