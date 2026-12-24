@@ -1,14 +1,12 @@
-import { Button } from '@/components/ui/button';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { ChatSteps } from '@components/story/StoryChat/ChatSteps';
 import type { AgentHypothesis } from '@/types';
 import type { ChatStep } from '@/features/chat/chatService';
 import { plural } from '@/utils/formatters';
-import { InfoIcon, SearchIcon } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
+import { SourceTag } from '@components/common/SourceTag';
 
 interface AgentInvestigationPanelProps {
   hypotheses: AgentHypothesis[];
@@ -35,8 +33,9 @@ const STOPPED: Record<string, string> = {
 };
 
 function AgentInfo({ about }: { about: 'story' | 'network' }) {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-agent-investigation"
       kind="How it works"
       title="Investigation"
@@ -62,20 +61,7 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
         It stops when the hypotheses are settled or a limit is reached (rounds, lookups, time). The
         deterministic findings still win where they disagree.
       </p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About the investigation"
-      >
-        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 

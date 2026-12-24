@@ -38,7 +38,7 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import './NetworkDetailPage.css';
 import { NetworkTimeline } from './components/NetworkTimeline';
-import { HelpPopover } from './components/HelpPopover';
+import { SourceTag } from '@components/common/SourceTag';
 import { NetworkArtifacts } from './components/NetworkArtifacts';
 import { cn } from '@/lib/utils';
 import { PlusIcon, RotateCwIcon, SettingsIcon } from 'lucide-react';
@@ -366,10 +366,13 @@ export const NetworkDetailPage = () => {
                       <CardContent>
                         <div className="flex items-center mb-2">
                           <h2 className="h6 mb-0">Insights</h2>
-                          <HelpPopover
+                          <SourceTag
                             id="network-insights-info"
                             title="Network Insights"
-                            buttonTitle="About network insights"
+                            kind="How it works"
+                            source="the LLM"
+                            docs="features/network-monitor"
+                            className="ml-2"
                           >
                             <p className="mb-2">
                               Clicking <strong>Generate</strong> sends your network's snapshots,
@@ -400,7 +403,7 @@ export const NetworkDetailPage = () => {
                               Assign device roles and add external events first to get richer, more
                               contextual insights.
                             </p>
-                          </HelpPopover>
+                          </SourceTag>
                         </div>
                         <NetworkInsightsPanel
                           insight={insight}
@@ -525,10 +528,13 @@ export const NetworkDetailPage = () => {
         <section className="network-settings-section">
           <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Expected state</h3>
-            <HelpPopover
+            <SourceTag
               id="baseline-definitions-info"
               title="Baseline Definitions"
-              buttonTitle="About baseline definitions"
+              kind="How it works"
+              source="your entries"
+              docs="features/network-monitor"
+              className="ml-2"
             >
               <p className="mb-2 text-muted-foreground">
                 Manually declare what is <em>expected</em> on this network. Entries here suppress
@@ -556,7 +562,7 @@ export const NetworkDetailPage = () => {
                   network
                 </li>
               </ul>
-            </HelpPopover>
+            </SourceTag>
           </div>
           <BaselineDefinitionPanel
             networkId={network.id}
@@ -568,11 +574,14 @@ export const NetworkDetailPage = () => {
         <section className="network-settings-section">
           <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Subnets</h3>
-            <HelpPopover
+            <SourceTag
               id="subnet-definitions-info"
               title="How Subnet Detection Works"
-              maxWidth={400}
-              buttonTitle="How subnet detection works"
+              width={400}
+              kind="How it works"
+              source="this snapshot's private addresses"
+              docs="features/network-monitor"
+              className="ml-2"
             >
               <p className="mb-2">
                 The scanner collects all <strong>private IP addresses</strong> (RFC 1918:{' '}
@@ -616,7 +625,7 @@ export const NetworkDetailPage = () => {
                   treated the same as LAN hosts.
                 </li>
               </ul>
-            </HelpPopover>
+            </SourceTag>
           </div>
           <SubnetsPanel
             networkId={networkId!}

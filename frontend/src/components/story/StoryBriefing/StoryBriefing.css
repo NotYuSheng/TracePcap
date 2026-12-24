@@ -403,14 +403,6 @@
   margin: 0 0 14px;
 }
 
-.briefing-h .briefing-info {
-  margin-left: 6px;
-  font-size: 0.85rem;
-  line-height: 1;
-  vertical-align: 2px;
-  color: var(--tp-text-muted, #525a68);
-}
-
 /* Evidence under a part, and every list of rows: dot, what, where. */
 .briefing-ev {
   margin-top: 16px;

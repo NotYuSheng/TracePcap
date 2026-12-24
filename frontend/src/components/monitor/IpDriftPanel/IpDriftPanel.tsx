@@ -32,9 +32,8 @@ import {
   Trash2Icon,
 } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
-import { InfoPopover } from '@components/common/InfoPopover';
 import { hashBadgeStyle } from '@/utils/hueChip';
+import { InfoHint } from '@components/common/InfoHint';
 
 interface IpDriftPanelProps {
   /** The network: its ranges (own entries layered on the default, #915 phase 4) sort internal/external. */
@@ -64,23 +63,15 @@ const CLASSIFICATION_HINT =
 
 function ClassificationInfo() {
   return (
-    <EscapableOverlayTrigger
-      trigger="click"
+    <InfoHint
+      id="ip-classification-info"
+      kind="How it works"
+      title="Internal or external"
+      label="How addresses are sorted"
       placement="bottom"
-      overlay={
-        <InfoPopover id="ip-classification-info" kind="How it works" title="Internal or external">
-          {CLASSIFICATION_HINT}
-        </InfoPopover>
-      }
     >
-      <button
-        type="button"
-        className="ml-1 inline-flex items-center border-0 bg-transparent p-0 align-middle text-muted-foreground"
-        aria-label="How addresses are sorted"
-      >
-        <InfoIcon style={{ fontSize: '0.75em' }} aria-hidden="true" />
-      </button>
-    </EscapableOverlayTrigger>
+      {CLASSIFICATION_HINT}
+    </InfoHint>
   );
 }
 

@@ -1,6 +1,5 @@
 import { formatClock } from '@/utils/formatters/time';
 
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,41 +19,34 @@ import {
 import { aiJobsService } from '@/features/aiJobs/aiJobsService';
 import { useAiJob } from '@/features/aiJobs/useAiJob';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
-import { InfoIcon, SparklesIcon, X } from 'lucide-react';
+import { SparklesIcon, X } from 'lucide-react';
+import { InfoHint } from '@components/common/InfoHint';
 import { Icon } from '@components/common/Icon';
 
 function AiExplanationInfoPopover() {
-  const popover = (
-    <div id="info-ai-explanation" style={{ maxWidth: '320px' }} className="popover-card">
-      <div className="popover-card-title">AI Explanation — How it works</div>
-      <div className="popover-card-body text-sm">
-        <p className="mb-2">
-          For each packet the LLM receives: direction, protocol, size, tshark's dissector info
-          string, and up to 64 bytes of payload decoded as ASCII (where readable).
-        </p>
-        <p className="mb-2">
-          <strong>Works well for:</strong> TCP handshakes, HTTP requests, DNS queries, TLS handshake
-          phases — where the info field or payload is descriptive.
-        </p>
-        <p className="mb-0">
-          <strong>Limited for:</strong> encrypted traffic (TLS data, RDP) where only size and
-          direction are available — explanations will be generic.
-        </p>
-      </div>
-    </div>
-  );
   return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground"
-        style={{ lineHeight: 1, flexShrink: 0 }}
-        aria-label="About AI Explanation"
-      >
-        <InfoIcon style={{ fontSize: '0.85rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    <InfoHint
+      id="info-ai-explanation"
+      kind="How it works"
+      title="AI Explanation"
+      source="the LLM"
+      docs="features/conversations"
+      docsAnchor="conversation-tracer"
+      className="ml-0"
+    >
+      <p className="mb-2">
+        For each packet the LLM receives: direction, protocol, size, tshark's dissector info string,
+        and up to 64 bytes of payload decoded as ASCII (where readable).
+      </p>
+      <p className="mb-2">
+        <strong>Works well for:</strong> TCP handshakes, HTTP requests, DNS queries, TLS handshake
+        phases — where the info field or payload is descriptive.
+      </p>
+      <p className="mb-0">
+        <strong>Limited for:</strong> encrypted traffic (TLS data, RDP) where only size and
+        direction are available — explanations will be generic.
+      </p>
+    </InfoHint>
   );
 }
 

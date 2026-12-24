@@ -1,6 +1,4 @@
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
-import { InfoPopover as SharedInfoPopover } from '@components/common/InfoPopover';
 import React, { useState, useEffect, useRef } from 'react';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -30,14 +28,8 @@ import { deviceTypeLabel, deviceTypeColor } from '@/utils/deviceType';
 import './ConversationFilterPanel.css';
 import { cn } from '@/lib/utils';
 import { CHECK_BOX_CLASS } from '@components/common/Check';
-import {
-  CircleArrowRightIcon,
-  FlagIcon,
-  FunnelIcon,
-  InfoIcon,
-  SearchIcon,
-  XIcon,
-} from 'lucide-react';
+import { CircleArrowRightIcon, FlagIcon, FunnelIcon, SearchIcon, XIcon } from 'lucide-react';
+import { InfoHint } from '@components/common/InfoHint';
 
 interface ProtocolStat {
   protocol: string;
@@ -80,32 +72,19 @@ interface ConversationFilterPanelProps {
   defaultOpen?: boolean;
 }
 
-function InfoPopover({ id, title, body }: { id: string; title: string; body: React.ReactNode }) {
-  const popover = (
-    <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
-      <div className="popover-card-title">{title}</div>
-      <div className="popover-card-body text-sm">{body}</div>
-    </div>
-  );
+/** Help on one filter field: the shared InfoHint, so every ⓘ in the app opens the same popover. */
+function FieldInfo({ id, title, body }: { id: string; title: string; body: React.ReactNode }) {
   return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-1"
-        style={{ lineHeight: 1 }}
-        aria-label={`About ${title}`}
-      >
-        <InfoIcon style={{ fontSize: '0.8rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    <InfoHint id={id} title={title} kind="How it works">
+      {body}
+    </InfoHint>
   );
 }
 
 /** The ATT&CK section's explainer, in the shared InfoPopover's form (kind, source, docs link). */
 function AttackFilterInfo() {
-  const popover = (
-    <SharedInfoPopover
+  return (
+    <InfoHint
       id="info-attack"
       kind="How it works"
       title="MITRE ATT&CK"
@@ -121,20 +100,7 @@ function AttackFilterInfo() {
         Only what this capture carries is listed, with how many alerts carry it, and how many
         conversations your rules matched.
       </p>
-    </SharedInfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-1"
-        style={{ lineHeight: 1 }}
-        aria-label="About MITRE ATT&CK"
-      >
-        <InfoIcon aria-hidden="true" style={{ fontSize: '0.8rem' }} />
-      </Button>
-    </EscapableOverlayTrigger>
+    </InfoHint>
   );
 }
 
@@ -327,7 +293,7 @@ export function ConversationFilterPanel({
           <div className="col-span-12 md:col-span-4">
             <label className="filter-section-label inline-flex items-center mb-2">
               IP / Hostname
-              <InfoPopover
+              <FieldInfo
                 id="info-ip"
                 title="IP / Hostname filter"
                 body="Matches conversations where the source IP, destination IP, or hostname contains this text (case-insensitive)."
@@ -355,7 +321,7 @@ export function ConversationFilterPanel({
           <div className="col-span-12 md:col-span-2">
             <label className="filter-section-label inline-flex items-center mb-2">
               Port
-              <InfoPopover
+              <FieldInfo
                 id="info-port"
                 title="Port filter"
                 body="Filters to conversations where either the source or destination port exactly matches the entered number."
@@ -381,7 +347,7 @@ export function ConversationFilterPanel({
           <div className="col-span-12 md:col-span-4">
             <label className="filter-section-label inline-flex items-center mb-2">
               Payload contains
-              <InfoPopover
+              <FieldInfo
                 id="info-payload"
                 title="Payload contains"
                 body={
@@ -428,7 +394,7 @@ export function ConversationFilterPanel({
                 htmlFor="hasRisksCheck"
               >
                 Security risks only
-                <InfoPopover
+                <FieldInfo
                   id="info-risks"
                   title="Security risks"
                   body="Shows only conversations flagged with at least one nDPI risk indicator, such as unsafe protocols, clear-text credentials, or suspicious traffic patterns."
@@ -443,7 +409,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Protocol"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-protocol"
                     title="Protocol"
                     body="The protocol carried by each IP packet, determined by the Protocol field in the IP header — no heuristics involved (e.g. TCP, UDP, ICMP, OSPF, GRE). Select multiple to show any of them."
@@ -484,7 +450,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Dissected Protocol"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-l7protocol"
                     title="Dissected Protocol"
                     body="The deepest protocol Wireshark's tshark could decode in each flow, determined by its built-in deterministic dissectors (e.g. TLS, HTTP, DNS, QUIC). Select multiple to show any of them."
@@ -525,7 +491,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Application"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-app"
                     title="Application"
                     body={
@@ -577,7 +543,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Category"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-category"
                     title="Category"
                     body="Broad traffic category assigned by nDPI (e.g. Web, Media, VPN). Select multiple to show any of them."
@@ -619,7 +585,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Connection outcome"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-connection-outcome"
                     title="Connection outcome"
                     body="How each TCP connection went, read from its handshake. No answer: the SYNs got no reply. Refused: the server sent a reset instead. Many unanswered or refused connections from one host usually mean a scan; one host retrying a silent server can be a dead C2 server. Unknown: not TCP, or the capture started mid-connection."
@@ -662,7 +628,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="IP fragmentation"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-fragmented"
                     title="Fragmented traffic"
                     body="Conversations whose packets were split into IP fragments on the way. Fragmentation can be used to slip past IDS signatures or probe a firewall; lots of it from ordinary traffic usually means an MTU mismatch on a link. The count is the fragments the packets arrived in."
@@ -692,7 +658,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="File Types"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-filetypes"
                     title="File Types"
                     body="Shows only conversations containing at least one packet where a file signature (magic bytes) was detected in the payload — e.g. PDF, ZIP, PNG."
@@ -733,7 +699,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Risk Type"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-risktype"
                     title="Risk Type"
                     body="Filter by nDPI risk flags assigned to a conversation. Examples: clear-text credentials, unsafe protocols, known malicious signatures."
@@ -775,7 +741,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Custom Rules"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-customrules"
                     title="Custom Rules"
                     body="Filter by your own custom detection rules defined in signatures.yml. Only rules that matched at least one conversation in this file are shown."
@@ -866,7 +832,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="IDS Alerts"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-idsalerts"
                     title="IDS Alerts"
                     body="Filter by Suricata IDS signature alerts (Emerging Threats Open ruleset). Only signatures that matched at least one conversation in this file are shown."
@@ -995,7 +961,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Country"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-country"
                     title="Country filter"
                     body="Filter by the country of external IP addresses (source or destination). Based on the bundled DB-IP Lite geolocation data, or ipinfo.io if the install has opted in to it."
@@ -1046,7 +1012,7 @@ export function ConversationFilterPanel({
               <PillSectionHeader
                 label="Device Type"
                 info={
-                  <InfoPopover
+                  <FieldInfo
                     id="info-devicetype"
                     title="Device Type"
                     body="Device types are inferred using a multi-signal heuristic: MAC OUI vendor lookup, TTL fingerprinting, observed application profiles from nDPI, and traffic patterns (e.g. port usage, peer count). Custom signatures can override the classification with 100% confidence. Click a device type badge in conversation details to see the confidence score and evidence."

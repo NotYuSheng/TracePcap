@@ -1,12 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { ServiceAnnouncement } from '@/features/conversation/types';
 import { plural } from '@/utils/formatters';
-import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
+import { TriangleAlertIcon } from 'lucide-react';
+import { SourceTag } from '@components/common/SourceTag';
 
 interface Props {
   fileId: string;
@@ -38,8 +36,9 @@ const DETAIL_LABEL: Record<string, string> = {
 };
 
 function AboutButton() {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-service-announcements"
       kind="How it works"
       title="What devices announce"
@@ -56,20 +55,7 @@ function AboutButton() {
         The device says this about itself and nothing checks it. What its services say it is votes
         for its type; change that from this host&apos;s identity above.
       </p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About what devices announce"
-      >
-        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 

@@ -3,8 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { storyService } from '@/features/story/services/storyService';
 import { downloadNavigatorLayer } from '@/features/attack/attackExport';
 import type { HostAttackFlow } from '@/features/attack/types';
@@ -14,11 +12,13 @@ import { STATE_ORDER, STATE_SWATCH, summarise } from '@/features/attack/tacticSt
 import { TacticDrawer } from '@components/attack/TacticDrawer';
 import { AttackFlowTimeline } from '@components/attack/AttackFlowTimeline';
 import '@components/attack/attack.css';
-import { DownloadIcon, InfoIcon } from 'lucide-react';
+import { DownloadIcon } from 'lucide-react';
+import { SourceTag } from '@components/common/SourceTag';
 
 function AboutSources() {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-attack-sources"
       kind="How it works"
       title="MITRE ATT&CK tags"
@@ -41,20 +41,7 @@ function AboutSources() {
         </li>
       </ul>
       <p className="mb-0">Click a tactic to see its techniques and where to look.</p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="bottom" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About ATT&CK tags"
-      >
-        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 
@@ -159,8 +146,7 @@ function AttackView({ fileId }: { fileId?: string }) {
         </div>
         {exportError && <p className="text-sm text-destructive mb-1">{exportError}</p>}
         <p className="text-muted-foreground text-sm mb-0">
-          What this capture shows of an attack, tactic by tactic: {summary}. Every technique says
-          where its tag came from.
+          What this capture shows of an attack, tactic by tactic: {summary}.
         </p>
       </div>
 
