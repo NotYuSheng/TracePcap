@@ -21,6 +21,7 @@ import {
 import {
   addressHistory,
   timelineGone,
+  type CaptureSpan,
   type TimelineGone,
 } from '@/features/monitor/utils/timelineMap';
 import './SnapshotMap.css';
@@ -43,6 +44,11 @@ interface SnapshotMapProps {
   timeline?: NetworkSnapshot[];
   /** The network's inactivity rule, to call each device not in the latest capture quiet or gone. */
   settings?: NetworkSettings;
+  /**
+   * Part of the timeline (#367), as indexes into `timeline`: `snapshot` is then its last capture,
+   * and only devices seen within it are drawn. The whole timeline when absent.
+   */
+  span?: CaptureSpan;
 }
 
 /** Every device of the network across its captures, for the timeline map; empty until asked for. */
@@ -86,6 +92,7 @@ export function SnapshotMap({
   controls = true,
   timeline,
   settings,
+  span,
 }: SnapshotMapProps) {
   const navigate = useNavigate();
   const [layoutType, setLayoutType] = useState<GraphLayoutType>('grouped');
@@ -122,9 +129,9 @@ export function SnapshotMap({
   const timelineGoneList = useMemo<TimelineGone[]>(
     () =>
       timeline
-        ? timelineGone(inventory.devices, timeline, [...nodes, ...hiddenNodesList], settings)
+        ? timelineGone(inventory.devices, timeline, [...nodes, ...hiddenNodesList], settings, span)
         : [],
-    [timeline, inventory.devices, nodes, hiddenNodesList, settings]
+    [timeline, inventory.devices, nodes, hiddenNodesList, settings, span]
   );
   const goneNodes = useMemo(() => {
     if (timeline) return timelineGoneList.map(g => g.node);
@@ -179,15 +186,18 @@ export function SnapshotMap({
     [changeEvents, snapshot.id]
   );
   const hovered = goneNodes.find(n => n.id === hoverGone);
+  // What the faded devices are missing from: the latest capture, or the span's last one.
+  const notIn =
+    !timeline || !span || span.to >= timeline.length - 1 ? 'the latest capture' : snapshot.fileName;
   const highlighted = useMemo(() => {
     if (!hovered) return changeHighlights;
     const m = new Map(changeHighlights);
     m.set(hovered.label ?? hovered.data.ip, {
       color: '#5925dc',
-      label: timeline ? 'Not in the latest capture' : 'Gone since the capture before',
+      label: timeline ? `Not in ${notIn}` : 'Gone since the capture before',
     });
     return m;
-  }, [changeHighlights, hovered, timeline]);
+  }, [changeHighlights, hovered, timeline, notIn]);
   const legend = useMemo(() => {
     const seen = new Map<string, string>();
     for (const h of highlighted.values()) if (!seen.has(h.label)) seen.set(h.label, h.color);
@@ -241,9 +251,7 @@ export function SnapshotMap({
             <span>
               <span className="snapshot-map-dot snapshot-map-dot-gone" aria-hidden="true" />
               {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'}{' '}
-              {timeline
-                ? 'seen earlier, not in the latest capture'
-                : 'gone since the capture before'}
+              {timeline ? `seen earlier, not in ${notIn}` : 'gone since the capture before'}
             </span>
           )}
           {gone.length > 0 && !timeline && (
@@ -263,7 +271,7 @@ export function SnapshotMap({
           className="snapshot-map-gone"
           aria-label={
             timeline
-              ? 'Devices seen earlier, not in the latest capture'
+              ? `Devices seen earlier, not in ${notIn}`
               : 'Devices gone since the capture before'
           }
         >
