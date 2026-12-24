@@ -70,7 +70,7 @@
 }
 .monitor-pill-empty {
   background: #f1f2f4;
-  color: #4b5563;
+  color: var(--muted-foreground);
 }
 [data-theme='dark'] .monitor-pill-review {
   background: rgba(252, 211, 77, 0.16);

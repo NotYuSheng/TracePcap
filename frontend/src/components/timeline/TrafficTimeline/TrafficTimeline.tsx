@@ -197,7 +197,9 @@ export const TrafficTimeline = ({
           />
           {viewMode === 'packets' ? (
             <>
-              <Legend />
+              <Legend
+                formatter={(value: string) => <span className="text-foreground">{value}</span>}
+              />
               {protocolSeries.protocols.map((proto, i) => (
                 <Bar
                   key={proto}

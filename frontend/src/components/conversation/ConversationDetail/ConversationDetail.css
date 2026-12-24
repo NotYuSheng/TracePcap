@@ -101,7 +101,10 @@
 }
 .cd-role-server {
   background: rgba(16, 185, 129, 0.14);
-  color: #10b981;
+  color: #047857;
+}
+[data-theme='dark'] .cd-role-server {
+  color: #34d399;
 }
 
 .cd-host-ip {

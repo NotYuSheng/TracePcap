@@ -94,7 +94,7 @@
 }
 
 .briefing-cov-out {
-  background: #d1d5db;
+  background: var(--border);
 }
 
 .briefing-cov-open {
@@ -102,7 +102,7 @@
 }
 
 .briefing-cov-none {
-  background: repeating-linear-gradient(135deg, transparent 0 3px, #d1d5db 3px 6px);
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 6px);
 }
 
 .briefing-link {
@@ -625,6 +625,8 @@ button.briefing-row:hover .briefing-row-what {
 
 .briefing-pin-suspicious {
   background: #f79009;
+  /* White on amber is too faint to read; dark brown keeps the number legible in both themes. */
+  color: #3a2300;
 }
 
 .briefing-pin-normal {
@@ -653,6 +655,9 @@ button.briefing-row:hover .briefing-row-what {
   line-height: 16px;
   text-align: center;
   vertical-align: 1px;
+}
+.briefing-event-n.briefing-pin-suspicious {
+  color: #3a2300;
 }
 
 /* Traffic make-up. */
@@ -686,11 +691,9 @@ button.briefing-row:hover .briefing-row-what {
 [data-theme='dark'] .briefing-cov-out {
   background: #4b5563;
 }
-
 [data-theme='dark'] .briefing-cov-none {
   background: repeating-linear-gradient(135deg, transparent 0 3px, #4b5563 3px 6px);
 }
-
 @media (max-width: 1199.98px) {
   .briefing {
     grid-template-columns: minmax(0, 1fr);

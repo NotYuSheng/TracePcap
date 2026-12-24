@@ -288,7 +288,11 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
             ))}
             {viewMode === 'packets' ? (
               <>
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend
+                  wrapperStyle={{ fontSize: 12 }}
+                  // the swatch carries the series colour; the label stays readable on any theme
+                  formatter={(value: string) => <span className="text-foreground">{value}</span>}
+                />
                 {allProtocols.map((proto, i) => (
                   <Bar
                     key={proto}

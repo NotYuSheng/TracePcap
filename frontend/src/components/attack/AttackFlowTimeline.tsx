@@ -52,7 +52,7 @@ export function AttackFlowTimeline({ flows, host, onHost, tactics }: Props) {
                 className={`attack-flow-dot${answered.has(s.tacticId) ? ' is-ANSWERED' : ''}`}
               />
               {i < flow.steps.length - 1 && (
-                <span className="attack-flow-line flex-auto h-0.5 bg-[#d1d5db] dark:bg-(--border)" />
+                <span className="attack-flow-line flex-auto h-0.5 bg-border" />
               )}
             </div>
             <div className="attack-flow-body pr-3.5 flex flex-col gap-[3px] text-[0.8rem]">
