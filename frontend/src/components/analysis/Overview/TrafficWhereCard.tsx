@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, ButtonGroup, Form } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -13,6 +14,8 @@ import { formatBytes } from '@/utils/formatters';
 import { CountryMapView } from './CountryMapView';
 import { SourceTag } from '@components/common/SourceTag';
 import { groupName, groupNames, hosts as hostsText, squarify } from './layouts';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 type View = 'asn' | 'country' | 'map';
 
@@ -59,7 +62,11 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
     clusterApi
       .getClusters(fileId, 'country', {}, networkId)
       .then(r => alive && setByCountry(r))
-      .catch(() => alive && setByCountry({ groupType: 'country', clusters: [], edges: [], hiddenClusters: 0 }));
+      .catch(
+        () =>
+          alive &&
+          setByCountry({ groupType: 'country', clusters: [], edges: [], hiddenClusters: 0 })
+      );
     return () => {
       alive = false;
     };
@@ -75,7 +82,9 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
   const noun = view === 'asn' ? 'organisations' : 'countries';
 
   const tiles = useMemo(() => {
-    const shown = groups.slice(0, TILES).map(c => ({ value: c.totalBytes, item: c as ClusterNode | null }));
+    const shown = groups
+      .slice(0, TILES)
+      .map(c => ({ value: c.totalBytes, item: c as ClusterNode | null }));
     const rest = groups.slice(TILES);
     const restBytes = rest.reduce((s, c) => s + c.totalBytes, 0);
     if (restBytes > 0) shown.push({ value: restBytes, item: null });
@@ -101,18 +110,18 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
             the groups it talks to.
           </p>
         </SourceTag>
-        <ButtonGroup size="sm" className="ms-auto" aria-label="Group by">
+        <div className="inline-flex items-center gap-1 ml-auto" aria-label="Group by" role="group">
           {(Object.keys(VIEW_LABEL) as View[]).map(v => (
             <Button
               key={v}
-              variant={view === v ? 'primary' : 'outline-primary'}
+              variant={view === v ? 'default' : 'outline'}
               aria-pressed={view === v}
               onClick={() => setView(v)}
             >
               {VIEW_LABEL[v]}
             </Button>
           ))}
-        </ButtonGroup>
+        </div>
       </div>
 
       {!data ? (
@@ -120,7 +129,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
           <Spinner animation="border" size="sm" /> Loading…
         </div>
       ) : groups.length === 0 ? (
-        <p className="small text-muted mb-0">No hosts to group.</p>
+        <p className="text-sm text-muted-foreground mb-0">No hosts to group.</p>
       ) : view === 'map' ? (
         <div className="ov-where-map">
           <CountryMapView
@@ -133,7 +142,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
         </div>
       ) : (
         <>
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             {total.toLocaleString()} {noun}, sized by traffic.
           </p>
           <svg
@@ -145,7 +154,9 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
           >
             {tiles.map((t, i) => {
               const c = t.item;
-              const name = c ? (names.get(c.id) ?? groupName(c.label)) : `${t.restCount} smaller ${noun}`;
+              const name = c
+                ? (names.get(c.id) ?? groupName(c.label))
+                : `${t.restCount} smaller ${noun}`;
               const hosts = c ? c.hostCount : t.restHosts;
               const fit = Math.max(4, Math.floor(t.w / 7.4));
               const label = name.length > fit ? `${name.slice(0, fit - 1)}…` : name;
@@ -165,9 +176,20 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
                     }
                   }}
                 >
-                  <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx={6} />
+                  <rect
+                    x={t.x + 1}
+                    y={t.y + 1}
+                    width={Math.max(0, t.w - 2)}
+                    height={Math.max(0, t.h - 2)}
+                    rx={6}
+                  />
                   {t.w > 64 && t.h > 30 && (
-                    <text x={t.x + 9} y={t.y + 19} className="ov-tile-name" fontSize={t.w > 150 ? 12.5 : 11}>
+                    <text
+                      x={t.x + 9}
+                      y={t.y + 19}
+                      className="ov-tile-name"
+                      fontSize={t.w > 150 ? 12.5 : 11}
+                    >
                       {label}
                     </text>
                   )}
@@ -180,10 +202,16 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
               );
             })}
           </svg>
-          <div className="ov-legend small text-muted">
-            <span><i className="ov-tile-internal" /> your networks</span>
-            <span><i className="ov-tile-outside" /> outside</span>
-            <span><i className="ov-tile-unknown" /> unknown or smaller</span>
+          <div className="ov-legend text-sm text-muted-foreground">
+            <span>
+              <i className="ov-tile-internal" /> your networks
+            </span>
+            <span>
+              <i className="ov-tile-outside" /> outside
+            </span>
+            <span>
+              <i className="ov-tile-unknown" /> unknown or smaller
+            </span>
           </div>
         </>
       )}
@@ -270,24 +298,35 @@ function GroupDrawer({
       >
         {group && (
           <div className="ov-group">
-            <p className="small text-muted mb-3">{groupMeta(group)}</p>
+            <p className="text-sm text-muted-foreground mb-4">{groupMeta(group)}</p>
             <div className="ov-group-stats">
-              <div><b>{group.hostCount.toLocaleString()}</b><span>hosts</span></div>
-              <div><b>{formatBytes(group.totalBytes)}</b><span>traffic</span></div>
-              <div><b>{group.conversationCount.toLocaleString()}</b><span>conversations</span></div>
-              <div><b>{group.riskCount.toLocaleString()}</b><span>risks</span></div>
+              <div>
+                <b>{group.hostCount.toLocaleString()}</b>
+                <span>hosts</span>
+              </div>
+              <div>
+                <b>{formatBytes(group.totalBytes)}</b>
+                <span>traffic</span>
+              </div>
+              <div>
+                <b>{group.conversationCount.toLocaleString()}</b>
+                <span>conversations</span>
+              </div>
+              <div>
+                <b>{group.riskCount.toLocaleString()}</b>
+                <span>risks</span>
+              </div>
             </div>
 
             <h3 className="ov-group-h">Hosts</h3>
             {members.length > MEMBERS_SHOWN && (
-              <Form.Control
+              <Input
                 type="search"
-                size="sm"
                 placeholder="Search addresses"
                 aria-label="Search this group's hosts"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                className="mb-2"
+                className="h-8 text-sm mb-2"
               />
             )}
             <table className="ov-group-table">
@@ -295,17 +334,35 @@ function GroupDrawer({
                 <tr>
                   <th scope="col">Address</th>
                   <th scope="col">Traffic</th>
-                  <th scope="col" className="text-end">Conv.</th>
+                  <th scope="col" className="text-right">
+                    Conv.
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map(m => (
                   <tr key={m.ip}>
                     <td>
-                      <button type="button" className="btn btn-link p-0 font-monospace ov-group-ip" onClick={() => setHost(m.ip)}>
+                      <button
+                        type="button"
+                        className={cn(
+                          buttonVariants({ variant: 'link' }),
+                          'p-0 font-mono ov-group-ip'
+                        )}
+                        onClick={() => setHost(m.ip)}
+                      >
                         {m.ip}
                       </button>
-                      {m.risks > 0 && <span className="badge bg-danger ms-1">{m.risks}</span>}
+                      {m.risks > 0 && (
+                        <span
+                          className={cn(
+                            badgeVariants({ variant: 'default' }),
+                            'bg-destructive ml-1'
+                          )}
+                        >
+                          {m.risks}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <span className="ov-bar" aria-hidden="true">
@@ -313,12 +370,14 @@ function GroupDrawer({
                       </span>
                       <span className="ov-group-num">{formatBytes(m.bytes)}</span>
                     </td>
-                    <td className="text-end">{m.conversations.toLocaleString()}</td>
+                    <td className="text-right">{m.conversations.toLocaleString()}</td>
                   </tr>
                 ))}
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="text-muted small">No address matches “{query}”.</td>
+                    <td colSpan={3} className="text-muted-foreground text-sm">
+                      No address matches “{query}”.
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -331,7 +390,7 @@ function GroupDrawer({
 
             <h3 className="ov-group-h">Talks to</h3>
             {peers.length === 0 ? (
-              <p className="small text-muted">No traffic with the other groups.</p>
+              <p className="text-sm text-muted-foreground">No traffic with the other groups.</p>
             ) : (
               <ul className="ov-group-peers">
                 {peers.slice(0, 8).map(p => (
@@ -349,7 +408,9 @@ function GroupDrawer({
               </ul>
             )}
             {peers.length > 8 && (
-              <p className="small text-muted mb-0">and {peers.length - 8} more groups</p>
+              <p className="text-sm text-muted-foreground mb-0">
+                and {peers.length - 8} more groups
+              </p>
             )}
           </div>
         )}

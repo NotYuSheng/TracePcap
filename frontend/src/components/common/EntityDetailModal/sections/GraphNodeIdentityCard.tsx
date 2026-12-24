@@ -1,14 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import type { GraphNode } from '@/features/network/types';
 import type { DeviceType } from '@/types';
-import { deviceTypeColor, deviceTypeIcon, deviceTypeLabel, nodeIdentityKey } from '@/utils/deviceType';
-import { orderedServiceRoles, serviceRoleDetail, serviceRoleIcon, serviceRoleLabel } from '@/utils/serviceRoles';
+import {
+  deviceTypeColor,
+  deviceTypeIcon,
+  deviceTypeLabel,
+  nodeIdentityKey,
+} from '@/utils/deviceType';
+import {
+  orderedServiceRoles,
+  serviceRoleDetail,
+  serviceRoleIcon,
+  serviceRoleLabel,
+} from '@/utils/serviceRoles';
 import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { HostnameSourceBadge } from '@components/common/HostnameSourceBadge/HostnameSourceBadge';
 import { LoggedInUserSourceBadge } from '@components/common/LoggedInUserSourceBadge/LoggedInUserSourceBadge';
+import { MessageCircleMoreIcon, X } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   node: GraphNode;
@@ -101,7 +114,7 @@ export function GraphNodeIdentityCard({
             background: `color-mix(in srgb, ${deviceTypeColor(kind)} 14%, transparent)`,
           }}
         >
-          <i className={`bi ${deviceTypeIcon(kind)}`} />
+          <Icon name={deviceTypeIcon(kind)} aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <h2 id={titleId} className="node-card-title">
@@ -115,38 +128,43 @@ export function GraphNodeIdentityCard({
           </div>
           {orderedServiceRoles(d.serviceRoles).length > 0 && (
             // What it serves: badges, as on the node's rim; never a second answer to what it is.
-            <div className="d-flex flex-wrap align-items-center gap-1 mt-1 small" data-testid="node-card-services">
-              <span className="text-muted">Serves</span>
+            <div
+              className="flex flex-wrap items-center gap-1 mt-1 text-sm"
+              data-testid="node-card-services"
+            >
+              <span className="text-muted-foreground">Serves</span>
               {orderedServiceRoles(d.serviceRoles).map(role => (
-                <Badge key={role} bg="light" text="dark" className="border fw-normal">
-                  <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
+                <Badge key={role} variant="light" className="border font-normal">
+                  <Icon name={serviceRoleIcon(role)} aria-hidden="true" className="mr-1" />
                   {serviceRoleLabel(role)}
-                  <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
+                  <span className="sr-only">: {serviceRoleDetail(role)}</span>
                 </Badge>
               ))}
             </div>
           )}
-          {badges && <div className="d-flex flex-wrap gap-1 mt-1">{badges}</div>}
+          {badges && <div className="flex flex-wrap gap-1 mt-1">{badges}</div>}
         </div>
         <button
           type="button"
-          className="btn-close ms-auto align-self-start d-lg-none"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground ml-auto self-start lg:hidden"
           aria-label="Close (Esc)"
           onClick={onClose}
-        />
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
       </div>
 
       <dl className="node-card-facts">
         {!isL2 && (
           <>
             <dt>Address</dt>
-            <dd className="font-monospace">{d.ip}</dd>
+            <dd className="font-mono">{d.ip}</dd>
           </>
         )}
         {d.mac && (
           <>
             <dt>MAC</dt>
-            <dd className="font-monospace">{d.mac}</dd>
+            <dd className="font-mono">{d.mac}</dd>
           </>
         )}
         {d.manufacturer && (
@@ -173,11 +191,14 @@ export function GraphNodeIdentityCard({
             <>
               {/* "Looked up" for LDAP-only evidence: a lookup isn't proof of a sign-in (#812). */}
               <dt>{d.loggedInUserSource === 'ldap_dn' ? 'Looked up' : 'Signed in'}</dt>
-              <dd className="d-flex align-items-center gap-1 flex-wrap">
+              <dd className="flex items-center gap-1 flex-wrap">
                 <span>
                   {d.loggedInUser}
                   {d.loggedInUserRealName && (
-                    <span className="text-muted" data-testid="logged-in-user-real-name"> ({d.loggedInUserRealName})</span>
+                    <span className="text-muted-foreground" data-testid="logged-in-user-real-name">
+                      {' '}
+                      ({d.loggedInUserRealName})
+                    </span>
                   )}
                 </span>
                 <LoggedInUserSourceBadge source={d.loggedInUserSource} />
@@ -196,7 +217,7 @@ export function GraphNodeIdentityCard({
       {!isL2 && !confirmed && (
         <div className="node-card-confirm" data-testid="node-confirm">
           <strong>Confirm what it is</strong>
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {candidates.length > 0
               ? candidates
                   .map(c => `${deviceTypeLabel(c.label as DeviceType)} ${Math.round(c.score)}`)
@@ -204,27 +225,27 @@ export function GraphNodeIdentityCard({
               : 'TracePcap has no strong guess yet.'}
             {d.identityContested ? '. The signals disagree.' : ''}
           </span>
-          <div className="d-flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1">
             {candidates.map(c => (
               <Button
+                variant="outline"
                 key={c.label}
                 size="sm"
-                variant="outline-primary"
                 disabled={busy || !canOverride.allowed}
                 onClick={() => confirm(c.label)}
               >
                 {deviceTypeLabel(c.label as DeviceType)}
               </Button>
             ))}
-            <Button size="sm" variant="outline-secondary" onClick={onShowEvidence}>
+            <Button variant="outline" size="sm" onClick={onShowEvidence}>
               {candidates.length > 0 ? 'Other…' : 'See the evidence'}
             </Button>
             {candidates.length > 0 && (
-              <PermissionLock action="OVERRIDE_ANSWERS" className="align-self-center" />
+              <PermissionLock action="OVERRIDE_ANSWERS" className="self-center" />
             )}
           </div>
           {error && (
-            <span className="text-danger">Couldn’t save that. Try again from Identity.</span>
+            <span className="text-destructive">Couldn’t save that. Try again from Identity.</span>
           )}
         </div>
       )}
@@ -233,8 +254,8 @@ export function GraphNodeIdentityCard({
 
       <div className="node-card-actions">
         {!isL2 && (
-          <Button variant="primary" onClick={onShowConversations}>
-            <i className="bi bi-chat-dots me-2" aria-hidden="true" />
+          <Button onClick={onShowConversations}>
+            <MessageCircleMoreIcon aria-hidden="true" className="mr-2" />
             Show its conversations
           </Button>
         )}

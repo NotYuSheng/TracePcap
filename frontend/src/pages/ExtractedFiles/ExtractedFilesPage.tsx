@@ -15,7 +15,16 @@ import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
-import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge, badgeVariants } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { RenderedViewDrawer } from '@components/extractedFiles/RenderedViewDrawer/RenderedViewDrawer';
@@ -23,6 +32,24 @@ import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/com
 import { Alert } from '@components/common/Alert';
 import { formatBytes } from '@/utils/formatters';
 import '@components/conversation/ConversationFilterPanel/ConversationFilterPanel.css';
+import { cn } from '@/lib/utils';
+import {
+  AppWindowIcon,
+  BanIcon,
+  CheckIcon,
+  CirclePlayIcon,
+  ClipboardIcon,
+  DownloadIcon,
+  FunnelIcon,
+  HourglassIcon,
+  InboxIcon,
+  OctagonAlertIcon,
+  OctagonXIcon,
+  SearchIcon,
+  ShieldAlertIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface AnalysisOutletContext {
   data: AnalysisData;
@@ -40,43 +67,45 @@ type SortDir = 'asc' | 'desc';
 /** How files are found, for the Files section's "How it's measured" popover, with the size limit. */
 const FilesExplainer = ({ maxFileSizeMb }: { maxFileSizeMb?: number }) => (
   <>
-          <p className="mb-2">Files are extracted from what carried them, then from raw streams:</p>
-          <ul className="mb-3">
-            <li>
-              <strong>HTTP</strong> — tshark's <code>--export-objects http</code> exports HTTP
-              objects from the capture, including GET response bodies, POST request bodies, and POST
-              response bodies. This covers images, documents, HTML pages, scripts, ad-tracking
-              payloads, and anything else transferred over HTTP. Use the <strong>MIME type</strong>{' '}
-              column to identify what each entry actually is. Where the source TCP stream can be
-              determined, a link to the originating conversation is shown.
-            </li>
-            <li>
-              <strong>SMB</strong> — files copied over Windows shares, with their share and path.
-            </li>
-            <li>
-              <strong>Email</strong> — each message as an <code>.eml</code> with its From, To and
-              Subject, and each <strong>attachment</strong> as a file of its own.
-            </li>
-            <li>
-              <strong>TFTP</strong> — transfers put back together from their blocks, with the file
-              name the client asked for.
-            </li>
-            <li>
-              <strong>Raw stream</strong> — for the other conversations, the TCP/UDP stream is
-              reconstructed and scanned in a single pass using an Aho-Corasick automaton built from
-              known file magic bytes. Candidate positions are then confirmed with Apache Tika's MIME
-              detection. Any byte range matching a known file signature is extracted and stored with
-              its detected MIME type.
-            </li>
-          </ul>
-          <p className="mb-0">
-            All extracted files are stored as raw bytes only — no execution or active-content
-            rendering occurs. A safety disclaimer is shown before each download. Individual files
-            larger than {maxFileSizeMb != null ? `${maxFileSizeMb} MB` : 'the configured limit'} are
-            not stored; they appear in this list with a{' '}
-            <Badge bg="warning" text="dark" style={{ fontSize: '0.85em' }}>Too large</Badge>{' '}
-            badge so you can see they were detected but skipped.
-          </p>
+    <p className="mb-2">Files are extracted from what carried them, then from raw streams:</p>
+    <ul className="mb-4">
+      <li>
+        <strong>HTTP</strong> — tshark's <code>--export-objects http</code> exports HTTP objects
+        from the capture, including GET response bodies, POST request bodies, and POST response
+        bodies. This covers images, documents, HTML pages, scripts, ad-tracking payloads, and
+        anything else transferred over HTTP. Use the <strong>MIME type</strong> column to identify
+        what each entry actually is. Where the source TCP stream can be determined, a link to the
+        originating conversation is shown.
+      </li>
+      <li>
+        <strong>SMB</strong> — files copied over Windows shares, with their share and path.
+      </li>
+      <li>
+        <strong>Email</strong> — each message as an <code>.eml</code> with its From, To and Subject,
+        and each <strong>attachment</strong> as a file of its own.
+      </li>
+      <li>
+        <strong>TFTP</strong> — transfers put back together from their blocks, with the file name
+        the client asked for.
+      </li>
+      <li>
+        <strong>Raw stream</strong> — for the other conversations, the TCP/UDP stream is
+        reconstructed and scanned in a single pass using an Aho-Corasick automaton built from known
+        file magic bytes. Candidate positions are then confirmed with Apache Tika's MIME detection.
+        Any byte range matching a known file signature is extracted and stored with its detected
+        MIME type.
+      </li>
+    </ul>
+    <p className="mb-0">
+      All extracted files are stored as raw bytes only — no execution or active-content rendering
+      occurs. A safety disclaimer is shown before each download. Individual files larger than{' '}
+      {maxFileSizeMb != null ? `${maxFileSizeMb} MB` : 'the configured limit'} are not stored; they
+      appear in this list with a{' '}
+      <Badge variant="warning" style={{ fontSize: '0.85em' }}>
+        Too large
+      </Badge>{' '}
+      badge so you can see they were detected but skipped.
+    </p>
   </>
 );
 
@@ -99,14 +128,29 @@ function mimeIcon(mimeType: string | null): string {
 function nativePreviewMode(mimeType: string | null): 'audio' | 'video' | 'image' | null {
   if (!mimeType) return null;
   // Images — always natively renderable
-  if (mimeType === 'image/jpeg' || mimeType === 'image/png' || mimeType === 'image/gif'
-      || mimeType === 'image/webp' || mimeType === 'image/svg+xml') return 'image';
+  if (
+    mimeType === 'image/jpeg' ||
+    mimeType === 'image/png' ||
+    mimeType === 'image/gif' ||
+    mimeType === 'image/webp' ||
+    mimeType === 'image/svg+xml'
+  )
+    return 'image';
   // Audio — widely supported
-  if (mimeType === 'audio/mpeg' || mimeType === 'audio/mp3' || mimeType === 'audio/wav'
-      || mimeType === 'audio/ogg' || mimeType === 'audio/flac' || mimeType === 'audio/aac'
-      || mimeType === 'audio/webm' || mimeType === 'audio/mp4') return 'audio';
+  if (
+    mimeType === 'audio/mpeg' ||
+    mimeType === 'audio/mp3' ||
+    mimeType === 'audio/wav' ||
+    mimeType === 'audio/ogg' ||
+    mimeType === 'audio/flac' ||
+    mimeType === 'audio/aac' ||
+    mimeType === 'audio/webm' ||
+    mimeType === 'audio/mp4'
+  )
+    return 'audio';
   // Video — widely supported
-  if (mimeType === 'video/mp4' || mimeType === 'video/webm' || mimeType === 'video/ogg') return 'video';
+  if (mimeType === 'video/mp4' || mimeType === 'video/webm' || mimeType === 'video/ogg')
+    return 'video';
   return null;
 }
 
@@ -129,7 +173,7 @@ const ConvLinks = ({
           <Button
             variant="link"
             size="sm"
-            className="p-0 align-baseline font-monospace"
+            className="p-0 align-baseline font-mono"
             style={{ fontSize: 'inherit' }}
             onClick={() => navigate(`/analysis/${fileId}/conversations?highlight=${cid}`)}
           >
@@ -164,9 +208,10 @@ const METHOD_LABEL: Record<string, string> = {
 
 /** Renders a coloured badge for the extraction method. */
 function methodBadge(method: string | null) {
-  if (method === 'magic_bytes') return <Badge bg="secondary">Raw stream</Badge>;
-  if (method && METHOD_LABEL[method]) return <Badge bg="primary">{METHOD_LABEL[method]}</Badge>;
-  return <Badge bg="light" text="dark">{method ?? '—'}</Badge>;
+  if (method === 'magic_bytes') return <Badge variant="secondary">Raw stream</Badge>;
+  if (method && METHOD_LABEL[method])
+    return <Badge variant="primary">{METHOD_LABEL[method]}</Badge>;
+  return <Badge variant="light">{method ?? '—'}</Badge>;
 }
 
 /** Returns a copy of `files` sorted by the given field/direction (unchanged when no field). */
@@ -194,19 +239,23 @@ const CopyHash = ({ hash }: { hash: string }) => {
     });
   }, [hash]);
   return (
-    <span className="d-inline-flex align-items-center gap-1">
-      <span className="font-monospace text-muted" style={{ fontSize: '0.75em' }} title={hash}>
+    <span className="inline-flex items-center gap-1">
+      <span className="font-mono text-muted-foreground" style={{ fontSize: '0.75em' }} title={hash}>
         {hash.substring(0, 8)}…{hash.substring(hash.length - 8)}
       </span>
       <Button
         variant="link"
         size="sm"
-        className="p-0 text-muted"
+        className="p-0 text-muted-foreground"
         style={{ fontSize: '0.75em', lineHeight: 1 }}
         onClick={copy}
         title={copied ? 'Copied!' : 'Copy full hash'}
       >
-        <i className={`bi ${copied ? 'bi-check text-success' : 'bi-clipboard'}`}></i>
+        {copied ? (
+          <CheckIcon aria-hidden="true" className="text-success" />
+        ) : (
+          <ClipboardIcon aria-hidden="true" />
+        )}
       </Button>
     </span>
   );
@@ -248,8 +297,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   const [pageSize, setPageSize] = useState(25);
 
   const allMimeTypes = useMemo(
-    () =>
-      [...new Set(files.map(f => f.mimeType).filter((m): m is string => m !== null))].sort(),
+    () => [...new Set(files.map(f => f.mimeType).filter((m): m is string => m !== null))].sort(),
     [files]
   );
 
@@ -312,17 +360,18 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   /** A clickable table header cell that sorts by `field` and shows the current sort direction. */
   const SortableHeader = ({ field, label }: { field: SortField; label: string }) => {
     const isActive = sortBy === field;
-    const icon = !isActive
-      ? 'bi-arrow-down-up text-muted'
-      : sortDir === 'asc'
-        ? 'bi-sort-up'
-        : 'bi-sort-down';
+    const icon = !isActive ? 'bi-arrow-down-up' : sortDir === 'asc' ? 'bi-sort-up' : 'bi-sort-down';
     return (
       <th
         onClick={() => handleSort(field)}
         style={{ cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
       >
-        {label} <i className={`bi ${icon} ms-1`}></i>
+        {label}{' '}
+        <Icon
+          name={icon}
+          className={cn('ml-1', !isActive && 'text-muted-foreground')}
+          aria-hidden="true"
+        />
       </th>
     );
   };
@@ -346,8 +395,12 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   // Each drawer section narrows by its own field; the search box by name or hash.
   const q = query.trim().toLowerCase();
   const passes = (f: ExtractedFile, skip?: 'mime' | 'method' | 'stored') =>
-    (skip === 'mime' || mimeTypeFilter.length === 0 || (f.mimeType !== null && mimeTypeFilter.includes(f.mimeType))) &&
-    (skip === 'method' || methodFilter.length === 0 || methodFilter.includes(f.extractionMethod ?? '')) &&
+    (skip === 'mime' ||
+      mimeTypeFilter.length === 0 ||
+      (f.mimeType !== null && mimeTypeFilter.includes(f.mimeType))) &&
+    (skip === 'method' ||
+      methodFilter.length === 0 ||
+      methodFilter.includes(f.extractionMethod ?? '')) &&
     (skip === 'stored' || storedFilter.length === 0 || storedFilter.includes(storedOf(f))) &&
     (!q ||
       (f.filename ?? '').toLowerCase().includes(q) ||
@@ -358,7 +411,10 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   const sorted = sortFiles(filtered, sortBy, sortDir);
   const activeFilterCount = mimeTypeFilter.length + methodFilter.length + storedFilter.length;
   // A chip's count: the files it would add, with every other section's choice applied.
-  const countBy = <K extends string>(skip: 'mime' | 'method' | 'stored', key: (f: ExtractedFile) => K | null) => {
+  const countBy = <K extends string>(
+    skip: 'mime' | 'method' | 'stored',
+    key: (f: ExtractedFile) => K | null
+  ) => {
     const m = new Map<K, number>();
     for (const f of files) {
       if (!passes(f, skip)) continue;
@@ -370,7 +426,9 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
   const mimeCounts = countBy('mime', f => f.mimeType);
   const methodCounts = countBy('method', f => f.extractionMethod);
   const storedCounts = countBy('stored', storedOf);
-  const allMethods = [...new Set(files.map(f => f.extractionMethod).filter((m): m is string => !!m))].sort();
+  const allMethods = [
+    ...new Set(files.map(f => f.extractionMethod).filter((m): m is string => !!m)),
+  ].sort();
   const clearFilters = () => {
     setMimeTypeFilter([]);
     setMethodFilter([]);
@@ -407,193 +465,200 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
         measured={<FilesExplainer maxFileSizeMb={warnings?.maxFileSizeMb} />}
         measuredTitle={pane.measuredTitle}
       >
-      <div className="artifacts-toolbar">
-        <div className="input-group input-group-sm tp-compact-search artifacts-search">
-          <span className="input-group-text">
-            <i className="bi bi-search" aria-hidden="true"></i>
-          </span>
-          <Form.Control
-            type="search"
-            placeholder="Search name or SHA-256"
-            aria-label="Search files by name or SHA-256"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-        </div>
-        {files.length > 0 && (
-          <Button
-            size="sm"
-            variant="outline-secondary"
-            onClick={() => setFilterOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <i className="bi bi-funnel me-1" aria-hidden="true"></i>
-            Filters
-            {activeFilterCount > 0 && <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>}
-          </Button>
-        )}
-        <span className="small text-muted ms-auto" aria-live="polite">
-          {loading || error
-            ? ''
-            : `${activeFilterCount > 0 || q ? `${sorted.length} of ` : ''}${files.length} file${files.length !== 1 ? 's' : ''}`}
-        </span>
-      </div>
-      {hasNotes && (
-      <div className="artifacts-notes">
-      {extracting && (
-        <Alert variant="info" className="mb-3 small" data-testid="extraction-running">
-          <i className="bi bi-hourglass-split me-2" aria-hidden="true"></i>
-          Still extracting files from this capture. The rest of the analysis is ready; this list
-          fills in when extraction finishes.
-          {slow && ' This is taking a while; reload the page to check again.'}
-        </Alert>
-      )}
-      {failed && (
-        <Alert variant="danger" className="mb-3 small" data-testid="extraction-failed">
-          <i className="bi bi-x-octagon me-2" aria-hidden="true"></i>
-          File extraction failed{warnings.error ? `: ${warnings.error}` : '.'} The rest of the
-          analysis is complete. Re-run the analysis to try extracting again.
-        </Alert>
-      )}
-      {warnings && incomplete && (
-          <Alert variant="warning" className="mb-3">
-            <Alert.Heading className="h6 mb-2">
-              <i className="bi bi-exclamation-triangle-fill me-2"></i>
-              Extraction may be incomplete
-            </Alert.Heading>
-            <p className="mb-2 small">
-              One or more extraction limits were reached for this capture, so some files may be
-              missing from the list below. Raise the relevant environment variable and re-run the
-              analysis to extract more. Conversation links are shown by short stream id.
-            </p>
-            <ul className="mb-0 small">
-              {warnings.matchLimitConversationIds.length > 0 && (
-                <li>
-                  <strong>{warnings.matchLimitConversationIds.length}</strong> raw stream(s) hit the
-                  per-stream cap of <strong>{warnings.maxMatchesPerStream}</strong> file(s) —
-                  additional embedded files may exist. Raise{' '}
-                  <code>EXTRACTION_MAX_MATCHES_PER_STREAM</code>. Affected:{' '}
-                  <ConvLinks
-                    ids={warnings.matchLimitConversationIds}
-                    fileId={fileId}
-                    navigate={navigate}
-                  />
-                  .
-                </li>
+        <div className="artifacts-toolbar">
+          <div className="tp-input-group tp-compact-search artifacts-search">
+            <span className="tp-input-group-text">
+              <SearchIcon aria-hidden="true" />
+            </span>
+            <Input
+              type="search"
+              placeholder="Search name or SHA-256"
+              aria-label="Search files by name or SHA-256"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+          </div>
+          {files.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setFilterOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <FunnelIcon aria-hidden="true" className="mr-1" />
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge variant="primary" className="ml-2">
+                  {activeFilterCount}
+                </Badge>
               )}
-              {warnings.conversationLimitSkippedCount > 0 && (
-                <li>
-                  <strong>{warnings.conversationLimitSkippedCount}</strong> non-HTTP stream(s) with
-                  detected files were not scanned (only the first{' '}
-                  <strong>{warnings.maxStreamConversations}</strong> are). Raise{' '}
-                  <code>EXTRACTION_MAX_STREAM_CONVERSATIONS</code>.
-                  {warnings.conversationLimitSkippedIds.length > 0 && (
-                    <>
-                      {' '}
-                      Skipped:{' '}
+            </Button>
+          )}
+          <span className="text-sm text-muted-foreground ml-auto" aria-live="polite">
+            {loading || error
+              ? ''
+              : `${activeFilterCount > 0 || q ? `${sorted.length} of ` : ''}${files.length} file${files.length !== 1 ? 's' : ''}`}
+          </span>
+        </div>
+        {hasNotes && (
+          <div className="artifacts-notes">
+            {extracting && (
+              <Alert variant="info" className="mb-4 text-sm" data-testid="extraction-running">
+                <HourglassIcon aria-hidden="true" className="mr-2" />
+                Still extracting files from this capture. The rest of the analysis is ready; this
+                list fills in when extraction finishes.
+                {slow && ' This is taking a while; reload the page to check again.'}
+              </Alert>
+            )}
+            {failed && (
+              <Alert variant="danger" className="mb-4 text-sm" data-testid="extraction-failed">
+                <OctagonXIcon aria-hidden="true" className="mr-2" />
+                File extraction failed{warnings.error ? `: ${warnings.error}` : '.'} The rest of the
+                analysis is complete. Re-run the analysis to try extracting again.
+              </Alert>
+            )}
+            {warnings && incomplete && (
+              <Alert variant="warning" className="mb-4">
+                <Alert.Heading className="h6 mb-2">
+                  <TriangleAlertIcon className="mr-2" aria-hidden="true" />
+                  Extraction may be incomplete
+                </Alert.Heading>
+                <p className="mb-2 text-sm">
+                  One or more extraction limits were reached for this capture, so some files may be
+                  missing from the list below. Raise the relevant environment variable and re-run
+                  the analysis to extract more. Conversation links are shown by short stream id.
+                </p>
+                <ul className="mb-0 text-sm">
+                  {warnings.matchLimitConversationIds.length > 0 && (
+                    <li>
+                      <strong>{warnings.matchLimitConversationIds.length}</strong> raw stream(s) hit
+                      the per-stream cap of <strong>{warnings.maxMatchesPerStream}</strong> file(s)
+                      — additional embedded files may exist. Raise{' '}
+                      <code>EXTRACTION_MAX_MATCHES_PER_STREAM</code>. Affected:{' '}
                       <ConvLinks
-                        ids={warnings.conversationLimitSkippedIds}
+                        ids={warnings.matchLimitConversationIds}
                         fileId={fileId}
                         navigate={navigate}
                       />
                       .
-                    </>
+                    </li>
                   )}
-                </li>
-              )}
-              {warnings.sizeLimitFiles.length > 0 && (
-                <li>
-                  <strong>{warnings.sizeLimitFiles.length}</strong> file(s) exceeded the{' '}
-                  <strong>{warnings.maxFileSizeMb} MB</strong> per-file limit and were not stored
-                  (shown with a “Too large” badge below). Raise{' '}
-                  <code>EXTRACTION_MAX_FILE_SIZE_MB</code>.
-                  <ul className="mb-0">
-                    {warnings.sizeLimitFiles.slice(0, 10).map(f => (
-                      <li key={f.id}>
-                        <span className="font-monospace">{f.filename ?? '(unnamed)'}</span>
-                        {f.fileSize != null && <> ({formatBytes(f.fileSize)})</>}
-                        {f.conversationId && (
-                          <>
-                            {' '}
-                            —{' '}
-                            <Button
-                              variant="link"
-                              size="sm"
-                              className="p-0 align-baseline"
-                              style={{ fontSize: 'inherit' }}
-                              onClick={() =>
-                                navigate(
-                                  `/analysis/${fileId}/conversations?highlight=${f.conversationId}`
-                                )
-                              }
-                            >
-                              view conversation
-                            </Button>
-                          </>
+                  {warnings.conversationLimitSkippedCount > 0 && (
+                    <li>
+                      <strong>{warnings.conversationLimitSkippedCount}</strong> non-HTTP stream(s)
+                      with detected files were not scanned (only the first{' '}
+                      <strong>{warnings.maxStreamConversations}</strong> are). Raise{' '}
+                      <code>EXTRACTION_MAX_STREAM_CONVERSATIONS</code>.
+                      {warnings.conversationLimitSkippedIds.length > 0 && (
+                        <>
+                          {' '}
+                          Skipped:{' '}
+                          <ConvLinks
+                            ids={warnings.conversationLimitSkippedIds}
+                            fileId={fileId}
+                            navigate={navigate}
+                          />
+                          .
+                        </>
+                      )}
+                    </li>
+                  )}
+                  {warnings.sizeLimitFiles.length > 0 && (
+                    <li>
+                      <strong>{warnings.sizeLimitFiles.length}</strong> file(s) exceeded the{' '}
+                      <strong>{warnings.maxFileSizeMb} MB</strong> per-file limit and were not
+                      stored (shown with a “Too large” badge below). Raise{' '}
+                      <code>EXTRACTION_MAX_FILE_SIZE_MB</code>.
+                      <ul className="mb-0">
+                        {warnings.sizeLimitFiles.slice(0, 10).map(f => (
+                          <li key={f.id}>
+                            <span className="font-mono">{f.filename ?? '(unnamed)'}</span>
+                            {f.fileSize != null && <> ({formatBytes(f.fileSize)})</>}
+                            {f.conversationId && (
+                              <>
+                                {' '}
+                                —{' '}
+                                <Button
+                                  variant="link"
+                                  size="sm"
+                                  className="p-0 align-baseline"
+                                  style={{ fontSize: 'inherit' }}
+                                  onClick={() =>
+                                    navigate(
+                                      `/analysis/${fileId}/conversations?highlight=${f.conversationId}`
+                                    )
+                                  }
+                                >
+                                  view conversation
+                                </Button>
+                              </>
+                            )}
+                          </li>
+                        ))}
+                        {warnings.sizeLimitFiles.length > 10 && (
+                          <li>and {warnings.sizeLimitFiles.length - 10} more</li>
                         )}
-                      </li>
-                    ))}
-                    {warnings.sizeLimitFiles.length > 10 && (
-                      <li>and {warnings.sizeLimitFiles.length - 10} more</li>
-                    )}
-                  </ul>
-                </li>
-              )}
-            </ul>
-          </Alert>
+                      </ul>
+                    </li>
+                  )}
+                </ul>
+              </Alert>
+            )}
+          </div>
         )}
-
-      </div>
-      )}
-          {loading ? (
-            <div className="artifacts-empty">
-              <Spinner size="sm" /> Loading extracted files…
-            </div>
-          ) : error ? (
-            <div className="artifacts-empty text-danger" role="alert">
-              <i className="bi bi-exclamation-octagon fs-1 d-block mb-2" aria-hidden="true"></i>
-              Failed to load extracted files: {error}
-            </div>
-          ) : sorted.length === 0 ? (
-            <div className="artifacts-empty">
-              <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
-              {activeFilterCount > 0 || q
-                ? 'No files match.'
-                : 'No files were extracted from this capture.'}
-            </div>
-          ) : (
-            <ScrollableTable>
-              <table className="table table-hover mb-0 artifacts-table">
-                <thead>
-                  <tr>
-                    <SortableHeader field="filename" label="Filename" />
-                    <SortableHeader field="mimeType" label="MIME type" />
-                    <SortableHeader field="fileSize" label="Size" />
-                    <th>SHA-256</th>
-                    <th>Conversation</th>
-                    <SortableHeader field="extractionMethod" label="Method" />
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginated.map(file => {
-                    const isSkipped = file.skippedReason != null;
-                    return (
-                    <tr key={file.id} className={isSkipped ? 'text-muted' : undefined}>
+        {loading ? (
+          <div className="artifacts-empty">
+            <Spinner size="sm" /> Loading extracted files…
+          </div>
+        ) : error ? (
+          <div className="artifacts-empty text-destructive" role="alert">
+            <OctagonAlertIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
+            Failed to load extracted files: {error}
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="artifacts-empty">
+            <InboxIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
+            {activeFilterCount > 0 || q
+              ? 'No files match.'
+              : 'No files were extracted from this capture.'}
+          </div>
+        ) : (
+          <ScrollableTable>
+            <table className="data-table data-table-hover mb-0 artifacts-table">
+              <thead>
+                <tr>
+                  <SortableHeader field="filename" label="Filename" />
+                  <SortableHeader field="mimeType" label="MIME type" />
+                  <SortableHeader field="fileSize" label="Size" />
+                  <th>SHA-256</th>
+                  <th>Conversation</th>
+                  <SortableHeader field="extractionMethod" label="Method" />
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginated.map(file => {
+                  const isSkipped = file.skippedReason != null;
+                  return (
+                    <tr key={file.id} className={isSkipped ? 'text-muted-foreground' : undefined}>
                       <td>
-                        <i className={`bi ${mimeIcon(file.mimeType)} me-2 text-secondary`}></i>
-                        <span className="font-monospace" style={{ fontSize: '0.85em' }}>
+                        <Icon
+                          name={mimeIcon(file.mimeType)}
+                          className="mr-2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span className="font-mono" style={{ fontSize: '0.85em' }}>
                           {file.filename ?? '(unnamed)'}
                         </span>
                         {file.scanVerdict === 'malicious' && (
-                          <Badge bg="danger" className="ms-2" data-testid="file-malicious">
-                            <i className="bi bi-shield-exclamation me-1" aria-hidden="true" />
+                          <Badge variant="danger" className="ml-2" data-testid="file-malicious">
+                            <ShieldAlertIcon aria-hidden="true" className="mr-1" />
                             Malicious
                           </Badge>
                         )}
                         {file.sourceUrl && (
                           <div
-                            className="text-muted text-break font-monospace"
+                            className="text-muted-foreground break-words font-mono"
                             style={{ fontSize: '0.75em' }}
                             data-testid="extracted-file-url"
                           >
@@ -601,29 +666,37 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                           </div>
                         )}
                         {file.sourceDetail && (
-                          <div className="text-muted text-break" style={{ fontSize: '0.75em' }} data-testid="extracted-file-detail">
+                          <div
+                            className="text-muted-foreground break-words"
+                            style={{ fontSize: '0.75em' }}
+                            data-testid="extracted-file-detail"
+                          >
                             {file.sourceDetail}
                           </div>
                         )}
                         {file.scanDetail && (
-                          <div className="text-danger text-break" style={{ fontSize: '0.75em' }} data-testid="file-scan-detail">
+                          <div
+                            className="text-destructive break-words"
+                            style={{ fontSize: '0.75em' }}
+                            data-testid="file-scan-detail"
+                          >
                             {file.scanDetail}
                           </div>
                         )}
                       </td>
                       <td>
-                        <span className="text-muted" style={{ fontSize: '0.85em' }}>
+                        <span className="text-muted-foreground" style={{ fontSize: '0.85em' }}>
                           {file.mimeType ?? '—'}
                         </span>
                       </td>
-                      <td className="text-nowrap">
+                      <td className="whitespace-nowrap">
                         {file.fileSize != null ? formatBytes(file.fileSize) : '—'}
                       </td>
                       <td>
                         {file.sha256 ? (
                           <CopyHash hash={file.sha256} />
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </td>
                       <td>
@@ -643,7 +716,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                           </Button>
                         ) : (
                           <span
-                            className="text-muted"
+                            className="text-muted-foreground"
                             style={{ fontSize: '0.8em' }}
                             title="tshark --export-objects does not expose which TCP stream each HTTP object came from"
                           >
@@ -655,80 +728,85 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                       <td>
                         {isSkipped ? (
                           <Badge
-                            bg="warning"
-                            text="dark"
+                            variant="warning"
                             title={
                               warnings?.maxFileSizeMb != null
                                 ? `File exceeds the ${warnings.maxFileSizeMb} MB size limit and was not stored`
                                 : 'File exceeds the configured size limit and was not stored'
                             }
                           >
-                            <i className="bi bi-slash-circle me-1"></i>
+                            <BanIcon className="mr-1" aria-hidden="true" />
                             Too large
                           </Badge>
                         ) : (
-                          <div className="d-flex gap-1">
+                          <div className="flex gap-1">
                             {nativePreviewMode(file.mimeType) && (
                               <Button
-                                variant="outline-secondary"
+                                variant="outline"
                                 size="sm"
-                                className="text-nowrap"
+                                className="whitespace-nowrap"
                                 onClick={() => setPreviewFile(file)}
                                 title="Preview in browser"
                               >
-                                <i className="bi bi-play-circle me-1"></i>
+                                <CirclePlayIcon className="mr-1" aria-hidden="true" />
                                 Preview
                               </Button>
                             )}
                             {renderableKind(file) && (
                               <>
                                 <Button
-                                  variant="outline-secondary"
+                                  variant="outline"
                                   size="sm"
-                                  className="text-nowrap"
+                                  className="whitespace-nowrap"
                                   onClick={() => setRenderedFile(file)}
                                   disabled={!viewRendered.allowed}
                                   aria-label={`Show ${renderableKind(file) === 'email' ? 'the email' : 'the page'} as it was shown`}
                                 >
-                                  <i className="bi bi-window me-1" aria-hidden="true"></i>
+                                  <AppWindowIcon aria-hidden="true" className="mr-1" />
                                   As shown
                                 </Button>
-                                <PermissionLock action="VIEW_RENDERED_SESSIONS" className="align-self-center" />
+                                <PermissionLock
+                                  action="VIEW_RENDERED_SESSIONS"
+                                  className="self-center"
+                                />
                               </>
                             )}
                             <Button
-                              variant="outline-primary"
+                              variant="outline"
                               size="sm"
-                              className="text-nowrap"
+                              className="whitespace-nowrap"
                               onClick={() => handleDownloadRequest(file)}
                               disabled={!exportPackets.allowed}
                             >
-                              <i className="bi bi-download me-1"></i>
+                              <DownloadIcon className="mr-1" aria-hidden="true" />
                               Download
                             </Button>
-                            <PermissionLock action="EXPORT_PACKETS" className="align-self-center" />
+                            <PermissionLock action="EXPORT_PACKETS" className="self-center" />
                           </div>
                         )}
                       </td>
                     </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </ScrollableTable>
-          )}
-          {showPagination && (
-            <div className="artifacts-foot">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={sorted.length}
-                pageSize={pageSize}
-                onPageChange={setPage}
-                onPageSizeChange={ps => { setPageSize(ps); setPage(1); }}
-              />
-            </div>
-          )}
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollableTable>
+        )}
+        {showPagination && (
+          <div className="artifacts-foot">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={sorted.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={ps => {
+                setPageSize(ps);
+                setPage(1);
+              }}
+            />
+          </div>
+        )}
       </ArtifactPane>
 
       {/* Inline media preview modal */}
@@ -748,22 +826,25 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           />
         }
       >
-        <div className="mb-4">
+        <div className="mb-6">
           <PillSectionHeader
             label="MIME type"
             onSelectAll={() => setMimeTypeFilter(allMimeTypes)}
             onDeselectAll={() => setMimeTypeFilter([])}
           />
-          <div className="d-flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1">
             {allMimeTypes.map(mt => (
               <button
                 key={mt}
                 type="button"
-                className={`badge rounded-pill border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`}
+                className={cn(
+                  badgeVariants({ variant: 'secondary' }),
+                  `rounded-full border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`
+                )}
                 aria-pressed={mimeTypeFilter.includes(mt)}
                 onClick={() => setMimeTypeFilter(prev => toggleIn(prev, mt))}
               >
-                <i className={`bi ${mimeIcon(mt)} me-1`} aria-hidden="true"></i>
+                <Icon name={mimeIcon(mt)} aria-hidden="true" className="mr-1" />
                 {mt}
                 <FilterPillCount n={mimeCounts.get(mt) ?? 0} />
               </button>
@@ -771,18 +852,21 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           </div>
         </div>
         {allMethods.length > 1 && (
-          <div className="mb-4">
+          <div className="mb-6">
             <PillSectionHeader
               label="Extracted from"
               onSelectAll={() => setMethodFilter(allMethods)}
               onDeselectAll={() => setMethodFilter([])}
             />
-            <div className="d-flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1">
               {allMethods.map(m => (
                 <button
                   key={m}
                   type="button"
-                  className={`badge rounded-pill border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`}
+                  className={cn(
+                    badgeVariants({ variant: 'secondary' }),
+                    `rounded-full border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`
+                  )}
                   aria-pressed={methodFilter.includes(m)}
                   onClick={() => setMethodFilter(prev => toggleIn(prev, m))}
                 >
@@ -800,12 +884,15 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               onSelectAll={() => setStoredFilter(['stored', 'skipped'])}
               onDeselectAll={() => setStoredFilter([])}
             />
-            <div className="d-flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1">
               {(['stored', 'skipped'] as StoredKey[]).map(k => (
                 <button
                   key={k}
                   type="button"
-                  className={`badge rounded-pill border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`}
+                  className={cn(
+                    badgeVariants({ variant: 'secondary' }),
+                    `rounded-full border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`
+                  )}
                   aria-pressed={storedFilter.includes(k)}
                   onClick={() => setStoredFilter(prev => toggleIn(prev, k))}
                 >
@@ -821,8 +908,12 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
       <SideDrawer
         show={previewFile !== null}
         onHide={() => setPreviewFile(null)}
-        title={<><i className="bi bi-play-circle me-2"></i>
-                  Preview — {previewFile?.filename ?? '(unnamed)'}</>}
+        title={
+          <>
+            <CirclePlayIcon className="mr-2" aria-hidden="true" />
+            Preview — {previewFile?.filename ?? '(unnamed)'}
+          </>
+        }
         titleId="file-preview-title"
         wide
         footer={
@@ -831,47 +922,51 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               Close
             </Button>
             <Button
-              variant="outline-primary"
-              onClick={() => { setPreviewFile(null); handleDownloadRequest(previewFile!); }}
+              variant="outline"
+              onClick={() => {
+                setPreviewFile(null);
+                handleDownloadRequest(previewFile!);
+              }}
               disabled={!exportPackets.allowed}
             >
-              <i className="bi bi-download me-1"></i>
+              <DownloadIcon className="mr-1" aria-hidden="true" />
               Download
             </Button>
           </>
         }
       >
         <div className="text-center">
-          {previewFile && (() => {
-            const mode = nativePreviewMode(previewFile.mimeType);
-            const url = getPreviewUrl(fileId, previewFile.id);
-            if (mode === 'audio') {
-              return (
-                <audio controls src={url} style={{ width: '100%' }}>
-                  Your browser does not support audio playback.
-                </audio>
-              );
-            }
-            if (mode === 'video') {
-              return (
-                <video controls src={url} style={{ maxWidth: '100%', maxHeight: '60vh' }}>
-                  Your browser does not support video playback.
-                </video>
-              );
-            }
-            if (mode === 'image') {
-              return (
-                <img
-                  src={url}
-                  alt={previewFile.filename ?? 'preview'}
-                  style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }}
-                />
-              );
-            }
-            return null;
-          })()}
-          <Alert variant="warning" className="mt-3 mb-0 text-start" style={{ fontSize: '0.8rem' }}>
-            <i className="bi bi-exclamation-triangle-fill me-1"></i>
+          {previewFile &&
+            (() => {
+              const mode = nativePreviewMode(previewFile.mimeType);
+              const url = getPreviewUrl(fileId, previewFile.id);
+              if (mode === 'audio') {
+                return (
+                  <audio controls src={url} style={{ width: '100%' }}>
+                    Your browser does not support audio playback.
+                  </audio>
+                );
+              }
+              if (mode === 'video') {
+                return (
+                  <video controls src={url} style={{ maxWidth: '100%', maxHeight: '60vh' }}>
+                    Your browser does not support video playback.
+                  </video>
+                );
+              }
+              if (mode === 'image') {
+                return (
+                  <img
+                    src={url}
+                    alt={previewFile.filename ?? 'preview'}
+                    style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }}
+                  />
+                );
+              }
+              return null;
+            })()}
+          <Alert variant="warning" className="mt-4 mb-0 text-left" style={{ fontSize: '0.8rem' }}>
+            <TriangleAlertIcon className="mr-1" aria-hidden="true" />
             Content rendered from a packet capture. Do not interact with active content on a
             production system.
           </Alert>
@@ -879,39 +974,53 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
       </SideDrawer>
 
       {/* Safety disclaimer modal */}
-      <Modal show={pendingDownload !== null} onHide={() => setPendingDownload(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <i className="bi bi-exclamation-triangle-fill text-warning me-2"></i>
-            Download Warning
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>You are about to download a file that was extracted from a packet capture:</p>
-          <Alert variant="secondary" className="font-monospace" style={{ fontSize: '0.85em' }}>
-            {pendingDownload?.filename ?? '(unnamed)'}{' '}
-            {pendingDownload?.fileSize != null && (
-              <span className="text-muted">({formatBytes(pendingDownload.fileSize)})</span>
-            )}
-          </Alert>
-          <Alert variant="warning" className="mb-0">
-            <strong>Safety disclaimer:</strong> This file was transferred over the network and may
-            contain malware, scripts, or other active content. Do <strong>not</strong> open or
-            execute it on a production system. Use an isolated, sandboxed environment for analysis.
-          </Alert>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setPendingDownload(null)}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={confirmDownload}>
-            <i className="bi bi-download me-1"></i>
-            Download anyway
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <Dialog
+        open={pendingDownload !== null}
+        onOpenChange={open => {
+          if (!open) setPendingDownload(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>
+              <TriangleAlertIcon className="text-warning mr-2" aria-hidden="true" />
+              Download Warning
+            </DialogTitle>
+          </DialogHeader>
+          <div>
+            <p>You are about to download a file that was extracted from a packet capture:</p>
+            <Alert variant="secondary" className="font-mono" style={{ fontSize: '0.85em' }}>
+              {pendingDownload?.filename ?? '(unnamed)'}{' '}
+              {pendingDownload?.fileSize != null && (
+                <span className="text-muted-foreground">
+                  ({formatBytes(pendingDownload.fileSize)})
+                </span>
+              )}
+            </Alert>
+            <Alert variant="warning" className="mb-0">
+              <strong>Safety disclaimer:</strong> This file was transferred over the network and may
+              contain malware, scripts, or other active content. Do <strong>not</strong> open or
+              execute it on a production system. Use an isolated, sandboxed environment for
+              analysis.
+            </Alert>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setPendingDownload(null)}>
+              Cancel
+            </Button>
+            <Button onClick={confirmDownload}>
+              <DownloadIcon className="mr-1" aria-hidden="true" />
+              Download anyway
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {fileId && (
-        <RenderedViewDrawer fileId={fileId} file={renderedFile} onHide={() => setRenderedFile(null)} />
+        <RenderedViewDrawer
+          fileId={fileId}
+          file={renderedFile}
+          onHide={() => setRenderedFile(null)}
+        />
       )}
     </div>
   );

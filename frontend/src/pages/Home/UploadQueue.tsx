@@ -4,6 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { UploadEntry } from '@features/upload/hooks/useFileUpload';
 import { formatBytes } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** A file the drop zone turned away, with why in plain words. */
 export interface Rejected {
@@ -36,7 +38,7 @@ function useAnalysisPhase(fileId: string | undefined): Phase | null {
     const poll = async () => {
       try {
         const { data } = await apiClient.get<{ status: string; packetCount?: number | null }>(
-          API_ENDPOINTS.FILE_METADATA(fileId),
+          API_ENDPOINTS.FILE_METADATA(fileId)
         );
         const status = data.status.toUpperCase();
         if (!alive) return;
@@ -111,13 +113,13 @@ function UploadRow({ u }: { u: UploadEntry }) {
     return (
       <li className="upload-row upload-row-ok">
         <span className="upload-row-dot" aria-hidden="true" />
-        <div className="flex-grow-1 min-w-0">
+        <div className="grow min-w-0">
           <div className="upload-row-name">{u.fileName}</div>
           <div className="upload-row-meta upload-row-meta-ok">
             Ready{analysis.packets != null ? ` · ${analysis.packets.toLocaleString()} packets` : ''}
           </div>
         </div>
-        <Link to={to!} className="btn btn-primary btn-sm">
+        <Link to={to!} className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}>
           Open
         </Link>
       </li>
@@ -129,8 +131,8 @@ function UploadRow({ u }: { u: UploadEntry }) {
   const pct = uploading ? u.progress : (p?.percent ?? 0);
   return (
     <li className="upload-row">
-      <div className="d-flex gap-2">
-        <div className="upload-row-name flex-grow-1">{u.fileName}</div>
+      <div className="flex gap-2">
+        <div className="upload-row-name grow">{u.fileName}</div>
         <span className={uploading ? 'upload-row-meta' : 'upload-row-meta upload-row-meta-busy'}>
           {uploading ? `${u.progress}%` : 'Analysing'}
         </span>
@@ -190,7 +192,14 @@ export function UploadQueue({
         ))}
       </ol>
       {!busy && (
-        <button type="button" className="btn btn-link btn-sm p-0 align-self-start text-muted" onClick={onClear}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 self-start text-muted-foreground'
+          )}
+          onClick={onClear}
+        >
           Clear these
         </button>
       )}

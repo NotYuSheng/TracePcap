@@ -1,14 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { formatNumber } from '@/utils/formatters';
-import {
-  artifactsService,
-  type ArtifactRow,
-  type ArtifactSectionKey,
-} from './artifactsService';
+import { artifactsService, type ArtifactRow, type ArtifactSectionKey } from './artifactsService';
+import { InboxIcon, SearchIcon } from 'lucide-react';
 
 /** One column of a table of rows. */
 export interface TableColumn<Row> {
@@ -65,7 +62,9 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
     <ArtifactTable<ArtifactRow<K>>
       testId={`artifact-section-${section}`}
       sourceKey={`${fileId}|${section}`}
-      fetchPage={p => artifactsService.section(fileId, section, p) as Promise<RowPage<ArtifactRow<K>>>}
+      fetchPage={p =>
+        artifactsService.section(fileId, section, p) as Promise<RowPage<ArtifactRow<K>>>
+      }
       columns={columns}
       searchLabel={searchLabel}
       emptyText={emptyText}
@@ -177,11 +176,11 @@ export function ArtifactTable<Row>({
   return (
     <div data-testid={testId}>
       <div className="artifacts-toolbar">
-        <div className="input-group input-group-sm tp-compact-search artifacts-search">
-          <span className="input-group-text">
-            <i className="bi bi-search" aria-hidden="true"></i>
+        <div className="tp-input-group tp-compact-search artifacts-search">
+          <span className="tp-input-group-text">
+            <SearchIcon aria-hidden="true" />
           </span>
-          <Form.Control
+          <Input
             type="search"
             placeholder={searchLabel}
             aria-label={searchLabel}
@@ -190,29 +189,32 @@ export function ArtifactTable<Row>({
           />
         </div>
         {toolbarExtra}
-        <span className="small text-muted ms-auto" aria-live="polite">
+        <span className="text-sm text-muted-foreground ml-auto" aria-live="polite">
           {loading
             ? ''
             : `${formatNumber(total)} ${total === 1 ? noun[0] : noun[1]}${searching ? ' match' : ''}`}
         </span>
       </div>
-      {error && <p className="small text-danger artifacts-error mb-0">{error}</p>}
+      {error && <p className="text-sm text-destructive artifacts-error mb-0">{error}</p>}
       {loading && rows.length === 0 ? (
         <div className="artifacts-empty">
           <Spinner size="sm" /> Loading…
         </div>
       ) : !error && rows.length === 0 ? (
         <div className="artifacts-empty">
-          <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
+          <InboxIcon aria-hidden="true" className="text-4xl block mx-auto mb-2" />
           {searching ? `Nothing matches “${debounced}”.` : emptyText}
         </div>
       ) : rows.length > 0 ? (
         <ScrollableTable>
-          <table className="table table-hover mb-0 artifacts-table" style={{ opacity: loading ? 0.6 : 1 }}>
+          <table
+            className="data-table data-table-hover mb-0 artifacts-table"
+            style={{ opacity: loading ? 0.6 : 1 }}
+          >
             <thead>
               <tr>
                 {columns.map(c => (
-                  <th key={c.header} className={c.numeric ? 'text-end' : undefined} scope="col">
+                  <th key={c.header} className={c.numeric ? 'text-right' : undefined} scope="col">
                     {c.header}
                   </th>
                 ))}
@@ -222,7 +224,7 @@ export function ArtifactTable<Row>({
               {rows.map((row, i) => (
                 <tr key={rowKey ? rowKey(row) : i}>
                   {columns.map(c => (
-                    <td key={c.header} className={c.numeric ? 'text-end' : undefined}>
+                    <td key={c.header} className={c.numeric ? 'text-right' : undefined}>
                       {c.cell(row)}
                     </td>
                   ))}

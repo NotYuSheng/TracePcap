@@ -1,9 +1,10 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { CaptureContext } from '@/types';
 import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import { contextParts, vantageDescribed } from '@/features/insights/captureContext';
+import { MapPinIcon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -23,13 +24,15 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
   const v = context.vantage;
   return (
     <div className="story-summary-context" data-testid="story-summary-context">
-      <i className="bi bi-geo-alt" aria-hidden="true" />
+      <MapPinIcon aria-hidden="true" />
       <span>
         <b>{vantage}</b>
         {grade && <span className="story-summary-meta"> · {grade}</span>}
-        {rest.map(r => <span key={r}> · {r}</span>)}
+        {rest.map(r => (
+          <span key={r}> · {r}</span>
+        ))}
       </span>
-      <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => setOpen(true)}>
+      <Button variant="link" size="sm" className="p-0 ml-auto" onClick={() => setOpen(true)}>
         Why · change
       </Button>
 
@@ -40,14 +43,14 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
         titleId="capture-context-title"
         wide
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Where a capture was taken decides what it can show: traffic between internal hosts never
-          crosses an internet uplink, and a sensor sees only what reaches it. TracePcap infers it from
-          who talks to whom and who opens the connections. If you know better, say so: your answer
-          replaces the inference, and evidence you add counts toward it.
+          crosses an internet uplink, and a sensor sees only what reaches it. TracePcap infers it
+          from who talks to whom and who opens the connections. If you know better, say so: your
+          answer replaces the inference, and evidence you add counts toward it.
         </p>
         {!v.label && v.reason && (
-          <p className="small" data-testid="vantage-undetermined">
+          <p className="text-sm" data-testid="vantage-undetermined">
             <b>Not determined:</b> {v.reason}.
           </p>
         )}
@@ -72,16 +75,18 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
           onChanged={onChanged}
         />
 
-        <h6 className="border-bottom pb-1 mb-2">Completeness</h6>
-        <p className="small mb-1">{context.completeness.label}</p>
+        <h6 className="border-b pb-1 mb-2">Completeness</h6>
+        <p className="text-sm mb-1">{context.completeness.label}</p>
         {context.completeness.notes.length > 0 && (
-          <ul className="small text-muted">
-            {context.completeness.notes.map(n => <li key={n.kind}>{n.text}</li>)}
+          <ul className="text-sm text-muted-foreground">
+            {context.completeness.notes.map(n => (
+              <li key={n.kind}>{n.text}</li>
+            ))}
           </ul>
         )}
 
-        <h6 className="border-bottom pb-1 mb-2 mt-3">Time span</h6>
-        <p className="small mb-0">{context.timeSpan.label ?? 'Not known yet'}</p>
+        <h6 className="border-b pb-1 mb-2 mt-4">Time span</h6>
+        <p className="text-sm mb-0">{context.timeSpan.label ?? 'Not known yet'}</p>
       </SideDrawer>
     </div>
   );

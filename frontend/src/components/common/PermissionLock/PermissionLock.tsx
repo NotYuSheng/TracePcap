@@ -1,9 +1,10 @@
 import { useId } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { asSentence, usePermission } from '@/features/me/useMe';
 import type { PermissionAction } from '@/features/me/meService';
+import { LockIcon } from 'lucide-react';
 
 interface PermissionLockProps {
   action: PermissionAction;
@@ -32,14 +33,14 @@ export function PermissionLock({ action, className }: PermissionLockProps) {
       }
     >
       <Button
+        variant="link"
         type="button"
         size="sm"
-        variant="link"
-        className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`}
+        className={`permission-lock text-muted-foreground p-0 ${className ?? 'ms-1'}`}
         aria-label={`Why can't I? ${label}`}
         data-testid={`permission-lock-${action}`}
       >
-        <i className="bi bi-lock" aria-hidden="true" />
+        <LockIcon aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );

@@ -2,16 +2,15 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { useState, useEffect, type CSSProperties } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
-import type {
-  NetworkSnapshot,
-  AbsentEntity,
-} from '@/features/monitor/types/monitor.types';
+import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
 import { EntityDetailModal } from '@components/common/EntityDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type { EntityType } from '@/features/notes/services/entityNotesService';
+import { Input } from '@/components/ui/input';
+import { InfoIcon } from 'lucide-react';
 
 function stringHue(s: string): number {
   let h = 0;
@@ -56,48 +55,56 @@ function BadgeGroup({
   const [page, setPage] = useState(1);
   // Reset to page 1 when the filtered set changes (e.g. the parent's search box) so a
   // cleared/narrowed search can't leave us on a now-out-of-range page.
-  useEffect(() => { setPage(1); }, [items.length, absentItems.length]);
+  useEffect(() => {
+    setPage(1);
+  }, [items.length, absentItems.length]);
   if (items.length === 0 && absentItems.length === 0) return null;
 
   // Paginate active-then-absent badges so a large group can't render hundreds at once.
-  const combined: Array<{ active: true; name: string } | { active: false; entity: AbsentEntity }> = [
-    ...items.map(name => ({ active: true as const, name })),
-    ...absentItems.map(entity => ({ active: false as const, entity })),
-  ];
+  const combined: Array<{ active: true; name: string } | { active: false; entity: AbsentEntity }> =
+    [
+      ...items.map(name => ({ active: true as const, name })),
+      ...absentItems.map(entity => ({ active: false as const, entity })),
+    ];
   const totalPages = Math.ceil(combined.length / BADGE_GROUP_PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(1, totalPages));
-  const pageItems = combined.slice((currentPage - 1) * BADGE_GROUP_PAGE_SIZE, currentPage * BADGE_GROUP_PAGE_SIZE);
+  const pageItems = combined.slice(
+    (currentPage - 1) * BADGE_GROUP_PAGE_SIZE,
+    currentPage * BADGE_GROUP_PAGE_SIZE
+  );
 
   return (
     <>
-      <div className="d-flex flex-wrap gap-2">
-        {pageItems.map(item => item.active ? (
-          <Button
-            key={item.name}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="border-0 py-0 px-1"
-            style={{ fontSize: '0.75em', ...hashBadgeStyle(item.name) }}
-            onClick={() => onActiveClick(item.name)}
-            title="Click for details & notes"
-          >
-            {item.name}
-          </Button>
-        ) : (
-          <Button
-            key={item.entity.key}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className={absentBadge(item.entity).className}
-            style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
-            onClick={() => onAbsentClick(item.entity)}
-            title={absentBadge(item.entity).title}
-          >
-            {item.entity.key}
-          </Button>
-        ))}
+      <div className="flex flex-wrap gap-2">
+        {pageItems.map(item =>
+          item.active ? (
+            <Button
+              variant="secondary"
+              key={item.name}
+              type="button"
+              size="sm"
+              className="border-0 py-0 px-1"
+              style={{ fontSize: '0.75em', ...hashBadgeStyle(item.name) }}
+              onClick={() => onActiveClick(item.name)}
+              title="Click for details & notes"
+            >
+              {item.name}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              key={item.entity.key}
+              type="button"
+              size="sm"
+              className={absentBadge(item.entity).className}
+              style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
+              onClick={() => onAbsentClick(item.entity)}
+              title={absentBadge(item.entity).title}
+            >
+              {item.entity.key}
+            </Button>
+          )
+        )}
       </div>
       {totalPages > 1 && (
         <Pagination
@@ -114,7 +121,14 @@ function BadgeGroup({
   );
 }
 
-type SelectedEntity = { key: string; entityType: EntityType; fileId: string; isActive: boolean; lastSeenTime?: string | null; lastSeenFileName?: string | null } | null;
+type SelectedEntity = {
+  key: string;
+  entityType: EntityType;
+  fileId: string;
+  isActive: boolean;
+  lastSeenTime?: string | null;
+  lastSeenFileName?: string | null;
+} | null;
 
 export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelProps) => {
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity>(null);
@@ -126,7 +140,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
   const sorted = [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder);
   const latestSnap = sorted[sorted.length - 1];
   const latestFileId = latestSnap?.fileId ?? '';
-  const latestStartTime = latestSnap?.startTime as unknown as string | null ?? null;
+  const latestStartTime = (latestSnap?.startTime as unknown as string | null) ?? null;
 
   useEffect(() => {
     if (sorted.length === 0) return;
@@ -162,7 +176,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
       const buildGroup = (
         latestSet: Set<string>,
         lastSeen: Map<string, NetworkSnapshot>,
-        type: 'APP' | 'PROTOCOL',
+        type: 'APP' | 'PROTOCOL'
       ): EntityGroup => {
         const active = Array.from(latestSet);
         const absent: AbsentEntity[] = [];
@@ -185,11 +199,16 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
       setProtocols(buildGroup(latestProtos, protoLastSeen, 'PROTOCOL'));
       setLoading(false);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshots.map(s => s.id).join(','), settings?.inactivityMode, settings?.inactivityThreshold]);
 
   if (loading) {
-    return <div className="text-muted small text-center py-3"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>;
+    return (
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
+        Loading…
+      </div>
+    );
   }
 
   const hasData =
@@ -197,7 +216,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
 
   if (!hasData) {
     return (
-      <div className="text-muted small text-center py-3">
+      <div className="text-muted-foreground text-sm text-center py-4">
         No protocol/app data yet. Add at least one snapshot.
       </div>
     );
@@ -206,16 +225,18 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
   const hasAbsent = apps.absent.length > 0 || protocols.absent.length > 0;
 
   const q = search.trim().toLowerCase();
-  const filterItems = (items: string[]) => q ? items.filter(i => i.toLowerCase().includes(q)) : items;
-  const filterAbsent = (ents: AbsentEntity[]) => q ? ents.filter(e => e.key.toLowerCase().includes(q)) : ents;
+  const filterItems = (items: string[]) =>
+    q ? items.filter(i => i.toLowerCase().includes(q)) : items;
+  const filterAbsent = (ents: AbsentEntity[]) =>
+    q ? ents.filter(e => e.key.toLowerCase().includes(q)) : ents;
 
   return (
     <>
       {hasData && (
-        <div className="mb-3">
-          <input
+        <div className="mb-4">
+          <Input
             type="search"
-            className="form-control form-control-sm"
+            className="h-8 text-sm"
             placeholder="Search applications & protocols…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -223,31 +244,66 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
         </div>
       )}
       {(apps.active.length > 0 || apps.absent.length > 0) && (
-        <div className="mb-3">
-          <small className="text-muted fw-semibold d-block mb-2">Applications</small>
+        <div className="mb-4">
+          <small className="text-muted-foreground font-semibold block mb-2">Applications</small>
           <BadgeGroup
             items={filterItems(apps.active)}
             absentItems={filterAbsent(apps.absent)}
-            onAbsentClick={e => setSelectedEntity({ key: e.key, entityType: 'APPLICATION', fileId: e.lastSeenFileId ?? latestFileId, isActive: false, lastSeenTime: e.lastSeenStartTime, lastSeenFileName: e.lastSeenFileName })}
-            onActiveClick={name => setSelectedEntity({ key: name, entityType: 'APPLICATION', fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+            onAbsentClick={e =>
+              setSelectedEntity({
+                key: e.key,
+                entityType: 'APPLICATION',
+                fileId: e.lastSeenFileId ?? latestFileId,
+                isActive: false,
+                lastSeenTime: e.lastSeenStartTime,
+                lastSeenFileName: e.lastSeenFileName,
+              })
+            }
+            onActiveClick={name =>
+              setSelectedEntity({
+                key: name,
+                entityType: 'APPLICATION',
+                fileId: latestFileId,
+                isActive: true,
+                lastSeenTime: latestStartTime,
+              })
+            }
           />
         </div>
       )}
       {(protocols.active.length > 0 || protocols.absent.length > 0) && (
-        <div className="mb-3">
-          <small className="text-muted fw-semibold d-block mb-2">Protocols</small>
+        <div className="mb-4">
+          <small className="text-muted-foreground font-semibold block mb-2">Protocols</small>
           <BadgeGroup
             items={filterItems(protocols.active)}
             absentItems={filterAbsent(protocols.absent)}
-            onAbsentClick={e => setSelectedEntity({ key: e.key, entityType: 'PROTOCOL', fileId: e.lastSeenFileId ?? latestFileId, isActive: false, lastSeenTime: e.lastSeenStartTime, lastSeenFileName: e.lastSeenFileName })}
-            onActiveClick={name => setSelectedEntity({ key: name, entityType: 'PROTOCOL', fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+            onAbsentClick={e =>
+              setSelectedEntity({
+                key: e.key,
+                entityType: 'PROTOCOL',
+                fileId: e.lastSeenFileId ?? latestFileId,
+                isActive: false,
+                lastSeenTime: e.lastSeenStartTime,
+                lastSeenFileName: e.lastSeenFileName,
+              })
+            }
+            onActiveClick={name =>
+              setSelectedEntity({
+                key: name,
+                entityType: 'PROTOCOL',
+                fileId: latestFileId,
+                isActive: true,
+                lastSeenTime: latestStartTime,
+              })
+            }
           />
         </div>
       )}
       {hasAbsent && (
-        <small className="text-muted d-block mt-1">
-          <i className="bi bi-info-circle me-1"></i>
-          Struck-through items are {describeRule(settings)}; dashed ones are quiet (not in the latest capture, but still within this network's rule). Click for details.
+        <small className="text-muted-foreground block mt-1">
+          <InfoIcon className="mr-1" aria-hidden="true" />
+          Struck-through items are {describeRule(settings)}; dashed ones are quiet (not in the
+          latest capture, but still within this network's rule). Click for details.
         </small>
       )}
       {selectedEntity && (

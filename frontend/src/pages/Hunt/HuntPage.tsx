@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Button, Card, Form, Modal } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Check } from '@components/common/Check';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -17,15 +29,21 @@ import {
 } from '@/features/hunt/huntService';
 import { errorMessage, fieldErrors } from '@/features/detectionRules/detectionRulesService';
 import { formatBytes, formatNumber } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { BanIcon, BookmarkIcon, FunnelIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 
 const BYTE_MEASURES = new Set(['bytes', 'bytesSent', 'bytesReceived']);
-
 
 /** Hunts worth a click when the page opens. */
 const STARTERS: { label: string; hunt: HuntDefinition }[] = [
   {
     label: 'Top talkers by bytes',
-    hunt: { source: 'conversations', filters: [], groupBy: ['srcIp'], measures: ['bytes', 'count', 'destinations'] },
+    hunt: {
+      source: 'conversations',
+      filters: [],
+      groupBy: ['srcIp'],
+      measures: ['bytes', 'count', 'destinations'],
+    },
   },
   {
     label: 'DNS names by queries',
@@ -33,7 +51,12 @@ const STARTERS: { label: string; hunt: HuntDefinition }[] = [
   },
   {
     label: 'User agents and who sent them',
-    hunt: { source: 'userAgents', filters: [], groupBy: ['userAgent'], measures: ['count', 'sources', 'hosts'] },
+    hunt: {
+      source: 'userAgents',
+      filters: [],
+      groupBy: ['userAgent'],
+      measures: ['count', 'sources', 'hosts'],
+    },
   },
 ];
 
@@ -62,7 +85,10 @@ export function HuntPage() {
   const [showSaved, setShowSaved] = useState(false);
 
   useEffect(() => {
-    huntService.sources().then(setSources).catch(e => setError(errorMessage(e, 'Couldn’t load what a hunt can ask')));
+    huntService
+      .sources()
+      .then(setSources)
+      .catch(e => setError(errorMessage(e, 'Couldn’t load what a hunt can ask')));
   }, []);
 
   const source = useMemo(() => sources.find(s => s.key === hunt.source), [sources, hunt.source]);
@@ -83,7 +109,7 @@ export function HuntPage() {
         setRunning(false);
       }
     },
-    [fileId],
+    [fileId]
   );
 
   const runWith = (h: HuntDefinition) => {
@@ -108,22 +134,28 @@ export function HuntPage() {
   };
 
   const sortChoices = [
-    ...hunt.groupBy.map(k => ({ key: k, label: source?.fields.find(f => f.key === k)?.label ?? k })),
-    ...hunt.measures.map(k => ({ key: k, label: source?.measures.find(m => m.key === k)?.label ?? k })),
+    ...hunt.groupBy.map(k => ({
+      key: k,
+      label: source?.fields.find(f => f.key === k)?.label ?? k,
+    })),
+    ...hunt.measures.map(k => ({
+      key: k,
+      label: source?.measures.find(m => m.key === k)?.label ?? k,
+    })),
   ];
 
   return (
     <div className="hunt-page">
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="flex justify-between items-center mb-4">
         <div>
           <h4 className="mb-0">Hunt</h4>
-          <div className="small text-muted">
+          <div className="text-sm text-muted-foreground">
             Count and add up this capture’s facts. Click a value in the answer to narrow to it or
             exclude it.
           </div>
         </div>
-        <Button size="sm" variant="outline-secondary" onClick={() => setShowSaved(true)}>
-          <i className="bi bi-bookmark me-1" aria-hidden="true" />
+        <Button variant="outline" size="sm" onClick={() => setShowSaved(true)}>
+          <BookmarkIcon aria-hidden="true" className="mr-1" />
           Saved hunts
         </Button>
       </div>
@@ -134,8 +166,8 @@ export function HuntPage() {
         </Alert>
       )}
 
-      <Card className="mb-3">
-        <Card.Body>
+      <Card className="mb-4">
+        <CardContent>
           <form
             id="hunt-form"
             onSubmit={e => {
@@ -143,26 +175,32 @@ export function HuntPage() {
               void run(hunt);
             }}
           >
-            <div className="row g-3">
-              <Form.Group className="col-md-4">
-                <Form.Label htmlFor="hunt-source" className="fw-semibold">
+            <div className="grid grid-cols-12 gap-4">
+              <div className="col-span-12 md:col-span-4">
+                <Label htmlFor="hunt-source" className="font-semibold">
                   Look at
-                </Form.Label>
-                <Form.Select id="hunt-source" value={hunt.source} onChange={e => setSource(e.target.value)}>
+                </Label>
+                <NativeSelect
+                  id="hunt-source"
+                  value={hunt.source}
+                  onChange={e => setSource(e.target.value)}
+                >
                   {sources.map(s => (
                     <option key={s.key} value={s.key}>
                       {s.label}
                     </option>
                   ))}
-                </Form.Select>
-                {source && <div className="small text-muted mt-1">{source.description}</div>}
-              </Form.Group>
+                </NativeSelect>
+                {source && (
+                  <div className="text-sm text-muted-foreground mt-1">{source.description}</div>
+                )}
+              </div>
 
-              <Form.Group className="col-md-4">
-                <div className="fw-semibold mb-2">Group by</div>
+              <div className="col-span-12 md:col-span-4">
+                <div className="font-semibold mb-2">Group by</div>
                 {[0, 1, 2].map(i =>
                   i <= hunt.groupBy.length ? (
-                    <Form.Select
+                    <NativeSelect
                       key={i}
                       aria-label={i === 0 ? 'Group by' : 'Then by'}
                       className="mb-1"
@@ -182,16 +220,18 @@ export function HuntPage() {
                           {f.label}
                         </option>
                       ))}
-                    </Form.Select>
-                  ) : null,
+                    </NativeSelect>
+                  ) : null
                 )}
-                {problems.groupBy && <div className="small text-danger">{problems.groupBy}</div>}
-              </Form.Group>
+                {problems.groupBy && (
+                  <div className="text-sm text-destructive">{problems.groupBy}</div>
+                )}
+              </div>
 
-              <Form.Group className="col-md-4">
-                <div className="fw-semibold mb-2">Count</div>
+              <div className="col-span-12 md:col-span-4">
+                <div className="font-semibold mb-2">Count</div>
                 {source?.measures.map(m => (
-                  <Form.Check
+                  <Check
                     key={m.key}
                     id={`hunt-measure-${m.key}`}
                     type="checkbox"
@@ -202,36 +242,46 @@ export function HuntPage() {
                       setHunt(h => ({
                         ...h,
                         sortBy: null,
-                        measures: e.target.checked ? [...h.measures, m.key] : h.measures.filter(x => x !== m.key),
+                        measures: e.target.checked
+                          ? [...h.measures, m.key]
+                          : h.measures.filter(x => x !== m.key),
                       }))
                     }
                   />
                 ))}
-                {problems.measures && <div className="small text-danger">{problems.measures}</div>}
-              </Form.Group>
+                {problems.measures && (
+                  <div className="text-sm text-destructive">{problems.measures}</div>
+                )}
+              </div>
             </div>
 
-            <div className="mt-3">
-              <div className="fw-semibold mb-2">Where</div>
+            <div className="mt-4">
+              <div className="font-semibold mb-2">Where</div>
               {hunt.filters.map((f, i) => {
                 const field = source?.fields.find(x => x.key === f.field);
                 const ops = HUNT_OPS[field?.kind ?? 'TEXT'];
                 return (
-                  <div key={i} className="d-flex gap-2 align-items-start mb-2 flex-wrap" data-testid="hunt-filter">
-                    <Form.Select
+                  <div
+                    key={i}
+                    className="flex gap-2 items-start mb-2 flex-wrap"
+                    data-testid="hunt-filter"
+                  >
+                    <NativeSelect
                       size="sm"
                       aria-label="Field"
                       style={{ maxWidth: 220 }}
                       value={f.field}
-                      onChange={e => updateFilter(i, { field: e.target.value, op: 'eq', value: '' })}
+                      onChange={e =>
+                        updateFilter(i, { field: e.target.value, op: 'eq', value: '' })
+                      }
                     >
                       {source?.fields.map(x => (
                         <option key={x.key} value={x.key}>
                           {x.label}
                         </option>
                       ))}
-                    </Form.Select>
-                    <Form.Select
+                    </NativeSelect>
+                    <NativeSelect
                       size="sm"
                       aria-label="Comparison"
                       style={{ maxWidth: 180 }}
@@ -243,10 +293,10 @@ export function HuntPage() {
                           {o.label}
                         </option>
                       ))}
-                    </Form.Select>
+                    </NativeSelect>
                     {takesValue(f.op) &&
                       (field?.kind === 'BOOLEAN' ? (
-                        <Form.Select
+                        <NativeSelect
                           size="sm"
                           aria-label="Value"
                           style={{ maxWidth: 120 }}
@@ -256,106 +306,128 @@ export function HuntPage() {
                           <option value="">Pick…</option>
                           <option value="true">yes</option>
                           <option value="false">no</option>
-                        </Form.Select>
+                        </NativeSelect>
                       ) : (
                         <div style={{ minWidth: 220, flex: 1, maxWidth: 360 }}>
-                          <Form.Control
-                            size="sm"
+                          <Input
                             aria-label="Value"
                             value={f.value ?? ''}
-                            isInvalid={!!problems[`filters[${i}]`]}
-                            placeholder={f.op.endsWith('Cidr') ? '10.0.0.0/8' : field?.kind === 'NUMBER' ? '443' : ''}
+                            aria-invalid={!!problems[`filters[${i}]`]}
+                            placeholder={
+                              f.op.endsWith('Cidr')
+                                ? '10.0.0.0/8'
+                                : field?.kind === 'NUMBER'
+                                  ? '443'
+                                  : ''
+                            }
                             onChange={e => updateFilter(i, { value: e.target.value })}
+                            className="h-8 text-sm"
                           />
-                          <Form.Control.Feedback type="invalid">{problems[`filters[${i}]`]}</Form.Control.Feedback>
+                          <p className="field-feedback mt-1 text-sm text-destructive">
+                            {problems[`filters[${i}]`]}
+                          </p>
                         </div>
                       ))}
                     <Button
+                      variant="outline"
                       size="sm"
-                      variant="outline-secondary"
                       aria-label="Remove this condition"
-                      onClick={() => setHunt(h => ({ ...h, filters: h.filters.filter((_, j) => j !== i) }))}
+                      onClick={() =>
+                        setHunt(h => ({ ...h, filters: h.filters.filter((_, j) => j !== i) }))
+                      }
                     >
-                      <i className="bi bi-x-lg" aria-hidden="true" />
+                      <XIcon aria-hidden="true" />
                     </Button>
                   </div>
                 );
               })}
               <Button
+                variant="outline"
                 size="sm"
-                variant="outline-primary"
                 disabled={!source || hunt.filters.length >= 20}
                 onClick={() =>
-                  setHunt(h => ({ ...h, filters: [...h.filters, { field: source!.fields[0].key, op: 'eq', value: '' }] }))
+                  setHunt(h => ({
+                    ...h,
+                    filters: [...h.filters, { field: source!.fields[0].key, op: 'eq', value: '' }],
+                  }))
                 }
               >
-                <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+                <PlusIcon aria-hidden="true" className="mr-1" />
                 Add a condition
               </Button>
             </div>
 
-            <div className="d-flex gap-2 align-items-end flex-wrap mt-3">
-              <Form.Group>
-                <Form.Label htmlFor="hunt-sort" className="small mb-1">
+            <div className="flex gap-2 items-end flex-wrap mt-4">
+              <div>
+                <Label htmlFor="hunt-sort" className="text-sm mb-1">
                   Sort by
-                </Form.Label>
-                <Form.Select
+                </Label>
+                <NativeSelect
                   id="hunt-sort"
                   size="sm"
                   value={hunt.sortBy ?? ''}
                   onChange={e => setHunt(h => ({ ...h, sortBy: e.target.value || null }))}
                 >
-                  <option value="">{sortChoices.find(c => c.key === hunt.measures[0])?.label ?? 'First count'}</option>
+                  <option value="">
+                    {sortChoices.find(c => c.key === hunt.measures[0])?.label ?? 'First count'}
+                  </option>
                   {sortChoices.map(c => (
                     <option key={c.key} value={c.key}>
                       {c.label}
                     </option>
                   ))}
-                </Form.Select>
-              </Form.Group>
-              <Form.Group>
-                <Form.Label htmlFor="hunt-dir" className="small mb-1">
+                </NativeSelect>
+              </div>
+              <div>
+                <Label htmlFor="hunt-dir" className="text-sm mb-1">
                   Order
-                </Form.Label>
-                <Form.Select
+                </Label>
+                <NativeSelect
                   id="hunt-dir"
                   size="sm"
                   value={hunt.sortDir ?? 'desc'}
-                  onChange={e => setHunt(h => ({ ...h, sortDir: e.target.value as 'asc' | 'desc' }))}
+                  onChange={e =>
+                    setHunt(h => ({ ...h, sortDir: e.target.value as 'asc' | 'desc' }))
+                  }
                 >
                   <option value="desc">Largest first</option>
                   <option value="asc">Smallest first</option>
-                </Form.Select>
-              </Form.Group>
-              <Form.Group>
-                <Form.Label htmlFor="hunt-limit" className="small mb-1">
+                </NativeSelect>
+              </div>
+              <div>
+                <Label htmlFor="hunt-limit" className="text-sm mb-1">
                   Rows
-                </Form.Label>
-                <Form.Control
+                </Label>
+                <Input
                   id="hunt-limit"
-                  size="sm"
                   type="number"
                   min={1}
                   max={1000}
                   style={{ width: 100 }}
                   value={hunt.limit ?? 100}
-                  isInvalid={!!problems.limit}
+                  aria-invalid={!!problems.limit}
                   onChange={e => setHunt(h => ({ ...h, limit: Number(e.target.value) || 100 }))}
+                  className="h-8 text-sm"
                 />
-              </Form.Group>
-              <Button type="submit" variant="primary" size="sm" disabled={running || !source}>
+              </div>
+              <Button type="submit" size="sm" disabled={running || !source}>
                 {running ? <Spinner animation="border" size="sm" /> : 'Run'}
               </Button>
             </div>
           </form>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       {!result && !running && (
-        <div className="d-flex gap-2 flex-wrap align-items-center small">
-          <span className="text-muted">Or start from:</span>
+        <div className="flex gap-2 flex-wrap items-center text-sm">
+          <span className="text-muted-foreground">Or start from:</span>
           {STARTERS.map(s => (
-            <Button key={s.label} size="sm" variant="outline-secondary" onClick={() => runWith({ ...empty(), ...s.hunt })}>
+            <Button
+              variant="outline"
+              key={s.label}
+              size="sm"
+              onClick={() => runWith({ ...empty(), ...s.hunt })}
+            >
               {s.label}
             </Button>
           ))}
@@ -393,14 +465,14 @@ function HuntTable({
   result: HuntResult;
   onPivot: (column: string, value: string | number | boolean | null, keep: boolean) => void;
 }) {
-  if (result.rows.length === 0) return <p className="text-muted">Nothing matched.</p>;
+  if (result.rows.length === 0) return <p className="text-muted-foreground">Nothing matched.</p>;
   return (
-    <div className="table-responsive">
-      <table className="table table-sm align-middle" data-testid="hunt-results">
+    <div className="overflow-x-auto">
+      <table className="data-table data-table-sm align-middle" data-testid="hunt-results">
         <thead>
           <tr>
             {result.columns.map(c => (
-              <th key={c.key} className={c.role === 'measure' ? 'text-end' : undefined}>
+              <th key={c.key} className={c.role === 'measure' ? 'text-right' : undefined}>
                 {c.label}
               </th>
             ))}
@@ -414,30 +486,33 @@ function HuntTable({
                 const text = cellText(v, c.key, c.role);
                 if (c.role === 'measure') {
                   return (
-                    <td key={c.key} className="text-end font-monospace">
+                    <td key={c.key} className="text-right font-mono">
                       {text}
                     </td>
                   );
                 }
                 return (
-                  <td key={c.key} className="text-break hunt-cell">
-                    <span className={v === null ? 'text-muted' : undefined}>{text}</span>
-                    <span className="ms-1 text-nowrap">
+                  <td key={c.key} className="break-words hunt-cell">
+                    <span className={v === null ? 'text-muted-foreground' : undefined}>{text}</span>
+                    <span className="ml-1 whitespace-nowrap">
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 px-1"
+                        className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1')}
                         aria-label={`Only ${c.label.toLowerCase()} = ${text}`}
                         onClick={() => onPivot(c.key, v, true)}
                       >
-                        <i className="bi bi-funnel" aria-hidden="true" />
+                        <FunnelIcon aria-hidden="true" />
                       </button>
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 px-1 text-danger"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 px-1 text-destructive'
+                        )}
                         aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`}
                         onClick={() => onPivot(c.key, v, false)}
                       >
-                        <i className="bi bi-slash-circle" aria-hidden="true" />
+                        <BanIcon aria-hidden="true" />
                       </button>
                     </span>
                   </td>
@@ -448,12 +523,14 @@ function HuntTable({
         </tbody>
       </table>
       {result.truncated && (
-        <div className="small text-muted">More matched than shown: raise Rows, or narrow the hunt.</div>
+        <div className="text-sm text-muted-foreground">
+          More matched than shown: raise Rows, or narrow the hunt.
+        </div>
       )}
       {result.rows.length > 0 && (
-        <div className="small text-muted">
-          <i className="bi bi-funnel" aria-hidden="true" /> narrows to a value,{' '}
-          <i className="bi bi-slash-circle text-danger" aria-hidden="true" /> excludes it.
+        <div className="text-sm text-muted-foreground">
+          <FunnelIcon aria-hidden="true" /> narrows to a value,{' '}
+          <BanIcon aria-hidden="true" className="text-destructive" /> excludes it.
         </div>
       )}
     </div>
@@ -477,7 +554,10 @@ function SavedHuntsDrawer({
   const [deleting, setDeleting] = useState<SavedHunt | null>(null);
 
   const load = useCallback(() => {
-    huntService.saved().then(setSaved).catch(e => setError(errorMessage(e, 'Couldn’t load saved hunts')));
+    huntService
+      .saved()
+      .then(setSaved)
+      .catch(e => setError(errorMessage(e, 'Couldn’t load saved hunts')));
   }, []);
 
   useEffect(() => {
@@ -520,7 +600,7 @@ function SavedHuntsDrawer({
             <Button variant="secondary" onClick={onHide}>
               Close
             </Button>
-            <Button type="submit" form="save-hunt-form" variant="primary" disabled={!name.trim()}>
+            <Button type="submit" form="save-hunt-form" disabled={!name.trim()}>
               Save this hunt
             </Button>
           </>
@@ -531,54 +611,71 @@ function SavedHuntsDrawer({
             {error}
           </Alert>
         )}
-        <form id="save-hunt-form" onSubmit={e => void save(e)} className="mb-4">
-          <Form.Label htmlFor="hunt-name" className="fw-semibold">
+        <form id="save-hunt-form" onSubmit={e => void save(e)} className="mb-6">
+          <Label htmlFor="hunt-name" className="font-semibold">
             Save the hunt on this page as
-          </Form.Label>
-          <Form.Control
+          </Label>
+          <Input
             id="hunt-name"
             value={name}
             maxLength={200}
             placeholder="e.g. Top talkers to 443"
             onChange={e => setName(e.target.value)}
           />
-          <div className="small text-muted mt-1">A saved hunt runs on any capture.</div>
+          <div className="text-sm text-muted-foreground mt-1">
+            A saved hunt runs on any capture.
+          </div>
         </form>
         {saved.length === 0 ? (
-          <p className="small text-muted">None saved yet.</p>
+          <p className="text-sm text-muted-foreground">None saved yet.</p>
         ) : (
-          <ul className="list-unstyled" data-testid="saved-hunts">
+          <ul className="list-none pl-0" data-testid="saved-hunts">
             {saved.map(h => (
-              <li key={h.id} className="d-flex align-items-center gap-2 border rounded p-2 mb-2">
-                <div className="flex-grow-1 min-w-0">
-                  <div className="fw-semibold text-truncate">{h.name}</div>
-                  {h.createdBy && <div className="small text-muted">by {h.createdBy}</div>}
+              <li key={h.id} className="flex items-center gap-2 border rounded p-2 mb-2">
+                <div className="grow min-w-0">
+                  <div className="font-semibold truncate">{h.name}</div>
+                  {h.createdBy && (
+                    <div className="text-sm text-muted-foreground">by {h.createdBy}</div>
+                  )}
                 </div>
-                <Button size="sm" variant="outline-primary" onClick={() => onLoad(h)}>
+                <Button variant="outline" size="sm" onClick={() => onLoad(h)}>
                   Run here
                 </Button>
-                <Button size="sm" variant="outline-danger" aria-label={`Delete ${h.name}`} onClick={() => setDeleting(h)}>
-                  <i className="bi bi-trash" aria-hidden="true" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Delete ${h.name}`}
+                  onClick={() => setDeleting(h)}
+                  className="text-destructive"
+                >
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </li>
             ))}
           </ul>
         )}
       </SideDrawer>
-      <Modal show={!!deleting} onHide={() => setDeleting(null)} centered size="sm">
-        <Modal.Header closeButton>
-          <Modal.Title as="h5">Delete hunt?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>“{deleting?.name}” will be gone for everyone.</Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setDeleting(null)}>
-            Keep it
-          </Button>
-          <Button variant="danger" onClick={() => void remove()}>
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <Dialog
+        open={!!deleting}
+        onOpenChange={open => {
+          if (!open) setDeleting(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete hunt?</DialogTitle>
+          </DialogHeader>
+          <div>“{deleting?.name}” will be gone for everyone.</div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleting(null)}>
+              Keep it
+            </Button>
+            <Button variant="destructive" onClick={() => void remove()}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

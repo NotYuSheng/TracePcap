@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
+import { Textarea } from '@/components/ui/textarea';
+import { SaveIcon } from 'lucide-react';
 
 interface Props {
   networkId: string;
@@ -17,7 +19,8 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
   const [notesDraft, setNotesDraft] = useState(snapshot.notes ?? '');
   const [savingContext, setSavingContext] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const contextChanged = contextDraft !== (snapshot.context ?? '') || notesDraft !== (snapshot.notes ?? '');
+  const contextChanged =
+    contextDraft !== (snapshot.context ?? '') || notesDraft !== (snapshot.notes ?? '');
 
   const handleSaveContext = async () => {
     setSavingContext(true);
@@ -39,39 +42,44 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
 
   return (
     <div>
-      <p className="text-muted small mb-3">
-        Provide context about this capture — what was happening at the time, what you were
-        testing, or any operational notes. This is sent to the AI when generating insights
-        for this snapshot.
+      <p className="text-muted-foreground text-sm mb-4">
+        Provide context about this capture — what was happening at the time, what you were testing,
+        or any operational notes. This is sent to the AI when generating insights for this snapshot.
       </p>
-      <label className="form-label fw-semibold small">Context</label>
-      <textarea
-        className="form-control form-control-sm mb-3"
+      <label className="mb-1 block font-semibold text-sm">Context</label>
+      <Textarea
+        className="h-8 text-sm mb-4"
         rows={4}
         placeholder="e.g. Post-maintenance scan after PLC firmware update on 192.168.1.45. Expected MAC changes on floor 3."
         value={contextDraft}
         onChange={e => setContextDraft(e.target.value)}
       />
-      <label className="form-label fw-semibold small">Notes</label>
-      <textarea
-        className="form-control form-control-sm mb-3"
+      <label className="mb-1 block font-semibold text-sm">Notes</label>
+      <Textarea
+        className="h-8 text-sm mb-4"
         rows={3}
         placeholder="Any additional analyst notes…"
         value={notesDraft}
         onChange={e => setNotesDraft(e.target.value)}
       />
-      <Button
-        size="sm"
-        variant="primary"
-        onClick={handleSaveContext}
-        disabled={savingContext || !contextChanged}
-      >
-        {savingContext
-          ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
-          : <><i className="bi bi-floppy me-1" />Save</>
-        }
+      <Button size="sm" onClick={handleSaveContext} disabled={savingContext || !contextChanged}>
+        {savingContext ? (
+          <>
+            <Spinner animation="border" size="sm" className="mr-1" />
+            Saving…
+          </>
+        ) : (
+          <>
+            <SaveIcon className="mr-1" aria-hidden="true" />
+            Save
+          </>
+        )}
       </Button>
-      {saveError && <div className="small text-danger mt-2" role="alert">{saveError}</div>}
+      {saveError && (
+        <div className="text-sm text-destructive mt-2" role="alert">
+          {saveError}
+        </div>
+      )}
     </div>
   );
 }

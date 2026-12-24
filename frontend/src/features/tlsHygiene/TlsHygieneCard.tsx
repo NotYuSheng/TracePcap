@@ -4,8 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { formatIpPort, formatNumber } from '@/utils/formatters';
 import { Pagination } from '@components/common/Pagination/Pagination';
-import { Badge } from '@govtechsg/sgds-react';
-import { findingBadgeBg, findingBadgeText } from '@/utils/severityColors';
+import { Badge } from '@/components/ui/badge';
+import { findingBadgeBg } from '@/utils/severityColors';
 
 /** Mirrors TlsHygieneService.Result (#1486). */
 export interface TlsFindings {
@@ -59,28 +59,28 @@ export function TlsHygieneCard({ fileId }: { fileId: string }) {
       <div className="ov-head">
         <h2 id="ov-tls">TLS hygiene</h2>
       </div>
-      <p className="small text-muted mb-2">
+      <p className="text-sm text-muted-foreground mb-2">
         {servers.length === 0
           ? `No certificate or protocol problems in ${formatNumber(data.tlsConversations)} TLS conversations.`
           : `${servers.length} server${servers.length === 1 ? '' : 's'} with problems, in ${formatNumber(data.tlsConversations)} TLS conversations. Judged at the capture's time; no chain is checked against a root store.`}
       </p>
       {servers.length > 0 && (
-        <ul className="list-unstyled small mb-0 d-flex flex-column gap-2">
+        <ul className="list-none pl-0 text-sm mb-0 flex flex-col gap-2">
           {shown.map(s => (
             <li key={`${s.server}|${s.port}|${s.serverName}`} className="border rounded p-2">
-              <div className="d-flex flex-wrap align-items-baseline gap-2">
+              <div className="flex flex-wrap items-baseline gap-2">
                 <code>{s.port != null ? formatIpPort(s.server, s.port) : s.server}</code>
-                {s.serverName && <span className="text-muted">{s.serverName}</span>}
+                {s.serverName && <span className="text-muted-foreground">{s.serverName}</span>}
                 <Link
-                  className="ms-auto"
+                  className="ml-auto"
                   to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(s.server)}${s.port != null ? `&port=${s.port}` : ''}`}
                 >
                   {formatNumber(s.conversations)} conversation{s.conversations === 1 ? '' : 's'}
                 </Link>
               </div>
-              <div className="d-flex flex-wrap gap-1 mt-1">
+              <div className="flex flex-wrap gap-1 mt-1">
                 {s.problems.map((p, i) => (
-                  <Badge key={p.kind} bg={findingBadgeBg(severityOf(p.kind))} text={findingBadgeText(severityOf(p.kind))}>
+                  <Badge key={p.kind} variant={findingBadgeBg(severityOf(p.kind))}>
                     {s.labels[i]}: {p.detail}
                   </Badge>
                 ))}

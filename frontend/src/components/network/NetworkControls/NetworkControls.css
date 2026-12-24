@@ -74,12 +74,6 @@
   overflow-y: auto;
 }
 
-.nc-filter-panel .filter-panel-body {
-  border: 1px solid var(--tp-border, #dee2e6);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
-  background-color: var(--tp-surface, #fff);
-}
-
 /* ── Legend pills (colored dot + label, used for node types & edge protocols) ── */
 
 .nc-legend-pill {

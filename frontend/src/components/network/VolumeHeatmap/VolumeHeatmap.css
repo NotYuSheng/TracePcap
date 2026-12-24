@@ -65,10 +65,10 @@
   text-align: center;
 }
 
-/* ── Fullscreen (real SGDS Modal, fullscreen prop) ───────────────────────────
+/* ── Fullscreen (the traffic card's fullscreen dialog) ──────────────────────
    The toolbar and readout keep their natural height and the matrix takes the
    rest, so the legend stays visible while a large grid is on screen. */
-.modal-fullscreen .tp-heatmap-body {
+.tp-heatmap-fullscreen .tp-heatmap-body {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -76,12 +76,12 @@
   overflow: hidden;
 }
 
-.modal-fullscreen .tp-heatmap {
+.tp-heatmap-fullscreen .tp-heatmap {
   flex: 1;
   min-height: 0;
 }
 
-.modal-fullscreen .tp-heatmap-scroll {
+.tp-heatmap-fullscreen .tp-heatmap-scroll {
   flex: 1;
   min-height: 0;
 }
@@ -92,9 +92,9 @@
   gap: 0.35rem;
 }
 
-.tp-heatmap-zoom .btn {
-  --sgds-btn-padding-y: 0;
-  --sgds-btn-padding-x: 0.35rem;
+.tp-heatmap-zoom button {
+  height: auto;
+  padding: 0 0.35rem;
   line-height: 1.2;
 }
 

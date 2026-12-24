@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import type { GraphNode } from '@/features/network/types';
 import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { plural } from '@/utils/formatters';
+import { TargetIcon } from 'lucide-react';
 
 interface Props {
   focus: GraphFocus;
@@ -19,7 +22,7 @@ interface Props {
 
 const nameOf = (nodes: GraphNode[], id: string) => {
   const n = nodes.find(x => x.id === id);
-  return n ? (n.data.hostname ? `${n.data.hostname} (${n.data.ip})` : n.label ?? n.data.ip) : id;
+  return n ? (n.data.hostname ? `${n.data.hostname} (${n.data.ip})` : (n.label ?? n.data.ip)) : id;
 };
 
 /**
@@ -29,19 +32,25 @@ const nameOf = (nodes: GraphNode[], id: string) => {
 export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops }: Props) {
   const [to, setTo] = useState('');
   const pick = (value: string) => {
-    const match = nodes.find(n => n.id === value || n.data.ip === value || n.label === value || n.data.hostname === value);
+    const match = nodes.find(
+      n => n.id === value || n.data.ip === value || n.label === value || n.data.hostname === value
+    );
     return match?.id ?? null;
   };
 
   return (
-    <div className="graph-focus-bar border rounded p-2 mb-2 small d-flex flex-wrap align-items-center gap-2" data-testid="graph-focus-bar">
-      <i className="bi bi-bullseye" aria-hidden="true" />
+    <div
+      className="graph-focus-bar border rounded p-2 mb-2 text-sm flex flex-wrap items-center gap-2"
+      data-testid="graph-focus-bar"
+    >
+      <TargetIcon aria-hidden="true" />
       {focus.kind === 'hops' ? (
         <>
           <span>
-            Showing <strong>{focus.ids.map(id => nameOf(nodes, id)).join(', ')}</strong> and the hosts within
+            Showing <strong>{focus.ids.map(id => nameOf(nodes, id)).join(', ')}</strong> and the
+            hosts within
           </span>
-          <Form.Select
+          <NativeSelect
             size="sm"
             aria-label="Hops"
             style={{ width: 'auto' }}
@@ -53,11 +62,11 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                 {plural(d, 'hop')}
               </option>
             ))}
-          </Form.Select>
-          <span className="text-muted">({plural(shown, 'host')})</span>
+          </NativeSelect>
+          <span className="text-muted-foreground">({plural(shown, 'host')})</span>
           {focus.ids.length === 1 && (
             <form
-              className="d-flex gap-1 align-items-center ms-md-2"
+              className="flex gap-1 items-center md:ml-2"
               onSubmit={e => {
                 e.preventDefault();
                 const id = pick(to.trim());
@@ -67,14 +76,14 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                 }
               }}
             >
-              <Form.Control
-                size="sm"
+              <Input
                 list="graph-focus-hosts"
                 aria-label="Route to another host"
                 placeholder="Route to… (address or name)"
                 value={to}
                 onChange={e => setTo(e.target.value)}
                 style={{ width: 220 }}
+                className="h-8 text-sm"
               />
               <datalist id="graph-focus-hosts">
                 {nodes.slice(0, 500).map(n => (
@@ -83,7 +92,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                   </option>
                 ))}
               </datalist>
-              <Button size="sm" variant="outline-primary" type="submit" disabled={!pick(to.trim())}>
+              <Button variant="outline" size="sm" type="submit" disabled={!pick(to.trim())}>
                 Show route
               </Button>
             </form>
@@ -100,15 +109,16 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
             <>
               The shortest routes from <strong>{nameOf(nodes, focus.from)}</strong> to{' '}
               <strong>{nameOf(nodes, focus.to)}</strong>
-              {routeHops != null ? `: ${plural(routeHops, 'hop')}` : ''} ({plural(shown, 'host')} on them)
+              {routeHops != null ? `: ${plural(routeHops, 'hop')}` : ''} ({plural(shown, 'host')} on
+              them)
             </>
           )}
         </span>
       )}
-      <span className="text-muted">
+      <span className="text-muted-foreground">
         · as seen in this capture: other contacts may fall outside it
       </span>
-      <Button size="sm" variant="outline-secondary" className="ms-auto" onClick={() => onChange(null)}>
+      <Button variant="outline" size="sm" className="ml-auto" onClick={() => onChange(null)}>
         Show everything
       </Button>
     </div>

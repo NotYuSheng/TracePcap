@@ -1,6 +1,7 @@
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import './ErrorMessage.css';
+import { RotateCwIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface ErrorMessageProps {
   title?: string;
@@ -13,14 +14,14 @@ export const ErrorMessage = ({ title = 'Error', message, onRetry }: ErrorMessage
     <div className="error-message-container">
       <Alert variant="danger" role="alert">
         <div className="error-icon">
-          <i className="bi bi-exclamation-triangle-fill"></i>
+          <TriangleAlertIcon aria-hidden="true" />
         </div>
         <div className="error-content">
           <h5 className="error-title">{title}</h5>
           <p className="error-text">{message}</p>
           {onRetry && (
-            <Button size="sm" variant="outline-danger" onClick={onRetry}>
-              <i className="bi bi-arrow-clockwise"></i> Retry
+            <Button variant="outline" size="sm" onClick={onRetry} className="text-destructive">
+              <RotateCwIcon aria-hidden="true" /> Retry
             </Button>
           )}
         </div>

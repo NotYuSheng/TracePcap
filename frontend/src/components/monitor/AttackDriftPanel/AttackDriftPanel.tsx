@@ -8,6 +8,8 @@ import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { ATTACK_TACTICS } from '@/features/attack/tactics';
 import { formatDate, formatDateTime } from '@/utils/formatters';
 import './AttackDriftPanel.css';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** Mirrors SnapshotTechniquesDto. */
 interface SnapshotTechniques {
@@ -16,7 +18,12 @@ interface SnapshotTechniques {
   /** PENDING while its capture is being read in the background; FAILED when it couldn't be. */
   state: 'READ' | 'PENDING' | 'FAILED';
   /** firstSeen is null when unknown: an earlier capture's techniques aren't read. */
-  techniques: { techniqueId: string; techniqueName: string | null; tacticIds: string[]; firstSeen: boolean | null }[];
+  techniques: {
+    techniqueId: string;
+    techniqueName: string | null;
+    tacticIds: string[];
+    firstSeen: boolean | null;
+  }[];
 }
 
 interface Props {
@@ -68,15 +75,21 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
 
   const byId = useMemo(() => new Map(snapshots.map(s => [s.id, s])), [snapshots]);
   const tactics = useMemo(
-    () => ATTACK_TACTICS.filter(t => data?.some(s => s.techniques.some(x => x.tacticIds.includes(t.id)))),
+    () =>
+      ATTACK_TACTICS.filter(t =>
+        data?.some(s => s.techniques.some(x => x.tacticIds.includes(t.id)))
+      ),
     [data]
   );
 
-  if (failed) return <p className="text-danger small mb-0">Couldn&apos;t load the ATT&amp;CK techniques.</p>;
+  if (failed)
+    return (
+      <p className="text-destructive text-sm mb-0">Couldn&apos;t load the ATT&amp;CK techniques.</p>
+    );
   if (!data) {
     return (
-      <div className="text-muted small text-center py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -85,25 +98,29 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
   if (tactics.length === 0) {
     if (reading) {
       return (
-        <div className="text-muted small text-center py-3">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm text-center py-4">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Reading the captures&apos; ATT&amp;CK techniques…
         </div>
       );
     }
     return (
-      <p className="text-muted small mb-0" data-testid="attack-drift-empty">
+      <p className="text-muted-foreground text-sm mb-0" data-testid="attack-drift-empty">
         No capture of this network shows an ATT&amp;CK technique yet.
       </p>
     );
   }
 
-  const cell = (tacticId: string, s: SnapshotTechniques) => s.techniques.filter(t => t.tacticIds.includes(tacticId));
+  const cell = (tacticId: string, s: SnapshotTechniques) =>
+    s.techniques.filter(t => t.tacticIds.includes(tacticId));
   const pickedSnap = picked ? data.find(s => s.snapshotId === picked.snapshotId) : undefined;
   const pickedRows = picked && pickedSnap ? cell(picked.tacticId, pickedSnap) : [];
   const pickedFile = pickedSnap ? byId.get(pickedSnap.snapshotId) : undefined;
   // A date, or the time too when two captures share a day, so no two columns read the same.
-  const days = data.map(s => byId.get(s.snapshotId)?.startTime).filter(Boolean).map(t => formatDate(t!));
+  const days = data
+    .map(s => byId.get(s.snapshotId)?.startTime)
+    .filter(Boolean)
+    .map(t => formatDate(t!));
   const sameDay = new Set(days).size < days.length;
   const label = (s: SnapshotTechniques) => {
     const snap = byId.get(s.snapshotId);
@@ -113,9 +130,10 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
 
   return (
     <div data-testid="attack-drift">
-      <p className="small text-muted mb-2">
-        Techniques each capture shows, by tactic. <span className="attack-drift-dot" aria-hidden="true" /> marks one no
-        earlier capture of this network showed. Click a cell for its techniques.
+      <p className="text-sm text-muted-foreground mb-2">
+        Techniques each capture shows, by tactic.{' '}
+        <span className="attack-drift-dot" aria-hidden="true" /> marks one no earlier capture of
+        this network showed. Click a cell for its techniques.
       </p>
       <div className="attack-drift-scroll">
         <table className="attack-drift-grid">
@@ -123,7 +141,7 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
             <tr>
               <th scope="col">Tactic</th>
               {data.map(s => (
-                <th key={s.snapshotId} scope="col" className="text-nowrap">
+                <th key={s.snapshotId} scope="col" className="whitespace-nowrap">
                   {label(s)}
                 </th>
               ))}
@@ -132,13 +150,13 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
           <tbody>
             {tactics.map(t => (
               <tr key={t.id}>
-                <th scope="row" className="text-nowrap">
-                  {t.name} <span className="text-muted fw-normal">{t.id}</span>
+                <th scope="row" className="whitespace-nowrap">
+                  {t.name} <span className="text-muted-foreground font-normal">{t.id}</span>
                 </th>
                 {data.map(s => {
                   if (s.state !== 'READ') {
                     return (
-                      <td key={s.snapshotId} className="text-muted">
+                      <td key={s.snapshotId} className="text-muted-foreground">
                         {s.state === 'PENDING' ? '…' : '?'}
                       </td>
                     );
@@ -154,7 +172,9 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
                           className={`attack-drift-cell level-${Math.min(rows.length, 4)}${active ? ' active' : ''}`}
                           aria-label={`${t.name}, ${label(s)}: ${rows.length} technique${rows.length === 1 ? '' : 's'}${isNew ? ', new to the network' : ''}`}
                           aria-pressed={active}
-                          onClick={() => setPicked(active ? null : { tacticId: t.id, snapshotId: s.snapshotId })}
+                          onClick={() =>
+                            setPicked(active ? null : { tacticId: t.id, snapshotId: s.snapshotId })
+                          }
                         >
                           {rows.length}
                           {isNew && <span className="attack-drift-dot" aria-hidden="true" />}
@@ -168,10 +188,15 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
           </tbody>
         </table>
       </div>
-      {reading && <p className="small text-muted mt-2 mb-0">… : still reading that capture&apos;s techniques.</p>}
+      {reading && (
+        <p className="text-sm text-muted-foreground mt-2 mb-0">
+          … : still reading that capture&apos;s techniques.
+        </p>
+      )}
       {data.some(s => s.state === 'FAILED') && (
-        <p className="small text-muted mt-2 mb-0">
-          ? : that capture&apos;s techniques couldn&apos;t be read, so nothing after it is marked new.
+        <p className="text-sm text-muted-foreground mt-2 mb-0">
+          ? : that capture&apos;s techniques couldn&apos;t be read, so nothing after it is marked
+          new.
         </p>
       )}
       <SideDrawer
@@ -185,18 +210,26 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
         }
       >
         <section data-testid="attack-drift-detail">
-          <ul className="list-unstyled d-flex flex-column gap-1 small mb-2">
+          <ul className="list-none pl-0 flex flex-col gap-1 text-sm mb-2">
             {pickedRows.map(r => (
-              <li key={r.techniqueId} className="d-flex flex-wrap gap-2 align-items-baseline">
+              <li key={r.techniqueId} className="flex flex-wrap gap-2 items-baseline">
                 <code>{r.techniqueId}</code>
                 {r.techniqueName && <span>{r.techniqueName}</span>}
                 {r.firstSeen === true && pickedSnap && pickedSnap.snapshotOrder > 0 && (
-                  <span className="badge text-bg-warning">New to the network</span>
+                  <span
+                    className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-black')}
+                  >
+                    New to the network
+                  </span>
                 )}
               </li>
             ))}
           </ul>
-          {pickedFile && <Link to={`/analysis/${pickedFile.fileId}/attack`} className="small">Open its ATT&amp;CK tab</Link>}
+          {pickedFile && (
+            <Link to={`/analysis/${pickedFile.fileId}/attack`} className="text-sm">
+              Open its ATT&amp;CK tab
+            </Link>
+          )}
         </section>
       </SideDrawer>
     </div>

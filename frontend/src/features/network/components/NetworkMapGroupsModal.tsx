@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import type { GroupNode } from '../services/networkGroups';
@@ -50,14 +54,24 @@ function newGroupId(): string {
  * groups, rename any group, give it a note, delete one of your own. The keyboard path to every
  * group edit; clicking a box's name on the map opens it on that group.
  */
-export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditReason, onChange, onHide }: Props) {
+export function NetworkMapGroupsModal({
+  tops,
+  edits,
+  focus,
+  canEdit,
+  cannotEditReason,
+  onChange,
+  onHide,
+}: Props) {
   const rows = useMemo(() => flatten(tops), [tops]);
   const containers = rows.filter(r => r.group.children.length > 0);
   const [editing, setEditing] = useState<string | null>(focus ?? null);
   const [draftName, setDraftName] = useState('');
   const [draftNote, setDraftNote] = useState('');
   const [newName, setNewName] = useState('');
-  const [newParent, setNewParent] = useState(containers.find(r => r.group.kind === 'network')?.group.id ?? containers[0]?.group.id ?? '');
+  const [newParent, setNewParent] = useState(
+    containers.find(r => r.group.kind === 'network')?.group.id ?? containers[0]?.group.id ?? ''
+  );
   const focusRef = useRef<HTMLLIElement>(null);
 
   // Open the edit form of the group we came for, and bring it into view.
@@ -80,7 +94,11 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
   function save(g: GroupNode) {
     const name = draftName.trim();
     const note = draftNote.trim();
-    const next: NetworkMapEdits = { ...edits, names: { ...edits.names }, notes: { ...edits.notes } };
+    const next: NetworkMapEdits = {
+      ...edits,
+      names: { ...edits.names },
+      notes: { ...edits.notes },
+    };
     if (isUser(g.id)) {
       if (name) next.groups = edits.groups.map(u => (u.id === g.id ? { ...u, name } : u));
     } else {
@@ -96,7 +114,9 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
   }
 
   function remove(id: string) {
-    const placements = Object.fromEntries(Object.entries(edits.placements).filter(([, to]) => to !== id));
+    const placements = Object.fromEntries(
+      Object.entries(edits.placements).filter(([, to]) => to !== id)
+    );
     const names = { ...edits.names };
     const notes = { ...edits.notes };
     delete names[id];
@@ -108,7 +128,10 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
   function add() {
     const name = newName.trim();
     if (!name || !newParent) return;
-    onChange({ ...edits, groups: [...edits.groups, { id: newGroupId(), name, parentId: newParent }] });
+    onChange({
+      ...edits,
+      groups: [...edits.groups, { id: newGroupId(), name, parentId: newParent }],
+    });
     setNewName('');
   }
 
@@ -120,128 +143,163 @@ export function NetworkMapGroupsModal({ tops, edits, focus, canEdit, cannotEditR
       titleId="nm-groups-title"
       className="nm-groups-drawer"
       footer={
-        <Button variant="outline-secondary" className="side-drawer-primary" onClick={onHide}>
+        <Button variant="outline" className="side-drawer-primary" onClick={onHide}>
           Close
         </Button>
       }
     >
-        {!canEdit && (
-          <Alert variant="info" className="mb-3">
-            {cannotEditReason ?? "You can't edit this network map."}
-          </Alert>
-        )}
-        <p className="text-muted small mb-3">
-          Rename a group or give it a note: both show on the map and in the draw.io download. Add a group of your own,
-          then drag devices into it on the map.
-        </p>
+      {!canEdit && (
+        <Alert variant="info" className="mb-4">
+          {cannotEditReason ?? "You can't edit this network map."}
+        </Alert>
+      )}
+      <p className="text-muted-foreground text-sm mb-4">
+        Rename a group or give it a note: both show on the map and in the draw.io download. Add a
+        group of your own, then drag devices into it on the map.
+      </p>
 
-        <Form
-          className="nm-add"
-          onSubmit={e => {
-            e.preventDefault();
-            add();
-          }}
-        >
-          <Form.Group controlId="nm-new-name" className="nm-add-name">
-            <Form.Label>New group</Form.Label>
-            <Form.Control
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              placeholder="e.g. Payments (PCI scope)"
-              maxLength={120}
-              disabled={!canEdit}
-            />
-          </Form.Group>
-          <Form.Group controlId="nm-new-parent" className="nm-add-parent">
-            <Form.Label>Inside</Form.Label>
-            <Form.Select value={newParent} onChange={e => setNewParent(e.target.value)} disabled={!canEdit}>
-              {containers.map(r => (
-                <option key={r.group.id} value={r.group.id}>
-                  {r.path}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-          <Button type="submit" variant="primary" disabled={!canEdit || !newName.trim() || !newParent}>
-            Add group
-          </Button>
-        </Form>
+      <form
+        className="nm-add"
+        onSubmit={e => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <div className="nm-add-name">
+          <Label htmlFor="nm-new-name">New group</Label>
+          <Input
+            id="nm-new-name"
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            placeholder="e.g. Payments (PCI scope)"
+            maxLength={120}
+            disabled={!canEdit}
+          />
+        </div>
+        <div className="nm-add-parent">
+          <Label htmlFor="nm-new-parent">Inside</Label>
+          <NativeSelect
+            id="nm-new-parent"
+            value={newParent}
+            onChange={e => setNewParent(e.target.value)}
+            disabled={!canEdit}
+          >
+            {containers.map(r => (
+              <option key={r.group.id} value={r.group.id}>
+                {r.path}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <Button type="submit" disabled={!canEdit || !newName.trim() || !newParent}>
+          Add group
+        </Button>
+      </form>
 
-        <ul className="nm-tree" aria-label="Groups">
-          {rows.map(r => {
-            const g = r.group;
-            const mine = isUser(g.id);
-            const open = editing === g.id;
-            return (
-              <li
-                key={g.id}
-                ref={g.id === focus ? focusRef : undefined}
-                className={`nm-row${open ? ' nm-row-open' : ''}`}
-                style={{ paddingLeft: `${r.depth * 18 + 8}px` }}
-              >
-                {open ? (
-                  <Form
-                    className="nm-edit"
-                    onSubmit={e => {
-                      e.preventDefault();
-                      save(g);
-                    }}
-                  >
-                    <Form.Group controlId={`nm-name-${g.id}`}>
-                      <Form.Label>Name</Form.Label>
-                      <Form.Control value={draftName} onChange={e => setDraftName(e.target.value)} maxLength={120} autoFocus disabled={!canEdit} />
-                      {g.autoLabel && <Form.Text>Automatic name: {g.autoLabel}. Clear the field to go back to it.</Form.Text>}
-                    </Form.Group>
-                    <Form.Group controlId={`nm-note-${g.id}`}>
-                      <Form.Label>Note</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={2}
-                        value={draftNote}
-                        onChange={e => setDraftNote(e.target.value)}
-                        maxLength={2000}
-                        placeholder="Owner, location, purpose…"
+      <ul className="nm-tree" aria-label="Groups">
+        {rows.map(r => {
+          const g = r.group;
+          const mine = isUser(g.id);
+          const open = editing === g.id;
+          return (
+            <li
+              key={g.id}
+              ref={g.id === focus ? focusRef : undefined}
+              className={`nm-row${open ? ' nm-row-open' : ''}`}
+              style={{ paddingLeft: `${r.depth * 18 + 8}px` }}
+            >
+              {open ? (
+                <form
+                  className="nm-edit"
+                  onSubmit={e => {
+                    e.preventDefault();
+                    save(g);
+                  }}
+                >
+                  <div>
+                    <Label htmlFor={`nm-name-${g.id}`}>Name</Label>
+                    <Input
+                      id={`nm-name-${g.id}`}
+                      value={draftName}
+                      onChange={e => setDraftName(e.target.value)}
+                      maxLength={120}
+                      autoFocus
+                      disabled={!canEdit}
+                    />
+                    {g.autoLabel && (
+                      <p className="mt-1 block text-xs text-muted-foreground">
+                        Automatic name: {g.autoLabel}. Clear the field to go back to it.
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor={`nm-note-${g.id}`}>Note</Label>
+                    <Textarea
+                      id={`nm-note-${g.id}`}
+                      rows={2}
+                      value={draftNote}
+                      onChange={e => setDraftNote(e.target.value)}
+                      maxLength={2000}
+                      placeholder="Owner, location, purpose…"
+                      disabled={!canEdit}
+                    />
+                  </div>
+                  <div className="nm-edit-actions">
+                    <Button type="submit" size="sm" disabled={!canEdit}>
+                      Save
+                    </Button>
+                    <Button
+                      variant="outline"
+                      type="button"
+                      size="sm"
+                      onClick={() => setEditing(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="nm-row-main">
+                    <span className="nm-row-name">
+                      {g.label}
+                      {mine && <span className="nm-badge">Your group</span>}
+                    </span>
+                    <span className="nm-row-meta">
+                      {r.count} {r.count === 1 ? 'device' : 'devices'}
+                      {g.autoLabel && ` · renamed from ${g.autoLabel}`}
+                    </span>
+                    {g.note && <span className="nm-row-note">{g.note}</span>}
+                  </div>
+                  <div className="nm-row-actions">
+                    <Button
+                      variant="link"
+                      size="sm"
+                      onClick={() => startEdit(g)}
+                      disabled={!canEdit}
+                      aria-label={`Edit ${g.label}`}
+                    >
+                      Edit
+                    </Button>
+                    {mine && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={() => remove(g.id)}
                         disabled={!canEdit}
-                      />
-                    </Form.Group>
-                    <div className="nm-edit-actions">
-                      <Button type="submit" variant="primary" size="sm" disabled={!canEdit}>
-                        Save
+                        aria-label={`Delete ${g.label}`}
+                      >
+                        Delete
                       </Button>
-                      <Button type="button" variant="outline-secondary" size="sm" onClick={() => setEditing(null)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </Form>
-                ) : (
-                  <>
-                    <div className="nm-row-main">
-                      <span className="nm-row-name">
-                        {g.label}
-                        {mine && <span className="nm-badge">Your group</span>}
-                      </span>
-                      <span className="nm-row-meta">
-                        {r.count} {r.count === 1 ? 'device' : 'devices'}
-                        {g.autoLabel && ` · renamed from ${g.autoLabel}`}
-                      </span>
-                      {g.note && <span className="nm-row-note">{g.note}</span>}
-                    </div>
-                    <div className="nm-row-actions">
-                      <Button variant="link" size="sm" onClick={() => startEdit(g)} disabled={!canEdit} aria-label={`Edit ${g.label}`}>
-                        Edit
-                      </Button>
-                      {mine && (
-                        <Button variant="link" size="sm" className="text-danger" onClick={() => remove(g.id)} disabled={!canEdit} aria-label={`Delete ${g.label}`}>
-                          Delete
-                        </Button>
-                      )}
-                    </div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    )}
+                  </div>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </SideDrawer>
   );
 }

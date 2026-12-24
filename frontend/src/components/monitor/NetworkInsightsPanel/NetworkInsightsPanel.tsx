@@ -1,14 +1,31 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useState } from 'react';
-import { Badge, Button } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge, badgeVariants, type BadgeVariant } from '@/components/ui/badge';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
-import type { NetworkInsight, InsightAudience, InsightFocus, InsightOptions } from '@/features/insights/types/insights.types';
+import type {
+  NetworkInsight,
+  InsightAudience,
+  InsightFocus,
+  InsightOptions,
+} from '@/features/insights/types/insights.types';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { isActive, type AiJob } from '@/features/aiJobs/aiJobs.types';
 import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
+import { cn } from '@/lib/utils';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import {
+  LightbulbIcon,
+  LinkIcon,
+  OctagonAlertIcon,
+  SparklesIcon,
+  SquareCheckIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NetworkInsightsPanelProps {
   insight: NetworkInsight | null;
@@ -22,26 +39,50 @@ interface NetworkInsightsPanelProps {
   onCancelJob?: () => Promise<void>;
 }
 
-const SEVERITY_VARIANT: Record<string, string> = {
+const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
   HIGH: 'danger',
   MEDIUM: 'warning',
   LOW: 'info',
 };
 
 const AUDIENCE_OPTIONS: { value: InsightAudience; label: string; desc: string }[] = [
-  { value: 'TECHNICAL',  label: 'Technical',  desc: 'IPs, MACs, protocol names verbatim — for active investigators' },
-  { value: 'EXECUTIVE',  label: 'Executive',  desc: 'Plain English, business impact — no jargon' },
-  { value: 'OT',         label: 'OT / ICS',   desc: 'Framed around operational & industrial impact' },
+  {
+    value: 'TECHNICAL',
+    label: 'Technical',
+    desc: 'IPs, MACs, protocol names verbatim — for active investigators',
+  },
+  { value: 'EXECUTIVE', label: 'Executive', desc: 'Plain English, business impact — no jargon' },
+  { value: 'OT', label: 'OT / ICS', desc: 'Framed around operational & industrial impact' },
 ];
 
 const FOCUS_OPTIONS: { value: InsightFocus; label: string; desc: string }[] = [
-  { value: 'SECURITY',    label: 'Security',    desc: 'Suspicious patterns, ARP spoofing, lateral movement leads' },
-  { value: 'OPERATIONAL', label: 'Operational', desc: 'Expected vs unexpected from a network ops perspective' },
-  { value: 'COMPLIANCE',  label: 'Compliance',  desc: 'Baseline deviations, reviewed vs unreviewed events' },
+  {
+    value: 'SECURITY',
+    label: 'Security',
+    desc: 'Suspicious patterns, ARP spoofing, lateral movement leads',
+  },
+  {
+    value: 'OPERATIONAL',
+    label: 'Operational',
+    desc: 'Expected vs unexpected from a network ops perspective',
+  },
+  {
+    value: 'COMPLIANCE',
+    label: 'Compliance',
+    desc: 'Baseline deviations, reviewed vs unreviewed events',
+  },
 ];
 
-const AUDIENCE_LABELS: Record<string, string> = { TECHNICAL: 'Technical', EXECUTIVE: 'Executive', OT: 'OT / ICS' };
-const FOCUS_LABELS:    Record<string, string> = { SECURITY: 'Security', OPERATIONAL: 'Operational', COMPLIANCE: 'Compliance' };
+const AUDIENCE_LABELS: Record<string, string> = {
+  TECHNICAL: 'Technical',
+  EXECUTIVE: 'Executive',
+  OT: 'OT / ICS',
+};
+const FOCUS_LABELS: Record<string, string> = {
+  SECURITY: 'Security',
+  OPERATIONAL: 'Operational',
+  COMPLIANCE: 'Compliance',
+};
 
 export const NetworkInsightsPanel = ({
   insight,
@@ -57,7 +98,7 @@ export const NetworkInsightsPanel = ({
   const [error, setError] = useState<string | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const [audience, setAudience] = useState<InsightAudience>('TECHNICAL');
-  const [focus, setFocus]       = useState<InsightFocus>('SECURITY');
+  const [focus, setFocus] = useState<InsightFocus>('SECURITY');
 
   const handleGenerate = async () => {
     setStarting(true);
@@ -74,95 +115,124 @@ export const NetworkInsightsPanel = ({
   return (
     <div>
       {!llmAvailable && (
-        <Alert variant="warning" className="py-2 small mb-3">
-          <i className="bi bi-exclamation-triangle me-1" />
+        <Alert variant="warning" className="py-2 text-sm mb-4">
+          <TriangleAlertIcon className="mr-1" aria-hidden="true" />
           No LLM server configured. Set <code>LLM_BASE_URL</code> in your environment to enable
           AI-generated insights.
         </Alert>
       )}
 
       {/* Controls row */}
-      <div className="d-flex align-items-center justify-content-between mb-3 gap-2 flex-wrap">
+      <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
         <button
           type="button"
-          className="btn btn-link btn-sm p-0 text-muted d-flex align-items-center gap-1"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 text-muted-foreground flex items-center gap-1'
+          )}
           style={{ fontSize: '0.82rem', textDecoration: 'none' }}
           onClick={() => setShowOptions(v => !v)}
         >
-          <i className={`bi bi-gear${showOptions ? '-fill' : ''}`} />
+          <Icon name={showOptions ? 'gear-fill' : 'gear'} aria-hidden="true" />
           Options
           {(audience !== 'TECHNICAL' || focus !== 'SECURITY') && (
-            <span className="badge bg-primary ms-1" style={{ fontSize: '0.6rem' }}>custom</span>
+            <span
+              className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')}
+              style={{ fontSize: '0.6rem' }}
+            >
+              custom
+            </span>
           )}
-          <i className={`bi bi-chevron-${showOptions ? 'up' : 'down'} ms-1`} style={{ fontSize: '0.7rem' }} />
+          <Icon
+            name={showOptions ? 'chevron-up' : 'chevron-down'}
+            className="ml-1"
+            style={{ fontSize: '0.7rem' }}
+            aria-hidden="true"
+          />
         </button>
 
         <Button
           size="sm"
-          variant={insight ? 'outline-secondary' : 'primary'}
+          variant={insight ? 'outline' : 'default'}
           onClick={handleGenerate}
           disabled={generating || !llmAvailable || !ai.allowed}
         >
           {generating ? (
-            <><Spinner animation="border" size="sm" className="me-1" />{job?.status === 'WAITING' ? 'Queued…' : 'Generating…'}</>
+            <>
+              <Spinner animation="border" size="sm" className="mr-1" />
+              {job?.status === 'WAITING' ? 'Queued…' : 'Generating…'}
+            </>
           ) : (
-            <><i className="bi bi-stars me-1" />{insight ? 'Regenerate' : 'Generate Insights'}</>
+            <>
+              <SparklesIcon className="mr-1" aria-hidden="true" />
+              {insight ? 'Regenerate' : 'Generate Insights'}
+            </>
           )}
         </Button>
-        <PermissionLock action="ASK_AI" className="ms-1 align-self-center" />
+        <PermissionLock action="ASK_AI" className="ml-1 self-center" />
       </div>
 
       {/* Options panel */}
       {showOptions && (
-        <div className="border rounded p-3 mb-3 bg-light" style={{ fontSize: '0.85rem' }}>
-          <div className="row g-3">
-            <div className="col-sm-6">
-              <div className="fw-semibold mb-2 text-muted" style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div className="border rounded p-4 mb-4 bg-muted" style={{ fontSize: '0.85rem' }}>
+          <div className="grid grid-cols-12 gap-4">
+            <div className="col-span-12 sm:col-span-6">
+              <div
+                className="font-semibold mb-2 text-muted-foreground"
+                style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+              >
                 Audience
               </div>
-              <div className="d-flex flex-column gap-1">
+              <div className="flex flex-col gap-1">
                 {AUDIENCE_OPTIONS.map(opt => (
                   <label
                     key={opt.value}
-                    className={`d-flex align-items-start gap-2 p-2 rounded border ${audience === opt.value ? 'border-primary bg-white' : 'border-transparent'}`}
+                    className={`flex items-start gap-2 p-2 rounded border ${audience === opt.value ? 'border-primary bg-white' : 'border-transparent'}`}
                     style={{ cursor: 'pointer' }}
                   >
                     <input
                       type="radio"
                       name="insight-audience"
-                      className="mt-1 flex-shrink-0"
+                      className={cn(CHECK_BOX_CLASS, 'mt-1')}
                       checked={audience === opt.value}
                       onChange={() => setAudience(opt.value)}
                     />
                     <div>
-                      <div className="fw-semibold">{opt.label}</div>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>{opt.desc}</div>
+                      <div className="font-semibold">{opt.label}</div>
+                      <div className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
+                        {opt.desc}
+                      </div>
                     </div>
                   </label>
                 ))}
               </div>
             </div>
-            <div className="col-sm-6">
-              <div className="fw-semibold mb-2 text-muted" style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div className="col-span-12 sm:col-span-6">
+              <div
+                className="font-semibold mb-2 text-muted-foreground"
+                style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+              >
                 Focus
               </div>
-              <div className="d-flex flex-column gap-1">
+              <div className="flex flex-col gap-1">
                 {FOCUS_OPTIONS.map(opt => (
                   <label
                     key={opt.value}
-                    className={`d-flex align-items-start gap-2 p-2 rounded border ${focus === opt.value ? 'border-primary bg-white' : 'border-transparent'}`}
+                    className={`flex items-start gap-2 p-2 rounded border ${focus === opt.value ? 'border-primary bg-white' : 'border-transparent'}`}
                     style={{ cursor: 'pointer' }}
                   >
                     <input
                       type="radio"
                       name="insight-focus"
-                      className="mt-1 flex-shrink-0"
+                      className={cn(CHECK_BOX_CLASS, 'mt-1')}
                       checked={focus === opt.value}
                       onChange={() => setFocus(opt.value)}
                     />
                     <div>
-                      <div className="fw-semibold">{opt.label}</div>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>{opt.desc}</div>
+                      <div className="font-semibold">{opt.label}</div>
+                      <div className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
+                        {opt.desc}
+                      </div>
                     </div>
                   </label>
                 ))}
@@ -172,22 +242,39 @@ export const NetworkInsightsPanel = ({
         </div>
       )}
 
-      {error && <Alert variant="danger" className="py-2 small mb-3">{error}</Alert>}
+      {error && (
+        <Alert variant="danger" className="py-2 text-sm mb-4">
+          {error}
+        </Alert>
+      )}
 
       {jobActive && job && (
-        <div className="mb-3">
+        <div className="mb-4">
           <AiJobStatus
             job={job}
             doing="Generating insights"
-            whenDone={insight ? 'The new insights replace these when they are ready.' : 'They show here when they are ready.'}
-            onCancel={onCancelJob ? () => { onCancelJob().catch(() => setError("Couldn't cancel it.")); } : undefined}
+            whenDone={
+              insight
+                ? 'The new insights replace these when they are ready.'
+                : 'They show here when they are ready.'
+            }
+            onCancel={
+              onCancelJob
+                ? () => {
+                    onCancelJob().catch(() => setError("Couldn't cancel it."));
+                  }
+                : undefined
+            }
           />
         </div>
       )}
 
       {!insight && !generating && (
-        <div className="text-center text-muted py-4">
-          <i className="bi bi-lightbulb display-6 d-block mb-2 text-muted" />
+        <div className="text-center text-muted-foreground py-6">
+          <LightbulbIcon
+            className="text-3xl font-light block mb-2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <p className="mb-1">No insights generated yet.</p>
           <small>
             Click <strong>Generate Insights</strong> to have the AI analyse this network's changes,
@@ -197,7 +284,7 @@ export const NetworkInsightsPanel = ({
       )}
 
       {insight?.status === 'FAILED' && (
-        <Alert variant="danger" className="small">
+        <Alert variant="danger" className="text-sm">
           <strong>Generation failed:</strong> {insight.errorMessage ?? 'Unknown error'}
         </Alert>
       )}
@@ -206,18 +293,21 @@ export const NetworkInsightsPanel = ({
         <div>
           {/* Summary */}
           {insight.summary && (
-            <div className="p-3 rounded bg-light mb-4 border-start border-primary border-3">
-              <p className="mb-0 small">{insight.summary}</p>
+            <div className="p-4 rounded bg-muted mb-6 border-l border-primary border-[3px]">
+              <p className="mb-0 text-sm">{insight.summary}</p>
             </div>
           )}
 
           {/* Narrative sections */}
           {insight.narrativeSections && insight.narrativeSections.length > 0 && (
-            <div className="mb-4">
+            <div className="mb-6">
               {insight.narrativeSections.map((section, i) => (
-                <div key={i} className="mb-3">
-                  <h6 className="fw-semibold mb-1">{section.title}</h6>
-                  <p className="small text-muted mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                <div key={i} className="mb-4">
+                  <h6 className="font-semibold mb-1">{section.title}</h6>
+                  <p
+                    className="text-sm text-muted-foreground mb-0"
+                    style={{ whiteSpace: 'pre-wrap' }}
+                  >
                     {section.content}
                   </p>
                 </div>
@@ -227,23 +317,25 @@ export const NetworkInsightsPanel = ({
 
           {/* Anomalies */}
           {insight.anomalies && insight.anomalies.length > 0 && (
-            <div className="mb-4">
-              <h6 className="border-bottom pb-1 mb-2">
-                <i className="bi bi-exclamation-diamond me-1" />Anomalies
+            <div className="mb-6">
+              <h6 className="border-b pb-1 mb-2">
+                <OctagonAlertIcon className="mr-1" aria-hidden="true" />
+                Anomalies
               </h6>
               {insight.anomalies.map((a, i) => (
-                <div key={i} className="d-flex align-items-start gap-2 mb-2">
+                <div key={i} className="flex items-start gap-2 mb-2">
                   <Badge
-                    bg={SEVERITY_VARIANT[a.severity] ?? 'secondary'}
-                    text={a.severity === 'MEDIUM' ? 'dark' : undefined}
-                    className="flex-shrink-0 mt-1"
+                    variant={SEVERITY_VARIANT[a.severity] ?? 'secondary'}
+                    className="shrink-0 mt-1"
                     style={{ fontSize: '0.65rem' }}
                   >
                     {a.severity}
                   </Badge>
                   <div>
-                    <div className="small fw-semibold">{a.title}</div>
-                    <div className="text-muted" style={{ fontSize: '0.8rem' }}>{a.description}</div>
+                    <div className="text-sm font-semibold">{a.title}</div>
+                    <div className="text-muted-foreground" style={{ fontSize: '0.8rem' }}>
+                      {a.description}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -252,25 +344,26 @@ export const NetworkInsightsPanel = ({
 
           {/* Correlations */}
           {insight.correlations && insight.correlations.length > 0 && (
-            <div className="mb-4">
-              <h6 className="border-bottom pb-1 mb-2">
-                <i className="bi bi-link-45deg me-1" />Event Correlations
+            <div className="mb-6">
+              <h6 className="border-b pb-1 mb-2">
+                <LinkIcon className="mr-1" aria-hidden="true" />
+                Event Correlations
               </h6>
               <div className="border rounded overflow-hidden">
-                <table className="table table-sm table-hover align-middle mb-0">
-                  <thead className="table-light">
+                <table className="data-table data-table-sm data-table-hover align-middle mb-0">
+                  <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-muted fw-normal">External Event</th>
-                      <th className="text-muted fw-normal">Network Change</th>
-                      <th className="text-muted fw-normal">Explanation</th>
+                      <th className="text-muted-foreground font-normal">External Event</th>
+                      <th className="text-muted-foreground font-normal">Network Change</th>
+                      <th className="text-muted-foreground font-normal">Explanation</th>
                     </tr>
                   </thead>
                   <tbody>
                     {insight.correlations.map((c, i) => (
                       <tr key={i}>
-                        <td className="small">{c.externalEvent}</td>
-                        <td className="small">{c.networkChange}</td>
-                        <td className="small text-muted">{c.explanation}</td>
+                        <td className="text-sm">{c.externalEvent}</td>
+                        <td className="text-sm">{c.networkChange}</td>
+                        <td className="text-sm text-muted-foreground">{c.explanation}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -281,21 +374,24 @@ export const NetworkInsightsPanel = ({
 
           {/* Recommendations */}
           {insight.recommendations && insight.recommendations.length > 0 && (
-            <div className="mb-4">
-              <h6 className="border-bottom pb-1 mb-2">
-                <i className="bi bi-check2-square me-1" />Recommendations
+            <div className="mb-6">
+              <h6 className="border-b pb-1 mb-2">
+                <SquareCheckIcon className="mr-1" aria-hidden="true" />
+                Recommendations
               </h6>
-              <ol className="ps-4 mb-0">
+              <ol className="pl-6 mb-0">
                 {insight.recommendations.map((r, i) => (
-                  <li key={i} className="small mb-1">{r}</li>
+                  <li key={i} className="text-sm mb-1">
+                    {r}
+                  </li>
                 ))}
               </ol>
             </div>
           )}
 
           {/* How it was investigated (#626) */}
-          {(insight.agentSteps?.length || insight.agentHypotheses?.length) ? (
-            <div className="mb-4">
+          {insight.agentSteps?.length || insight.agentHypotheses?.length ? (
+            <div className="mb-6">
               <AgentInvestigationPanel
                 about="network"
                 hypotheses={insight.agentHypotheses ?? []}
@@ -306,16 +402,31 @@ export const NetworkInsightsPanel = ({
           ) : null}
 
           {/* Footer */}
-          <div className="text-muted border-top pt-2 mt-2 d-flex flex-wrap gap-2 align-items-center" style={{ fontSize: '0.7rem' }}>
+          <div
+            className="text-muted-foreground border-t pt-2 mt-2 flex flex-wrap gap-2 items-center"
+            style={{ fontSize: '0.7rem' }}
+          >
             <span>Generated {formatDateTime(insight.generatedAt)}</span>
             {insight.modelUsed && <span>· {insight.modelUsed}</span>}
             {insight.audience && (
-              <span className="badge bg-light text-muted border" style={{ fontSize: '0.65rem', fontWeight: 400 }}>
+              <span
+                className={cn(
+                  badgeVariants({ variant: 'default' }),
+                  'bg-muted text-muted-foreground border'
+                )}
+                style={{ fontSize: '0.65rem', fontWeight: 400 }}
+              >
                 {AUDIENCE_LABELS[insight.audience] ?? insight.audience}
               </span>
             )}
             {insight.focus && (
-              <span className="badge bg-light text-muted border" style={{ fontSize: '0.65rem', fontWeight: 400 }}>
+              <span
+                className={cn(
+                  badgeVariants({ variant: 'default' }),
+                  'bg-muted text-muted-foreground border'
+                )}
+                style={{ fontSize: '0.65rem', fontWeight: 400 }}
+              >
                 {FOCUS_LABELS[insight.focus] ?? insight.focus}
               </span>
             )}

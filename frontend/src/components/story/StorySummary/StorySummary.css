@@ -224,3 +224,27 @@
     flex-basis: auto;
   }
 }
+
+/* Dark theme: the same states as tints, so the tags don't glare. */
+[data-theme='dark'] .tag-ANSWERED {
+  background: rgb(34 197 94 / 0.18);
+  color: #86efac;
+}
+[data-theme='dark'] .tag-RULED_OUT {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+[data-theme='dark'] .tag-OPEN {
+  background: rgb(245 158 11 / 0.18);
+  color: #fcd34d;
+}
+[data-theme='dark'] .tag-NOT_OBSERVABLE {
+  color: var(--muted-foreground);
+  border-color: #6b7280;
+}
+[data-theme='dark'] .seg-RULED_OUT {
+  background: #4b5563;
+}
+[data-theme='dark'] .seg-NOT_OBSERVABLE {
+  background: repeating-linear-gradient(135deg, var(--card) 0 4px, #4b5563 4px 8px);
+}

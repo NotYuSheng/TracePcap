@@ -182,14 +182,6 @@
   gap: 6px;
 }
 
-.ng-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: 0 0 4px currentColor;
-}
-
 /* Line swatch for edge-protocol legend entries — a rule, not a dot, so it reads
    as a connection stroke rather than a node. */
 .ng-legend-line {
@@ -279,17 +271,6 @@
   font-style: italic;
 }
 
-/* ── Monitor modal diagram — fill fixed-height parent exactly ── */
-.monitor-diagram-graph {
-  position: relative;
-  border-radius: 0.375rem;
-  overflow: hidden;
-}
-
-.monitor-diagram-graph .network-graph-wrapper {
-  height: 100%;
-}
-
 /* ── CSS fullscreen card support ───────────────────────────── */
 .nd-css-fullscreen {
   position: fixed !important;
@@ -309,26 +290,6 @@
 
 .nd-css-fullscreen .network-diagram-graph-body .network-graph-wrapper {
   height: 100%;
-}
-
-/* Diagram fullscreen launched from inside the monitor dialog. Like the heatmap's
-   over-modal variant, it must stack ABOVE Bootstrap's modal (~1055); the shared
-   .nd-css-fullscreen sits at 1040 and would render behind the dialog. */
-.nd-css-fullscreen-over-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1080;
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--tp-surface, #fff);
-  margin: 0;
-  padding: 1rem;
-}
-
-.nd-css-fullscreen-over-modal .monitor-diagram-graph {
-  flex: 1;
-  min-height: 0;
 }
 
 /* Legend entries are toggles: click one to highlight its nodes or edges. */

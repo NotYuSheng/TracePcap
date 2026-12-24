@@ -3,7 +3,22 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Container, Dropdown, Form, Modal } from '@govtechsg/sgds-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -18,6 +33,7 @@ import { CreateNetworkModal } from '@/components/monitor/CreateNetworkModal/Crea
 import { EditNetworkModal } from '@/components/monitor/EditNetworkModal/EditNetworkModal';
 import { ImportNetworkDrawer } from '@/components/monitor/ImportNetworkDrawer/ImportNetworkDrawer';
 import { describeImport } from '@/components/monitor/ImportNetworkDrawer/describeImport';
+import { ArrowDownToLineIcon, EllipsisIcon, PlusIcon, WorkflowIcon } from 'lucide-react';
 
 const POLL_MS = 30_000;
 
@@ -101,7 +117,12 @@ export const MonitorPage = () => {
 
   const handleUpdate = async (name: string, description: string) => {
     if (!editNetwork) return;
-    const updated = await monitorService.updateNetwork(editNetwork.id, name, description, editNetwork.editVersion);
+    const updated = await monitorService.updateNetwork(
+      editNetwork.id,
+      name,
+      description,
+      editNetwork.editVersion
+    );
     setNetworks(prev => prev.map(n => (n.id === updated.id ? updated : n)));
     setEditNetwork(null);
   };
@@ -125,26 +146,28 @@ export const MonitorPage = () => {
   const count = (f: NetworkFilter) => networks.filter(n => matchesFilter(n, f)).length;
 
   return (
-    <Container className="py-4 monitor-page">
-      <div className="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
+    <div className="mx-auto w-full max-w-screen-xl px-3 py-6 monitor-page">
+      <div className="flex justify-between items-end mb-4 flex-wrap gap-4">
         <div>
           <h1 className="monitor-title">Monitored networks</h1>
-          <p className="text-muted mb-0">
+          <p className="text-muted-foreground mb-0">
             Captures of the same network over time, each compared with the one before.
           </p>
         </div>
-        <div className="d-flex align-items-center">
+        <div className="flex items-center">
           <Button
+            variant="outline"
             type="button"
-            variant="outline-secondary"
-            className="me-2"
+            className="mr-2"
             onClick={() => setShowImport(true)}
             disabled={!create.allowed}
           >
-            <i className="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Import
+            <ArrowDownToLineIcon aria-hidden="true" className="mr-1" />
+            Import
           </Button>
-          <Button type="button" variant="primary" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
-            <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>New network
+          <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
+            <PlusIcon aria-hidden="true" className="mr-1" />
+            New network
           </Button>
           <PermissionLock action="NETWORK_CREATE" />
         </div>
@@ -175,25 +198,26 @@ export const MonitorPage = () => {
       />
 
       {loading ? (
-        <div className="text-center py-5">
+        <div className="text-center py-12">
           <Spinner animation="border" className="text-primary" />
         </div>
       ) : networks.length === 0 ? (
-        <div className="text-center py-5 text-muted">
-          <i className="bi bi-diagram-3 display-4 d-block mb-3" aria-hidden="true"></i>
+        <div className="text-center py-12 text-muted-foreground">
+          <WorkflowIcon aria-hidden="true" className="text-5xl font-light block mx-auto mb-4" />
           <h2 className="h5">No networks yet</h2>
           <p>
             A network collects captures of the same place over time. TracePcap compares each one
             with the last and flags what changed.
           </p>
-          <Button type="button" variant="primary" onClick={() => setShowCreate(true)}>
-            <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Create your first network
+          <Button type="button" onClick={() => setShowCreate(true)}>
+            <PlusIcon aria-hidden="true" className="mr-1" />
+            Create your first network
           </Button>
         </div>
       ) : (
         <>
           <div className="monitor-toolbar">
-            <div role="group" aria-label="Show" className="d-flex gap-2 flex-wrap">
+            <div role="group" aria-label="Show" className="flex gap-2 flex-wrap">
               {FILTERS.map(f => (
                 <button
                   key={f.key}
@@ -206,10 +230,9 @@ export const MonitorPage = () => {
                 </button>
               ))}
             </div>
-            <Form.Control
+            <Input
               type="search"
-              size="sm"
-              className="monitor-search"
+              className="h-8 text-sm monitor-search"
               placeholder="Search networks"
               aria-label="Search networks"
               value={query}
@@ -218,8 +241,8 @@ export const MonitorPage = () => {
           </div>
 
           <div className="monitor-table-card">
-            <div className="table-responsive">
-              <table className="table align-middle mb-0 monitor-table">
+            <div className="overflow-x-auto">
+              <table className="data-table align-middle mb-0 monitor-table">
                 <thead>
                   <tr>
                     <th scope="col">Network</th>
@@ -228,7 +251,7 @@ export const MonitorPage = () => {
                     <th scope="col">Last capture</th>
                     <th scope="col">Devices</th>
                     <th scope="col">
-                      <span className="visually-hidden">Actions</span>
+                      <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
@@ -243,7 +266,10 @@ export const MonitorPage = () => {
                         className="monitor-row"
                         onClick={e => {
                           // The whole row opens the network; its own buttons and links still act alone.
-                          if ((e.target as HTMLElement).closest('a, button, .dropdown-menu'))
+                          // Clicks in its portalled menu and dialogs bubble here through React, but
+                          // aren't inside the row's DOM.
+                          const target = e.target as HTMLElement;
+                          if (!e.currentTarget.contains(target) || target.closest('a, button'))
                             return;
                           navigate(`/monitor/${n.id}`);
                         }}
@@ -252,14 +278,16 @@ export const MonitorPage = () => {
                           <Link to={`/monitor/${n.id}`} className="monitor-name">
                             {n.name}
                           </Link>
-                          {n.description && <div className="small text-muted">{n.description}</div>}
+                          {n.description && (
+                            <div className="text-sm text-muted-foreground">{n.description}</div>
+                          )}
                         </td>
                         <td>
                           <span className={`monitor-pill monitor-pill-${st.key}`}>{st.label}</span>
                         </td>
                         <td>
                           {caps.length === 0 ? (
-                            <span className="small text-muted">None</span>
+                            <span className="text-sm text-muted-foreground">None</span>
                           ) : (
                             <span
                               className="monitor-track"
@@ -272,103 +300,135 @@ export const MonitorPage = () => {
                                   aria-hidden="true"
                                 />
                               ))}
-                              <span className="small text-muted ms-1">{caps.length}</span>
+                              <span className="text-sm text-muted-foreground ml-1">
+                                {caps.length}
+                              </span>
                             </span>
                           )}
                         </td>
                         <td>
                           {last ? (
                             <>
-                              <div>
-                                {last.capturedAt
-                                  ? formatDate(last.capturedAt)
-                                  : '—'}
-                              </div>
-                              <div className="small text-muted text-truncate monitor-file">
+                              <div>{last.capturedAt ? formatDate(last.capturedAt) : '—'}</div>
+                              <div className="text-sm text-muted-foreground truncate monitor-file">
                                 {last.fileName}
                               </div>
                             </>
                           ) : (
-                            <span className="text-muted">Never</span>
+                            <span className="text-muted-foreground">Never</span>
                           )}
                         </td>
                         <td className="monitor-num">
                           {deviceCounts[n.id] ?? (caps.length === 0 ? 0 : '…')}
                         </td>
-                        <td className="text-end text-nowrap">
+                        <td className="text-right whitespace-nowrap">
                           {st.to.includes('add=1') && !addCaptures.allowed ? (
-                            <Button size="sm" variant="outline-secondary" disabled>
+                            <Button variant="outline" size="sm" disabled>
                               {st.action}
                             </Button>
                           ) : (
                             <Link
                               to={st.to}
-                              className={`btn btn-sm ${st.key === 'review' || st.key === 'critical' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                              className={buttonVariants({
+                                variant:
+                                  st.key === 'review' || st.key === 'critical'
+                                    ? 'default'
+                                    : 'outline',
+                                size: 'sm',
+                              })}
                             >
                               {st.action}
                             </Link>
                           )}
-                          {addCaptures.allowed && (st.key === 'review' || st.key === 'critical' || st.key === 'clear') && (
-                            <Link
-                              to={`/monitor/${n.id}?add=1`}
-                              className="btn btn-sm btn-outline-secondary ms-2"
-                            >
-                              Add a capture
-                            </Link>
-                          )}
-                          <Dropdown align="end" className="d-inline-block ms-2">
-                            <Dropdown.Toggle
-                              variant="outline-secondary"
-                              size="sm"
-                              className="monitor-more"
-                              id={`network-more-${n.id}`}
-                              aria-label={`More for ${n.name}`}
-                            >
-                              <i className="bi bi-three-dots" aria-hidden="true"></i>
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu popperConfig={{ strategy: 'fixed' }} renderOnMount>
-                              <Dropdown.Item onClick={() => setEditNetwork(n)} disabled={!rename.allowed}>
+                          {addCaptures.allowed &&
+                            (st.key === 'review' ||
+                              st.key === 'critical' ||
+                              st.key === 'clear') && (
+                              <Link
+                                to={`/monitor/${n.id}?add=1`}
+                                className={cn(
+                                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                                  'ml-2'
+                                )}
+                              >
+                                Add a capture
+                              </Link>
+                            )}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="monitor-more"
+                                id={`network-more-${n.id}`}
+                                aria-label={`More for ${n.name}`}
+                              >
+                                <EllipsisIcon aria-hidden="true" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onSelect={() => setEditNetwork(n)}
+                                disabled={!rename.allowed}
+                              >
                                 Rename
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                onClick={() =>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() =>
                                   monitorService
                                     .exportNetwork(n.id, n.name)
                                     .catch(() => setError(`“${n.name}” couldn't be exported.`))
                                 }
+                                className="flex-col items-start gap-0.5"
                               >
                                 Export bundle
-                                <span className="d-block small text-muted">To import on another TracePcap</span>
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                href={directApiUrl(MONITOR_ENDPOINTS.NETWORK_BUNDLE_ARCHIVE(n.id))}
-                                download
-                                disabled={!exportPackets.allowed}
-                              >
-                                Export with captures
-                                <span className="d-block small text-muted">
-                                  {exportPackets.allowed ? 'A .tar with every capture in it' : "Your roles can't export packets"}
+                                <span className="block text-sm text-muted-foreground">
+                                  To import on another TracePcap
                                 </span>
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                className={remove.allowed ? 'text-danger' : undefined}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                asChild
+                                disabled={!exportPackets.allowed}
+                                className="flex-col items-start gap-0.5"
+                              >
+                                <a
+                                  href={directApiUrl(
+                                    MONITOR_ENDPOINTS.NETWORK_BUNDLE_ARCHIVE(n.id)
+                                  )}
+                                  download
+                                >
+                                  Export with captures
+                                  <span className="block text-sm text-muted-foreground">
+                                    {exportPackets.allowed
+                                      ? 'A .tar with every capture in it'
+                                      : "Your roles can't export packets"}
+                                  </span>
+                                </a>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className={cn(
+                                  'flex-col items-start gap-0.5',
+                                  remove.allowed && 'text-destructive'
+                                )}
                                 disabled={!remove.allowed}
-                                onClick={() => setConfirmDeleteId(n.id)}
+                                onSelect={() => setConfirmDeleteId(n.id)}
                               >
                                 Delete
                                 {!remove.allowed && (
-                                  <span className="d-block small text-muted">Your roles can't delete networks</span>
+                                  <span className="block text-sm text-muted-foreground">
+                                    Your roles can't delete networks
+                                  </span>
                                 )}
-                              </Dropdown.Item>
-                            </Dropdown.Menu>
-                          </Dropdown>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </td>
                       </tr>
                     );
                   })}
                   {shown.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center text-muted py-4">
+                      <td colSpan={6} className="text-center text-muted-foreground py-6">
                         No networks match.
                       </td>
                     </tr>
@@ -394,9 +454,7 @@ export const MonitorPage = () => {
               <span className="monitor-dot monitor-dot-critical" aria-hidden="true" />
               Critical change
             </span>
-            {lastUpdated && (
-              <span className="ms-auto">Updated {formatClock(lastUpdated)}</span>
-            )}
+            {lastUpdated && <span className="ml-auto">Updated {formatClock(lastUpdated)}</span>}
           </div>
         </>
       )}
@@ -415,37 +473,45 @@ export const MonitorPage = () => {
         onSave={handleUpdate}
       />
 
-      <Modal show={!!confirmDeleteId} onHide={() => setConfirmDeleteId(null)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete Network</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p className="mb-0">
-            Are you sure you want to delete{' '}
-            <strong>{networks.find(n => n.id === confirmDeleteId)?.name}</strong>? The original PCAP
-            files will not be deleted.
-          </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            type="button"
-            variant="outline-secondary"
-            onClick={() => setConfirmDeleteId(null)}
-            disabled={deleting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="outline-danger"
-            onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
-            disabled={deleting}
-          >
-            {deleting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
-    </Container>
+      <Dialog
+        open={!!confirmDeleteId}
+        onOpenChange={open => {
+          if (!open) setConfirmDeleteId(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete Network</DialogTitle>
+          </DialogHeader>
+          <div>
+            <p className="mb-0">
+              Are you sure you want to delete{' '}
+              <strong>{networks.find(n => n.id === confirmDeleteId)?.name}</strong>? The original
+              PCAP files will not be deleted.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setConfirmDeleteId(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
+              disabled={deleting}
+              className="text-destructive"
+            >
+              {deleting ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };

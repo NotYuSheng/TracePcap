@@ -65,7 +65,7 @@
 }
 
 /* A tab that holds several sections stacks their cards. */
-.network-page .analysis-body > .card + .card {
+.network-page .analysis-body > [data-slot='card'] + [data-slot='card'] {
   margin-top: 1rem;
 }
 
@@ -128,8 +128,9 @@
 }
 
 /* Settings drawer: expected state and subnets have tables, so it is wider than a filter drawer. */
-.modal-dialog.side-drawer.network-settings-drawer {
+.side-drawer.network-settings-drawer {
   width: 760px;
+  max-width: 100vw;
 }
 
 .network-settings-section {

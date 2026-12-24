@@ -2,10 +2,19 @@ import { formatClock } from '@/utils/formatters/time';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { Fragment, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
-import { Badge, Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import type { Conversation, ConversationGeoInfo, HostClassification, HostIdentity, IdsAlert, TlsCertificate } from '@/types';
+import type {
+  Conversation,
+  ConversationGeoInfo,
+  HostClassification,
+  HostIdentity,
+  IdsAlert,
+  TlsCertificate,
+} from '@/types';
 import { alertsFiredNote, groupIdsAlerts } from './idsAlertGroups';
 import { anomalyWords, groupAnomalies } from './anomalyWords';
 import { getExtractionsByConversation } from '@features/extractedFiles/services/extractedFilesService';
@@ -31,6 +40,8 @@ import { isPrivateIp } from '@/utils/ipClassification';
 import type { DeviceType } from '@/types';
 import './ConversationDetail.css';
 import { CONNECTION_OUTCOME_WORDS } from '@/features/conversation/connectionOutcome';
+import { ChevronRightIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface ConversationDetailProps {
   conversation: Conversation;
@@ -53,17 +64,22 @@ function countryFlag(code: string): string {
     .join('');
 }
 
-const GEO_SOURCE_INFO: Record<string, { label: string; title: string; description: string; bg: string }> = {
+const GEO_SOURCE_INFO: Record<
+  string,
+  { label: string; title: string; description: string; bg: string }
+> = {
   ipinfo: {
     label: 'ipinfo.io',
     title: 'Geo source: ipinfo.io',
-    description: 'Location was resolved by calling the ipinfo.io API, which this install has opted in to (GEO_FORCE_OFFLINE=false). Results are cached locally so repeat lookups do not require another API call.',
+    description:
+      'Location was resolved by calling the ipinfo.io API, which this install has opted in to (GEO_FORCE_OFFLINE=false). Results are cached locally so repeat lookups do not require another API call.',
     bg: '#198754',
   },
   mmdb: {
     label: 'Offline DB',
     title: 'Geo source: Offline database',
-    description: 'Location was resolved using the bundled DB-IP Lite database, the default: nothing leaves this machine. Accuracy may be lower, especially for cloud provider IPs.',
+    description:
+      'Location was resolved using the bundled DB-IP Lite database, the default: nothing leaves this machine. Accuracy may be lower, especially for cloud provider IPs.',
     bg: '#6c757d',
   },
 };
@@ -79,53 +95,64 @@ function GeoSourceBadge({ source }: { source?: string }) {
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (popoverPos) { setPopoverPos(null); return; }
+    if (popoverPos) {
+      setPopoverPos(null);
+      return;
+    }
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const popW = 260;
     const popH = 120;
     const left = Math.min(rect.right - popW, window.innerWidth - popW - 8);
-    const top = rect.bottom + 6 + popH > window.innerHeight
-      ? rect.top - popH - 6
-      : rect.bottom + 6;
+    const top = rect.bottom + 6 + popH > window.innerHeight ? rect.top - popH - 6 : rect.bottom + 6;
     setPopoverPos({ top, left: Math.max(8, left) });
   };
 
   return (
     <>
       <Badge
-        className="ms-2"
+        className="ml-2"
         style={{ backgroundColor: info.bg, color: '#fff', fontSize: '0.7em', cursor: 'pointer' }}
         onClick={handleClick}
       >
         {info.label}
       </Badge>
-      {popoverPos && createPortal(
-        <div
-          ref={popoverRef}
-          style={{
-            position: 'fixed',
-            top: popoverPos.top,
-            left: popoverPos.left,
-            zIndex: 9999,
-            background: 'var(--tp-surface)',
-            border: '1px solid var(--tp-border)',
-            borderRadius: 6,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            padding: '10px 12px',
-            width: 260,
-            fontSize: 11,
-            color: 'var(--tp-text)',
-          }}
-          onClick={e => e.stopPropagation()}
-        >
-          <div className="fw-semibold mb-1" style={{ fontSize: 12 }}>{info.title}</div>
-          <div className="text-muted">{info.description}</div>
-          <div className="text-end mt-2">
-            <Button size="sm" variant="outline-secondary" style={{ fontSize: 10, padding: '1px 8px' }} onClick={() => setPopoverPos(null)}>Close</Button>
-          </div>
-        </div>,
-        document.body
-      )}
+      {popoverPos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{
+              position: 'fixed',
+              top: popoverPos.top,
+              left: popoverPos.left,
+              zIndex: 9999,
+              background: 'var(--tp-surface)',
+              border: '1px solid var(--tp-border)',
+              borderRadius: 6,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              padding: '10px 12px',
+              width: 260,
+              fontSize: 11,
+              color: 'var(--tp-text)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="font-semibold mb-1" style={{ fontSize: 12 }}>
+              {info.title}
+            </div>
+            <div className="text-muted-foreground">{info.description}</div>
+            <div className="text-right mt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                style={{ fontSize: 10, padding: '1px 8px' }}
+                onClick={() => setPopoverPos(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
@@ -136,7 +163,9 @@ function GeoInfoRows({ geo, label, ip }: { geo?: ConversationGeoInfo; label: str
     return (
       <>
         <dt>{label}</dt>
-        <dd><span className="text-muted">Internal (private)</span></dd>
+        <dd>
+          <span className="text-muted-foreground">Internal (private)</span>
+        </dd>
       </>
     );
   }
@@ -145,9 +174,9 @@ function GeoInfoRows({ geo, label, ip }: { geo?: ConversationGeoInfo; label: str
       <dt>{label}</dt>
       <dd>
         {countryFlag(geo.countryCode)} {geo.country} ({geo.countryCode})
-        {geo.asn && <small className="text-muted ms-2">{geo.asn}</small>}
+        {geo.asn && <small className="text-muted-foreground ml-2">{geo.asn}</small>}
         <GeoSourceBadge source={geo.geoSource} />
-        {geo.org && <small className="text-muted d-block">{geo.org}</small>}
+        {geo.org && <small className="text-muted-foreground block">{geo.org}</small>}
       </dd>
     </>
   );
@@ -203,7 +232,9 @@ function HostFlowCard({
   const inner = (
     <>
       {confidence != null && !contested && identity?.basis !== 'HUMAN' && (
-        <span className="cd-conf-pill">{confidence}% {confidenceWord(confidence)}</span>
+        <span className="cd-conf-pill">
+          {confidence}% {confidenceWord(confidence)}
+        </span>
       )}
       <span className={`cd-host-role cd-role-${role}`}>
         {role === 'client' ? 'Client · initiated' : 'Server · responded'}
@@ -213,14 +244,23 @@ function HostFlowCard({
       {label && (
         <span className="cd-identity">
           <span className="cd-identity-ico" style={{ backgroundColor: iconColor }}>
-            <i className={`bi ${deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'}`} aria-hidden="true" />
+            <Icon
+              name={deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'}
+              aria-hidden="true"
+            />
           </span>
           <span className="cd-identity-who">
             <strong>{label}</strong>
-            <small className="text-muted">
+            <small className="text-muted-foreground">
               {contested ? (
-                <span className="cd-contested"><i className="bi bi-exclamation-triangle" aria-hidden="true" /> contested</span>
-              ) : identity?.basis === 'HUMAN' ? 'Identity · confirmed' : 'Identity'}
+                <span className="cd-contested">
+                  <TriangleAlertIcon aria-hidden="true" /> contested
+                </span>
+              ) : identity?.basis === 'HUMAN' ? (
+                'Identity · confirmed'
+              ) : (
+                'Identity'
+              )}
             </small>
           </span>
         </span>
@@ -232,7 +272,12 @@ function HostFlowCard({
   // Interactive only when there is a modal to open (needs a fileId). Otherwise a plain, non-focusable
   // card so the click affordance is never a dead end.
   return onOpen ? (
-    <button type="button" className="cd-host" onClick={onOpen} aria-label={`Open full details for ${ip}`}>
+    <button
+      type="button"
+      className="cd-host"
+      onClick={onOpen}
+      aria-label={`Open full details for ${ip}`}
+    >
       {inner}
     </button>
   ) : (
@@ -257,7 +302,11 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
               {cert.keyType}
               {cert.keyBits ? ` ${cert.keyBits}-bit` : ''}
             </small>
-            {cert.weakKey && <Badge bg="danger" className="ms-1">Weak key</Badge>}
+            {cert.weakKey && (
+              <Badge variant="danger" className="ml-1">
+                Weak key
+              </Badge>
+            )}
           </dd>
         </>
       )}
@@ -266,14 +315,18 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
           <dt>Signature</dt>
           <dd>
             <small>{cert.signatureAlgorithm}</small>
-            {cert.weakSignature && <Badge bg="danger" className="ms-1">SHA-1/MD5</Badge>}
+            {cert.weakSignature && (
+              <Badge variant="danger" className="ml-1">
+                SHA-1/MD5
+              </Badge>
+            )}
           </dd>
         </>
       )}
       <dt>Signed by</dt>
       <dd data-testid="tls-cert-signer">
         {cert.selfSigned ? (
-          <Badge bg="warning" text="dark">Self-signed</Badge>
+          <Badge variant="warning">Self-signed</Badge>
         ) : (
           <small>
             A CA ({cert.chainLength} certificate{cert.chainLength === 1 ? '' : 's'} sent)
@@ -284,12 +337,14 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
         <>
           <dt>Names</dt>
           <dd data-testid="tls-cert-sans">
-            <small className="text-break">
+            <small className="break-words">
               {cert.sans.slice(0, MAX_SHOWN).join(', ')}
               {cert.sans.length > MAX_SHOWN && ` +${cert.sans.length - MAX_SHOWN} more`}
             </small>
             {cert.coversServerName === false && (
-              <Badge bg="danger" className="ms-1">Doesn't cover the server name</Badge>
+              <Badge variant="danger" className="ml-1">
+                Doesn't cover the server name
+              </Badge>
             )}
           </dd>
         </>
@@ -318,7 +373,10 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
         padding: '1px 6px',
         ...(bg
           ? { color: '#fff', background: bg }
-          : { color: 'var(--bs-secondary-color, #6c757d)', border: '1px solid var(--bs-border-color, #dee2e6)' }),
+          : {
+              color: 'var(--muted-foreground)',
+              border: '1px solid var(--border)',
+            }),
       }}
     >
       {children}
@@ -333,22 +391,26 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
 function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: string }) {
   const groups = groupIdsAlerts(alerts);
   return (
-    <ul className="list-unstyled mb-0 d-flex flex-column gap-2" data-testid="ids-alerts">
+    <ul className="list-none pl-0 mb-0 flex flex-col gap-2" data-testid="ids-alerts">
       {groups.map((g, i) => {
         const a = g.first;
         const fromServer = a.srcIp != null && a.srcIp !== clientIp;
         return (
-          <li key={i} className="border-bottom pb-2">
-            <div className="d-flex align-items-start gap-2 flex-wrap">
-              <small className="fw-semibold text-break flex-grow-1" style={{ minWidth: 0 }}>{a.signature}</small>
+          <li key={i} className="border-b pb-2">
+            <div className="flex items-start gap-2 flex-wrap">
+              <small className="font-semibold break-words grow" style={{ minWidth: 0 }}>
+                {a.signature}
+              </small>
               {a.signatureSeverity && (
-                <RatingChip bg={SIGNATURE_SEVERITY_BG[a.signatureSeverity] ?? '#6c757d'}>{a.signatureSeverity}</RatingChip>
+                <RatingChip bg={SIGNATURE_SEVERITY_BG[a.signatureSeverity] ?? '#6c757d'}>
+                  {a.signatureSeverity}
+                </RatingChip>
               )}
               {a.confidence && <RatingChip>{a.confidence} confidence</RatingChip>}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+            <div className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
               {a.category && <span>{a.category} · </span>}
-              <span>{fromServer ? 'on the server\'s reply' : 'on the client\'s request'}</span>
+              <span>{fromServer ? "on the server's reply" : "on the client's request"}</span>
               <span> · sid {a.sid}</span>
               {g.from != null && (
                 <span>
@@ -366,12 +428,17 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
               </div>
             )}
             {a.httpUrl && (
-              <div style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }} data-testid="ids-alert-request">
+              <div
+                style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }}
+                data-testid="ids-alert-request"
+              >
                 <code>
                   {a.httpMethod ? `${a.httpMethod} ` : ''}
                   {a.httpUrl}
                 </code>
-                {a.httpStatus != null && <span className="text-muted"> → {a.httpStatus}</span>}
+                {a.httpStatus != null && (
+                  <span className="text-muted-foreground"> → {a.httpStatus}</span>
+                )}
               </div>
             )}
           </li>
@@ -397,7 +464,7 @@ function MetaGroup({
       <summary>
         <span>{title}</span>
         {note && <span className="cd-group-note">{note}</span>}
-        <i className="bi bi-chevron-right cd-group-chev" aria-hidden="true" />
+        <ChevronRightIcon aria-hidden="true" className="cd-group-chev" />
       </summary>
       <div className="cd-group-body">{children}</div>
     </details>
@@ -449,7 +516,7 @@ export const ConversationDetail = ({
   const packetPageClamped = Math.min(packetPage, Math.max(1, packetTotalPages));
   const visiblePackets = allPackets.slice(
     (packetPageClamped - 1) * packetPageSize,
-    packetPageClamped * packetPageSize,
+    packetPageClamped * packetPageSize
   );
 
   // Switching conversations: reset the packet page and collapse any expanded hex row so the new
@@ -511,24 +578,24 @@ export const ConversationDetail = ({
 
   return (
     <div className="conversation-detail">
-      <Card className={bare ? 'mb-4 cd-bare' : 'mb-4'}>
-        <Card.Header
-          className={`d-flex align-items-center justify-content-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}
+      <Card className={bare ? 'mb-6 cd-bare' : 'mb-6'}>
+        <CardHeader
+          className={`flex items-center justify-between${bare && !(extractedCount && fileId) ? ' hidden' : ''}`}
         >
-          <h5 className={bare ? 'visually-hidden' : 'mb-0'}>Conversation Details</h5>
+          <h5 className={bare ? 'sr-only' : 'mb-0'}>Conversation Details</h5>
           {extractedCount != null && extractedCount > 0 && fileId && (
             <Button
+              variant="outline"
               size="sm"
-              variant="outline-warning"
               onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               title="Files extracted from this conversation's stream"
             >
-              <i className="bi bi-file-earmark-arrow-down me-1"></i>
+              <FileDownIcon className="mr-1" aria-hidden="true" />
               {extractedCount} extracted file{extractedCount !== 1 ? 's' : ''}
             </Button>
           )}
-        </Card.Header>
-        <Card.Body>
+        </CardHeader>
+        <CardContent>
           {/* Flow header — the two hosts facing each other across the connection. Each host opens
               the shared host-detail modal (identity + evidence axes + adjudication). */}
           <div className="cd-flow">
@@ -542,7 +609,9 @@ export const ConversationDetail = ({
             />
 
             <div className="cd-connector">
-              <span className="cd-conn-arrow" aria-hidden="true">→</span>
+              <span className="cd-conn-arrow" aria-hidden="true">
+                →
+              </span>
               {(() => {
                 const bg = getProtocolColor(conversation.protocol.name);
                 return (
@@ -553,22 +622,26 @@ export const ConversationDetail = ({
                 );
               })()}
               {conversation.appName && (
-                <Badge style={{ backgroundColor: getAppColor(conversation.appName), color: getTextColor(getAppColor(conversation.appName)) }}>
+                <Badge
+                  style={{
+                    backgroundColor: getAppColor(conversation.appName),
+                    color: getTextColor(getAppColor(conversation.appName)),
+                  }}
+                >
                   {conversation.appName}
                 </Badge>
               )}
               {conversation.vlanId != null && (
-                <Badge bg="secondary">
-                  VLAN {conversation.vlanId}
-                </Badge>
+                <Badge variant="secondary">VLAN {conversation.vlanId}</Badge>
               )}
               {conversation.fragmentedPackets != null && conversation.fragmentedPackets > 0 && (
-                <Badge bg="warning" text="dark">
+                <Badge variant="warning">
                   {plural(conversation.fragmentedPackets, 'IP fragment')}
                 </Badge>
               )}
               <span className="cd-conn-stats">
-                {conversation.packetCount.toLocaleString()} pkts · {formatBytes(conversation.totalBytes)}
+                {conversation.packetCount.toLocaleString()} pkts ·{' '}
+                {formatBytes(conversation.totalBytes)}
               </span>
             </div>
 
@@ -589,21 +662,44 @@ export const ConversationDetail = ({
             (conversation.suricataAlerts?.length ?? 0) > 0 ||
             (conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now())) && (
             <div className="cd-sec-strip">
-              <span className="cd-sec-lead"><i className="bi bi-exclamation-triangle-fill" /> Security signals</span>
+              <span className="cd-sec-lead">
+                <TriangleAlertIcon aria-hidden="true" /> Security signals
+              </span>
               {conversation.flowRisks?.map(risk => (
-                <span key={risk} className="cd-chip" style={{ backgroundColor: RISK_BADGE.bg, color: RISK_BADGE.text }}>{risk}</span>
+                <span
+                  key={risk}
+                  className="cd-chip"
+                  style={{ backgroundColor: RISK_BADGE.bg, color: RISK_BADGE.text }}
+                >
+                  {risk}
+                </span>
               ))}
               {conversation.customSignatures?.map(rule => {
                 const { bg, text } = getSeverityColor(signatureSeverities[rule]);
-                return <span key={rule} className="cd-chip" style={{ backgroundColor: bg, color: text }}>{rule.replace(/_/g, ' ')}<RuleScopeTag scope={signatureScopes[rule]} /></span>;
+                return (
+                  <span key={rule} className="cd-chip" style={{ backgroundColor: bg, color: text }}>
+                    {rule.replace(/_/g, ' ')}
+                    <RuleScopeTag scope={signatureScopes[rule]} />
+                  </span>
+                );
               })}
               {conversation.suricataAlerts?.map(alert => (
-                <span key={alert} className="cd-chip" style={{ backgroundColor: IDS_BADGE.bg, color: IDS_BADGE.text }}>{alert}</span>
+                <span
+                  key={alert}
+                  className="cd-chip"
+                  style={{ backgroundColor: IDS_BADGE.bg, color: IDS_BADGE.text }}
+                >
+                  {alert}
+                </span>
               ))}
               {conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now() && (
-                <span className="cd-chip" style={{ backgroundColor: '#dc2626', color: '#fff' }}>Expired certificate</span>
+                <span className="cd-chip" style={{ backgroundColor: '#dc2626', color: '#fff' }}>
+                  Expired certificate
+                </span>
               )}
-              {(conversation.suricataAlerts?.length ?? 0) > 0 && <SuricataRulesetNote className="w-100 mt-1" />}
+              {(conversation.suricataAlerts?.length ?? 0) > 0 && (
+                <SuricataRulesetNote className="w-full mt-1" />
+              )}
             </div>
           )}
 
@@ -611,8 +707,10 @@ export const ConversationDetail = ({
           <div className="cd-groups">
             <MetaGroup title="Timing &amp; Volume" defaultOpen>
               <dl className="cd-kv">
-                <dt>Packets</dt><dd>{conversation.packetCount.toLocaleString()}</dd>
-                <dt>Bytes</dt><dd>{formatBytes(conversation.totalBytes)}</dd>
+                <dt>Packets</dt>
+                <dd>{conversation.packetCount.toLocaleString()}</dd>
+                <dt>Bytes</dt>
+                <dd>{formatBytes(conversation.totalBytes)}</dd>
                 {conversation.bytesSrcToDst != null && conversation.bytesDstToSrc != null && (
                   <>
                     {/* Which way the bytes went (#1260): a big download and an upload look
@@ -620,23 +718,29 @@ export const ConversationDetail = ({
                     <dt>Sent</dt>
                     <dd data-testid="bytes-src-to-dst">
                       {formatBytes(conversation.bytesSrcToDst)}
-                      {conversation.packetsSrcToDst != null && <> in {plural(conversation.packetsSrcToDst, 'packet')}</>}{' '}
-                      <small className="text-muted">by {source.ip}</small>
+                      {conversation.packetsSrcToDst != null && (
+                        <> in {plural(conversation.packetsSrcToDst, 'packet')}</>
+                      )}{' '}
+                      <small className="text-muted-foreground">by {source.ip}</small>
                     </dd>
                     <dt>Received</dt>
                     <dd data-testid="bytes-dst-to-src">
                       {formatBytes(conversation.bytesDstToSrc)}
-                      {conversation.packetsDstToSrc != null && <> in {plural(conversation.packetsDstToSrc, 'packet')}</>}{' '}
-                      <small className="text-muted">from {destination.ip}</small>
+                      {conversation.packetsDstToSrc != null && (
+                        <> in {plural(conversation.packetsDstToSrc, 'packet')}</>
+                      )}{' '}
+                      <small className="text-muted-foreground">from {destination.ip}</small>
                     </dd>
                   </>
                 )}
-                <dt>Start</dt><dd>{formatTimestamp(conversation.startTime)}</dd>
+                <dt>Start</dt>
+                <dd>{formatTimestamp(conversation.startTime)}</dd>
                 {conversation.connectionOutcome && (
                   <>
                     <dt>Connection</dt>
                     <dd data-testid="connection-outcome">
-                      {CONNECTION_OUTCOME_WORDS[conversation.connectionOutcome] ?? conversation.connectionOutcome}
+                      {CONNECTION_OUTCOME_WORDS[conversation.connectionOutcome] ??
+                        conversation.connectionOutcome}
                     </dd>
                   </>
                 )}
@@ -651,11 +755,15 @@ export const ConversationDetail = ({
               )}
             </MetaGroup>
 
-            {((conversation.idsAlerts?.length ?? 0) > 0 || (conversation.idsAlertCount ?? 0) > 0) && (
+            {((conversation.idsAlerts?.length ?? 0) > 0 ||
+              (conversation.idsAlertCount ?? 0) > 0) && (
               <div style={{ gridColumn: '1 / -1' }}>
                 <MetaGroup
                   title="IDS alerts"
-                  note={alertsFiredNote(conversation.idsAlerts?.length ?? 0, conversation.idsAlertCount)}
+                  note={alertsFiredNote(
+                    conversation.idsAlerts?.length ?? 0,
+                    conversation.idsAlertCount
+                  )}
                   defaultOpen
                 >
                   <IdsAlertRows
@@ -667,12 +775,18 @@ export const ConversationDetail = ({
             )}
 
             {(conversation.anomalies?.length ?? 0) > 0 && (
-              <MetaGroup title="Protocol anomalies" note="malformed or one-sided traffic, not attacks">
-                <ul className="list-unstyled mb-0 d-flex flex-column gap-1" data-testid="protocol-anomalies">
+              <MetaGroup
+                title="Protocol anomalies"
+                note="malformed or one-sided traffic, not attacks"
+              >
+                <ul
+                  className="list-none pl-0 mb-0 flex flex-col gap-1"
+                  data-testid="protocol-anomalies"
+                >
                   {groupAnomalies(conversation.anomalies!).map((g, i) => (
                     <li key={i} style={{ fontSize: '0.8rem' }}>
                       {anomalyWords(g.first.event)}
-                      <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                      <span className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
                         {' '}
                         {[g.first.appProto, g.first.event, g.count > 1 ? `${g.count}×` : null]
                           .filter(Boolean)
@@ -684,8 +798,10 @@ export const ConversationDetail = ({
               </MetaGroup>
             )}
 
-            {(conversation.srcGeo?.countryCode || conversation.dstGeo?.countryCode ||
-              isPrivateIp(source.ip) || isPrivateIp(destination.ip)) && (
+            {(conversation.srcGeo?.countryCode ||
+              conversation.dstGeo?.countryCode ||
+              isPrivateIp(source.ip) ||
+              isPrivateIp(destination.ip)) && (
               <MetaGroup title="Geolocation" defaultOpen>
                 <dl className="cd-kv cd-kv-geo">
                   <GeoInfoRows geo={conversation.srcGeo} label="Src" ip={source.ip} />
@@ -699,9 +815,11 @@ export const ConversationDetail = ({
                 <dl className="cd-kv">
                   <dt>User-Agents</dt>
                   <dd>
-                    <ul className="mb-0 ps-3">
+                    <ul className="mb-0 pl-4">
                       {conversation.httpUserAgents!.map((ua, i) => (
-                        <li key={i}><small className="text-break">{ua}</small></li>
+                        <li key={i}>
+                          <small className="break-words">{ua}</small>
+                        </li>
                       ))}
                     </ul>
                   </dd>
@@ -709,14 +827,23 @@ export const ConversationDetail = ({
               </MetaGroup>
             )}
 
-            {(conversation.ja3Client || conversation.ja3Server || conversation.ja4Client ||
-              conversation.tlsVersion || conversation.tlsIssuer ||
-              conversation.tlsSubject || conversation.tlsNotBefore != null ||
-              conversation.tlsNotAfter != null || conversation.tlsCertificate) && (
+            {(conversation.ja3Client ||
+              conversation.ja3Server ||
+              conversation.ja4Client ||
+              conversation.tlsVersion ||
+              conversation.tlsIssuer ||
+              conversation.tlsSubject ||
+              conversation.tlsNotBefore != null ||
+              conversation.tlsNotAfter != null ||
+              conversation.tlsCertificate) && (
               <MetaGroup
                 title="TLS"
                 defaultOpen
-                note={conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now() ? 'expired' : undefined}
+                note={
+                  conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now()
+                    ? 'expired'
+                    : undefined
+                }
               >
                 <dl className="cd-kv">
                   {conversation.tlsVersion && (
@@ -725,21 +852,54 @@ export const ConversationDetail = ({
                       <dd>
                         <small>{conversation.tlsVersion}</small>
                         {/^(SSL|TLS 1\.[01]$)/.test(conversation.tlsVersion) && (
-                          <Badge bg="warning" text="dark" className="ms-1">Legacy</Badge>
+                          <Badge variant="warning" className="ml-1">
+                            Legacy
+                          </Badge>
                         )}
                       </dd>
                     </>
                   )}
-                  {conversation.tlsIssuer && (<><dt>Issuer</dt><dd><small>{conversation.tlsIssuer}</small></dd></>)}
-                  {conversation.tlsSubject && (<><dt>Subject</dt><dd><small>{conversation.tlsSubject}</small></dd></>)}
-                  {conversation.tlsNotBefore != null && (<><dt>Valid from</dt><dd><small>{formatTimestamp(conversation.tlsNotBefore)}</small></dd></>)}
+                  {conversation.tlsIssuer && (
+                    <>
+                      <dt>Issuer</dt>
+                      <dd>
+                        <small>{conversation.tlsIssuer}</small>
+                      </dd>
+                    </>
+                  )}
+                  {conversation.tlsSubject && (
+                    <>
+                      <dt>Subject</dt>
+                      <dd>
+                        <small>{conversation.tlsSubject}</small>
+                      </dd>
+                    </>
+                  )}
+                  {conversation.tlsNotBefore != null && (
+                    <>
+                      <dt>Valid from</dt>
+                      <dd>
+                        <small>{formatTimestamp(conversation.tlsNotBefore)}</small>
+                      </dd>
+                    </>
+                  )}
                   {conversation.tlsNotAfter != null && (
                     <>
                       <dt>Valid to</dt>
                       <dd>
-                        <small className={conversation.tlsNotAfter < Date.now() ? 'text-danger fw-semibold' : undefined}>
+                        <small
+                          className={
+                            conversation.tlsNotAfter < Date.now()
+                              ? 'text-destructive font-semibold'
+                              : undefined
+                          }
+                        >
                           {formatTimestamp(conversation.tlsNotAfter)}
-                          {conversation.tlsNotAfter < Date.now() && <Badge bg="danger" className="ms-1">Expired</Badge>}
+                          {conversation.tlsNotAfter < Date.now() && (
+                            <Badge variant="danger" className="ml-1">
+                              Expired
+                            </Badge>
+                          )}
                         </small>
                       </dd>
                     </>
@@ -747,14 +907,35 @@ export const ConversationDetail = ({
                   {conversation.tlsCertificate && (
                     <TlsCertificateRows cert={conversation.tlsCertificate} />
                   )}
-                  {conversation.ja3Client && (<><dt>JA3</dt><dd><code className="small">{conversation.ja3Client}</code></dd></>)}
-                  {conversation.ja3Server && (<><dt>JA3S</dt><dd><code className="small">{conversation.ja3Server}</code></dd></>)}
-                  {conversation.ja4Client && (<><dt>JA4</dt><dd><code className="small">{conversation.ja4Client}</code></dd></>)}
+                  {conversation.ja3Client && (
+                    <>
+                      <dt>JA3</dt>
+                      <dd>
+                        <code className="text-sm">{conversation.ja3Client}</code>
+                      </dd>
+                    </>
+                  )}
+                  {conversation.ja3Server && (
+                    <>
+                      <dt>JA3S</dt>
+                      <dd>
+                        <code className="text-sm">{conversation.ja3Server}</code>
+                      </dd>
+                    </>
+                  )}
+                  {conversation.ja4Client && (
+                    <>
+                      <dt>JA4</dt>
+                      <dd>
+                        <code className="text-sm">{conversation.ja4Client}</code>
+                      </dd>
+                    </>
+                  )}
                 </dl>
               </MetaGroup>
             )}
           </div>
-        </Card.Body>
+        </CardContent>
       </Card>
 
       <div className="cd-packets">
@@ -790,10 +971,10 @@ export const ConversationDetail = ({
                   <tr>
                     <th scope="col">#</th>
                     <th scope="col">
-                      <span className="visually-hidden">Direction</span>
+                      <span className="sr-only">Direction</span>
                     </th>
                     <th scope="col">Time</th>
-                    <th scope="col" className="text-end">
+                    <th scope="col" className="text-right">
                       Length
                     </th>
                     <th scope="col">Info</th>
@@ -806,17 +987,27 @@ export const ConversationDetail = ({
                       return (
                         <Fragment key={packet.id}>
                           <tr
-                            ref={packet.packetNumber === highlightPacketNumber ? highlightRowRef : undefined}
+                            ref={
+                              packet.packetNumber === highlightPacketNumber
+                                ? highlightRowRef
+                                : undefined
+                            }
                             onClick={packet.payload ? () => togglePacket(packet.id) : undefined}
-                            className={[
-                              packet.payload ? 'cd-packet-clickable' : '',
-                              packet.packetNumber === highlightPacketNumber ? 'packet-row-highlighted' : '',
-                              expandedPacketId === packet.id ? 'cd-packet-open' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined}
+                            className={
+                              [
+                                packet.payload ? 'cd-packet-clickable' : '',
+                                packet.packetNumber === highlightPacketNumber
+                                  ? 'packet-row-highlighted'
+                                  : '',
+                                expandedPacketId === packet.id ? 'cd-packet-open' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
                           >
-                            <td className="cd-packet-n">{(packetPageClamped - 1) * packetPageSize + index + 1}</td>
+                            <td className="cd-packet-n">
+                              {(packetPageClamped - 1) * packetPageSize + index + 1}
+                            </td>
                             <td
                               className={outgoing ? 'cd-dir-out' : 'cd-dir-in'}
                               aria-label={outgoing ? 'client to server' : 'server to client'}
@@ -826,22 +1017,29 @@ export const ConversationDetail = ({
                             <td className="cd-packet-time">
                               {formatClock(packet.timestamp, { ms: true })}
                             </td>
-                            <td className="text-end cd-packet-len">{packet.size} B</td>
+                            <td className="text-right cd-packet-len">{packet.size} B</td>
                             <td className="cd-packet-info">
                               {packet.info ?? packet.protocol.name}
                               {packet.detectedFileType && (
                                 <span className="cd-packet-tag">{packet.detectedFileType}</span>
                               )}
-                              {asciiPacketIds.has(packet.id) && <span className="cd-packet-tag">ASCII</span>}
+                              {asciiPacketIds.has(packet.id) && (
+                                <span className="cd-packet-tag">ASCII</span>
+                              )}
                             </td>
                           </tr>
                           {expandedPacketId === packet.id && (
                             <tr>
                               <td colSpan={5} className="cd-packet-hex">
                                 {packet.payload ? (
-                                  <HexViewer hex={packet.payload} truncated={packet.payload.length >= 2048} />
+                                  <HexViewer
+                                    hex={packet.payload}
+                                    truncated={packet.payload.length >= 2048}
+                                  />
                                 ) : (
-                                  <p className="text-muted small mb-0">No payload in this packet.</p>
+                                  <p className="text-muted-foreground text-sm mb-0">
+                                    No payload in this packet.
+                                  </p>
                                 )}
                               </td>
                             </tr>
@@ -851,7 +1049,7 @@ export const ConversationDetail = ({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="text-center text-muted py-3">
+                      <td colSpan={5} className="text-center text-muted-foreground py-4">
                         No packet details available
                       </td>
                     </tr>
@@ -888,7 +1086,10 @@ export const ConversationDetail = ({
         <HostDetailModal
           fileId={fileId}
           ip={hostModalIp}
-          onClose={() => { setHostModalIp(null); refreshIdentities(); }}
+          onClose={() => {
+            setHostModalIp(null);
+            refreshIdentities();
+          }}
         />
       )}
     </div>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import './SourceTag.css';
+import { InfoIcon } from 'lucide-react';
 
 /**
  * Says where a section's numbers come from ("nDPI", "tshark") right beside its heading; clicking
@@ -48,7 +49,7 @@ export function SourceTag({
         aria-label={`How this is worked out: from ${source}`}
       >
         from {source}
-        <i className="bi bi-info-circle ms-1" aria-hidden="true" />
+        <InfoIcon aria-hidden="true" className="ml-1" />
       </button>
     </EscapableOverlayTrigger>
   );

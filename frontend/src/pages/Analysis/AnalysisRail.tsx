@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import './AnalysisRail.css';
+import { Icon } from '@components/common/Icon';
 
 export interface RailItem {
   key: string;
@@ -74,7 +75,7 @@ export function AnalysisRail({
               onClick={() => onSelect(i.key)}
             >
               <span className="analysis-rail-icon" aria-hidden="true">
-                <i className={`bi ${i.icon}`} />
+                <Icon name={i.icon} aria-hidden="true" />
                 {i.busy && <Spinner animation="border" size="sm" className="analysis-rail-busy" />}
                 {!!i.badge && <span className="analysis-rail-badge">{i.badge}</span>}
               </span>
@@ -92,7 +93,10 @@ export function AnalysisRail({
         aria-expanded={expanded}
         aria-label={expanded ? 'Narrow the menu' : 'Widen the menu'}
       >
-        <i className={`bi ${expanded ? 'bi-chevron-double-left' : 'bi-chevron-double-right'}`} aria-hidden="true" />
+        <Icon
+          name={expanded ? 'bi-chevron-double-left' : 'bi-chevron-double-right'}
+          aria-hidden="true"
+        />
       </button>
     </nav>
   );

@@ -64,7 +64,7 @@
 .briefing-outline-item:focus-visible,
 .briefing-ask:focus-visible,
 .briefing-link:focus-visible {
-  outline: 2px solid var(--sgds-primary, #5925dc);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -601,9 +601,6 @@ button.briefing-row:hover .briefing-row-what {
   transform: translateY(-1px);
 }
 
-
-
-
 .briefing-meter {
   display: block;
   height: 6px;
@@ -686,7 +683,7 @@ button.briefing-row:hover .briefing-row-what {
 .briefing-chip:focus-visible,
 .briefing-row:focus-visible,
 .briefing-hyp:focus-visible {
-  outline: 2px solid var(--sgds-primary, #5925dc);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 

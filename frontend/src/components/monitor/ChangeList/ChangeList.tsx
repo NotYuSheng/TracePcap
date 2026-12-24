@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeEventBadge } from '@/components/monitor/ChangeEventBadge/ChangeEventBadge';
 import { changeKind, changeSummary, describeEvent } from '@/features/monitor/utils/describeChange';
@@ -42,7 +43,9 @@ export function ChangeList({
   const sorted = useMemo(
     () =>
       [...events].sort(
-        (a, b) => (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) || b.detectedAt.localeCompare(a.detectedAt)
+        (a, b) =>
+          (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) ||
+          b.detectedAt.localeCompare(a.detectedAt)
       ),
     [events]
   );
@@ -88,7 +91,7 @@ export function ChangeList({
             })}
           </div>
           {kinds.length > 1 && (
-            <Form.Select
+            <NativeSelect
               size="sm"
               aria-label="Kind of change"
               value={kind}
@@ -103,10 +106,10 @@ export function ChangeList({
                   {k.charAt(0).toUpperCase() + k.slice(1)}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           )}
           {reviewFilter && (
-            <Form.Select
+            <NativeSelect
               size="sm"
               aria-label="Reviewed"
               value={reviewed}
@@ -118,10 +121,9 @@ export function ChangeList({
               <option value="ALL">Reviewed or not</option>
               <option value="UNREVIEWED">Unreviewed</option>
               <option value="REVIEWED">Reviewed</option>
-            </Form.Select>
+            </NativeSelect>
           )}
-          <Form.Control
-            size="sm"
+          <Input
             type="search"
             placeholder="Search: MAC, address, app…"
             aria-label="Search changes"
@@ -130,16 +132,30 @@ export function ChangeList({
               setQuery(e.target.value);
               reset();
             }}
+            className="h-8 text-sm"
           />
         </div>
       )}
       {slice.map(e => (
-        <ChangeEventBadge key={e.id} event={e} snapshots={snapshots} onPatch={onPatch} compact={compact} />
+        <ChangeEventBadge
+          key={e.id}
+          event={e}
+          snapshots={snapshots}
+          onPatch={onPatch}
+          compact={compact}
+        />
       ))}
       {shown.length === 0 && <p className="change-list-empty">No changes match.</p>}
       {pages > 1 && (
         <div className="change-list-pages">
-          <Pagination currentPage={current} totalPages={pages} totalItems={shown.length} pageSize={pageSize} onPageChange={setPage} compact />
+          <Pagination
+            currentPage={current}
+            totalPages={pages}
+            totalItems={shown.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            compact
+          />
         </div>
       )}
     </div>

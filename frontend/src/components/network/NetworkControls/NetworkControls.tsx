@@ -1,10 +1,6 @@
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
-import {
-  PROTOCOL_COLORS,
-  PROTOCOL_LABELS,
-  DEFAULT_EDGE_COLOR,
-} from '@/features/network/constants';
+import { PROTOCOL_COLORS, PROTOCOL_LABELS, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
 import { DEVICE_TYPES, deviceTypeLabel, deviceTypeColor, deviceTypeIcon } from '@/utils/deviceType';
 import {
   getAppColor,
@@ -15,27 +11,33 @@ import {
 } from '@/utils/appColors';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { FilterPillCount } from '@components/common/SideDrawer';
-import { Badge, Button, Form, Popover } from '@govtechsg/sgds-react';
-import { useEscapeLayer } from '@/utils/useEscapeLayer';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import './NetworkControls.css';
+
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CircleXIcon, FunnelIcon, InfoIcon, PaletteIcon, SearchIcon, TagIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 function InfoPopover({ id, title, body }: { id: string; title: string; body: ReactNode }) {
   const popover = (
-    <Popover id={id} style={{ maxWidth: '280px' }}>
-      <Popover.Header>{title}</Popover.Header>
-      <Popover.Body className="small">{body}</Popover.Body>
-    </Popover>
+    <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
+      <div className="popover-card-title">{title}</div>
+      <div className="popover-card-body text-sm">{body}</div>
+    </div>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
       <Button
-        type="button"
         variant="link"
-        className="p-0 text-muted ms-1"
+        type="button"
+        className="p-0 text-muted-foreground ml-1"
         style={{ lineHeight: 1 }}
         aria-label={`About ${title}`}
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
+        <InfoIcon style={{ fontSize: '0.8rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -190,10 +192,8 @@ export function NetworkControls({
   const countOf = (facet: keyof NetworkFilterCounts, key: string) => counts?.[facet]?.[key];
   const [isOpen, setIsOpen] = useState(!defaultCollapsed);
   const [showColorInfo, setShowColorInfo] = useState(false);
-  const colorInfoRef = useRef<HTMLDivElement>(null);
   // This explainer is a hand-rolled overlay nested inside the filter modal, so Escape has to be
   // routed through the shared stack or it would close the filter modal along with it (#535).
-  useEscapeLayer(() => setShowColorInfo(false), { enabled: showColorInfo, ref: colorInfoRef });
 
   const [ipInput, setIpInput] = useState(ipFilter);
   const [portInput, setPortInput] = useState(portFilter);
@@ -238,64 +238,70 @@ export function NetworkControls({
   const allNodeKeys = orderedIdentities.map(k => `id:${k}`);
 
   const legendPillClass = (isActive: boolean) =>
-    `badge rounded-pill border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
+    `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
 
   const filterPillClass = (isActive: boolean) =>
-    `badge rounded-pill border-0 filter-pill${isActive ? ' active' : ''}`;
+    `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap border-0 filter-pill${isActive ? ' active' : ''}`;
 
   return (
     <>
       <div className="nc-filter-panel">
         {/* Toggle button */}
-        <div className="d-flex align-items-center gap-2">
+        <div className="flex items-center gap-2">
           {!embedded && (
-          <Button
-            size="sm"
-            variant="outline-secondary"
-            onClick={() => setIsOpen(o => !o)}
-          >
-            <i className="bi bi-funnel me-1"></i>
-            Filters
-            {activeFilterCount > 0 && (
-              <Badge bg="primary" className="ms-2">{activeFilterCount}</Badge>
-            )}
-            <i className={`bi ms-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
-          </Button>
+            <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
+              <FunnelIcon className="mr-1" aria-hidden="true" />
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge variant="primary" className="ml-2">
+                  {activeFilterCount}
+                </Badge>
+              )}
+              <Icon
+                name={isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}
+                className="ml-2"
+                aria-hidden="true"
+              />
+            </Button>
           )}
           <Button
-            size="sm"
             variant="link"
-            className="p-0 text-muted"
+            size="sm"
+            className="p-0 text-muted-foreground"
             onClick={() => setShowColorInfo(true)}
             title="How are node colours determined?"
           >
-            <i className="bi bi-info-circle me-1"></i>Node colours
+            <InfoIcon className="mr-1" aria-hidden="true" />
+            Node colours
           </Button>
         </div>
 
         {/* Collapsible panel */}
         {(embedded || isOpen) && (
-          <div className={embedded ? 'nc-embedded mt-2' : 'card mt-2'}>
-            <div className={embedded ? undefined : 'card-body p-3'}>
-              <div className="row g-3">
+          <div
+            className={
+              embedded
+                ? 'nc-embedded mt-2'
+                : 'rounded-xl border bg-card text-card-foreground shadow-sm mt-2'
+            }
+          >
+            <div className={embedded ? undefined : 'p-4'}>
+              <div className="grid grid-cols-12 gap-4">
                 {/* IP / Hostname */}
-                <div className="col-md-3">
-                  <label className="filter-section-label d-block mb-2">IP / Hostname</label>
-                  <div className="input-group input-group-sm tp-compact-search">
-                    <span className="input-group-text">
-                      <i className="bi bi-search" />
+                <div className="col-span-12 md:col-span-3">
+                  <label className="filter-section-label block mb-2">IP / Hostname</label>
+                  <div className="tp-input-group tp-compact-search">
+                    <span className="tp-input-group-text">
+                      <SearchIcon aria-hidden="true" />
                     </span>
-                    <Form.Control
+                    <Input
                       type="text"
                       placeholder="e.g. 192.168.1.1"
                       value={ipInput}
                       onChange={e => handleIpChange(e.target.value)}
                     />
                     {ipInput && (
-                      <Button
-                        variant="outline-secondary"
-                        onClick={() => handleIpChange('')}
-                      >
+                      <Button variant="outline" onClick={() => handleIpChange('')}>
                         ×
                       </Button>
                     )}
@@ -303,10 +309,10 @@ export function NetworkControls({
                 </div>
 
                 {/* Port */}
-                <div className="col-md-2">
-                  <label className="filter-section-label d-block mb-2">Port</label>
-                  <div className="input-group input-group-sm tp-compact-search">
-                    <Form.Control
+                <div className="col-span-12 md:col-span-2">
+                  <label className="filter-section-label block mb-2">Port</label>
+                  <div className="tp-input-group tp-compact-search">
+                    <Input
                       type="text"
                       inputMode="numeric"
                       placeholder="e.g. 443"
@@ -314,10 +320,7 @@ export function NetworkControls({
                       onChange={e => handlePortChange(e.target.value)}
                     />
                     {portInput && (
-                      <Button
-                        variant="outline-secondary"
-                        onClick={() => handlePortChange('')}
-                      >
+                      <Button variant="outline" onClick={() => handlePortChange('')}>
                         ×
                       </Button>
                     )}
@@ -325,17 +328,17 @@ export function NetworkControls({
                 </div>
 
                 {/* Has risks */}
-                <div className="col-md-3 d-flex align-items-end">
-                  <div className="form-check mb-0">
+                <div className="col-span-12 md:col-span-3 flex items-end">
+                  <div className="flex items-center gap-2 mb-0">
                     <input
                       type="checkbox"
-                      className="form-check-input"
+                      className={CHECK_BOX_CLASS}
                       id="ncHasRisks"
                       checked={hasRisksOnly}
                       onChange={e => onHasRisksOnlyChange(e.target.checked)}
                     />
                     <label
-                      className="form-check-label text-nowrap"
+                      className="flex items-center gap-2 -label whitespace-nowrap"
                       style={{ fontSize: '0.8rem' }}
                       htmlFor="ncHasRisks"
                     >
@@ -346,7 +349,7 @@ export function NetworkControls({
 
                 {/* Ghost / Phantom Node Filters */}
                 {presentGhostFlags.size > 0 && onGhostFilterClick && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Ghost Node Filters"
                       info={
@@ -357,15 +360,21 @@ export function NetworkControls({
                             <>
                               Hide phantom hosts that appear in the graph only because they were
                               scan targets or probe artefacts — never real communicating hosts.
-                              <br /><br />
-                              <strong>No response</strong> — only ever appeared as a destination;
-                              no replies observed (any protocol).<br />
-                              <strong>ARP no-reply</strong> — ARP request targets that never sent
-                              an ARP reply.<br />
+                              <br />
+                              <br />
+                              <strong>No response</strong> — only ever appeared as a destination; no
+                              replies observed (any protocol).
+                              <br />
+                              <strong>ARP no-reply</strong> — ARP request targets that never sent an
+                              ARP reply.
+                              <br />
                               <strong>ICMP unreachable</strong> — ICMP-probed hosts that never
-                              responded.<br />
+                              responded.
+                              <br />
                               <strong>TTL exceeded</strong> — intermediate hops that only appeared
-                              by sending ICMP TTL-exceeded replies (traceroute artefacts).<br /><br />
+                              by sending ICMP TTL-exceeded replies (traceroute artefacts).
+                              <br />
+                              <br />
                               Filters are off by default; enabling one hides matching nodes and
                               their edges.
                             </>
@@ -373,7 +382,12 @@ export function NetworkControls({
                         />
                       }
                       onSelectAll={() => {
-                        const allFlags = ['no-response', 'arp-no-reply', 'icmp-unreachable', 'ttl-exceeded'];
+                        const allFlags = [
+                          'no-response',
+                          'arp-no-reply',
+                          'icmp-unreachable',
+                          'ttl-exceeded',
+                        ];
                         allFlags.forEach(f => {
                           if (presentGhostFlags.has(f) && !activeGhostFilters.includes(f))
                             onGhostFilterClick(f);
@@ -381,13 +395,33 @@ export function NetworkControls({
                       }}
                       onDeselectAll={onGhostFilterClear ?? (() => {})}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {(
                         [
-                          { flag: 'no-response',      label: 'No response',       icon: 'bi-slash-circle',   color: '#e74c3c' },
-                          { flag: 'arp-no-reply',     label: 'ARP no-reply',      icon: 'bi-broadcast',      color: '#e67e22' },
-                          { flag: 'icmp-unreachable', label: 'ICMP unreachable',  icon: 'bi-exclamation-octagon', color: '#c0392b' },
-                          { flag: 'ttl-exceeded',     label: 'TTL exceeded',      icon: 'bi-hourglass-split', color: '#8e44ad' },
+                          {
+                            flag: 'no-response',
+                            label: 'No response',
+                            icon: 'bi-slash-circle',
+                            color: '#e74c3c',
+                          },
+                          {
+                            flag: 'arp-no-reply',
+                            label: 'ARP no-reply',
+                            icon: 'bi-broadcast',
+                            color: '#e67e22',
+                          },
+                          {
+                            flag: 'icmp-unreachable',
+                            label: 'ICMP unreachable',
+                            icon: 'bi-exclamation-octagon',
+                            color: '#c0392b',
+                          },
+                          {
+                            flag: 'ttl-exceeded',
+                            label: 'TTL exceeded',
+                            icon: 'bi-hourglass-split',
+                            color: '#8e44ad',
+                          },
                         ] as { flag: string; label: string; icon: string; color: string }[]
                       )
                         .filter(({ flag }) => presentGhostFlags.has(flag))
@@ -398,11 +432,22 @@ export function NetworkControls({
                               key={flag}
                               type="button"
                               className={filterPillClass(isActive)}
-                              style={isActive ? { backgroundColor: color, color: '#fff' } : undefined}
+                              style={
+                                isActive ? { backgroundColor: color, color: '#fff' } : undefined
+                              }
                               onClick={() => onGhostFilterClick(flag)}
-                              title={isActive ? `Showing: ${label} nodes hidden` : `Click to hide ${label} nodes`}
+                              title={
+                                isActive
+                                  ? `Showing: ${label} nodes hidden`
+                                  : `Click to hide ${label} nodes`
+                              }
                             >
-                              <i className={`bi ${icon} me-1`} style={{ fontSize: '0.75rem' }} />
+                              <Icon
+                                name={icon}
+                                style={{ fontSize: '0.75rem' }}
+                                className="mr-1"
+                                aria-hidden="true"
+                              />
                               {label}
                             </button>
                           );
@@ -413,52 +458,54 @@ export function NetworkControls({
 
                 {/* Node Identity — one taxonomy (#499/#537): the adjudicated identity of each
                     node, no longer split into overlapping node-type + device-type lists. */}
-                {presentIdentities.size > 0 && <div className="col-12">
-                  <PillSectionHeader
-                    label="Node Identity"
-                    info={
-                      <InfoPopover
-                        id="nc-info-nodeidentity"
-                        title="Node Identity"
-                        body="Filter by each node's adjudicated identity — the single verdict on what a host is, combining measured service roles, hardware/OUI and behaviour. A human-confirmed identity wins; otherwise it is the machine's best classification."
-                      />
-                    }
-                    onSelectAll={() =>
-                      allNodeKeys.forEach(k => {
-                        if (!activeNodeFilters.includes(k)) onNodeFilterClick(k);
-                      })
-                    }
-                    onDeselectAll={onNodeFilterClear}
-                  />
-                  <div className="d-flex flex-wrap gap-1 mt-1">
-                    {orderedIdentities.map(key => {
-                      const fkey = `id:${key}`;
-                      const isActive = activeNodeFilters.includes(fkey);
-                      const color = deviceTypeColor(key);
-                      return (
-                        <button
-                          key={fkey}
-                          type="button"
-                          className={legendPillClass(isActive)}
-                          style={
-                            isActive
-                              ? { backgroundColor: color, color: getTextColor(color) }
-                              : undefined
-                          }
-                          onClick={() => onNodeFilterClick(fkey)}
-                        >
-                          <span className="nc-dot" style={{ background: color }} />
-                          {deviceTypeLabel(key)}
-                          <FilterPillCount n={countOf('identities', key)} />
-                        </button>
-                      );
-                    })}
+                {presentIdentities.size > 0 && (
+                  <div className="col-span-12">
+                    <PillSectionHeader
+                      label="Node Identity"
+                      info={
+                        <InfoPopover
+                          id="nc-info-nodeidentity"
+                          title="Node Identity"
+                          body="Filter by each node's adjudicated identity — the single verdict on what a host is, combining measured service roles, hardware/OUI and behaviour. A human-confirmed identity wins; otherwise it is the machine's best classification."
+                        />
+                      }
+                      onSelectAll={() =>
+                        allNodeKeys.forEach(k => {
+                          if (!activeNodeFilters.includes(k)) onNodeFilterClick(k);
+                        })
+                      }
+                      onDeselectAll={onNodeFilterClear}
+                    />
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {orderedIdentities.map(key => {
+                        const fkey = `id:${key}`;
+                        const isActive = activeNodeFilters.includes(fkey);
+                        const color = deviceTypeColor(key);
+                        return (
+                          <button
+                            key={fkey}
+                            type="button"
+                            className={legendPillClass(isActive)}
+                            style={
+                              isActive
+                                ? { backgroundColor: color, color: getTextColor(color) }
+                                : undefined
+                            }
+                            onClick={() => onNodeFilterClick(fkey)}
+                          >
+                            <span className="nc-dot" style={{ background: color }} />
+                            {deviceTypeLabel(key)}
+                            <FilterPillCount n={countOf('identities', key)} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>}
+                )}
 
                 {/* Edge Protocols */}
                 {presentEdgeLegendKeys.size > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Edge Protocols"
                       info={
@@ -475,7 +522,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onLegendProtocolClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {Array.from(presentEdgeLegendKeys).map(key => {
                         const isActive = activeLegendProtocols.includes(key);
                         const color = edgeLegendColor(key);
@@ -503,7 +550,7 @@ export function NetworkControls({
 
                 {/* Dissected Protocols */}
                 {presentL7Protocols.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Dissected Protocol"
                       info={
@@ -520,7 +567,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onL7ProtocolClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentL7Protocols.map(proto => {
                         const isActive = activeL7Protocols.includes(proto);
                         const bg = getL7ProtocolColor(proto);
@@ -547,7 +594,7 @@ export function NetworkControls({
 
                 {/* Applications */}
                 {presentAppNames.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Applications"
                       info={
@@ -579,7 +626,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onAppFilterClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1 filter-pill-scroll">
+                    <div className="flex flex-wrap gap-1 mt-1 filter-pill-scroll">
                       {presentAppNames.map(app => {
                         const isActive = activeAppFilters.includes(app);
                         const bg = getAppColor(app);
@@ -606,7 +653,7 @@ export function NetworkControls({
 
                 {/* Categories */}
                 {presentCategories.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Category"
                       info={
@@ -628,7 +675,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCategoryClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCategories.map(cat => {
                         const isActive = activeCategories.includes(cat);
                         const bg = getCategoryColor(cat);
@@ -655,7 +702,7 @@ export function NetworkControls({
 
                 {/* Risk Types */}
                 {presentRiskTypes.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Risk Type"
                       info={
@@ -678,7 +725,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onRiskTypeClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentRiskTypes.map(risk => {
                         const isActive = activeRiskTypes.includes(risk);
                         return (
@@ -704,7 +751,7 @@ export function NetworkControls({
 
                 {/* Custom Signatures */}
                 {presentCustomSigs.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Custom Rules"
                       info={
@@ -721,7 +768,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCustomSigClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCustomSigs.map(sig => {
                         const isActive = activeCustomSigs.includes(sig);
                         const bg = getAppColor(sig);
@@ -748,7 +795,7 @@ export function NetworkControls({
 
                 {/* File Types */}
                 {presentFileTypes.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="File Types"
                       info={
@@ -765,7 +812,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onFileTypeClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentFileTypes.map(ft => {
                         const isActive = activeFileTypes.includes(ft);
                         const bg = getAppColor(ft);
@@ -792,7 +839,7 @@ export function NetworkControls({
 
                 {/* Network Labels */}
                 {presentNetLabels.length > 0 && onNetLabelClick && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Network Labels"
                       info={
@@ -809,7 +856,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onNetLabelClear ?? (() => {})}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentNetLabels.map(label => {
                         const isActive = activeNetLabels.includes(label);
                         return (
@@ -822,7 +869,7 @@ export function NetworkControls({
                             }
                             onClick={() => onNetLabelClick(label)}
                           >
-                            <i className="bi bi-tag me-1" />
+                            <TagIcon className="mr-1" aria-hidden="true" />
                             {label}
                           </button>
                         );
@@ -833,7 +880,7 @@ export function NetworkControls({
 
                 {/* Countries */}
                 {presentCountries.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Country"
                       info={
@@ -850,7 +897,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCountryClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCountries.map(code => {
                         const isActive = activeCountries.includes(code);
                         return (
@@ -874,13 +921,9 @@ export function NetworkControls({
               </div>
 
               {!embedded && activeFilterCount > 0 && (
-                <div className="mt-3 pt-2 border-top">
-                  <Button
-                    size="sm"
-                    variant="outline-secondary"
-                    onClick={onClearAllFilters}
-                  >
-                    <i className="bi bi-x-circle me-1" />
+                <div className="mt-4 pt-2 border-t">
+                  <Button variant="outline" size="sm" onClick={onClearAllFilters}>
+                    <CircleXIcon className="mr-1" aria-hidden="true" />
                     Clear filters
                   </Button>
                 </div>
@@ -890,62 +933,52 @@ export function NetworkControls({
         )}
       </div>
 
-      {/* Node colour priority modal */}
-      {showColorInfo && (
-        <div
-          ref={colorInfoRef}
-          className="modal fade show d-block"
-          style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Node Colour Priority"
-          onClick={e => {
-            if (e.target === e.currentTarget) setShowColorInfo(false);
-          }}
+      {/* Node colour priority: an explainer, so a centred dialog. */}
+      <Dialog open={showColorInfo} onOpenChange={open => !open && setShowColorInfo(false)}>
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+          aria-describedby={undefined}
         >
-          <div className="modal-dialog modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">
-                  <i className="bi bi-palette me-2" />
-                  Node Colour Priority
-                </h5>
-                <button
-                  type="button"
-                  className="btn-close"
-                  onClick={() => setShowColorInfo(false)}
-                />
-              </div>
-              <div className="modal-body">
-                <p className="text-muted small mb-3">
-                  A node's colour and icon are its <strong>Identity</strong>: what the host is, as
-                  decided from all its evidence, or as you set it. The same identity looks the same in
-                  the graph, its legend, the host details and the filters.
-                </p>
-                <ul className="ps-3" style={{ lineHeight: '2' }}>
-                  <li>
-                    {(['ROUTER', 'LAPTOP_DESKTOP', 'MOBILE', 'IOT', 'WEB_SERVER', 'DNS_SERVER'] as const).map(dt => (
-                      <Badge key={dt} className="me-2" style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}>
-                        <i className={`bi ${deviceTypeIcon(dt)} me-1`} aria-hidden="true" />
-                        {deviceTypeLabel(dt)}
-                      </Badge>
-                    ))}
-                  </li>
-                  <li>
-                    <strong>Services</strong>: a small badge on the node's rim shows a service it was
-                    seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop; to
-                    change what a host is, open it and override its Identity.
-                  </li>
-                  <li>
-                    <strong>A dashed amber ring</strong> means the evidence pointed more than one way,
-                    so the identity is a best guess.
-                  </li>
-                </ul>
-              </div>
-            </div>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <PaletteIcon aria-hidden="true" />
+              Node Colour Priority
+            </DialogTitle>
+          </DialogHeader>
+          <div>
+            <p className="text-muted-foreground text-sm mb-4">
+              A node's colour and icon are its <strong>Identity</strong>: what the host is, as
+              decided from all its evidence, or as you set it. The same identity looks the same in
+              the graph, its legend, the host details and the filters.
+            </p>
+            <ul className="pl-4" style={{ lineHeight: '2' }}>
+              <li>
+                {(
+                  ['ROUTER', 'LAPTOP_DESKTOP', 'MOBILE', 'IOT', 'WEB_SERVER', 'DNS_SERVER'] as const
+                ).map(dt => (
+                  <Badge
+                    key={dt}
+                    className="mr-2"
+                    style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
+                  >
+                    <Icon name={deviceTypeIcon(dt)} aria-hidden="true" className="mr-1" />
+                    {deviceTypeLabel(dt)}
+                  </Badge>
+                ))}
+              </li>
+              <li>
+                <strong>Services</strong>: a small badge on the node's rim shows a service it was
+                seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop; to
+                change what a host is, open it and override its Identity.
+              </li>
+              <li>
+                <strong>A dashed amber ring</strong> means the evidence pointed more than one way,
+                so the identity is a best guess.
+              </li>
+            </ul>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

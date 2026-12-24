@@ -52,7 +52,7 @@
   display: flex;
   gap: 6px;
 }
-.conv-pane-actions .ms-2 {
+.conv-pane-actions .ml-2 {
   margin-left: 0 !important;
 }
 .conv-pane-body {
@@ -73,7 +73,7 @@
   box-shadow: none;
   background: transparent;
 }
-.conv-pane .cd-bare > .card-body {
+.conv-pane .cd-bare > [data-slot='card-content'] {
   padding: 0;
 }
 

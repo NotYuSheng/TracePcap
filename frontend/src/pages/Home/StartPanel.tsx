@@ -6,6 +6,8 @@ import { UploadQueue, type Rejected } from './UploadQueue';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { asSentence, usePermission } from '@/features/me/useMe';
 import type { AnalysisOptions } from '@features/upload/services/uploadService';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import { UploadIcon } from 'lucide-react';
 
 const STAGES: {
   key: 'enableSuricata' | 'enableFileExtraction';
@@ -54,10 +56,9 @@ export function retentionText(hours: number): string {
 
 /** What the analysis will add to the standard pass, in a few words: "Suricata and file extraction". */
 export function stagesText(o: AnalysisOptions): string {
-  const on = [
-    o.enableSuricata && 'Suricata',
-    o.enableFileExtraction && 'file extraction',
-  ].filter((x): x is string => !!x);
+  const on = [o.enableSuricata && 'Suricata', o.enableFileExtraction && 'file extraction'].filter(
+    (x): x is string => !!x
+  );
   if (on.length === 0) return 'the standard analysis';
   return on.length === 1 ? on[0] : `${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}`;
 }
@@ -130,7 +131,7 @@ export function StartPanel({
       {/* The drop box is the button: click it to choose files, or drop them anywhere on the panel. */}
       <button type="button" className="home-drop" onClick={open} disabled={!upload.allowed}>
         <span className="home-drop-icon" aria-hidden="true">
-          <i className="bi bi-upload" />
+          <UploadIcon aria-hidden="true" />
         </span>
         <span className="home-drop-text">
           <span className="home-drop-title">
@@ -148,7 +149,7 @@ export function StartPanel({
       </button>
 
       {!upload.allowed && (
-        <p className="small text-muted mb-2" data-testid="upload-locked">
+        <p className="text-sm text-muted-foreground mb-2" data-testid="upload-locked">
           {upload.reason
             ? asSentence(upload.reason)
             : "Your roles don't include uploading captures."}
@@ -171,14 +172,14 @@ export function StartPanel({
           <label key={s.key} className="home-stage">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options[s.key]}
               onChange={e => onOptionsChange({ ...options, [s.key]: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">{s.name}</span>
+              <span className="font-semibold">{s.name}</span>
               <br />
-              <span className="text-muted">{s.what}</span>
+              <span className="text-muted-foreground">{s.what}</span>
             </span>
           </label>
         ))}
@@ -186,15 +187,16 @@ export function StartPanel({
           <label className="home-stage home-stage-story">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options.generateStory ?? false}
               onChange={e => onOptionsChange({ ...options, generateStory: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">Write the story when analysis finishes</span>
+              <span className="font-semibold">Write the story when analysis finishes</span>
               <br />
-              <span className="text-muted">
-                The LLM writes it in the background, one capture at a time, so it is ready when you open Story.
+              <span className="text-muted-foreground">
+                The LLM writes it in the background, one capture at a time, so it is ready when you
+                open Story.
               </span>
             </span>
           </label>
@@ -206,14 +208,14 @@ export function StartPanel({
           <label className="home-stage home-retention-option">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options.expires ?? true}
               onChange={e => onOptionsChange({ ...options, expires: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">Delete after {retentionText(retentionHours)}</span>
+              <span className="font-semibold">Delete after {retentionText(retentionHours)}</span>
               <br />
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 Untick to keep it until you delete it. Adding it to a{' '}
                 <Link to="/monitor">monitored network</Link> also keeps it.
               </span>

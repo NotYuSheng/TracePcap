@@ -1,6 +1,10 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Check } from '@components/common/Check';
 import { Link } from 'react-router-dom';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@/components/common/Pagination';
@@ -16,15 +20,18 @@ import {
   type NetworkDevice,
   type NetworkDeviceCounts,
 } from './networkDeviceService';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { ArrowLeftIcon, InfoIcon } from 'lucide-react';
 
 function apiMessage(err: unknown): string | null {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? null;
 }
 
 const STRENGTH_BADGE: Record<string, string> = {
-  strong: 'bg-primary-subtle text-primary-emphasis',
-  medium: 'bg-info-subtle text-info-emphasis',
-  weak: 'bg-body-secondary text-body',
+  strong: 'bg-primary/10 text-primary',
+  medium: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  weak: 'bg-muted text-foreground',
 };
 
 /** A decision being made: which two MACs, and same or not. */
@@ -39,9 +46,9 @@ const PAGE_SIZE = 20;
 
 const MAC_KIND_BADGE: Record<NetworkDevice['macKind'], { text: string; cls: string } | null> = {
   HARDWARE: null,
-  PRIVATE: { text: 'Private MAC', cls: 'bg-info-subtle text-info-emphasis' },
-  VIRTUAL_MACHINE: { text: 'Virtual machine', cls: 'bg-secondary-subtle text-secondary-emphasis' },
-  CONTAINER: { text: 'Container', cls: 'bg-secondary-subtle text-secondary-emphasis' },
+  PRIVATE: { text: 'Private MAC', cls: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+  VIRTUAL_MACHINE: { text: 'Virtual machine', cls: 'bg-muted text-muted-foreground' },
+  CONTAINER: { text: 'Container', cls: 'bg-muted text-muted-foreground' },
 };
 
 const SEVERITY_DOT: Record<string, string> = {
@@ -181,10 +188,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
               <>
                 <button
                   type="button"
-                  className="btn btn-link p-0"
+                  className={cn(buttonVariants({ variant: 'link' }), 'h-auto p-0')}
                   onClick={() => setSelected(null)}
                 >
-                  <i className="bi bi-arrow-left me-1" aria-hidden="true" />
+                  <ArrowLeftIcon aria-hidden="true" className="mr-1" />
                   Devices
                 </button>
                 <span>{selected.name ?? selected.mac}</span>
@@ -203,11 +210,14 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                   type="button"
                   aria-label="How devices are recognised"
                   aria-expanded={helpOpen}
-                  className="btn btn-link p-0 text-muted"
+                  className={cn(
+                    buttonVariants({ variant: 'link' }),
+                    'h-auto p-0 text-muted-foreground'
+                  )}
                   style={{ fontSize: '0.9rem', lineHeight: 1 }}
                   onClick={() => setHelpOpen(o => !o)}
                 >
-                  <i className="bi bi-info-circle" aria-hidden="true" />
+                  <InfoIcon aria-hidden="true" />
                 </button>
               </>
             )}
@@ -219,7 +229,7 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
         {selected ? (
           <>
             {actionError && (
-              <Alert variant="danger" className="small py-2">
+              <Alert variant="danger" className="text-sm py-2">
                 {actionError}
               </Alert>
             )}
@@ -232,12 +242,12 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
           </>
         ) : (
           <>
-            <p className="text-muted small mb-2">
+            <p className="text-muted-foreground text-sm mb-2">
               {networkName} · {snapshots.length} snapshot{snapshots.length === 1 ? '' : 's'} · one
               row per device, wherever it was on the network
             </p>
             {helpOpen && (
-              <Alert variant="info" className="small py-2" data-testid="devices-help">
+              <Alert variant="info" className="text-sm py-2" data-testid="devices-help">
                 A device is recognised by its <strong>MAC</strong>, so a laptop that moved from one
                 address to another is one row, and two devices that shared an address are two. Hosts
                 outside the local network have no MAC of their own (their frames carry the router's)
@@ -249,26 +259,26 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
               </Alert>
             )}
 
-            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <Form.Label htmlFor="devices-search" className="visually-hidden">
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <Label htmlFor="devices-search" className="sr-only">
                 Search devices
-              </Form.Label>
-              <Form.Control
+              </Label>
+              <Input
                 id="devices-search"
                 type="search"
-                size="sm"
                 placeholder="Search name, MAC, address, vendor or label"
                 value={q}
                 onChange={e => setQ(e.target.value)}
                 style={{ flex: '1 1 280px', maxWidth: 420 }}
+                className="h-8 text-sm"
               />
-              <div role="group" aria-label="Show" className="d-flex gap-1">
+              <div role="group" aria-label="Show" className="flex gap-1">
                 {chips.map(c => (
                   <Button
                     key={c.key}
                     type="button"
                     size="sm"
-                    variant={filter === c.key ? 'primary' : 'outline-secondary'}
+                    variant={filter === c.key ? 'default' : 'outline'}
                     aria-pressed={filter === c.key}
                     onClick={() => {
                       setFilter(c.key);
@@ -285,10 +295,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                   </Button>
                 ))}
               </div>
-              <Form.Check
+              <Check
                 type="switch"
                 id="devices-observed-names"
-                className="mb-0 small align-self-center"
+                className="mb-0 text-sm self-center"
                 label="Observed names only"
                 checked={observedOnly}
                 onChange={e => {
@@ -299,7 +309,7 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
             </div>
 
             {error && (
-              <Alert variant="danger" className="small py-2">
+              <Alert variant="danger" className="text-sm py-2">
                 {error}
               </Alert>
             )}
@@ -310,32 +320,35 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                 <Alert
                   key={sg.macA + sg.macB}
                   variant="warning"
-                  className="small py-2"
+                  className="text-sm py-2"
                   data-testid="device-suggestion"
                 >
-                  <div className="d-flex flex-wrap gap-2 align-items-start justify-content-between">
+                  <div className="flex flex-wrap gap-2 items-start justify-between">
                     <div style={{ flex: '1 1 420px', minWidth: 0 }}>
                       <strong>
                         2 private MACs look like one device{sg.nameB ? `: ${sg.nameB}` : ''}
                       </strong>
                       <div>
-                        <span className="font-monospace">{sg.macA}</span> in{' '}
+                        <span className="font-mono">{sg.macA}</span> in{' '}
                         {range({
                           firstSnapshot: sg.firstSnapshotA,
                           lastSnapshot: sg.lastSnapshotA,
                         })}
-                        , then <span className="font-monospace">{sg.macB}</span> in{' '}
+                        , then <span className="font-mono">{sg.macB}</span> in{' '}
                         {range({
                           firstSnapshot: sg.firstSnapshotB,
                           lastSnapshot: sg.lastSnapshotB,
                         })}
                         .
                       </div>
-                      <ul className="list-unstyled mb-0 mt-1">
+                      <ul className="list-none pl-0 mb-0 mt-1">
                         {sg.evidence.map(e => (
-                          <li key={e.what} className="d-flex gap-2 align-items-start">
+                          <li key={e.what} className="flex gap-2 items-start">
                             <span
-                              className={`badge ${STRENGTH_BADGE[e.strength] ?? ''}`}
+                              className={cn(
+                                badgeVariants({ variant: 'secondary' }),
+                                `${STRENGTH_BADGE[e.strength] ?? ''}`
+                              )}
                               style={{ minWidth: 58 }}
                             >
                               {e.strength}
@@ -347,11 +360,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         ))}
                       </ul>
                     </div>
-                    <div className="d-flex gap-2 flex-shrink-0">
+                    <div className="flex gap-2 shrink-0">
                       <Button
                         type="button"
                         size="sm"
-                        variant="primary"
                         onClick={() =>
                           setPending({
                             macA: sg.macA,
@@ -364,9 +376,9 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         Same device
                       </Button>
                       <Button
+                        variant="outline"
                         type="button"
                         size="sm"
-                        variant="outline-secondary"
                         onClick={() =>
                           setPending({
                             macA: sg.macA,
@@ -383,13 +395,13 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                 </Alert>
               ))}
             {filter === 'all' && !query && suggestions.length > 3 && (
-              <p className="small text-muted">
+              <p className="text-sm text-muted-foreground">
                 And {suggestions.length - 3} more possible matches.
               </p>
             )}
 
             {!error && !loading && rows.length === 0 && (
-              <p className="text-muted small" data-testid="devices-empty">
+              <p className="text-muted-foreground text-sm" data-testid="devices-empty">
                 {query || filter !== 'all'
                   ? 'No devices match.'
                   : 'No devices yet: add a snapshot with local traffic to see its devices.'}
@@ -397,10 +409,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
             )}
 
             {rows.length > 0 && (
-              <div className="table-responsive">
-                <table className="table table-sm align-top small mb-2">
+              <div className="overflow-x-auto">
+                <table className="data-table data-table-sm align-top text-sm mb-2">
                   <thead>
-                    <tr className="text-muted">
+                    <tr className="text-muted-foreground">
                       <th scope="col">Device</th>
                       <th scope="col">MAC</th>
                       <th scope="col">Addresses it used</th>
@@ -415,7 +427,10 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         <td>
                           <button
                             type="button"
-                            className="btn btn-link p-0 fw-semibold text-start"
+                            className={cn(
+                              buttonVariants({ variant: 'link' }),
+                              'p-0 font-semibold text-left'
+                            )}
                             onClick={() => setSelected(d)}
                           >
                             {d.name ?? d.mac}
@@ -428,20 +443,25 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                             />
                           )}
                           {d.deviceType && (
-                            <div className="text-muted">
+                            <div className="text-muted-foreground">
                               {deviceTypeLabel(d.deviceType as DeviceType)}
                             </div>
                           )}
                         </td>
                         <td>
                           {d.macs.map(m => (
-                            <div key={m} className="font-monospace">
+                            <div key={m} className="font-mono">
                               {m}
                             </div>
                           ))}
-                          {d.vendor && <div className="text-muted">{d.vendor}</div>}
+                          {d.vendor && <div className="text-muted-foreground">{d.vendor}</div>}
                           {MAC_KIND_BADGE[d.macKind] && (
-                            <span className={`badge ${MAC_KIND_BADGE[d.macKind]!.cls}`}>
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'secondary' }),
+                                `${MAC_KIND_BADGE[d.macKind]!.cls}`
+                              )}
+                            >
                               {MAC_KIND_BADGE[d.macKind]!.text}
                             </span>
                           )}
@@ -449,8 +469,8 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         <td>
                           {d.addresses.map(a => (
                             <div key={a.ip}>
-                              <span className="font-monospace">{a.ip}</span>{' '}
-                              <span className="text-muted">{range(a)}</span>
+                              <span className="font-mono">{a.ip}</span>{' '}
+                              <span className="text-muted-foreground">{range(a)}</span>
                             </div>
                           ))}
                         </td>
@@ -459,11 +479,16 @@ export function NetworkDevicesModal({ show, networkId, networkName, snapshots, o
                         </td>
                         <td>
                           {d.label ? (
-                            <span className="badge bg-primary-subtle text-primary-emphasis">
+                            <span
+                              className={cn(
+                                badgeVariants({ variant: 'default' }),
+                                'bg-primary/10 text-primary'
+                              )}
+                            >
                               {d.label}
                             </span>
                           ) : (
-                            <span className="text-muted">—</span>
+                            <span className="text-muted-foreground">—</span>
                           )}
                         </td>
                         <td style={{ maxWidth: 300 }}>
@@ -533,19 +558,19 @@ function DecisionModal({
       titleId="same-device-title"
       footer={
         <>
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={busy}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button type="button" variant="primary" onClick={save} disabled={busy || !reason.trim()}>
+          <Button type="button" onClick={save} disabled={busy || !reason.trim()}>
             {same ? 'Link as one device' : 'Mark as different'}
           </Button>
         </>
       }
     >
-      <div className="small">
+      <div className="text-sm">
         <p>
-          <span className="font-monospace">{pending.macA}</span> and{' '}
-          <span className="font-monospace">{pending.macB}</span>
+          <span className="font-mono">{pending.macA}</span> and{' '}
+          <span className="font-mono">{pending.macB}</span>
           {same
             ? ' will show as one device, in every snapshot. Its label then applies under both MACs.'
             : " won't be suggested as one device again."}{' '}
@@ -556,10 +581,9 @@ function DecisionModal({
             {err}
           </Alert>
         )}
-        <Form.Label htmlFor="device-link-reason">Reason</Form.Label>
-        <Form.Control
+        <Label htmlFor="device-link-reason">Reason</Label>
+        <Textarea
           id="device-link-reason"
-          as="textarea"
           rows={2}
           value={reason}
           onChange={e => setReason(e.target.value)}
@@ -581,13 +605,13 @@ function SeenStrip({ device, snapshots }: { device: NetworkDevice; snapshots: Ne
     <div
       role="img"
       aria-label={`Seen in ${seen.size} of ${snapshots.length} snapshots`}
-      className="d-flex gap-1 pt-1"
+      className="flex gap-1 pt-1"
       data-testid="device-seen"
     >
       {snapshots.map(s => (
         <span
           key={s.id}
-          className={seen.has(s.fileId) ? 'bg-primary' : 'bg-body-secondary'}
+          className={seen.has(s.fileId) ? 'bg-primary' : 'bg-muted'}
           style={{ width: 10, height: 10, borderRadius: 2, display: 'inline-block' }}
         />
       ))}
@@ -596,22 +620,22 @@ function SeenStrip({ device, snapshots }: { device: NetworkDevice; snapshots: Ne
 }
 
 function Flags({ device }: { device: NetworkDevice }) {
-  if (device.flags.length === 0) return <span className="text-muted">—</span>;
+  if (device.flags.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <>
       {device.flags.map(f => (
         <div
           key={f.kind + f.text}
-          className="d-flex gap-2 align-items-start mb-1"
+          className="flex gap-2 items-start mb-1"
           data-testid="device-flag"
         >
           <span
-            className={`rounded-circle flex-shrink-0 ${SEVERITY_DOT[f.severity] ?? 'bg-secondary'}`}
+            className={`rounded-full shrink-0 ${SEVERITY_DOT[f.severity] ?? 'bg-secondary'}`}
             style={{ width: 8, height: 8, marginTop: 5 }}
             aria-hidden="true"
           />
           <span>
-            <span className="visually-hidden">{f.severity}: </span>
+            <span className="sr-only">{f.severity}: </span>
             {f.text}
           </span>
         </div>
@@ -635,22 +659,29 @@ function DeviceDetail({
   const seen = new Set(device.seenInFileIds);
   const badge = MAC_KIND_BADGE[device.macKind];
   return (
-    <div className="small" data-testid="device-detail">
-      <p className="text-muted mb-3">
-        <span className="font-monospace">{device.macs.join(', ')}</span>
+    <div className="text-sm" data-testid="device-detail">
+      <p className="text-muted-foreground mb-4">
+        <span className="font-mono">{device.macs.join(', ')}</span>
         {device.vendor && <> · {device.vendor}</>}
         {device.deviceType && <> · {deviceTypeLabel(device.deviceType as DeviceType)}</>}
-        {badge && <span className={`badge ms-2 ${badge.cls}`}>{badge.text}</span>}
+        {badge && (
+          <span className={cn(badgeVariants({ variant: 'secondary' }), `ml-2 ${badge.cls}`)}>
+            {badge.text}
+          </span>
+        )}
       </p>
 
-      <h6 className="text-muted fw-normal border-bottom pb-1">Where it was</h6>
-      <div className="table-responsive mb-3">
-        <table className="table table-sm table-borderless mb-0" style={{ width: 'auto' }}>
+      <h6 className="text-muted-foreground font-normal border-b pb-1">Where it was</h6>
+      <div className="overflow-x-auto mb-4">
+        <table
+          className="data-table data-table-sm data-table-borderless mb-0"
+          style={{ width: 'auto' }}
+        >
           <thead>
-            <tr className="text-muted">
+            <tr className="text-muted-foreground">
               <th scope="col">Address</th>
               {snapshots.map((s, i) => (
-                <th key={s.id} scope="col" className="text-center fw-normal">
+                <th key={s.id} scope="col" className="text-center font-normal">
                   {i + 1}
                 </th>
               ))}
@@ -659,7 +690,7 @@ function DeviceDetail({
           <tbody>
             {device.addresses.map(a => (
               <tr key={a.ip}>
-                <th scope="row" className="font-monospace fw-normal">
+                <th scope="row" className="font-mono font-normal">
                   {a.ip}
                 </th>
                 {snapshots.map((s, i) => {
@@ -668,7 +699,7 @@ function DeviceDetail({
                   return (
                     <td key={s.id} className="text-center">
                       <span
-                        className={on ? 'bg-primary' : 'bg-body-secondary'}
+                        className={on ? 'bg-primary' : 'bg-muted'}
                         style={{ width: 22, height: 14, borderRadius: 3, display: 'inline-block' }}
                         aria-label={
                           on ? `Seen in snapshot ${i + 1}` : `Not seen in snapshot ${i + 1}`
@@ -684,19 +715,19 @@ function DeviceDetail({
         </table>
       </div>
 
-      <h6 className="text-muted fw-normal border-bottom pb-1">Irregularities</h6>
-      <div className="mb-3">
+      <h6 className="text-muted-foreground font-normal border-b pb-1">Irregularities</h6>
+      <div className="mb-4">
         <Flags device={device} />
       </div>
 
       {(device.hostnames?.length ?? 0) > 0 && (
         <>
-          <h6 className="text-muted fw-normal border-bottom pb-1">What it was called</h6>
-          <ul className="list-unstyled mb-3" data-testid="device-hostnames">
+          <h6 className="text-muted-foreground font-normal border-b pb-1">What it was called</h6>
+          <ul className="list-none pl-0 mb-4" data-testid="device-hostnames">
             {device.hostnames!.map(h => (
               <li key={h.name} className="mb-1">
-                <span className="font-monospace">{h.name}</span>{' '}
-                <span className="text-muted">
+                <span className="font-mono">{h.name}</span>{' '}
+                <span className="text-muted-foreground">
                   {range(h)}
                   {h.source && ` · from ${h.source.replace(/_/g, ' ')}`}
                 </span>
@@ -708,19 +739,22 @@ function DeviceDetail({
 
       {device.links.length > 0 && (
         <>
-          <h6 className="text-muted fw-normal border-bottom pb-1">Your decisions</h6>
-          <ul className="list-unstyled mb-3" data-testid="device-links">
+          <h6 className="text-muted-foreground font-normal border-b pb-1">Your decisions</h6>
+          <ul className="list-none pl-0 mb-4" data-testid="device-links">
             {device.links.map(l => (
               <li key={l.id} className="mb-1">
                 <strong>{l.decision === 'same' ? 'Same device' : 'Not the same'}:</strong>{' '}
-                <span className="font-monospace">{l.macA}</span> and{' '}
-                <span className="font-monospace">{l.macB}</span>
+                <span className="font-mono">{l.macA}</span> and{' '}
+                <span className="font-mono">{l.macB}</span>
                 {' · '}
                 {l.reason}
-                {l.actor && <span className="text-muted"> ({l.actor})</span>}
+                {l.actor && <span className="text-muted-foreground"> ({l.actor})</span>}
                 <button
                   type="button"
-                  className="btn btn-link p-0 ms-2 align-baseline small"
+                  className={cn(
+                    buttonVariants({ variant: 'link' }),
+                    'p-0 ml-2 align-baseline text-sm'
+                  )}
                   onClick={() => onUndo(l)}
                 >
                   Undo
@@ -731,10 +765,10 @@ function DeviceDetail({
         </>
       )}
 
-      <h6 className="text-muted fw-normal border-bottom pb-1">Label</h6>
-      <p className="mb-3">
-        {device.label ?? <span className="text-muted">None yet.</span>}{' '}
-        <span className="text-muted">
+      <h6 className="text-muted-foreground font-normal border-b pb-1">Label</h6>
+      <p className="mb-4">
+        {device.label ?? <span className="text-muted-foreground">None yet.</span>}{' '}
+        <span className="text-muted-foreground">
           Set it on the device's node in a snapshot; it follows the device's MAC into later
           snapshots.
         </span>

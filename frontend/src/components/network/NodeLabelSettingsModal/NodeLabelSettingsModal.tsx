@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { SideDrawer } from '@components/common/SideDrawer';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
 import { useStore } from '@/store';
 import {
   NODE_LABEL_FIELD_META,
   type NodeLabelConfig,
   type NodeLabelFieldOption,
 } from '@/store/slices/nodeLabelSlice';
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, MonitorIcon, XIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NodeLabelSettingsModalProps {
   show: boolean;
@@ -95,64 +100,66 @@ export const NodeLabelSettingsModal = ({
       container={container}
       footer={
         <>
-          <Button variant="outline-secondary" className="me-auto" onClick={handleReset}>
+          <Button variant="outline" className="mr-auto" onClick={handleReset}>
             Reset to default
           </Button>
           <Button variant="secondary" onClick={onHide}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSave}>
-            Apply
-          </Button>
+          <Button onClick={handleSave}>Apply</Button>
         </>
       }
     >
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Choose which details appear as text beneath each node, and the order they stack in. Fields
         with no value for a given host are skipped automatically.
       </p>
 
-      <div className="d-flex flex-column gap-1 mb-3">
+      <div className="flex flex-col gap-1 mb-4">
         {fields.map((f, i) => (
-          <div key={f.field} className="d-flex align-items-center gap-2 border rounded px-2 py-1">
-            <Form.Check
+          <div key={f.field} className="flex items-center gap-2 border rounded px-2 py-1">
+            <Check
               type="checkbox"
               id={`node-label-${f.field}`}
               checked={f.enabled}
               onChange={() => toggleField(i)}
             />
-            <i className={`bi ${NODE_LABEL_FIELD_META[f.field].icon} text-muted`} />
-            <span className="flex-grow-1">{NODE_LABEL_FIELD_META[f.field].label}</span>
+            <Icon
+              name={NODE_LABEL_FIELD_META[f.field].icon}
+              className="text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span className="grow">{NODE_LABEL_FIELD_META[f.field].label}</span>
             <Button
-              variant="outline-secondary"
+              variant="outline"
               size="sm"
               className="py-0 px-1"
               title="Move up"
               disabled={i === 0}
               onClick={() => moveField(i, -1)}
             >
-              <i className="bi bi-arrow-up" />
+              <ArrowUpIcon aria-hidden="true" />
             </Button>
             <Button
-              variant="outline-secondary"
+              variant="outline"
               size="sm"
               className="py-0 px-1"
               title="Move down"
               disabled={i === fields.length - 1}
               onClick={() => moveField(i, 1)}
             >
-              <i className="bi bi-arrow-down" />
+              <ArrowDownIcon aria-hidden="true" />
             </Button>
           </div>
         ))}
       </div>
 
-      <Form.Group className="mb-3">
-        <Form.Label className="small fw-semibold mb-1">Custom text (optional)</Form.Label>
-        <div className="d-flex flex-column gap-1">
+      <div className="mb-4">
+        <Label className="text-sm font-semibold mb-1">Custom text (optional)</Label>
+        <div className="flex flex-col gap-1">
           {customText.map((line, i) => (
-            <div key={i} className="d-flex align-items-center gap-2">
-              <Form.Control
+            <div key={i} className="flex items-center gap-2">
+              <Input
                 type="text"
                 placeholder="e.g. Lab segment"
                 value={line}
@@ -160,32 +167,32 @@ export const NodeLabelSettingsModal = ({
                 onChange={e => setCustomLine(i, e.target.value)}
               />
               <Button
-                variant="outline-secondary"
+                variant="outline"
                 size="sm"
                 className="py-0 px-1"
                 title="Remove line"
                 onClick={() => removeCustomLine(i)}
               >
-                <i className="bi bi-x-lg" />
+                <XIcon aria-hidden="true" />
               </Button>
             </div>
           ))}
         </div>
         <Button variant="link" size="sm" className="p-0 mt-1" onClick={addCustomLine}>
-          <i className="bi bi-plus-circle me-1" />
+          <CirclePlusIcon className="mr-1" aria-hidden="true" />
           Add custom line
         </Button>
-        <Form.Text className="text-muted d-block">
+        <p className="mt-1 block text-xs text-muted-foreground text-muted-foreground block">
           Shown as extra lines under every node, in order.
-        </Form.Text>
-      </Form.Group>
+        </p>
+      </div>
 
       <div
-        className="border rounded p-3 text-center"
+        className="border rounded p-4 text-center"
         style={{ background: 'var(--tp-bg-subtle)', color: 'var(--tp-text)' }}
       >
-        <div className="text-muted small mb-2">Preview</div>
-        <i className="bi bi-pc-display-horizontal" style={{ fontSize: 24 }} />
+        <div className="text-muted-foreground text-sm mb-2">Preview</div>
+        <MonitorIcon style={{ fontSize: 24 }} aria-hidden="true" />
         {previewLines.length > 0 ? (
           previewLines.map((line, i) => (
             <div key={i} style={{ fontSize: 11, fontWeight: 500, lineHeight: '13px' }}>
@@ -193,7 +200,7 @@ export const NodeLabelSettingsModal = ({
             </div>
           ))
         ) : (
-          <div className="text-muted fst-italic" style={{ fontSize: 11 }}>
+          <div className="text-muted-foreground italic" style={{ fontSize: 11 }}>
             No fields selected — IP address will be shown as a fallback.
           </div>
         )}

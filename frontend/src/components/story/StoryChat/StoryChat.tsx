@@ -1,6 +1,8 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useRef, useEffect } from 'react';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -9,6 +11,7 @@ import { ChatToolsPopover } from './ChatToolsPopover';
 import { ChatSteps } from './ChatSteps';
 import { FilterCard } from './FilterCard';
 import './StoryChat.css';
+import { MinusIcon } from 'lucide-react';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -38,7 +41,11 @@ function AnswerText({ text }: { text: string }) {
   return (
     <div className="chat-msg-text">
       {parts.map((p, i) =>
-        p.length > 2 && p.startsWith('`') && p.endsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p
+        p.length > 2 && p.startsWith('`') && p.endsWith('`') ? (
+          <code key={i}>{p.slice(1, -1)}</code>
+        ) : (
+          p
+        )
       )}
     </div>
   );
@@ -63,7 +70,14 @@ function turnError(turn: ChatTurn): string {
  * shows the tools it used, and a filter it checked comes back as a card. It opens from the round
  * button on the Story tab (canvas Story H, tools design A); its panel sets its size.
  */
-export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, draft, onClose }: StoryChatProps) => {
+export const StoryChat = ({
+  fileId,
+  networkId,
+  suggestedQuestions,
+  hasStory,
+  draft,
+  onClose,
+}: StoryChatProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(suggestedQuestions ?? []);
   const [input, setInput] = useState('');
@@ -155,9 +169,9 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
   return (
     <Card className="story-chat-panel">
       <div className="story-chat-header">
-        <div className="flex-grow-1">
+        <div className="grow">
           <h2 className="story-chat-title">Ask about this capture</h2>
-          <div className="text-muted small">
+          <div className="text-muted-foreground text-sm">
             {hasStory
               ? 'Answers come from the findings, the story and the tools.'
               : 'Answers come from the findings and the tools; the story adds more once written.'}
@@ -165,29 +179,42 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
         </div>
         <ChatToolsPopover />
         {onClose && (
-          <button type="button" className="story-chat-close" aria-label="Minimise the chat" onClick={onClose}>
-            <i className="bi bi-dash-lg" aria-hidden="true"></i>
+          <button
+            type="button"
+            className="story-chat-close"
+            aria-label="Minimise the chat"
+            onClick={onClose}
+          >
+            <MinusIcon aria-hidden="true" />
           </button>
         )}
       </div>
 
       <div ref={scrollRef} className="story-chat-messages" aria-live="polite">
         {messages.length === 0 && !busy && (
-          <p className="text-muted small mb-0">
+          <p className="text-muted-foreground text-sm mb-0">
             Ask anything about this capture: a host, a time, why something was flagged, or a
             Wireshark filter for something you want to see.
           </p>
         )}
         {messages.map((m, i) =>
           m.role === 'user' ? (
-            <div key={i} className="chat-msg chat-msg-user">{m.text}</div>
+            <div key={i} className="chat-msg chat-msg-user">
+              {m.text}
+            </div>
           ) : (
             <div key={i} className="chat-msg chat-msg-ai">
-              {m.turn && <ChatSteps steps={m.turn.steps} running={false} elapsedMs={m.turn.elapsedMs} />}
+              {m.turn && (
+                <ChatSteps steps={m.turn.steps} running={false} elapsedMs={m.turn.elapsedMs} />
+              )}
               <AnswerText text={m.text} />
-              {m.turn?.filters.map(f => <FilterCard key={f.expression} fileId={fileId} filter={f} />)}
+              {m.turn?.filters.map(f => (
+                <FilterCard key={f.expression} fileId={fileId} filter={f} />
+              ))}
               {m.turn && !m.turn.toolsOffered && (
-                <div className="chat-msg-note">Answered without tools: the LLM server didn’t take them.</div>
+                <div className="chat-msg-note">
+                  Answered without tools: the LLM server didn’t take them.
+                </div>
               )}
               {m.turn?.modelNote && <div className="chat-msg-note">{m.turn.modelNote}</div>}
             </div>
@@ -198,8 +225,13 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
             {working && working.steps.length > 0 ? (
               <ChatSteps steps={working.steps} running elapsedMs={working.elapsedMs} />
             ) : (
-              <div className="text-muted small">
-                <Spinner animation="border" size="sm" className="me-2" style={{ width: '0.7rem', height: '0.7rem' }} />
+              <div className="text-muted-foreground text-sm">
+                <Spinner
+                  animation="border"
+                  size="sm"
+                  className="mr-2"
+                  style={{ width: '0.7rem', height: '0.7rem' }}
+                />
                 Thinking…{working ? ` ${Math.round(working.elapsedMs / 1000)} s` : ''}
               </div>
             )}
@@ -209,7 +241,7 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
 
       <div className="story-chat-foot">
         {error && (
-          <Alert variant="danger" className="small py-2 mb-2">
+          <Alert variant="danger" className="text-sm py-2 mb-2">
             {error}
           </Alert>
         )}
@@ -231,10 +263,8 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
           </div>
         )}
         <div className="story-chat-composer">
-          <Form.Control
+          <Textarea
             ref={inputRef}
-            as="textarea"
-            size="sm"
             rows={2}
             placeholder={
               ai.allowed
@@ -249,15 +279,14 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
             style={{ resize: 'none' }}
           />
           <Button
-            variant="primary"
             size="sm"
-            className="flex-shrink-0"
+            className="shrink-0"
             onClick={() => void submit()}
             disabled={busy || !input.trim() || !ai.allowed}
           >
             {busy ? <Spinner animation="border" size="sm" /> : 'Ask'}
           </Button>
-          <PermissionLock action="ASK_AI" className="align-self-center" />
+          <PermissionLock action="ASK_AI" className="self-center" />
         </div>
       </div>
     </Card>

@@ -116,7 +116,7 @@
   min-height: 0;
 }
 
-.capture-ghosts .form-check-label {
+.capture-ghosts [data-slot='check'] > span {
   font-size: inherit;
 }
 

@@ -172,7 +172,7 @@
   min-width: 260px;
 }
 
-.ts-popover .popover-body {
+.ts-popover .popover-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;

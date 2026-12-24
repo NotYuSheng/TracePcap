@@ -3,6 +3,7 @@ import type { Conversation } from '@/types';
 import { formatBytes } from '@/utils/formatters';
 import { getAppColor, getTextColor } from '@/utils/appColors';
 import './ConversationListCompact.css';
+import { FlagIcon } from 'lucide-react';
 
 function endpoint(ip: string, port?: number) {
   return (
@@ -31,7 +32,8 @@ export function ConversationListCompact({
       {conversations.map((c, i) => {
         const app = c.appName ?? c.protocol?.name ?? '—';
         const color = getAppColor(app);
-        const flagged = c.flowRisks.length + c.customSignatures.length + c.suricataAlerts.length > 0;
+        const flagged =
+          c.flowRisks.length + c.customSignatures.length + c.suricataAlerts.length > 0;
         const on = c.id === selectedId;
         return (
           <li key={c.id}>
@@ -43,15 +45,19 @@ export function ConversationListCompact({
               onClick={() => onSelect(c, i)}
             >
               <span className="ccl-ends">
-                {endpoint(c.endpoints[0].ip, c.endpoints[0].port)} → {endpoint(c.endpoints[1].ip, c.endpoints[1].port)}
+                {endpoint(c.endpoints[0].ip, c.endpoints[0].port)} →{' '}
+                {endpoint(c.endpoints[1].ip, c.endpoints[1].port)}
               </span>
               <span className="ccl-meta">
-                <span className="ccl-app" style={{ backgroundColor: color, color: getTextColor(color) }}>
+                <span
+                  className="ccl-app"
+                  style={{ backgroundColor: color, color: getTextColor(color) }}
+                >
                   {app}
                 </span>
                 {flagged && (
                   <span className="ccl-flag">
-                    <i className="bi bi-flag-fill" aria-hidden="true" /> flagged
+                    <FlagIcon aria-hidden="true" /> flagged
                   </span>
                 )}
                 <span className="ccl-size">

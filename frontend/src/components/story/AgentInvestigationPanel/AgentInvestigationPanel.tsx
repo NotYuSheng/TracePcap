@@ -1,10 +1,14 @@
-import { Badge, Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { ChatSteps } from '@components/story/StoryChat/ChatSteps';
 import type { AgentHypothesis } from '@/types';
 import type { ChatStep } from '@/features/chat/chatService';
 import { plural } from '@/utils/formatters';
+import { InfoIcon, SearchIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface AgentInvestigationPanelProps {
   hypotheses: AgentHypothesis[];
@@ -15,11 +19,11 @@ interface AgentInvestigationPanelProps {
   about?: 'story' | 'network';
 }
 
-const STATUS: Record<string, { bg: string; label: string; icon: string }> = {
+const STATUS: Record<string, { bg: BadgeVariant; label: string; icon: string }> = {
   // Neutral colours: a supported hypothesis can be benign ("it's the nightly backup").
   SUPPORTED: { bg: 'primary', label: 'Supported', icon: 'bi-check-circle' },
   REFUTED: { bg: 'secondary', label: 'Ruled out', icon: 'bi-x-circle' },
-  OPEN: { bg: 'light text-dark border', label: 'Open', icon: 'bi-question-circle' },
+  OPEN: { bg: 'light', label: 'Open', icon: 'bi-question-circle' },
 };
 
 const STOPPED: Record<string, string> = {
@@ -43,9 +47,9 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
       {about === 'network' ? (
         <p className="mb-2">
           Before writing the insight, the model forms hypotheses about what changed across the
-          snapshots, then tests them with read-only lookups: the changes, the snapshots, the devices,
-          and a look inside one snapshot's capture (a host, its conversations, IDS alerts, files).
-          Each result decides its next look.
+          snapshots, then tests them with read-only lookups: the changes, the snapshots, the
+          devices, and a look inside one snapshot's capture (a host, its conversations, IDS alerts,
+          files). Each result decides its next look.
         </p>
       ) : (
         <p className="mb-2">
@@ -62,51 +66,68 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About the investigation">
-        <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted-foreground ml-2"
+        style={{ lineHeight: 1 }}
+        aria-label="About the investigation"
+      >
+        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
 }
 
 /** The story's investigation (#622): the hypotheses the agent tested, what it concluded, its lookups. */
-export function AgentInvestigationPanel({ hypotheses, steps, stopped, about = 'story' }: AgentInvestigationPanelProps) {
+export function AgentInvestigationPanel({
+  hypotheses,
+  steps,
+  stopped,
+  about = 'story',
+}: AgentInvestigationPanelProps) {
   const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
   return (
     <Card data-testid="agent-investigation">
-      <Card.Header className="d-flex align-items-center justify-content-between">
-        <h6 className="mb-0 d-flex align-items-center">
-          <i className="bi bi-search me-2" aria-hidden="true"></i>
+      <CardHeader className="flex items-center justify-between">
+        <h6 className="mb-0 flex items-center">
+          <SearchIcon aria-hidden="true" className="mr-2" />
           LLM investigation
           <AgentInfo about={about} />
         </h6>
-        <div className="d-flex gap-2">
-          <Badge bg="secondary">{plural(hypotheses.length, 'hypothesis', 'hypotheses')}</Badge>
-          <Badge bg="primary">{plural(steps.length, 'lookup')}</Badge>
+        <div className="flex gap-2">
+          <Badge variant="secondary">{plural(hypotheses.length, 'hypothesis', 'hypotheses')}</Badge>
+          <Badge variant="primary">{plural(steps.length, 'lookup')}</Badge>
         </div>
-      </Card.Header>
-      <Card.Body>
-        {stopped && STOPPED[stopped] && <p className="small text-muted mb-3">{STOPPED[stopped]}</p>}
+      </CardHeader>
+      <CardContent>
+        {stopped && STOPPED[stopped] && (
+          <p className="text-sm text-muted-foreground mb-4">{STOPPED[stopped]}</p>
+        )}
         {hypotheses.length > 0 && (
-          <ul className="list-unstyled mb-3">
+          <ul className="list-none pl-0 mb-4">
             {hypotheses.map((h, i) => {
               const s = STATUS[h.status] ?? STATUS.OPEN;
               return (
                 <li key={i} className="mb-2">
-                  <Badge bg={s.bg} className="me-2">
-                    <i className={`bi ${s.icon} me-1`} aria-hidden="true" />
+                  <Badge variant={s.bg} className="mr-2">
+                    <Icon name={s.icon} aria-hidden="true" className="mr-1" />
                     {s.label}
                   </Badge>
-                  <span className="text-muted small me-2">{h.confidence.toLowerCase()} confidence</span>
+                  <span className="text-muted-foreground text-sm mr-2">
+                    {h.confidence.toLowerCase()} confidence
+                  </span>
                   <span>{h.hypothesis}</span>
-                  {h.evidence && <div className="small text-muted ms-1 mt-1">{h.evidence}</div>}
+                  {h.evidence && (
+                    <div className="text-sm text-muted-foreground ml-1 mt-1">{h.evidence}</div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
         <ChatSteps steps={steps} running={false} elapsedMs={totalMs} />
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }

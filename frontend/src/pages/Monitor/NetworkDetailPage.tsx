@@ -4,7 +4,10 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Card, Container, Form } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -37,6 +40,8 @@ import './NetworkDetailPage.css';
 import { NetworkTimeline } from './components/NetworkTimeline';
 import { HelpPopover } from './components/HelpPopover';
 import { NetworkArtifacts } from './components/NetworkArtifacts';
+import { cn } from '@/lib/utils';
+import { PlusIcon, RotateCwIcon, SettingsIcon } from 'lucide-react';
 
 export const NetworkDetailPage = () => {
   const { networkId } = useParams<{ networkId: string }>();
@@ -68,7 +73,9 @@ export const NetworkDetailPage = () => {
   const addCaptures = usePermission('NETWORK_CAPTURES');
   // Set up moved into the Settings drawer; its old links open it.
   const [showSettings, setShowSettings] = useState(() =>
-    ['setup', 'expected', 'subnets'].includes(new URLSearchParams(window.location.search).get('section') ?? '')
+    ['setup', 'expected', 'subnets'].includes(
+      new URLSearchParams(window.location.search).get('section') ?? ''
+    )
   );
   const [showAddresses, setShowAddresses] = useState(false);
   const [showDevices, setShowDevices] = useState(false);
@@ -76,7 +83,9 @@ export const NetworkDetailPage = () => {
   const [showInactivity, setShowInactivity] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showEvents, setShowEvents] = useState(false);
-  const [inventoryTab, setInventoryTab] = useState<'devices' | 'addresses' | 'apps' | 'attack'>('devices');
+  const [inventoryTab, setInventoryTab] = useState<'devices' | 'addresses' | 'apps' | 'attack'>(
+    'devices'
+  );
 
   const [params, setParams] = useSearchParams();
   const sectionParam = params.get('section');
@@ -106,29 +115,27 @@ export const NetworkDetailPage = () => {
 
   if (loading) {
     return (
-      <Container className="py-5 text-center">
+      <div className="mx-auto w-full max-w-screen-xl px-3 py-12 text-center">
         <Spinner animation="border" className="text-primary" />
-      </Container>
+      </div>
     );
   }
 
   if (error || !network) {
     return (
-      <Container className="py-4">
+      <div className="mx-auto w-full max-w-screen-xl px-3 py-6">
         <Alert variant="danger">{error ?? 'Network not found.'}</Alert>
-        <Button type="button" variant="secondary" onClick={() => navigate('/monitor')}>
+        <Button variant="secondary" type="button" onClick={() => navigate('/monitor')}>
           Back to Monitor
         </Button>
-      </Container>
+      </div>
     );
   }
 
   const first = snapshots[0];
   const last = snapshots[snapshots.length - 1];
   const day = (sn?: { startTime: string | null; addedAt: string }) =>
-    sn
-      ? formatDate(sn.startTime ?? sn.addedAt)
-      : '';
+    sn ? formatDate(sn.startTime ?? sn.addedAt) : '';
   const toReview = network.criticalChanges + network.warningChanges;
   const latestChanges = last
     ? changeEvents.filter(e => e.toSnapshotId === last.id && !e.reviewed)
@@ -193,7 +200,7 @@ export const NetworkDetailPage = () => {
           <header className="analysis-capture-bar">
             <div className="analysis-capture-id">
               <div className="analysis-capture-crumb">
-                <Link to="/monitor">Monitor</Link> <span className="text-muted">/</span>
+                <Link to="/monitor">Monitor</Link> <span className="text-muted-foreground">/</span>
               </div>
               <h1 className="analysis-capture-name">{network.name}</h1>
               <div className="analysis-capture-facts">
@@ -214,35 +221,36 @@ export const NetworkDetailPage = () => {
                 </button>
               )}
               {lastUpdated && (
-                <small className="text-muted">Updated {formatClock(lastUpdated)}</small>
+                <small className="text-muted-foreground">Updated {formatClock(lastUpdated)}</small>
               )}
               <Button
+                variant="outline"
                 type="button"
                 size="sm"
-                variant="outline-secondary"
                 onClick={() => reload(false)}
                 aria-label="Refresh now"
               >
-                <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <RotateCwIcon aria-hidden="true" />
               </Button>
               <Button
+                variant="outline"
                 type="button"
                 size="sm"
-                variant="outline-secondary"
                 onClick={() => setShowSettings(true)}
               >
-                <i className="bi bi-gear me-1" aria-hidden="true"></i>Settings
+                <SettingsIcon aria-hidden="true" className="mr-1" />
+                Settings
               </Button>
               <Button
                 type="button"
                 size="sm"
-                variant="primary"
                 onClick={() => setShowAddSnapshot(true)}
                 disabled={!addCaptures.allowed}
               >
-                <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a capture
+                <PlusIcon aria-hidden="true" className="mr-1" />
+                Add a capture
               </Button>
-              <PermissionLock action="NETWORK_CAPTURES" className="align-self-center" />
+              <PermissionLock action="NETWORK_CAPTURES" className="self-center" />
             </div>
           </header>
           <main
@@ -250,7 +258,7 @@ export const NetworkDetailPage = () => {
             aria-label={railItems.find(i => i.key === section)?.label}
           >
             {section === 'overview' && (
-              <div className="d-flex flex-column gap-4">
+              <div className="flex flex-col gap-6">
                 <div className="network-stats">
                   <div className="network-stat">
                     <div className="network-stat-label">Captures</div>
@@ -284,30 +292,33 @@ export const NetworkDetailPage = () => {
                 </div>
 
                 <Card>
-                  <Card.Body>
-                    <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
+                  <CardContent>
+                    <div className="flex items-baseline gap-2 flex-wrap mb-2">
                       <h2 className="h6 mb-0">What changed in the latest capture</h2>
                       {last && (
-                        <span className="small text-muted">
+                        <span className="text-sm text-muted-foreground">
                           {last.fileName} · {day(last)}
                         </span>
                       )}
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 ms-auto"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 ml-auto'
+                        )}
                         onClick={() => pick('timeline')}
                       >
                         All changes
                       </button>
                     </div>
                     {snapshots.length < 2 ? (
-                      <p className="small text-muted mb-0">
+                      <p className="text-sm text-muted-foreground mb-0">
                         {snapshots.length === 0
                           ? 'Add a capture of this network. The first one becomes the baseline.'
                           : 'This is the baseline. Add the next capture to see what changed.'}
                       </p>
                     ) : latestChanges.length === 0 ? (
-                      <p className="small text-muted mb-0">
+                      <p className="text-sm text-muted-foreground mb-0">
                         Nothing new to review from this capture.
                       </p>
                     ) : (
@@ -318,19 +329,24 @@ export const NetworkDetailPage = () => {
                         reviewFilter={false}
                       />
                     )}
-                  </Card.Body>
+                  </CardContent>
                 </Card>
 
                 {latest && (
                   <div className="network-overview-grid">
                     <Card>
-                      <Card.Body>
-                        <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
+                      <CardContent>
+                        <div className="flex items-baseline gap-2 flex-wrap mb-2">
                           <h2 className="h6 mb-0">Network map · latest capture</h2>
-                          <span className="small text-muted">{latest.fileName} · {day(latest)}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {latest.fileName} · {day(latest)}
+                          </span>
                           <button
                             type="button"
-                            className="btn btn-link btn-sm p-0 ms-auto"
+                            className={cn(
+                              buttonVariants({ variant: 'link', size: 'sm' }),
+                              'p-0 ml-auto'
+                            )}
                             onClick={() => pick('timeline')}
                           >
                             Open in Timeline
@@ -344,47 +360,47 @@ export const NetworkDetailPage = () => {
                           changeEvents={changeEvents}
                           height={380}
                         />
-                      </Card.Body>
+                      </CardContent>
                     </Card>
                     <Card>
-                      <Card.Body>
-                        <div className="d-flex align-items-center mb-2">
+                      <CardContent>
+                        <div className="flex items-center mb-2">
                           <h2 className="h6 mb-0">Insights</h2>
-                        <HelpPopover
-                          id="network-insights-info"
-                          title="Network Insights"
-                          buttonTitle="About network insights"
-                        >
-                          <p className="mb-2">
-                            Clicking <strong>Generate</strong> sends your network's snapshots, change
-                            events, device roles, external events, and analyst annotations to the
-                            configured LLM. It returns a structured narrative explaining observed
-                            behaviour in operational context.
-                          </p>
-                          <p className="fw-semibold mb-1">Output sections</p>
-                          <ul className="mb-2 ps-3">
-                            <li className="mb-1">
-                              <strong>Summary</strong> — one-paragraph overview of the period
-                            </li>
-                            <li className="mb-1">
-                              <strong>Narrative</strong> — detailed section-by-section analysis
-                            </li>
-                            <li className="mb-1">
-                              <strong>Anomalies</strong> — flagged deviations with severity
-                            </li>
-                            <li className="mb-1">
-                              <strong>Correlations</strong> — links between external events and network
-                              changes
-                            </li>
-                            <li>
-                              <strong>Recommendations</strong> — suggested follow-up actions
-                            </li>
-                          </ul>
-                          <p className="mb-0 text-muted fst-italic">
-                            Assign device roles and add external events first to get richer, more
-                            contextual insights.
-                          </p>
-                        </HelpPopover>
+                          <HelpPopover
+                            id="network-insights-info"
+                            title="Network Insights"
+                            buttonTitle="About network insights"
+                          >
+                            <p className="mb-2">
+                              Clicking <strong>Generate</strong> sends your network's snapshots,
+                              change events, device roles, external events, and analyst annotations
+                              to the configured LLM. It returns a structured narrative explaining
+                              observed behaviour in operational context.
+                            </p>
+                            <p className="font-semibold mb-1">Output sections</p>
+                            <ul className="mb-2 pl-4">
+                              <li className="mb-1">
+                                <strong>Summary</strong> — one-paragraph overview of the period
+                              </li>
+                              <li className="mb-1">
+                                <strong>Narrative</strong> — detailed section-by-section analysis
+                              </li>
+                              <li className="mb-1">
+                                <strong>Anomalies</strong> — flagged deviations with severity
+                              </li>
+                              <li className="mb-1">
+                                <strong>Correlations</strong> — links between external events and
+                                network changes
+                              </li>
+                              <li>
+                                <strong>Recommendations</strong> — suggested follow-up actions
+                              </li>
+                            </ul>
+                            <p className="mb-0 text-muted-foreground italic">
+                              Assign device roles and add external events first to get richer, more
+                              contextual insights.
+                            </p>
+                          </HelpPopover>
                         </div>
                         <NetworkInsightsPanel
                           insight={insight}
@@ -393,26 +409,30 @@ export const NetworkDetailPage = () => {
                           job={data.insightJob}
                           onCancelJob={data.cancelInsightJob}
                         />
-                      </Card.Body>
+                      </CardContent>
                     </Card>
                   </div>
                 )}
 
                 {snapshots.length >= 2 && (
                   <Card>
-                    <Card.Body>
-                      <h2 className="h6 mb-3">Traffic</h2>
+                    <CardContent>
+                      <h2 className="h6 mb-4">Traffic</h2>
                       <SnapshotTrafficChart snapshots={snapshots} />
-                    </Card.Body>
+                    </CardContent>
                   </Card>
                 )}
 
                 {snapshots.length >= 1 && networkId && (
                   <Card>
-                    <Card.Body>
-                      <h2 className="h6 mb-3">Top talkers</h2>
-                      <TopTalkersPanel networkId={networkId} snapshots={snapshots} settings={network.settings} />
-                    </Card.Body>
+                    <CardContent>
+                      <h2 className="h6 mb-4">Top talkers</h2>
+                      <TopTalkersPanel
+                        networkId={networkId}
+                        snapshots={snapshots}
+                        settings={network.settings}
+                      />
+                    </CardContent>
                   </Card>
                 )}
 
@@ -458,11 +478,13 @@ export const NetworkDetailPage = () => {
                       onClick={() => setInventoryTab(key)}
                     >
                       {label}
-                      {count !== undefined && <span className="network-inventory-count">{count}</span>}
+                      {count !== undefined && (
+                        <span className="network-inventory-count">{count}</span>
+                      )}
                     </button>
                   ))}
                 </div>
-                <Card.Body role="tabpanel">
+                <CardContent role="tabpanel">
                   {inventoryTab === 'devices' && (
                     <DeviceDriftPanel snapshots={snapshots} settings={network.settings} />
                   )}
@@ -474,11 +496,13 @@ export const NetworkDetailPage = () => {
                       settings={network.settings}
                     />
                   )}
-                  {inventoryTab === 'attack' && networkId && <AttackDriftPanel networkId={networkId} snapshots={snapshots} />}
+                  {inventoryTab === 'attack' && networkId && (
+                    <AttackDriftPanel networkId={networkId} snapshots={snapshots} />
+                  )}
                   {inventoryTab === 'apps' && (
                     <ProtocolDriftPanel snapshots={snapshots} settings={network.settings} />
                   )}
-                </Card.Body>
+                </CardContent>
               </Card>
             )}
           </main>
@@ -493,42 +517,40 @@ export const NetworkDetailPage = () => {
         className="network-settings-drawer"
       >
         <section className="network-settings-section">
-          <div className="d-flex align-items-center mb-2">
+          <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Expected state</h3>
-                    <HelpPopover
-                      id="baseline-definitions-info"
-                      title="Baseline Definitions"
-                      buttonTitle="About baseline definitions"
-                    >
-                      <p className="mb-2 text-muted">
-                        Manually declare what is <em>expected</em> on this network. Entries here
-                        suppress false-positive change events for known-good devices, bindings, and
-                        services.
-                      </p>
-                      <ul className="mb-0 ps-3">
-                        <li className="mb-1">
-                          <strong>Device (MAC)</strong> — a MAC address that is authorised on the
-                          network
-                        </li>
-                        <li className="mb-1">
-                          <strong>IP ↔ MAC Binding</strong> — a fixed IP-to-MAC mapping (e.g. a
-                          static DHCP lease)
-                        </li>
-                        <li className="mb-1">
-                          <strong>Gateway IP</strong> — the expected default gateway address
-                        </li>
-                        <li className="mb-1">
-                          <strong>Protocol</strong> — a layer-7 protocol that is always expected
-                        </li>
-                        <li className="mb-1">
-                          <strong>Application</strong> — an application name that is always expected
-                        </li>
-                        <li>
-                          <strong>VPN Fingerprint</strong> — a VPN risk type that is authorised on
-                          this network
-                        </li>
-                      </ul>
-                    </HelpPopover>
+            <HelpPopover
+              id="baseline-definitions-info"
+              title="Baseline Definitions"
+              buttonTitle="About baseline definitions"
+            >
+              <p className="mb-2 text-muted-foreground">
+                Manually declare what is <em>expected</em> on this network. Entries here suppress
+                false-positive change events for known-good devices, bindings, and services.
+              </p>
+              <ul className="mb-0 pl-4">
+                <li className="mb-1">
+                  <strong>Device (MAC)</strong> — a MAC address that is authorised on the network
+                </li>
+                <li className="mb-1">
+                  <strong>IP ↔ MAC Binding</strong> — a fixed IP-to-MAC mapping (e.g. a static DHCP
+                  lease)
+                </li>
+                <li className="mb-1">
+                  <strong>Gateway IP</strong> — the expected default gateway address
+                </li>
+                <li className="mb-1">
+                  <strong>Protocol</strong> — a layer-7 protocol that is always expected
+                </li>
+                <li className="mb-1">
+                  <strong>Application</strong> — an application name that is always expected
+                </li>
+                <li>
+                  <strong>VPN Fingerprint</strong> — a VPN risk type that is authorised on this
+                  network
+                </li>
+              </ul>
+            </HelpPopover>
           </div>
           <BaselineDefinitionPanel
             networkId={network.id}
@@ -538,58 +560,57 @@ export const NetworkDetailPage = () => {
           />
         </section>
         <section className="network-settings-section">
-          <div className="d-flex align-items-center mb-2">
+          <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Subnets</h3>
-                    <HelpPopover
-                      id="subnet-definitions-info"
-                      title="How Subnet Detection Works"
-                      maxWidth={400}
-                      buttonTitle="How subnet detection works"
-                    >
-                      <p className="mb-2">
-                        The scanner collects all <strong>private IP addresses</strong> (RFC 1918:{' '}
-                        <code>10.x</code>, <code>172.16–31.x</code>, <code>192.168.x</code>) seen in
-                        the snapshot's host classifications. For each observed IP, candidate CIDRs
-                        at every prefix length from /20 to /29 are generated and scored by{' '}
-                        <strong>host density</strong> (observed hosts ÷ subnet capacity). A greedy
-                        non-overlapping selection picks the highest-density candidates, preferring
-                        tighter, more specific prefixes.
-                      </p>
-                      <p className="mb-2">
-                        <strong>Scan All Snapshots</strong> runs detection across every snapshot and
-                        adds a <strong>Consistency</strong> score — subnets seen in more snapshots
-                        float to the top. Single-snapshot candidates are flagged in amber.
-                      </p>
-                      <p className="mb-2">
-                        <strong>Per-snapshot overrides.</strong> Individual snapshots can carry
-                        their own subnet list that shadows the global definitions for that
-                        snapshot's change detection. Set them from a capture's <em>Subnets</em> tab in
-                        the Timeline.
-                      </p>
-                      <p className="fw-semibold mb-1">Limitations</p>
-                      <ul className="mb-0 ps-3">
-                        <li className="mb-1">
-                          <strong>Prefix range /20–/29 only.</strong> Very large blocks or
-                          micro-segments (/30–/32) are outside the search range.
-                        </li>
-                        <li className="mb-1">
-                          <strong>No routing topology awareness.</strong> Infers from observed host
-                          distribution only — no VLAN or gateway knowledge.
-                        </li>
-                        <li className="mb-1">
-                          <strong>Small subnets are dropped.</strong> Segments with fewer than 3
-                          classified hosts will not appear.
-                        </li>
-                        <li className="mb-1">
-                          <strong>Only classified hosts count.</strong> Hosts with too little
-                          traffic to be fingerprinted are excluded.
-                        </li>
-                        <li>
-                          <strong>Tunnel &amp; VPN addresses.</strong> Private IPs in VPN overlays
-                          are treated the same as LAN hosts.
-                        </li>
-                      </ul>
-                    </HelpPopover>
+            <HelpPopover
+              id="subnet-definitions-info"
+              title="How Subnet Detection Works"
+              maxWidth={400}
+              buttonTitle="How subnet detection works"
+            >
+              <p className="mb-2">
+                The scanner collects all <strong>private IP addresses</strong> (RFC 1918:{' '}
+                <code>10.x</code>, <code>172.16–31.x</code>, <code>192.168.x</code>) seen in the
+                snapshot's host classifications. For each observed IP, candidate CIDRs at every
+                prefix length from /20 to /29 are generated and scored by{' '}
+                <strong>host density</strong> (observed hosts ÷ subnet capacity). A greedy
+                non-overlapping selection picks the highest-density candidates, preferring tighter,
+                more specific prefixes.
+              </p>
+              <p className="mb-2">
+                <strong>Scan All Snapshots</strong> runs detection across every snapshot and adds a{' '}
+                <strong>Consistency</strong> score — subnets seen in more snapshots float to the
+                top. Single-snapshot candidates are flagged in amber.
+              </p>
+              <p className="mb-2">
+                <strong>Per-snapshot overrides.</strong> Individual snapshots can carry their own
+                subnet list that shadows the global definitions for that snapshot's change
+                detection. Set them from a capture's <em>Subnets</em> tab in the Timeline.
+              </p>
+              <p className="font-semibold mb-1">Limitations</p>
+              <ul className="mb-0 pl-4">
+                <li className="mb-1">
+                  <strong>Prefix range /20–/29 only.</strong> Very large blocks or micro-segments
+                  (/30–/32) are outside the search range.
+                </li>
+                <li className="mb-1">
+                  <strong>No routing topology awareness.</strong> Infers from observed host
+                  distribution only — no VLAN or gateway knowledge.
+                </li>
+                <li className="mb-1">
+                  <strong>Small subnets are dropped.</strong> Segments with fewer than 3 classified
+                  hosts will not appear.
+                </li>
+                <li className="mb-1">
+                  <strong>Only classified hosts count.</strong> Hosts with too little traffic to be
+                  fingerprinted are excluded.
+                </li>
+                <li>
+                  <strong>Tunnel &amp; VPN addresses.</strong> Private IPs in VPN overlays are
+                  treated the same as LAN hosts.
+                </li>
+              </ul>
+            </HelpPopover>
           </div>
           <SubnetsPanel
             networkId={networkId!}
@@ -603,23 +624,23 @@ export const NetworkDetailPage = () => {
         <section className="network-settings-section">
           <h3 className="h6 mb-2">More</h3>
           <div className="network-settings-links">
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowInactivity(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowInactivity(true)}>
               When a device counts as gone
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowRules(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowRules(true)}>
               Detection rules
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowAddresses(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowAddresses(true)}>
               Address labels
             </Button>
-            <Button variant="outline-secondary" size="sm" onClick={() => setShowDevices(true)}>
+            <Button variant="outline" size="sm" onClick={() => setShowDevices(true)}>
               Device labels
             </Button>
           </div>
-          <Form.Label htmlFor="network-refresh" className="small text-muted mt-3 mb-1">
+          <Label htmlFor="network-refresh" className="text-sm text-muted-foreground mt-4 mb-1">
             Refresh this page
-          </Form.Label>
-          <Form.Select
+          </Label>
+          <NativeSelect
             id="network-refresh"
             size="sm"
             value={pollInterval}
@@ -631,7 +652,7 @@ export const NetworkDetailPage = () => {
             <option value={60}>Every 1m</option>
             <option value={300}>Every 5m</option>
             <option value={0}>Manual only</option>
-          </Form.Select>
+          </NativeSelect>
         </section>
       </SideDrawer>
 
@@ -642,7 +663,9 @@ export const NetworkDetailPage = () => {
         titleId="network-notes-title"
         wide
       >
-        <p className="small text-muted">Free-text notes on this network. Insights read them as context.</p>
+        <p className="text-sm text-muted-foreground">
+          Free-text notes on this network. Insights read them as context.
+        </p>
         <NetworkAnnotationsPanel
           annotations={annotations}
           onAdd={data.handleAddAnnotation}
@@ -658,7 +681,7 @@ export const NetworkDetailPage = () => {
         titleId="network-events-title"
         wide
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Real-world events (maintenance windows, incidents, policy changes) to line up with what
           changed. Insights take them into account.
         </p>
@@ -669,7 +692,6 @@ export const NetworkDetailPage = () => {
           onDelete={data.handleDeleteExternalEvent}
         />
       </SideDrawer>
-
 
       <ManagePcapsModal
         show={showManage}

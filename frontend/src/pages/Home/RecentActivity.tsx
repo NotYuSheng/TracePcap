@@ -223,18 +223,20 @@ export function RecentActivity({ retentionHours }: { retentionHours: number | nu
     <section aria-labelledby="home-activity" className="home-section">
       <div className="home-section-head">
         <h2 id="home-activity">Recent activity</h2>
-        <Link to="/settings?tab=audit" className="ms-auto small">
+        <Link to="/settings?tab=audit" className="ml-auto text-sm">
           All changes
         </Link>
       </div>
       <div className="home-card home-activity">
         {events == null && (
-          <div className="text-muted small py-3">
-            <Spinner animation="border" size="sm" className="me-2" />
+          <div className="text-muted-foreground text-sm py-4">
+            <Spinner animation="border" size="sm" className="mr-2" />
             Loading…
           </div>
         )}
-        {events?.length === 0 && <p className="text-muted small py-3 mb-0">Nothing yet.</p>}
+        {events?.length === 0 && (
+          <p className="text-muted-foreground text-sm py-4 mb-0">Nothing yet.</p>
+        )}
         {events && events.length > 0 && (
           <ul className="home-events">
             {events.map(e => (
@@ -244,7 +246,7 @@ export function RecentActivity({ retentionHours }: { retentionHours: number | nu
                   <div>
                     {e.text}{' '}
                     {e.link && (
-                      <Link to={e.link.to} className="fw-semibold">
+                      <Link to={e.link.to} className="font-semibold">
                         {e.link.label}
                       </Link>
                     )}

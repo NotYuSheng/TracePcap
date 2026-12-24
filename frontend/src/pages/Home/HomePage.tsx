@@ -50,9 +50,7 @@ export const HomePage = () => {
         maxUploadPackets?: number;
         fileRetentionHours?: number;
         llmConfigured?: boolean;
-      }>(
-        API_ENDPOINTS.SYSTEM_LIMITS
-      )
+      }>(API_ENDPOINTS.SYSTEM_LIMITS)
       .then(({ data }) => {
         if (data.maxUploadBytes) setMaxBytes(data.maxUploadBytes);
         if (typeof data.maxUploadPackets === 'number') setMaxPackets(data.maxUploadPackets);
@@ -99,7 +97,11 @@ export const HomePage = () => {
             anywhere.
           </p>
         </div>
-        <StartPanel {...panel} className="home-card home-start home-start-wide" label="Analyse a capture" />
+        <StartPanel
+          {...panel}
+          className="home-card home-start home-start-wide"
+          label="Analyse a capture"
+        />
         <ol className="home-steps">
           {STEPS.map((s, i) => (
             <li key={s.title}>
@@ -107,9 +109,9 @@ export const HomePage = () => {
                 {i + 1}
               </span>
               <span>
-                <span className="fw-semibold">{s.title}</span>
+                <span className="font-semibold">{s.title}</span>
                 <br />
-                <span className="text-muted">{s.what}</span>
+                <span className="text-muted-foreground">{s.what}</span>
               </span>
             </li>
           ))}

@@ -3,6 +3,10 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
 import type { GraphEdge } from '@/features/network/types';
 import { severityHex } from '@/utils/severityColors';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { ShieldCheckIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /**
  * Absolute security posture of a single snapshot's capture. Aggregates the four analysis-mode
@@ -43,7 +47,6 @@ interface SignalSection {
   blurb: string;
   rows: SignalRow[];
 }
-
 
 /** Group one signal across all edges: value → distinct flows (deduped by label). */
 function aggregate(edges: GraphEdge[], pick: (e: GraphEdge) => string[] | undefined): SignalRow[] {
@@ -89,35 +92,46 @@ function SignalSectionView({
   }, [page, totalPages]);
 
   return (
-    <div className="mb-4">
-      <div className="d-flex align-items-center gap-2 mb-1">
-        <i className={`bi ${section.icon}`} style={{ color: severityHex(section.severity) }} />
-        <span className="fw-semibold">{section.title}</span>
+    <div className="mb-6">
+      <div className="flex items-center gap-2 mb-1">
+        <Icon
+          name={section.icon}
+          style={{ color: severityHex(section.severity) }}
+          aria-hidden="true"
+        />
+        <span className="font-semibold">{section.title}</span>
         <span
-          className="badge rounded-pill"
+          className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full')}
           style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}
         >
           {section.rows.length}
         </span>
       </div>
-      <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>{section.blurb}</p>
+      <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
+        {section.blurb}
+      </p>
       {section.key === 'ids' && <SuricataRulesetNote className="mb-2" />}
       {section.rows.length === 0 ? (
-        <p className="text-muted small mb-0 ps-1">None detected.</p>
+        <p className="text-muted-foreground text-sm mb-0 pl-1">None detected.</p>
       ) : (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
-              <thead className="table-light">
+          <div className="overflow-x-auto">
+            <table
+              className="data-table data-table-sm data-table-bordered mb-0"
+              style={{ fontSize: '0.82rem' }}
+            >
+              <thead className="bg-muted/50">
                 <tr>
-                  <th style={{ width: '55%' }}>{section.title === 'Detected File Types' ? 'File type' : 'Signal'}</th>
+                  <th style={{ width: '55%' }}>
+                    {section.title === 'Detected File Types' ? 'File type' : 'Signal'}
+                  </th>
                   <th>Flows</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleRows.map(row => (
                   <tr key={row.value}>
-                    <td className="font-monospace" style={{ wordBreak: 'break-word' }}>
+                    <td className="font-mono" style={{ wordBreak: 'break-word' }}>
                       <a
                         href={buildUrl(section.filterParam, row.value)}
                         target="_blank"
@@ -129,12 +143,12 @@ function SignalSectionView({
                     </td>
                     <td>
                       {row.flows.map(f => (
-                        <div key={f.label} className="font-monospace" style={{ fontSize: '0.76rem' }}>
+                        <div key={f.label} className="font-mono" style={{ fontSize: '0.76rem' }}>
                           <a
                             href={buildUrl(section.filterParam, row.value, f)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-muted"
+                            className="text-muted-foreground"
                             title={`Open conversations for this signal from ${f.src} to ${f.dst}`}
                           >
                             {f.label}
@@ -172,7 +186,12 @@ interface SnapshotSecurityTabProps {
   networkId?: string;
 }
 
-export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: SnapshotSecurityTabProps) => {
+export const SnapshotSecurityTab = ({
+  edges,
+  loading,
+  fileId,
+  networkId,
+}: SnapshotSecurityTabProps) => {
   /**
    * Build a deep-link into analysis mode's conversation table, pre-filtered to this signal
    * (and optionally one exact src → dst flow). The conversation page reads every filter from URL
@@ -237,15 +256,19 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
   }, [edges]);
 
   if (loading) {
-    return <p className="text-muted small mb-0">Loading capture data…</p>;
+    return <p className="text-muted-foreground text-sm mb-0">Loading capture data…</p>;
   }
 
   const totalSignals = sections.reduce((n, s) => n + s.rows.length, 0);
 
   if (totalSignals === 0) {
     return (
-      <div className="text-center text-muted py-5">
-        <i className="bi bi-shield-check text-success d-block mb-2" style={{ fontSize: '2rem' }} />
+      <div className="text-center text-muted-foreground py-12">
+        <ShieldCheckIcon
+          style={{ fontSize: '2rem' }}
+          className="text-success block mb-2"
+          aria-hidden="true"
+        />
         No security signals detected in this capture.
       </div>
     );
@@ -253,7 +276,7 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
 
   return (
     <div>
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Security-relevant signals detected in this capture. This is the absolute posture of the
         snapshot; the <strong>Changes</strong> tab shows what is new versus the previous snapshot.
         Click a signal to open the matching conversations in analysis mode, or a flow to open just

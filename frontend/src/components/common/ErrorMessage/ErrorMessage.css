@@ -4,7 +4,7 @@
   margin: 0 auto;
 }
 
-.error-message-container .alert {
+.error-message-container [data-slot='alert'] {
   display: flex;
   align-items: flex-start;
   gap: 1rem;

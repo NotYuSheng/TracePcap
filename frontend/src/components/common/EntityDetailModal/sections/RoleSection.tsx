@@ -1,10 +1,26 @@
 import { useState } from 'react';
-import { Badge, Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { staleTooltip } from '@/features/insights/utils/nodeRoleStaleness';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import type { useEntityRole } from '../hooks/useEntityRole';
+import { cn } from '@/lib/utils';
+import {
+  CheckIcon,
+  InfoIcon,
+  PencilIcon,
+  SaveIcon,
+  SparklesIcon,
+  TagIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  XIcon,
+} from 'lucide-react';
 
 interface RoleSectionProps {
   fileId: string;
@@ -21,83 +37,115 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
   const [showRoleHelp, setShowRoleHelp] = useState(false);
   if (readOnly) {
     return (
-      <div className="mb-4">
-        <h6 className="border-bottom pb-1 mb-2">Role <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>· present-day (latest snapshot)</span></h6>
-        {r.roleLoading && <div className="text-muted small fst-italic">Loading role…</div>}
+      <div className="mb-6">
+        <h6 className="border-b pb-1 mb-2">
+          Role{' '}
+          <span className="text-muted-foreground font-normal" style={{ fontSize: '0.75rem' }}>
+            · present-day (latest snapshot)
+          </span>
+        </h6>
+        {r.roleLoading && <div className="text-muted-foreground text-sm italic">Loading role…</div>}
         {!r.roleLoading && !r.role && (
-          <p className="text-muted small fst-italic mb-0">No role assigned. Set one per snapshot in the history below.</p>
+          <p className="text-muted-foreground text-sm italic mb-0">
+            No role assigned. Set one per snapshot in the history below.
+          </p>
         )}
         {!r.roleLoading && r.role && (
-          <div className={`p-2 rounded small ${r.role.confirmedByHuman && r.role.staleSince ? 'bg-warning-subtle border border-warning' : 'bg-light'}`}>
-            <div className="fw-semibold">
-              {r.role.roleLabel || <span className="text-muted fst-italic">No label</span>}
+          <div
+            className={`p-2 rounded text-sm ${r.role.confirmedByHuman && r.role.staleSince ? 'bg-warning/15 border border-warning' : 'bg-muted'}`}
+          >
+            <div className="font-semibold">
+              {r.role.roleLabel || <span className="text-muted-foreground italic">No label</span>}
               {r.role.llmSuggested && !r.role.confirmedByHuman && (
-                <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-stars me-1" />AI suggested</Badge>
+                <Badge variant="warning" className="ml-2" style={{ fontSize: '0.65rem' }}>
+                  <SparklesIcon className="mr-1" aria-hidden="true" />
+                  AI suggested
+                </Badge>
               )}
               {r.role.confirmedByHuman && (
-                <Badge bg="secondary" className="ms-2" style={{ fontSize: '0.65rem' }}><i className="bi bi-tag me-1" />Manual label</Badge>
+                <Badge variant="secondary" className="ml-2" style={{ fontSize: '0.65rem' }}>
+                  <TagIcon className="mr-1" aria-hidden="true" />
+                  Manual label
+                </Badge>
               )}
               {r.role.confirmedByHuman && r.role.staleSince && (
-                <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}><i className="bi bi-exclamation-triangle me-1" />Stale</Badge>
+                <Badge
+                  variant="warning"
+                  className="ml-2"
+                  style={{ fontSize: '0.65rem' }}
+                  title={staleTooltip(r.role)}
+                >
+                  <TriangleAlertIcon className="mr-1" aria-hidden="true" />
+                  Stale
+                </Badge>
               )}
             </div>
-            {r.role.roleDescription && <div className="text-muted mt-1">{r.role.roleDescription}</div>}
+            {r.role.roleDescription && (
+              <div className="text-muted-foreground mt-1">{r.role.roleDescription}</div>
+            )}
           </div>
         )}
       </div>
     );
   }
   return (
-    <div className="mb-4">
-      <h6 className="border-bottom pb-1 mb-2 role-heading">
+    <div className="mb-6">
+      <h6 className="border-b pb-1 mb-2 role-heading">
         <span>
-          Role <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>· analyst-assigned name</span>
+          Role{' '}
+          <span className="text-muted-foreground font-normal" style={{ fontSize: '0.75rem' }}>
+            · analyst-assigned name
+          </span>
           <button
             type="button"
             aria-label="What is a role label?"
-            className="btn btn-link p-0 ms-1 text-muted"
+            className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')}
             style={{ fontSize: '0.72rem', lineHeight: 1 }}
             onClick={() => setShowRoleHelp(v => !v)}
           >
-            <i className="bi bi-info-circle" aria-hidden="true" />
+            <InfoIcon aria-hidden="true" />
           </button>
         </span>
         {!r.roleEditing && !r.roleLoading && (
           <div className="role-actions">
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              className="role-action-btn"
-              onClick={r.openEdit}
-            >
-              <i className="bi bi-pencil" aria-hidden="true" />Edit
+            <Button variant="outline" size="sm" className="role-action-btn" onClick={r.openEdit}>
+              <PencilIcon aria-hidden="true" />
+              Edit
             </Button>
             {/* Removal for a confirmed role — AI suggestions already have their own Discard. */}
             {r.role?.confirmedByHuman && (
               <Button
-                variant="outline-danger"
+                variant="outline"
                 size="sm"
-                className="role-action-btn"
+                className="text-destructive role-action-btn"
                 onClick={r.discard}
                 disabled={r.roleSaving}
                 title="Delete this role label and description"
               >
-                <i className="bi bi-trash" aria-hidden="true" />Remove
+                <Trash2Icon aria-hidden="true" />
+                Remove
               </Button>
             )}
             {fileId && (
               <>
                 <Button
-                  variant="outline-secondary"
+                  variant="outline"
                   size="sm"
                   className="role-action-btn"
                   onClick={r.suggest}
                   disabled={r.roleSuggesting}
                 >
-                  {r.roleSuggesting
-                    ? <><Spinner size="sm" />Suggesting…</>
-                    : <><i className="bi bi-stars" aria-hidden="true" />Suggest with AI</>
-                  }
+                  {r.roleSuggesting ? (
+                    <>
+                      <Spinner size="sm" />
+                      Suggesting…
+                    </>
+                  ) : (
+                    <>
+                      <SparklesIcon aria-hidden="true" />
+                      Suggest with AI
+                    </>
+                  )}
                 </Button>
               </>
             )}
@@ -105,33 +153,37 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
         )}
       </h6>
 
-      <Modal
-        show={showRoleHelp}
-        onHide={() => setShowRoleHelp(false)}
-        centered
+      <Dialog
+        open={showRoleHelp}
+        onOpenChange={open => {
+          if (!open) setShowRoleHelp(false);
+        }}
       >
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '1rem' }}>What is a role?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ fontSize: '0.85rem' }}>
-          <p className="mb-0">
-            A <strong>role</strong> is a name you assign this host (e.g. <em>Finance DB</em>,{' '}
-            <em>Guest Wi-Fi AP</em>, <em>Domain Controller</em>) — not a measured classification. It
-            persists across captures and feeds Monitor change-detection, independent of the measured
-            Identity above.
-          </p>
-        </Modal.Body>
-      </Modal>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle style={{ fontSize: '1rem' }}>What is a role?</DialogTitle>
+          </DialogHeader>
+          <div style={{ fontSize: '0.85rem' }}>
+            <p className="mb-0">
+              A <strong>role</strong> is a name you assign this host (e.g. <em>Finance DB</em>,{' '}
+              <em>Guest Wi-Fi AP</em>, <em>Domain Controller</em>) — not a measured classification.
+              It persists across captures and feeds Monitor change-detection, independent of the
+              measured Identity above.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {r.roleInfoOpen && (
-        <Alert variant="info" className="p-2 mb-2 small">
-          <strong>How it works:</strong> The AI analyses traffic signals for this entity — manufacturer OUI, device type, TTL, observed applications and protocols — and suggests an operational role label. If the signals are too sparse or generic to make a meaningful assessment, it will decline rather than guess.
+        <Alert variant="info" className="p-2 mb-2 text-sm">
+          <strong>How it works:</strong> The AI analyses traffic signals for this entity —
+          manufacturer OUI, device type, TTL, observed applications and protocols — and suggests an
+          operational role label. If the signals are too sparse or generic to make a meaningful
+          assessment, it will decline rather than guess.
         </Alert>
       )}
 
-      {r.roleLoading && (
-        <div className="text-muted small fst-italic">Loading role…</div>
-      )}
+      {r.roleLoading && <div className="text-muted-foreground text-sm italic">Loading role…</div>}
 
       {r.roleJob && (
         <div className="mb-2">
@@ -140,45 +192,46 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
             job={r.roleJob}
             doing="Suggesting a role"
             whenDone="You can close this card; the suggestion waits here for you."
-            onCancel={() => { r.cancelSuggestion().catch(() => {}); }}
+            onCancel={() => {
+              r.cancelSuggestion().catch(() => {});
+            }}
           />
         </div>
       )}
 
       {r.roleSuggestError && (
-        <Alert variant="warning" className="d-flex align-items-start gap-2 p-2 mb-2 small">
-          <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" />
+        <Alert variant="warning" className="flex items-start gap-2 p-2 mb-2 text-sm">
+          <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
           <span>{r.roleSuggestError}</span>
         </Alert>
       )}
 
       {!r.roleLoading && !r.role && !r.roleEditing && (
-        <p className="text-muted small fst-italic mb-0">
-          No role assigned.
-        </p>
+        <p className="text-muted-foreground text-sm italic mb-0">No role assigned.</p>
       )}
 
       {!r.roleLoading && r.role && !r.roleEditing && (
         <div
-          className={`p-2 rounded small ${
+          className={`p-2 rounded text-sm ${
             r.role.confirmedByHuman && r.role.staleSince
-              ? 'bg-warning-subtle border border-warning'
+              ? 'bg-amber-500/15 border border-warning'
               : r.role.llmSuggested && !r.role.confirmedByHuman
-                ? 'bg-warning-subtle border border-warning-subtle'
-                : 'bg-light'
+                ? 'bg-amber-500/15 border border-amber-500/40'
+                : 'bg-muted'
           }`}
         >
-          <div className="fw-semibold">
-            {r.role.roleLabel || <span className="text-muted fst-italic">No label</span>}
+          <div className="font-semibold">
+            {r.role.roleLabel || <span className="text-muted-foreground italic">No label</span>}
             {r.role.llmSuggested && !r.role.confirmedByHuman && (
-              <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }}>
-                <i className="bi bi-stars me-1" />AI suggested
+              <Badge variant="warning" className="ml-2" style={{ fontSize: '0.65rem' }}>
+                <SparklesIcon className="mr-1" aria-hidden="true" />
+                AI suggested
               </Badge>
             )}
             {r.role.confirmedByHuman && (
               <Badge
-                bg="secondary"
-                className="ms-2"
+                variant="secondary"
+                className="ml-2"
                 style={{ fontSize: '0.65rem' }}
                 title={
                   r.role.confirmedBy && r.role.confirmedBy !== 'system'
@@ -186,41 +239,48 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                     : 'Manually labelled by an analyst. Future deviating behaviour can still be flagged.'
                 }
               >
-                <i className="bi bi-tag me-1" />Manual label
+                <TagIcon className="mr-1" aria-hidden="true" />
+                Manual label
                 {r.role.confirmedBy && r.role.confirmedBy !== 'system' && (
-                  <span className="ms-1 fw-normal">· {r.role.confirmedBy}</span>
+                  <span className="ml-1 font-normal">· {r.role.confirmedBy}</span>
                 )}
               </Badge>
             )}
             {r.role.confirmedByHuman && r.role.staleSince && (
-              <Badge bg="warning" text="dark" className="ms-2" style={{ fontSize: '0.65rem' }} title={staleTooltip(r.role)}>
-                <i className="bi bi-exclamation-triangle me-1" />Stale
+              <Badge
+                variant="warning"
+                className="ml-2"
+                style={{ fontSize: '0.65rem' }}
+                title={staleTooltip(r.role)}
+              >
+                <TriangleAlertIcon className="mr-1" aria-hidden="true" />
+                Stale
               </Badge>
             )}
           </div>
           {r.role.roleDescription && (
-            <div className="text-muted mt-1">{r.role.roleDescription}</div>
+            <div className="text-muted-foreground mt-1">{r.role.roleDescription}</div>
           )}
           {r.role.confirmedByHuman && r.role.staleSince && (
-            <Alert variant="warning" className="d-flex flex-column gap-2 p-2 mt-2 mb-0 small">
-              <div className="d-flex align-items-start gap-2">
-                <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" />
+            <Alert variant="warning" className="flex flex-col gap-2 p-2 mt-2 mb-0 text-sm">
+              <div className="flex items-start gap-2">
+                <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
                 <span title={staleTooltip(r.role)}>{staleTooltip(r.role)}</span>
               </div>
-              <div className="d-flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  variant="primary"
                   size="sm"
                   className="py-0"
                   style={{ fontSize: '0.75rem' }}
                   onClick={r.openEdit}
                   disabled={r.roleSaving}
                 >
-                  <i className="bi bi-pencil me-1" />Update label
+                  <PencilIcon className="mr-1" aria-hidden="true" />
+                  Update label
                 </Button>
                 {fileId && (
                   <Button
-                    variant="outline-primary"
+                    variant="outline"
                     size="sm"
                     className="py-0"
                     style={{ fontSize: '0.75rem' }}
@@ -228,46 +288,60 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                     disabled={r.roleSaving || r.roleSuggesting}
                     title="Ask the AI to re-classify this node from its current traffic and pre-fill the editor"
                   >
-                    {r.roleSuggesting
-                      ? <><Spinner size="sm" className="me-1" />Suggesting…</>
-                      : <><i className="bi bi-stars me-1" />Suggest updated label</>}
+                    {r.roleSuggesting ? (
+                      <>
+                        <Spinner size="sm" className="mr-1" />
+                        Suggesting…
+                      </>
+                    ) : (
+                      <>
+                        <SparklesIcon className="mr-1" aria-hidden="true" />
+                        Suggest updated label
+                      </>
+                    )}
                   </Button>
                 )}
                 <Button
-                  variant="outline-secondary"
+                  variant="outline"
                   size="sm"
                   className="py-0"
                   style={{ fontSize: '0.75rem' }}
                   onClick={r.dismissStaleness}
                   disabled={r.roleSaving || !fileId}
-                  title={!fileId ? 'Open from a file context to dismiss' : 'Mark the label as still correct and reset the baseline'}
+                  title={
+                    !fileId
+                      ? 'Open from a file context to dismiss'
+                      : 'Mark the label as still correct and reset the baseline'
+                  }
                 >
-                  <i className="bi bi-check-lg me-1" />Dismiss — label is still correct
+                  <CheckIcon className="mr-1" aria-hidden="true" />
+                  Dismiss — label is still correct
                 </Button>
               </div>
             </Alert>
           )}
           {r.role.llmSuggested && !r.role.confirmedByHuman && (
-            <div className="d-flex gap-2 mt-2">
+            <div className="flex gap-2 mt-2">
               <Button
-                variant="success"
                 size="sm"
-                className="py-0"
+                className="bg-success text-white hover:bg-success/90 py-0"
                 style={{ fontSize: '0.75rem' }}
                 onClick={r.accept}
                 disabled={r.roleSaving}
               >
-                <i className="bi bi-check-lg me-1" />Accept
+                <CheckIcon className="mr-1" aria-hidden="true" />
+                Accept
               </Button>
               <Button
-                variant="outline-secondary"
+                variant="outline"
                 size="sm"
                 className="py-0"
                 style={{ fontSize: '0.75rem' }}
                 onClick={r.discard}
                 disabled={r.roleSaving}
               >
-                <i className="bi bi-x-lg me-1" />Discard
+                <XIcon className="mr-1" aria-hidden="true" />
+                Discard
               </Button>
             </div>
           )}
@@ -276,38 +350,41 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
 
       {r.roleEditing && (
         <div>
-          <Form.Control
-            size="sm"
-            className="mb-2"
+          <Input
+            className="h-8 text-sm mb-2"
             placeholder="Role label (e.g. Finance DB, Domain Controller, Guest Wi-Fi AP, SCADA Controller)"
             value={r.roleLabelDraft}
             onChange={e => r.setRoleLabelDraft(e.target.value)}
           />
-          <Form.Control
-            as="textarea"
-            size="sm"
+          <Textarea
             className="mb-2"
             rows={2}
             placeholder="Description (optional)"
             value={r.roleDescDraft}
             onChange={e => r.setRoleDescDraft(e.target.value)}
           />
-          <div className="d-flex gap-2">
+          <div className="flex gap-2">
             <Button
-              variant="primary"
               size="sm"
               className="py-0"
               style={{ fontSize: '0.75rem' }}
               onClick={r.save}
               disabled={r.roleSaving || !r.roleLabelDraft.trim()}
             >
-              {r.roleSaving
-                ? <><Spinner size="sm" className="me-1" />Saving…</>
-                : <><i className="bi bi-floppy me-1" />Save</>
-              }
+              {r.roleSaving ? (
+                <>
+                  <Spinner size="sm" className="mr-1" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <SaveIcon className="mr-1" aria-hidden="true" />
+                  Save
+                </>
+              )}
             </Button>
             <Button
-              variant="outline-secondary"
+              variant="outline"
               size="sm"
               className="py-0"
               style={{ fontSize: '0.75rem' }}

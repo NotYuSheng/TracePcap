@@ -1,6 +1,8 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Badge, Button, ButtonGroup, Card } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge, badgeVariants } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert } from '@components/common/Alert';
 import './SessionTab.css';
 import { conversationService } from '@/features/conversation/services/conversationService';
@@ -12,6 +14,8 @@ import type {
   MediaInfo,
 } from '@/features/conversation/services/conversationService';
 import { formatBytes } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { LockIcon, RotateCwIcon } from 'lucide-react';
 
 interface SessionTabProps {
   conversationId: string;
@@ -32,7 +36,7 @@ function InterleavedStream({ chunks }: { chunks: SessionChunk[] }) {
   return (
     <div>
       {/* Legend */}
-      <div className="d-flex gap-3 mb-2" style={{ fontSize: '0.75rem' }}>
+      <div className="flex gap-4 mb-2" style={{ fontSize: '0.75rem' }}>
         <span>
           <span
             style={{
@@ -134,12 +138,12 @@ function HttpMessageBlock({
           gap: '0.5rem',
         }}
       >
-        <span className="fw-semibold" style={{ fontSize: '0.8rem' }}>
+        <span className="font-semibold" style={{ fontSize: '0.8rem' }}>
           {label}
         </span>
         <code style={{ fontSize: '0.8rem', color: '#fff', flex: 1 }}>{message.firstLine}</code>
         {message.bodyDecompressed && (
-          <Badge bg="light" text="dark" style={{ fontSize: '0.65rem' }}>
+          <Badge variant="light" style={{ fontSize: '0.65rem' }}>
             {message.bodyEncoding ?? 'compressed'} decoded
             {message.bodyCompressedLength > 0 &&
               ` (${formatBytes(message.bodyCompressedLength)} → ${formatBytes(message.bodyLength)})`}
@@ -153,7 +157,7 @@ function HttpMessageBlock({
             <Button
               variant="link"
               size="sm"
-              className="p-0 text-muted"
+              className="p-0 text-muted-foreground"
               onClick={() => setShowHeaders(h => !h)}
               style={{ fontSize: '0.75rem', textDecoration: 'none' }}
             >
@@ -161,14 +165,14 @@ function HttpMessageBlock({
             </Button>
             {showHeaders && (
               <table
-                className="table table-sm table-borderless mb-0 mt-1"
+                className="data-table data-table-sm data-table-borderless mb-0 mt-1"
                 style={{ fontSize: '0.75rem' }}
               >
                 <tbody>
                   {headerEntries.map(([k, v]) => (
                     <tr key={k}>
                       <td
-                        className="fw-semibold text-muted pe-2"
+                        className="font-semibold text-muted-foreground pr-2"
                         style={{ whiteSpace: 'nowrap', width: '1%' }}
                       >
                         {k}:
@@ -187,7 +191,7 @@ function HttpMessageBlock({
             <Button
               variant="link"
               size="sm"
-              className="p-0 text-muted"
+              className="p-0 text-muted-foreground"
               onClick={() => setShowBody(b => !b)}
               style={{ fontSize: '0.75rem', textDecoration: 'none' }}
             >
@@ -216,7 +220,7 @@ function HttpMessageBlock({
           </div>
         )}
 
-        {message.bodyLength === 0 && <small className="text-muted">No body</small>}
+        {message.bodyLength === 0 && <small className="text-muted-foreground">No body</small>}
       </div>
     </div>
   );
@@ -226,17 +230,17 @@ function HttpExchangeBlock({ exchange, index }: { exchange: HttpExchange; index:
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="mb-3">
+    <div className="mb-4">
       <Button
         variant="link"
         size="sm"
-        className="p-0 text-muted mb-2"
+        className="p-0 text-muted-foreground mb-2"
         onClick={() => setCollapsed(c => !c)}
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} Exchange #{index + 1}
         {exchange.request && (
-          <code className="ms-2" style={{ fontSize: '0.78rem' }}>
+          <code className="ml-2" style={{ fontSize: '0.78rem' }}>
             {exchange.request.firstLine.split(' ').slice(0, 2).join(' ')}
           </code>
         )}
@@ -268,18 +272,18 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
       <Button
         variant="link"
         size="sm"
-        className="p-0 text-muted mb-1"
+        className="p-0 text-muted-foreground mb-1"
         onClick={() => setCollapsed(c => !c)}
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} #{index + 1}
         <span
-          className="badge ms-2"
+          className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2')}
           style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}
         >
           {msg.direction}
         </span>
-        <code className="ms-2" style={{ fontSize: '0.78rem' }}>
+        <code className="ml-2" style={{ fontSize: '0.78rem' }}>
           {msg.messageType}
         </code>
       </Button>
@@ -303,21 +307,21 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
               flexWrap: 'wrap',
             }}
           >
-            <span className="fw-semibold">{msg.messageType}</span>
+            <span className="font-semibold">{msg.messageType}</span>
             <span style={{ opacity: 0.85, fontFamily: 'monospace', fontSize: '0.72rem' }}>
               tx: {msg.transactionId}
             </span>
           </div>
           {attrEntries.length > 0 && (
             <table
-              className="table table-sm table-borderless mb-0"
+              className="data-table data-table-sm data-table-borderless mb-0"
               style={{ fontSize: '0.75rem' }}
             >
               <tbody>
                 {attrEntries.map(([k, v]) => (
                   <tr key={k}>
                     <td
-                      className="fw-semibold text-muted pe-2"
+                      className="font-semibold text-muted-foreground pr-2"
                       style={{ whiteSpace: 'nowrap', width: '1%', paddingLeft: '0.75rem' }}
                     >
                       {k}
@@ -330,7 +334,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
           )}
           {attrEntries.length === 0 && (
             <div style={{ padding: '0.4rem 0.75rem' }}>
-              <small className="text-muted">No attributes</small>
+              <small className="text-muted-foreground">No attributes</small>
             </div>
           )}
         </div>
@@ -358,29 +362,38 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
   const rows: Array<[string, string]> = [];
   if (info.containerFormat) rows.push(['Container', info.containerFormat]);
   if (info.codec) rows.push(['Codec', info.codec]);
-  if (info.width != null && info.height != null) rows.push(['Dimensions', `${info.width} × ${info.height}`]);
+  if (info.width != null && info.height != null)
+    rows.push(['Dimensions', `${info.width} × ${info.height}`]);
   if (info.sampleRate != null) rows.push(['Sample rate', `${info.sampleRate.toLocaleString()} Hz`]);
   if (info.streamCount != null) rows.push(['SSRC streams', String(info.streamCount)]);
 
   return (
-    <Card className="mb-3" style={{ fontSize: '0.85rem' }}>
-      <Card.Body className="p-3">
-        <div className="fw-semibold mb-2">
+    <Card className="mb-4" style={{ fontSize: '0.85rem' }}>
+      <CardContent className="p-4">
+        <div className="font-semibold mb-2">
           {info.mediaType} stream detected — {info.containerFormat}
         </div>
         {rows.length > 0 && (
-          <table className="table table-sm table-borderless mb-0" style={{ fontSize: '0.8rem' }}>
+          <table
+            className="data-table data-table-sm data-table-borderless mb-0"
+            style={{ fontSize: '0.8rem' }}
+          >
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="text-muted pe-3" style={{ whiteSpace: 'nowrap', width: '1%' }}>{k}</td>
+                  <td
+                    className="text-muted-foreground pr-4"
+                    style={{ whiteSpace: 'nowrap', width: '1%' }}
+                  >
+                    {k}
+                  </td>
                   <td>{v}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }
@@ -425,18 +438,18 @@ export function SessionTab({ conversationId }: SessionTabProps) {
 
   if (loading) {
     return (
-      <div className="text-center py-5">
+      <div className="text-center py-12">
         <Spinner animation="border" className="text-primary" role="status" />
-        <p className="text-muted mt-3">Reconstructing session…</p>
+        <p className="text-muted-foreground mt-4">Reconstructing session…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="text-center py-4">
-        <p className="text-danger mb-3">{error}</p>
-        <Button size="sm" variant="outline-primary" onClick={handleReconstruct}>
+      <div className="text-center py-6">
+        <p className="text-destructive mb-4">{error}</p>
+        <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
       </div>
@@ -447,9 +460,11 @@ export function SessionTab({ conversationId }: SessionTabProps) {
 
   if (session.errorMessage) {
     return (
-      <div className="py-4">
-        <Alert variant="warning" className="mb-3">{session.errorMessage}</Alert>
-        <Button size="sm" variant="outline-primary" onClick={handleReconstruct}>
+      <div className="py-6">
+        <Alert variant="warning" className="mb-4">
+          {session.errorMessage}
+        </Alert>
+        <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
       </div>
@@ -467,13 +482,11 @@ export function SessionTab({ conversationId }: SessionTabProps) {
     <div className="session-tab">
       {/* Toolbar */}
       <div className="session-toolbar">
-        <div className="d-flex align-items-center gap-2">
+        <div className="flex items-center gap-2">
           {session.detectedProtocol && (
             <span className="session-tag">{session.detectedProtocol}</span>
           )}
-          {hasMedia && (
-            <span className="session-tag">{session.mediaInfo!.containerFormat}</span>
-          )}
+          {hasMedia && <span className="session-tag">{session.mediaInfo!.containerFormat}</span>}
           <span className="session-bytes">
             ↑ {formatBytes(session.totalClientBytes)} from the client · ↓{' '}
             {formatBytes(session.totalServerBytes)} from the server
@@ -484,10 +497,10 @@ export function SessionTab({ conversationId }: SessionTabProps) {
         </div>
 
         {(hasHttp || hasStun) && (
-          <ButtonGroup size="sm">
+          <div role="group" className="inline-flex items-center gap-1">
             {hasHttp && (
               <Button
-                variant={activeView === 'parsed' ? 'secondary' : 'outline-secondary'}
+                variant={activeView === 'parsed' ? 'secondary' : 'outline'}
                 onClick={() => setActiveView('parsed')}
               >
                 Parsed HTTP
@@ -495,30 +508,37 @@ export function SessionTab({ conversationId }: SessionTabProps) {
             )}
             {hasStun && (
               <Button
-                variant={activeView === 'stun' ? 'secondary' : 'outline-secondary'}
+                variant={activeView === 'stun' ? 'secondary' : 'outline'}
                 onClick={() => setActiveView('stun')}
               >
                 STUN Messages
               </Button>
             )}
             <Button
-              variant={activeView === 'raw' ? 'secondary' : 'outline-secondary'}
+              variant={activeView === 'raw' ? 'secondary' : 'outline'}
               onClick={() => setActiveView('raw')}
             >
               Raw Stream
             </Button>
-          </ButtonGroup>
+          </div>
         )}
 
-        <button type="button" className="btn btn-link btn-sm p-0 ms-auto session-refresh" onClick={handleReconstruct}>
-          <i className="bi bi-arrow-clockwise me-1" aria-hidden="true" />
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 ml-auto session-refresh'
+          )}
+          onClick={handleReconstruct}
+        >
+          <RotateCwIcon aria-hidden="true" className="mr-1" />
           Rebuild the session
         </button>
       </div>
 
       {isTls && (
         <p className="session-note">
-          <i className="bi bi-lock me-1" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-1" />
           Encrypted with TLS: the payload can't be read without the private key.
         </p>
       )}
@@ -542,9 +562,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
       )}
 
       {/* Decoded STUN messages */}
-      {hasStun && activeView === 'stun' && (
-        <StunMessagesView messages={session.stunMessages!} />
-      )}
+      {hasStun && activeView === 'stun' && <StunMessagesView messages={session.stunMessages!} />}
 
       {/* Interleaved raw stream (Wireshark-style) */}
       {activeView === 'raw' && <InterleavedStream chunks={session.chunks} />}

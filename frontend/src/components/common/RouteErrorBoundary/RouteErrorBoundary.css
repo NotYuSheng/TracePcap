@@ -3,7 +3,7 @@
   margin: 3rem auto;
 }
 
-.route-error-boundary .alert {
+.route-error-boundary [data-slot='alert'] {
   display: flex;
   align-items: flex-start;
   gap: 1rem;

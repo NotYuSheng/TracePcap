@@ -2,17 +2,38 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { useState, useEffect, type CSSProperties } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
 import type { SubnetDefinition } from '@/features/subnets/types/subnet.types';
-import { networkAddressService, type AddressEntry } from '@/features/networkAddress/networkAddressService';
+import {
+  networkAddressService,
+  type AddressEntry,
+} from '@/features/networkAddress/networkAddressService';
 import { customPrivateRangeService } from '@/features/cluster/services/customPrivateRangeService';
-import type { CustomPrivateRange, IpClassification } from '@/features/cluster/types/customPrivateRange.types';
+import type {
+  CustomPrivateRange,
+  IpClassification,
+} from '@/features/cluster/types/customPrivateRange.types';
 import { isPrivateIp, ipInCidr, compareIps } from '@/utils/ipClassification';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import {
+  GlobeIcon,
+  HouseIcon,
+  InfoIcon,
+  NetworkIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+} from 'lucide-react';
+import { Icon } from '@components/common/Icon';
+import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { InfoPopover } from '@components/common/InfoPopover';
 
 interface IpDriftPanelProps {
   /** The network: its ranges (own entries layered on the default, #915 phase 4) sort internal/external. */
@@ -23,7 +44,12 @@ interface IpDriftPanelProps {
   subnets?: SubnetDefinition[];
 }
 
-type SelectedIp = { ip: string; fileId: string; isActive: boolean; lastSeenTime?: string | null } | null;
+type SelectedIp = {
+  ip: string;
+  fileId: string;
+  isActive: boolean;
+  lastSeenTime?: string | null;
+} | null;
 
 type EntityGroup = {
   active: string[];
@@ -37,14 +63,23 @@ const CLASSIFICATION_HINT =
 
 function ClassificationInfo() {
   return (
-    <i
-      className="bi bi-info-circle ms-1 text-muted"
-      style={{ fontSize: '0.75em', cursor: 'help' }}
-      title={CLASSIFICATION_HINT}
-      tabIndex={0}
-      role="img"
-      aria-label={CLASSIFICATION_HINT}
-    ></i>
+    <EscapableOverlayTrigger
+      trigger="click"
+      placement="bottom"
+      overlay={
+        <InfoPopover id="ip-classification-info" kind="How it works" title="Internal or external">
+          {CLASSIFICATION_HINT}
+        </InfoPopover>
+      }
+    >
+      <button
+        type="button"
+        className="ml-1 inline-flex items-center border-0 bg-transparent p-0 align-middle text-muted-foreground"
+        aria-label="How addresses are sorted"
+      >
+        <InfoIcon style={{ fontSize: '0.75em' }} aria-hidden="true" />
+      </button>
+    </EscapableOverlayTrigger>
   );
 }
 
@@ -80,7 +115,9 @@ function IpBadgeGroup({
   const [page, setPage] = useState(1);
   // Reset to page 1 when the filtered set changes (e.g. the parent's search box) so a
   // cleared/narrowed search can't leave us on a now-out-of-range page.
-  useEffect(() => { setPage(1); }, [items.length, absentItems.length]);
+  useEffect(() => {
+    setPage(1);
+  }, [items.length, absentItems.length]);
   if (items.length === 0 && absentItems.length === 0) return null;
 
   // Paginate active-then-absent badges so a large group can't render hundreds at once.
@@ -90,38 +127,43 @@ function IpBadgeGroup({
   ];
   const totalPages = Math.ceil(combined.length / BADGE_GROUP_PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(1, totalPages));
-  const pageItems = combined.slice((currentPage - 1) * BADGE_GROUP_PAGE_SIZE, currentPage * BADGE_GROUP_PAGE_SIZE);
+  const pageItems = combined.slice(
+    (currentPage - 1) * BADGE_GROUP_PAGE_SIZE,
+    currentPage * BADGE_GROUP_PAGE_SIZE
+  );
 
   return (
     <>
-      <div className="d-flex flex-wrap gap-2">
-        {pageItems.map(item => item.active ? (
-          <Button
-            key={item.ip}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="border-0 py-0 px-1"
-            style={{ fontSize: '0.75em', ...hashBadgeStyle(item.ip) }}
-            onClick={() => onActiveClick(item.ip)}
-            title="Click for details & notes"
-          >
-            {item.ip}
-          </Button>
-        ) : (
-          <Button
-            key={item.entity.key}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className={absentBadge(item.entity).className}
-            style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
-            onClick={() => onAbsentClick(item.entity)}
-            title={absentBadge(item.entity).title}
-          >
-            {item.entity.key}
-          </Button>
-        ))}
+      <div className="flex flex-wrap gap-2">
+        {pageItems.map(item =>
+          item.active ? (
+            <Button
+              variant="secondary"
+              key={item.ip}
+              type="button"
+              size="sm"
+              className="border-0 py-0 px-1"
+              style={{ fontSize: '0.75em', ...hashBadgeStyle(item.ip) }}
+              onClick={() => onActiveClick(item.ip)}
+              title="Click for details & notes"
+            >
+              {item.ip}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              key={item.entity.key}
+              type="button"
+              size="sm"
+              className={absentBadge(item.entity).className}
+              style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
+              onClick={() => onAbsentClick(item.entity)}
+              title={absentBadge(item.entity).title}
+            >
+              {item.entity.key}
+            </Button>
+          )
+        )}
       </div>
       {totalPages > 1 && (
         <Pagination
@@ -140,10 +182,19 @@ function IpBadgeGroup({
 
 /** A network's range entry as the drift panel's range shape, keeping where it comes from. */
 function toRange(e: AddressEntry): ScopedRange {
-  return { id: e.id, cidr: e.cidr, classification: e.classification ?? 'PRIVATE', scope: e.scope, overridesDefault: e.overridesDefault };
+  return {
+    id: e.id,
+    cidr: e.cidr,
+    classification: e.classification ?? 'PRIVATE',
+    scope: e.scope,
+    overridesDefault: e.overridesDefault,
+  };
 }
 
-type ScopedRange = CustomPrivateRange & { scope?: 'default' | 'network'; overridesDefault?: boolean };
+type ScopedRange = CustomPrivateRange & {
+  scope?: 'default' | 'network';
+  overridesDefault?: boolean;
+};
 
 function PrivateOverridesSection({
   networkId,
@@ -172,7 +223,10 @@ function PrivateOverridesSection({
     try {
       if (networkId) {
         // In a network, this network's own entry (#915 phase 4); defaults are set in the System console.
-        await networkAddressService.put(networkId, 'custom-private-ranges', { cidr: trimmed, classification });
+        await networkAddressService.put(networkId, 'custom-private-ranges', {
+          cidr: trimmed,
+          classification,
+        });
         onChanged();
       } else {
         onSaved(await customPrivateRangeService.create(trimmed, classification));
@@ -197,7 +251,10 @@ function PrivateOverridesSection({
         onChanged();
       } else {
         // The default's override: switch it off in this network only.
-        await networkAddressService.put(networkId, 'custom-private-ranges', { cidr: r.cidr, hidden: true });
+        await networkAddressService.put(networkId, 'custom-private-ranges', {
+          cidr: r.cidr,
+          hidden: true,
+        });
         onChanged();
       }
     } catch (e: unknown) {
@@ -207,18 +264,27 @@ function PrivateOverridesSection({
   };
 
   return (
-    <div className="mt-3 pt-2 border-top">
+    <div className="mt-4 pt-2 border-t">
       <button
         type="button"
-        className="btn btn-link btn-sm p-0 text-muted text-decoration-none d-flex align-items-center gap-1"
+        className={cn(
+          buttonVariants({ variant: 'link', size: 'sm' }),
+          'p-0 text-muted-foreground no-underline flex items-center gap-1'
+        )}
         style={{ fontSize: '0.8rem' }}
         onClick={() => setOpen(o => !o)}
       >
-        <i className={`bi bi-chevron-${open ? 'up' : 'down'}`}></i>
-        <i className="bi bi-sliders ms-1"></i>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
+        <SlidersHorizontalIcon className="ml-1" aria-hidden="true" />
         Classification overrides
         {customRanges.length > 0 && (
-          <span className="badge bg-secondary ms-1" style={{ fontSize: '0.7rem' }}>
+          <span
+            className={cn(
+              badgeVariants({ variant: 'default' }),
+              'bg-secondary ml-1 text-secondary-foreground'
+            )}
+            style={{ fontSize: '0.7rem' }}
+          >
             {customRanges.length}
           </span>
         )}
@@ -226,36 +292,55 @@ function PrivateOverridesSection({
 
       {open && (
         <div className="mt-2" style={{ fontSize: '0.82rem' }}>
-          <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
+          <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
             Force an IP or CIDR to be treated as internal or external, overriding the automatic
             RFC1918 sort (e.g. a public address used by a private terminal, or a private range that
             is actually reached over the internet).
-            {networkId && <> Changes here apply to this network only; overrides for every network are set in Settings › Address defaults.</>}
+            {networkId && (
+              <>
+                {' '}
+                Changes here apply to this network only; overrides for every network are set in
+                Settings › Address defaults.
+              </>
+            )}
           </p>
           {customRanges.length > 0 && (
-            <table className="table table-sm table-borderless mb-2">
+            <table className="data-table data-table-sm data-table-borderless mb-2">
               <tbody>
                 {customRanges.map(r => (
                   <tr key={r.id}>
-                    <td className="font-monospace py-1 ps-0">{r.cidr}</td>
+                    <td className="font-mono py-1 pl-0">{r.cidr}</td>
                     <td className="py-1">
                       <span
-                        className={`badge ${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`}
+                        className={cn(
+                          badgeVariants({ variant: 'secondary' }),
+                          `${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`
+                        )}
                         style={{ fontSize: '0.68rem' }}
                       >
-                        <i className={`bi bi-${r.classification === 'PUBLIC' ? 'globe' : 'house'} me-1`}></i>
+                        <Icon
+                          name={r.classification === 'PUBLIC' ? 'globe' : 'house'}
+                          className="mr-1"
+                          aria-hidden="true"
+                        />
                         {r.classification === 'PUBLIC' ? 'Public' : 'Private'}
                       </span>
                       {r.scope === 'network' && (
-                        <span className="badge bg-primary ms-1" style={{ fontSize: '0.62rem' }}>
+                        <span
+                          className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')}
+                          style={{ fontSize: '0.62rem' }}
+                        >
                           {r.overridesDefault ? 'overridden here' : 'this network'}
                         </span>
                       )}
                     </td>
-                    <td className="text-end py-1 pe-0">
+                    <td className="text-right py-1 pr-0">
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 text-danger"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 text-destructive'
+                        )}
                         onClick={() => handleDelete(r)}
                         aria-label={
                           !networkId || r.scope === 'network'
@@ -263,7 +348,7 @@ function PrivateOverridesSection({
                             : `Switch off the default override for ${r.cidr} in this network`
                         }
                       >
-                        <i className="bi bi-trash"></i>
+                        <Trash2Icon aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
@@ -271,44 +356,48 @@ function PrivateOverridesSection({
               </tbody>
             </table>
           )}
-          <div className="d-flex gap-2 flex-wrap align-items-center">
-            <input
+          <div className="flex gap-2 flex-wrap items-center">
+            <Input
               type="text"
-              className="form-control form-control-sm font-monospace tp-compact-search"
+              className="h-8 text-sm font-mono tp-compact-search"
               style={{ maxWidth: 160 }}
               placeholder="IP or CIDR"
               value={cidr}
               onChange={e => setCidr(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleAdd()}
             />
-            <select
-              className="form-select form-select-sm tp-compact-search"
+            <NativeSelect
+              className="tp-compact-search"
               style={{ maxWidth: 120 }}
               value={classification}
               onChange={e => setClassification(e.target.value as IpClassification)}
               aria-label="Treat as"
+              size="sm"
             >
               <option value="PRIVATE">Private</option>
               <option value="PUBLIC">Public</option>
-            </select>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={handleAdd}
-              disabled={adding || !cidr.trim()}
-            >
+            </NativeSelect>
+            <Button type="button" size="sm" onClick={handleAdd} disabled={adding || !cidr.trim()}>
               {adding ? 'Adding…' : 'Add'}
             </Button>
           </div>
-          {addError && <div className="text-danger mt-1" style={{ fontSize: '0.78rem' }}>{addError}</div>}
+          {addError && (
+            <div className="text-destructive mt-1" style={{ fontSize: '0.78rem' }}>
+              {addError}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: IpDriftPanelProps) => {
+export const IpDriftPanel = ({
+  networkId,
+  snapshots,
+  subnets = [],
+  settings,
+}: IpDriftPanelProps) => {
   const [selectedAbsent, setSelectedAbsent] = useState<AbsentEntity | null>(null);
   const [selectedIp, setSelectedIp] = useState<SelectedIp>(null);
   const [privateIps, setPrivateIps] = useState<EntityGroup>({ active: [], absent: [] });
@@ -320,7 +409,7 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
   const sorted = [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder);
   const latestSnap = sorted[sorted.length - 1];
   const latestFileId = latestSnap?.fileId ?? '';
-  const latestStartTime = latestSnap?.startTime as unknown as string | null ?? null;
+  const latestStartTime = (latestSnap?.startTime as unknown as string | null) ?? null;
 
   const [rangesKey, setRangesKey] = useState(0);
   useEffect(() => {
@@ -331,9 +420,13 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
           .then(rows => networkAddressService.visible(rows).map(toRange))
       : customPrivateRangeService.list()
     )
-      .then(r => { if (alive) setCustomRanges(r); })
+      .then(r => {
+        if (alive) setCustomRanges(r);
+      })
       .catch(() => {});
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [networkId, rangesKey]);
 
   useEffect(() => {
@@ -380,19 +473,36 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
       setPublicIps(buildGroup(ip => !isPrivateIp(ip, customRanges)));
       setLoading(false);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshots.map(s => s.id).join(','), settings?.inactivityMode, settings?.inactivityThreshold, customRanges]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    snapshots.map(s => s.id).join(','),
+    settings?.inactivityMode,
+    settings?.inactivityThreshold,
+    customRanges,
+  ]);
 
   if (loading) {
-    return <div className="text-muted small text-center py-3"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>;
+    return (
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
+        Loading…
+      </div>
+    );
   }
 
   const hasData =
-    privateIps.active.length + privateIps.absent.length +
-    publicIps.active.length + publicIps.absent.length > 0;
+    privateIps.active.length +
+      privateIps.absent.length +
+      publicIps.active.length +
+      publicIps.absent.length >
+    0;
 
   if (!hasData) {
-    return <div className="text-muted small text-center py-3">No IP data yet. Add at least one snapshot.</div>;
+    return (
+      <div className="text-muted-foreground text-sm text-center py-4">
+        No IP data yet. Add at least one snapshot.
+      </div>
+    );
   }
 
   const allActive = [...privateIps.active, ...publicIps.active];
@@ -422,17 +532,17 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
   const useSubnetGroups = subnets.length > 0;
 
   const q = search.trim().toLowerCase();
-  const filterIps = (ips: string[]) => q ? ips.filter(ip => ip.includes(q)) : ips;
-  const filterAbsent = (ents: AbsentEntity[]) => q ? ents.filter(e => e.key.includes(q)) : ents;
+  const filterIps = (ips: string[]) => (q ? ips.filter(ip => ip.includes(q)) : ips);
+  const filterAbsent = (ents: AbsentEntity[]) => (q ? ents.filter(e => e.key.includes(q)) : ents);
 
   return (
     <>
       {/* Search */}
       {hasData && (
-        <div className="mb-3">
-          <input
+        <div className="mb-4">
+          <Input
             type="search"
-            className="form-control form-control-sm"
+            className="h-8 text-sm"
             placeholder="Search IP addresses…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -442,42 +552,79 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
       {useSubnetGroups ? (
         <>
           {subnetGroups.map(({ subnet, active, absent }) => (
-            <div key={subnet.cidr} className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-diagram-2 me-1"></i>
-                {subnet.label ? <>{subnet.label} <span className="fw-normal font-monospace">({subnet.cidr})</span></> : <span className="font-monospace">{subnet.cidr}</span>}
+            <div key={subnet.cidr} className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <NetworkIcon className="mr-1" aria-hidden="true" />
+                {subnet.label ? (
+                  <>
+                    {subnet.label} <span className="font-normal font-mono">({subnet.cidr})</span>
+                  </>
+                ) : (
+                  <span className="font-mono">{subnet.cidr}</span>
+                )}
               </small>
               <IpBadgeGroup
                 items={filterIps(active)}
                 absentItems={filterAbsent(absent)}
                 onAbsentClick={setSelectedAbsent}
-                onActiveClick={ip => setSelectedIp({ ip, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+                onActiveClick={ip =>
+                  setSelectedIp({
+                    ip,
+                    fileId: latestFileId,
+                    isActive: true,
+                    lastSeenTime: latestStartTime,
+                  })
+                }
               />
             </div>
           ))}
-          {unmatchedActive.filter(ip => isPrivateIp(ip, customRanges)).length > 0 || unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)).length > 0 ? (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-house me-1"></i>Private<ClassificationInfo />
+          {unmatchedActive.filter(ip => isPrivateIp(ip, customRanges)).length > 0 ||
+          unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)).length > 0 ? (
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <HouseIcon className="mr-1" aria-hidden="true" />
+                Private
+                <ClassificationInfo />
               </small>
               <IpBadgeGroup
                 items={filterIps(unmatchedActive.filter(ip => isPrivateIp(ip, customRanges)))}
-                absentItems={filterAbsent(unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)))}
+                absentItems={filterAbsent(
+                  unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges))
+                )}
                 onAbsentClick={setSelectedAbsent}
-                onActiveClick={ip => setSelectedIp({ ip, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+                onActiveClick={ip =>
+                  setSelectedIp({
+                    ip,
+                    fileId: latestFileId,
+                    isActive: true,
+                    lastSeenTime: latestStartTime,
+                  })
+                }
               />
             </div>
           ) : null}
-          {unmatchedActive.filter(ip => !isPrivateIp(ip, customRanges)).length > 0 || unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)).length > 0 ? (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-globe me-1"></i>Public<ClassificationInfo />
+          {unmatchedActive.filter(ip => !isPrivateIp(ip, customRanges)).length > 0 ||
+          unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)).length > 0 ? (
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <GlobeIcon className="mr-1" aria-hidden="true" />
+                Public
+                <ClassificationInfo />
               </small>
               <IpBadgeGroup
                 items={filterIps(unmatchedActive.filter(ip => !isPrivateIp(ip, customRanges)))}
-                absentItems={filterAbsent(unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)))}
+                absentItems={filterAbsent(
+                  unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges))
+                )}
                 onAbsentClick={setSelectedAbsent}
-                onActiveClick={ip => setSelectedIp({ ip, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+                onActiveClick={ip =>
+                  setSelectedIp({
+                    ip,
+                    fileId: latestFileId,
+                    isActive: true,
+                    lastSeenTime: latestStartTime,
+                  })
+                }
               />
             </div>
           ) : null}
@@ -485,37 +632,56 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
       ) : (
         <>
           {(privateIps.active.length > 0 || privateIps.absent.length > 0) && (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-2">
-                <i className="bi bi-house me-1"></i>Private<ClassificationInfo />
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-2">
+                <HouseIcon className="mr-1" aria-hidden="true" />
+                Private
+                <ClassificationInfo />
               </small>
               <IpBadgeGroup
                 items={filterIps(privateIps.active)}
                 absentItems={filterAbsent(privateIps.absent)}
                 onAbsentClick={setSelectedAbsent}
-                onActiveClick={ip => setSelectedIp({ ip, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+                onActiveClick={ip =>
+                  setSelectedIp({
+                    ip,
+                    fileId: latestFileId,
+                    isActive: true,
+                    lastSeenTime: latestStartTime,
+                  })
+                }
               />
             </div>
           )}
           {(publicIps.active.length > 0 || publicIps.absent.length > 0) && (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-2">
-                <i className="bi bi-globe me-1"></i>Public<ClassificationInfo />
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-2">
+                <GlobeIcon className="mr-1" aria-hidden="true" />
+                Public
+                <ClassificationInfo />
               </small>
               <IpBadgeGroup
                 items={filterIps(publicIps.active)}
                 absentItems={filterAbsent(publicIps.absent)}
                 onAbsentClick={setSelectedAbsent}
-                onActiveClick={ip => setSelectedIp({ ip, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
+                onActiveClick={ip =>
+                  setSelectedIp({
+                    ip,
+                    fileId: latestFileId,
+                    isActive: true,
+                    lastSeenTime: latestStartTime,
+                  })
+                }
               />
             </div>
           )}
         </>
       )}
       {hasAbsent && (
-        <small className="text-muted d-block mt-1">
-          <i className="bi bi-info-circle me-1"></i>
-          Struck-through addresses are {describeRule(settings)}; dashed ones are quiet (not in the latest capture, but still within this network's rule). Click for details.
+        <small className="text-muted-foreground block mt-1">
+          <InfoIcon className="mr-1" aria-hidden="true" />
+          Struck-through addresses are {describeRule(settings)}; dashed ones are quiet (not in the
+          latest capture, but still within this network's rule). Click for details.
         </small>
       )}
       <PrivateOverridesSection
@@ -543,7 +709,11 @@ export const IpDriftPanel = ({ networkId, snapshots, subnets = [], settings }: I
         <HostDetailModal
           ip={selectedIp.ip}
           fileId={selectedIp.fileId}
-          monitor={{ isActive: selectedIp.isActive, lastSeenTime: selectedIp.lastSeenTime, snapshots }}
+          monitor={{
+            isActive: selectedIp.isActive,
+            lastSeenTime: selectedIp.lastSeenTime,
+            snapshots,
+          }}
           onClose={() => setSelectedIp(null)}
         />
       )}

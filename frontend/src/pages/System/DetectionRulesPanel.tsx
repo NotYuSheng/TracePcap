@@ -1,7 +1,17 @@
 import { formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -18,13 +28,17 @@ import {
 import { describeCriteria } from '@/features/detectionRules/describeCriteria';
 import { RuleSyncBanner } from '@/features/detectionRules/RuleSyncBanner';
 import { RuleEditorModal } from './RuleEditorModal';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { DownloadIcon, LockIcon, PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const PAGE_SIZE = 25;
 
 const SEVERITY_CLASS: Record<string, string> = {
   critical: 'bg-danger',
-  high: 'bg-warning text-dark',
-  medium: 'bg-info text-dark',
+  high: 'bg-warning text-foreground',
+  medium: 'bg-info text-foreground',
   low: 'bg-secondary',
 };
 
@@ -104,11 +118,12 @@ export function DetectionRulesPanel() {
     }
   };
 
-  if (loadError) return <p className="text-danger small">Couldn't load the detection rules.</p>;
+  if (loadError)
+    return <p className="text-destructive text-sm">Couldn't load the detection rules.</p>;
   if (!rules) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -116,13 +131,13 @@ export function DetectionRulesPanel() {
 
   return (
     <div>
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         Global rules flag matching conversations in every capture analysed from now on, alongside
         nDPI's built-in risk flags. Every change is recorded in the audit log.
       </p>
       {!allowed && (
         <Alert variant="info" className="py-2" data-testid="rules-locked">
-          <i className="bi bi-lock me-2" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-2" />
           You can view these rules but not change them: {reason ?? 'only admins can change them.'}
         </Alert>
       )}
@@ -142,10 +157,9 @@ export function DetectionRulesPanel() {
           {notice}
         </Alert>
       )}
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <Form.Control
+      <div className="flex flex-wrap gap-2 mb-4">
+        <Input
           type="search"
-          size="sm"
           style={{ maxWidth: 320 }}
           placeholder="Search rules…"
           aria-label="Search detection rules"
@@ -154,59 +168,61 @@ export function DetectionRulesPanel() {
             setSearch(e.target.value);
             setPage(1);
           }}
+          className="h-8 text-sm"
         />
-        <div className="ms-auto d-flex gap-2">
-          <Button size="sm" variant="outline-secondary" onClick={doExport}>
-            <i className="bi bi-download me-1" aria-hidden="true" />
+        <div className="ml-auto flex gap-2">
+          <Button variant="outline" size="sm" onClick={doExport}>
+            <DownloadIcon aria-hidden="true" className="mr-1" />
             Export
           </Button>
           <Button
+            variant="outline"
             size="sm"
-            variant="outline-secondary"
             onClick={() => setShowImport(true)}
             disabled={!allowed}
           >
-            <i className="bi bi-upload me-1" aria-hidden="true" />
+            <UploadIcon aria-hidden="true" className="mr-1" />
             Import
           </Button>
           <Button
             size="sm"
-            variant="primary"
             onClick={() => {
               setEditing(null);
               setShowEditor(true);
             }}
             disabled={!allowed}
           >
-            <i className="bi bi-plus me-1" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" className="mr-1" />
             Add rule
           </Button>
         </div>
       </div>
 
-      {rules.length === 0 && <p className="small text-muted">No detection rules yet.</p>}
+      {rules.length === 0 && (
+        <p className="text-sm text-muted-foreground">No detection rules yet.</p>
+      )}
       {rules.length > 0 && filtered.length === 0 && (
-        <p className="small text-muted">No rules match "{search}".</p>
+        <p className="text-sm text-muted-foreground">No rules match "{search}".</p>
       )}
       {shown.length > 0 && (
-        <div className="table-responsive">
-          <table className="table table-sm small align-middle">
+        <div className="overflow-x-auto">
+          <table className="data-table data-table-sm text-sm align-middle">
             <thead>
               <tr>
                 <th scope="col">On</th>
                 <th scope="col">Rule</th>
                 <th scope="col">Matches</th>
                 <th scope="col">Last changed</th>
-                <th scope="col" className="text-end">
-                  <span className="visually-hidden">Actions</span>
+                <th scope="col" className="text-right">
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {shown.map(r => (
-                <tr key={r.id} className={r.enabled ? undefined : 'text-muted'}>
+                <tr key={r.id} className={r.enabled ? undefined : 'text-muted-foreground'}>
                   <td>
-                    <Form.Check
+                    <Check
                       type="switch"
                       id={`rule-on-${r.id}`}
                       aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`}
@@ -216,40 +232,46 @@ export function DetectionRulesPanel() {
                     />
                   </td>
                   <td>
-                    <div className="fw-semibold font-monospace">{r.name}</div>
-                    <span className={`badge ${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`}>
+                    <div className="font-semibold font-mono">{r.name}</div>
+                    <span
+                      className={cn(
+                        badgeVariants({ variant: 'secondary' }),
+                        `${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`
+                      )}
+                    >
                       {r.severity}
                     </span>
-                    {r.description && <div className="text-muted">{r.description}</div>}
+                    {r.description && <div className="text-muted-foreground">{r.description}</div>}
                   </td>
-                  <td className="font-monospace">{describeCriteria(r)}</td>
-                  <td className="text-nowrap">
+                  <td className="font-mono">{describeCriteria(r)}</td>
+                  <td className="whitespace-nowrap">
                     {r.updatedBy}
-                    <div className="text-muted">
+                    <div className="text-muted-foreground">
                       {formatDateTime(r.updatedAt)} · v{r.version}
                     </div>
                   </td>
-                  <td className="text-end text-nowrap">
+                  <td className="text-right whitespace-nowrap">
                     <Button
+                      variant="outline"
                       size="sm"
-                      variant="outline-primary"
-                      className="me-1"
+                      className="mr-1"
                       aria-label={`${allowed ? 'Edit' : 'View'} ${r.name}`}
                       onClick={() => {
                         setEditing(r);
                         setShowEditor(true);
                       }}
                     >
-                      <i className={`bi ${allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
+                      <Icon name={allowed ? 'bi-pencil' : 'bi-eye'} aria-hidden="true" />
                     </Button>
                     <Button
+                      variant="outline"
                       size="sm"
-                      variant="outline-danger"
                       aria-label={`Delete ${r.name}`}
                       onClick={() => setDeleting(r)}
                       disabled={!allowed}
+                      className="text-destructive"
                     >
-                      <i className="bi bi-trash" aria-hidden="true" />
+                      <Trash2Icon aria-hidden="true" />
                     </Button>
                   </td>
                 </tr>
@@ -277,41 +299,48 @@ export function DetectionRulesPanel() {
         onSaved={refresh}
       />
 
-      <Modal show={deleting !== null} onHide={() => !busy && setDeleting(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete rule</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          Delete <strong className="font-monospace">{deleting?.name}</strong>? It stops flagging new
-          analyses. To pause it instead, switch it off. The deletion is recorded in the audit log.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={async () => {
-              if (!deleting) return;
-              setBusy(true);
-              setError(null);
-              try {
-                await detectionRulesService.remove(deleting.id);
-                setDeleting(null);
-                refresh();
-              } catch (e) {
-                setError(errorMessage(e, "Couldn't delete the rule."));
-                setDeleting(null);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={open => {
+          if (!open && !busy) setDeleting(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete rule</DialogTitle>
+          </DialogHeader>
+          <div>
+            Delete <strong className="font-mono">{deleting?.name}</strong>? It stops flagging new
+            analyses. To pause it instead, switch it off. The deletion is recorded in the audit log.
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                if (!deleting) return;
+                setBusy(true);
+                setError(null);
+                try {
+                  await detectionRulesService.remove(deleting.id);
+                  setDeleting(null);
+                  refresh();
+                } catch (e) {
+                  setError(errorMessage(e, "Couldn't delete the rule."));
+                  setDeleting(null);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ImportRulesModal
         show={showImport}
@@ -385,42 +414,42 @@ function ImportRulesModal({
           <Button variant="secondary" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={run} disabled={busy || !file}>
+          <Button onClick={run} disabled={busy || !file}>
             {busy ? <Spinner animation="border" size="sm" /> : 'Import'}
           </Button>
         </>
       }
     >
-      <p className="small text-muted">
-        A file exported from TracePcap, or an old{' '}
-        <span className="font-monospace">signatures.yml</span>. Rules are matched to existing ones
-        by name. If any rule in the file is invalid, nothing is imported.
+      <p className="text-sm text-muted-foreground">
+        A file exported from TracePcap, or an old <span className="font-mono">signatures.yml</span>.
+        Rules are matched to existing ones by name. If any rule in the file is invalid, nothing is
+        imported.
       </p>
       {error && (
-        <Alert variant="danger" className="py-2 small">
+        <Alert variant="danger" className="py-2 text-sm">
           {error}
           {problems.length > 0 && (
             <ul className="mb-0 mt-1" data-testid="import-problems">
               {problems.map(([k, v]) => (
                 <li key={k}>
-                  <span className="font-monospace">{k}</span>: {v}
+                  <span className="font-mono">{k}</span>: {v}
                 </li>
               ))}
             </ul>
           )}
         </Alert>
       )}
-      <Form.Group className="mb-3">
-        <Form.Label htmlFor="rules-file">Rules file</Form.Label>
-        <Form.Control
+      <div className="mb-4">
+        <Label htmlFor="rules-file">Rules file</Label>
+        <Input
           id="rules-file"
           type="file"
           accept=".yml,.yaml,text/yaml,application/yaml"
           onChange={e => setFile((e.target as HTMLInputElement).files?.[0] ?? null)}
           disabled={busy}
         />
-      </Form.Group>
-      <Form.Check
+      </div>
+      <Check
         type="radio"
         id="import-merge"
         name="import-mode"
@@ -429,7 +458,7 @@ function ImportRulesModal({
         onChange={() => setMode('MERGE')}
         disabled={busy}
       />
-      <Form.Check
+      <Check
         type="radio"
         id="import-replace"
         name="import-mode"

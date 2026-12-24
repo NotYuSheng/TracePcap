@@ -110,7 +110,7 @@
 }
 
 /* Compact: totals and tabs on one row, for a narrower pane (a Monitor capture's map). */
-.traffic-card-compact .card-body {
+.traffic-card-compact [data-slot='card-content'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

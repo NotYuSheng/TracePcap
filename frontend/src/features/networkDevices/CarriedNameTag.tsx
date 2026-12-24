@@ -2,6 +2,9 @@ import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { formatDate } from '@/utils/formatters';
 import type { CarriedName } from './networkDeviceService';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { InfoIcon } from 'lucide-react';
 
 const SOURCE: Record<string, string> = {
   dhcp: 'DHCP',
@@ -43,7 +46,7 @@ export function CarriedNameTag({
             {when}, on MAC <code>{carried.mac}</code>. This device hasn&apos;t named itself in the
             latest snapshot, so the name is carried by its MAC.
           </p>
-          <ul className="mb-0 ps-3 small">
+          <ul className="mb-0 pl-4 text-sm">
             {carried.randomisedMac && (
               <li>
                 This MAC looks randomised: phones and laptops change it per network or daily, so
@@ -63,11 +66,14 @@ export function CarriedNameTag({
     >
       <button
         type="button"
-        className="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle ms-1 align-middle"
+        className={cn(
+          badgeVariants({ variant: 'default' }),
+          'rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 ml-1 align-middle'
+        )}
         aria-label={`${name} is carried from snapshot ${carried.snapshot}: where it came from`}
       >
         carried
-        <i className="bi bi-info-circle ms-1" aria-hidden="true" />
+        <InfoIcon aria-hidden="true" className="ml-1" />
       </button>
     </EscapableOverlayTrigger>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Badge, Form } from '@govtechsg/sgds-react';
+import { Badge } from '@/components/ui/badge';
+import { Check } from '@components/common/Check';
 import { ArtifactPane } from '@/features/artifacts/ArtifactPane';
 import { ArtifactTable, type TableColumn } from '@/features/artifacts/ArtifactSection';
 import { artifactColumns } from '@/features/artifacts/artifactColumns';
@@ -16,24 +17,25 @@ import {
 } from '@/features/artifacts/networkArtifactsService';
 import { formatBytes, formatDate, formatIpPort, formatNumber } from '@/utils/formatters';
 import '@/pages/Artifacts/ArtifactsPage.css';
+import { Icon } from '@components/common/Icon';
 
 /** Where a row was seen across the network's captures, and whether it's new in the latest. */
 function SeenCell({ seen }: { seen?: ArtifactSeen }) {
-  if (!seen) return <span className="text-muted">—</span>;
+  if (!seen) return <span className="text-muted-foreground">—</span>;
   // Captures by their date, as the Monitor header names them; the file name when one has no start.
   const name = (s?: ArtifactSeen['first']) =>
     s?.capturedAt ? formatDate(s.capturedAt) : (s?.fileName ?? '—');
   const first = name(seen.first);
   const last = name(seen.last);
   return (
-    <span className="text-nowrap">
+    <span className="whitespace-nowrap">
       {seen.newInLatest && (
-        <Badge bg="primary" className="me-1">
+        <Badge variant="primary" className="mr-1">
           New
         </Badge>
       )}
       {formatNumber(seen.seenIn ?? 0)} of {formatNumber(seen.snapshotCount ?? 0)} captures
-      <span className="d-block small text-muted">
+      <span className="block text-sm text-muted-foreground">
         first {first}
         {last !== first && <> · last {last}</>}
       </span>
@@ -74,15 +76,18 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
       const f = r.file;
       const others = (f?.nameCount ?? 0) - 1;
       return (
-        <span className="artifact-name text-break">
+        <span className="artifact-name break-words">
           {f?.names?.[0] ?? '—'}
           {others > 0 && (
-            <span className="text-muted small"> +{formatNumber(others)} other names</span>
+            <span className="text-muted-foreground text-sm">
+              {' '}
+              +{formatNumber(others)} other names
+            </span>
           )}
           {f?.malicious && (
-            <span className="d-block">
-              <Badge bg="danger">Malicious</Badge>
-              {f.scanDetail && <span className="small ms-1">{f.scanDetail}</span>}
+            <span className="block">
+              <Badge variant="danger">Malicious</Badge>
+              {f.scanDetail && <span className="text-sm ml-1">{f.scanDetail}</span>}
             </span>
           )}
         </span>
@@ -95,7 +100,9 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
     header: 'Size',
     numeric: true,
     cell: r => (
-      <span className="text-nowrap">{r.file?.size != null ? formatBytes(r.file.size) : '—'}</span>
+      <span className="whitespace-nowrap">
+        {r.file?.size != null ? formatBytes(r.file.size) : '—'}
+      </span>
     ),
   },
   { header: 'Copies', numeric: true, cell: r => formatNumber(r.file?.copies ?? 0) },
@@ -103,10 +110,7 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
     header: 'From',
     cell: r =>
       r.file?.sourceUrl ? (
-        <span
-          className="d-inline-block font-monospace small text-break"
-          style={{ minWidth: '14rem' }}
-        >
+        <span className="inline-block font-mono text-sm break-words" style={{ minWidth: '14rem' }}>
           {shorten(r.file.sourceUrl, 48)}
         </span>
       ) : (
@@ -117,7 +121,7 @@ const FILE_COLUMNS: TableColumn<NetworkArtifactRow<'files'>>[] = [
     // The first 16 characters tell files apart at a glance; search matches the whole hash.
     header: 'SHA-256',
     cell: r => (
-      <span className="font-monospace small text-nowrap">
+      <span className="font-mono text-sm whitespace-nowrap">
         {r.file?.sha256 ? shorten(r.file.sha256, 16) : '—'}
       </span>
     ),
@@ -229,9 +233,9 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
     {
       header: 'Protocol',
       cell: r => (
-        <span className="text-nowrap">
-          <Badge bg="primary">{r.credential?.protocol}</Badge>
-          <span className="small text-muted ms-1">
+        <span className="whitespace-nowrap">
+          <Badge variant="primary">{r.credential?.protocol}</Badge>
+          <span className="text-sm text-muted-foreground ml-1">
             {(r.credential?.mechanisms ?? []).join(', ')}
           </span>
         </span>
@@ -240,7 +244,7 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
     {
       header: 'User',
       cell: r => (
-        <span className="d-inline-block text-break" style={{ minWidth: '7rem' }}>
+        <span className="inline-block break-words" style={{ minWidth: '7rem' }}>
           {r.credential?.username}
         </span>
       ),
@@ -270,7 +274,7 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
       header: 'Worked / crack',
       cell: r =>
         r.credential?.secretKind === 'hash' ? (
-          <span className="small text-nowrap">
+          <span className="text-sm whitespace-nowrap">
             {r.credential.hashType}
             {r.credential.hashcatMode != null && <> · hashcat {r.credential.hashcatMode}</>}
           </span>
@@ -282,7 +286,7 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
     {
       header: 'Server',
       cell: r => (
-        <span className="font-monospace small text-nowrap">
+        <span className="font-mono text-sm whitespace-nowrap">
           {formatIpPort(r.credential?.serverIp ?? '', r.credential?.serverPort ?? 0)}
         </span>
       ),
@@ -293,9 +297,9 @@ function credentialColumns(networkId: string): TableColumn<CredentialRow>[] {
         const shown = r.credential?.clients ?? [];
         const more = (r.credential?.clientCount ?? shown.length) - shown.length;
         return (
-          <span className="font-monospace small">
+          <span className="font-mono text-sm">
             {shown.join(', ') || '—'}
-            {more > 0 && <span className="text-muted"> +{formatNumber(more)}</span>}
+            {more > 0 && <span className="text-muted-foreground"> +{formatNumber(more)}</span>}
           </span>
         );
       },
@@ -365,10 +369,10 @@ export function NetworkArtifacts({
     : undefined;
 
   return (
-    <div className="d-flex flex-column gap-3" data-testid="network-artifacts">
+    <div className="flex flex-col gap-4" data-testid="network-artifacts">
       <div>
         <h2 className="h4 mb-1">Artifacts</h2>
-        <p className="text-muted small mb-0">
+        <p className="text-muted-foreground text-sm mb-0">
           Everything this network&apos;s captures revealed, across all {formatNumber(snapshotCount)}{' '}
           of them. Each row says which captures it was seen in
           {latest ? <>; &ldquo;New&rdquo; means first seen in the latest, {latest}</> : null}.
@@ -388,19 +392,19 @@ export function NetworkArtifacts({
                 onClick={() => setSection(s.key)}
                 className={`artifacts-nav-link${active ? ' active' : ''}`}
               >
-                <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
-                <span className="flex-grow-1 text-start">{s.label}</span>
+                <Icon name={s.icon} aria-hidden="true" className="artifacts-nav-icon" />
+                <span className="grow text-left">{s.label}</span>
                 {s.key === 'files' && (summary?.maliciousFiles ?? 0) > 0 && (
                   <Badge
-                    bg="danger"
-                    className="me-1"
+                    variant="danger"
+                    className="mr-1"
                     aria-label={`${summary?.maliciousFiles} malicious`}
                   >
                     {formatNumber(summary?.maliciousFiles ?? 0)} malicious
                   </Badge>
                 )}
                 {fresh != null && fresh > 0 && (
-                  <Badge bg="primary" className="me-1" aria-label={`${fresh} new`}>
+                  <Badge variant="primary" className="mr-1" aria-label={`${fresh} new`}>
                     +{formatNumber(fresh)}
                   </Badge>
                 )}
@@ -454,10 +458,10 @@ export function NetworkArtifacts({
               }
               noun={meta.noun}
               toolbarExtra={
-                <Form.Check
+                <Check
                   type="switch"
                   id="network-artifacts-new-only"
-                  className="ms-3 mb-0 small"
+                  className="ml-4 mb-0 text-sm"
                   label="New in the latest capture"
                   checked={newOnly}
                   onChange={e => setNewOnly(e.target.checked)}
