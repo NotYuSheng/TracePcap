@@ -169,10 +169,13 @@ function AttackView({ fileId }: { fileId?: string }) {
           Tactics
         </h3>
         <TacticStrip tactics={tactics} selected={selected} onSelect={setSelected} />
-        <div className="attack-legend">
+        <div className="attack-legend flex flex-wrap gap-3.5 text-[0.75rem] text-[#525a68] dark:text-(--muted-foreground)">
           {STATE_ORDER.map(s => (
             <span key={s}>
-              <span className="attack-legend-swatch" style={STATE_SWATCH[s]} />
+              <span
+                className="attack-legend-swatch inline-block w-[13px] h-[13px] rounded-[3px] mr-1.5 [vertical-align:-2px]"
+                style={STATE_SWATCH[s]}
+              />
               {LEGEND_LABEL[s]}
             </span>
           ))}

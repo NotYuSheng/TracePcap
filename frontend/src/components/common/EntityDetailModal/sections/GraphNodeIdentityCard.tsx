@@ -104,10 +104,10 @@ export function GraphNodeIdentityCard({
 
   return (
     <aside className="node-card" aria-label="What this host is">
-      <div className="node-card-head">
+      <div className="node-card-head flex items-center gap-3">
         {/* The identity's own colour, as its node on the graph and its legend entry (#499). */}
         <div
-          className="node-card-icon"
+          className="node-card-icon w-12 h-12 flex-none rounded-[12px] bg-[#dbeafe] text-[#1d4ed8] flex items-center justify-center text-[24px] dark:bg-[rgba(59,_130,_246,_0.2)] dark:text-[#93c5fd]"
           aria-hidden="true"
           style={{
             color: deviceTypeColor(kind),
@@ -117,10 +117,10 @@ export function GraphNodeIdentityCard({
           <Icon name={deviceTypeIcon(kind)} aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h2 id={titleId} className="node-card-title">
+          <h2 id={titleId} className="node-card-title m-0 text-[20px] font-bold wrap-anywhere">
             {d.hostname || (isL2 ? (d.mac ?? d.ip) : d.ip)}
           </h2>
-          <div className="node-card-kind">
+          <div className="node-card-kind text-(--tp-text-muted)">
             {kind === 'UNKNOWN' ? 'Unknown type' : deviceTypeLabel(kind)} ·{' '}
             <span className={confirmed ? 'node-card-confirmed' : 'node-card-unconfirmed'}>
               {state}
@@ -215,7 +215,10 @@ export function GraphNodeIdentityCard({
       </dl>
 
       {!isL2 && !confirmed && (
-        <div className="node-card-confirm" data-testid="node-confirm">
+        <div
+          className="node-card-confirm p-3 border border-[#fde68a] rounded-[10px] bg-(--tp-surface) flex flex-col gap-2 dark:border-[rgba(252,_211,_77,_0.4)]"
+          data-testid="node-confirm"
+        >
           <strong>Confirm what it is</strong>
           <span className="text-muted-foreground">
             {candidates.length > 0
@@ -252,7 +255,7 @@ export function GraphNodeIdentityCard({
 
       {role}
 
-      <div className="node-card-actions">
+      <div className="node-card-actions mt-auto flex flex-col gap-2">
         {!isL2 && (
           <Button onClick={onShowConversations}>
             <MessageCircleMoreIcon aria-hidden="true" className="mr-2" />

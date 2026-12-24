@@ -159,13 +159,13 @@ export function NetworkMapGroupsModal({
       </p>
 
       <form
-        className="nm-add"
+        className="nm-add flex flex-wrap items-end gap-3 p-3 mb-4 border border-(--tp-border) rounded-[8px]"
         onSubmit={e => {
           e.preventDefault();
           add();
         }}
       >
-        <div className="nm-add-name">
+        <div className="nm-add-name [flex:1_1_220px]">
           <Label htmlFor="nm-new-name">New group</Label>
           <Input
             id="nm-new-name"
@@ -176,7 +176,7 @@ export function NetworkMapGroupsModal({
             disabled={!canEdit}
           />
         </div>
-        <div className="nm-add-parent">
+        <div className="nm-add-parent [flex:2_1_300px] min-w-0">
           <Label htmlFor="nm-new-parent">Inside</Label>
           <NativeSelect
             id="nm-new-parent"
@@ -196,7 +196,10 @@ export function NetworkMapGroupsModal({
         </Button>
       </form>
 
-      <ul className="nm-tree" aria-label="Groups">
+      <ul
+        className="nm-tree list-none m-0 p-0 border border-(--tp-border) rounded-[8px]"
+        aria-label="Groups"
+      >
         {rows.map(r => {
           const g = r.group;
           const mine = isUser(g.id);
@@ -205,12 +208,12 @@ export function NetworkMapGroupsModal({
             <li
               key={g.id}
               ref={g.id === focus ? focusRef : undefined}
-              className={`nm-row${open ? ' nm-row-open' : ''}`}
+              className={`nm-row${open ? ' nm-row-open bg-[rgba(89,_37,_220,_0.05)]' : ''}`}
               style={{ paddingLeft: `${r.depth * 18 + 8}px` }}
             >
               {open ? (
                 <form
-                  className="nm-edit"
+                  className="nm-edit flex-1 flex flex-col gap-2"
                   onSubmit={e => {
                     e.preventDefault();
                     save(g);
@@ -244,7 +247,7 @@ export function NetworkMapGroupsModal({
                       disabled={!canEdit}
                     />
                   </div>
-                  <div className="nm-edit-actions">
+                  <div className="nm-edit-actions flex gap-2">
                     <Button type="submit" size="sm" disabled={!canEdit}>
                       Save
                     </Button>
@@ -260,18 +263,26 @@ export function NetworkMapGroupsModal({
                 </form>
               ) : (
                 <>
-                  <div className="nm-row-main">
-                    <span className="nm-row-name">
+                  <div className="nm-row-main flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="nm-row-name font-semibold wrap-anywhere">
                       {g.label}
-                      {mine && <span className="nm-badge">Your group</span>}
+                      {mine && (
+                        <span className="nm-badge ml-2 py-[1px] px-2 rounded-[10px] bg-[rgba(89,_37,_220,_0.12)] text-[#3b1891] text-[11px] font-medium dark:text-[#c9b8ff]">
+                          Your group
+                        </span>
+                      )}
                     </span>
-                    <span className="nm-row-meta">
+                    <span className="nm-row-meta text-[12px] text-(--tp-text-muted)">
                       {r.count} {r.count === 1 ? 'device' : 'devices'}
                       {g.autoLabel && ` · renamed from ${g.autoLabel}`}
                     </span>
-                    {g.note && <span className="nm-row-note">{g.note}</span>}
+                    {g.note && (
+                      <span className="nm-row-note text-[12px] italic text-(--tp-text-muted) wrap-anywhere">
+                        {g.note}
+                      </span>
+                    )}
                   </div>
-                  <div className="nm-row-actions">
+                  <div className="nm-row-actions flex gap-1 flex-none">
                     <Button
                       variant="link"
                       size="sm"

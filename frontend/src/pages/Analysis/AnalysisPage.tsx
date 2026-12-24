@@ -455,7 +455,7 @@ export const AnalysisPage = () => {
             {/* The capture bar: which capture, and the page-wide controls. */}
             <div className="analysis-capture-bar">
               <div className="analysis-capture-id">
-                <div className="analysis-capture-crumb">
+                <div className="analysis-capture-crumb text-[12px]">
                   <Link to="/">Captures</Link>
                   <span aria-hidden="true" className="text-muted-foreground mx-1">
                     ›

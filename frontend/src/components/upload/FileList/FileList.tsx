@@ -382,7 +382,9 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         <h2 id="captures-title" className="captures-title">
           Your captures
         </h2>
-        {counts.all != null && <span className="captures-count">{counts.all}</span>}
+        {counts.all != null && (
+          <span className="captures-count text-[0.78rem] text-(--tp-text-muted)">{counts.all}</span>
+        )}
         <Input
           type="search"
           className="h-8 text-sm captures-search"
@@ -392,7 +394,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           onChange={e => setSearch(e.target.value)}
         />
       </div>
-      <div className="captures-filters">
+      <div className="captures-filters flex items-center flex-wrap gap-y-2 gap-x-3 pt-0 px-4.5 pb-3">
         <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
           {(Object.keys(FILTER_LABELS) as CaptureFilter[]).map(k => (
             <button
@@ -459,7 +461,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                   />
                 </th>
                 <th scope="col">Capture</th>
-                <th scope="col" className="captures-status-col">
+                <th scope="col" className="captures-status-col w-35">
                   Status
                 </th>
                 <th scope="col">
@@ -504,7 +506,10 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                           aria-hidden="true"
                         />
                       </button>
-                      <Link to={`/analysis/${file.fileId}`} className="captures-name">
+                      <Link
+                        to={`/analysis/${file.fileId}`}
+                        className="captures-name font-semibold text-(--tp-text) no-underline wrap-anywhere hover:underline"
+                      >
                         {file.fileName}
                       </Link>
                       <span
@@ -513,7 +518,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         <span className="file-status-dot" aria-hidden="true" />
                         {status.label}
                       </span>
-                      <div className="captures-meta">
+                      <div className="captures-meta text-[0.78rem] text-(--tp-text-muted)">
                         {formatBytes(file.fileSize)}
                         {file.packetCount != null && (
                           <> · {file.packetCount.toLocaleString()} packets</>
@@ -533,7 +538,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         </span>
                       </div>
                       {notes.length > 0 && (
-                        <div className="file-notes">
+                        <div className="file-notes flex flex-wrap gap-y-1 gap-x-3 mt-0.5 text-[0.78rem]">
                           {notes.map(n =>
                             n.to ? (
                               <Link
@@ -558,7 +563,9 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         {status.label}
                       </span>
                       {status.key === 'expiring' && expiry != null && (
-                        <div className="captures-meta">deleted in {expiresIn(expiry - now)}</div>
+                        <div className="captures-meta text-[0.78rem] text-(--tp-text-muted)">
+                          deleted in {expiresIn(expiry - now)}
+                        </div>
                       )}
                     </td>
                     <td className="text-right whitespace-nowrap">
@@ -703,7 +710,11 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           {selectedCount < 2 && (
             <span className="text-sm opacity-75">Pick two or more to compare or merge.</span>
           )}
-          <button type="button" className="captures-clear" onClick={() => setSelected(new Map())}>
+          <button
+            type="button"
+            className="captures-clear ml-auto border-0 bg-none text-[#d1d5db] text-[0.85rem]"
+            onClick={() => setSelected(new Map())}
+          >
             Clear
           </button>
         </div>
@@ -712,7 +723,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
       {/* Shown while any page size would split the list, not just the current one: picking 100 for
           60 captures must still leave the menu to pick a smaller size again. */}
       {totalItems > Math.min(...pageSizeOptions) && (
-        <div className="captures-foot">
+        <div className="captures-foot py-2 px-4.5 border-t border-t-(--tp-border)">
           <Pagination
             currentPage={page}
             totalPages={totalPages}

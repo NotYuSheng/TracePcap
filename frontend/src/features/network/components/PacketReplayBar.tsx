@@ -181,7 +181,13 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
             );
           })}
         </div>
-        {moment && <div className="pr-playhead" style={{ left: `${pct}%` }} aria-hidden="true" />}
+        {moment && (
+          <div
+            className="pr-playhead absolute -top-1 -bottom-1 w-0.5 ml-[-1px] rounded-[1px] bg-(--ts-accent) [box-shadow:0_0_0_2px_var(--ts-accent-tint)] pointer-events-none"
+            style={{ left: `${pct}%` }}
+            aria-hidden="true"
+          />
+        )}
       </div>
       <span className="ts-divider" aria-hidden="true" />
       <div className="ts-readout pr-readout" aria-live="polite" data-testid="replay-readout">

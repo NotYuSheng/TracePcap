@@ -19,7 +19,7 @@ export function ChatSteps({
   const shown = running || open;
   const secs = Math.max(1, Math.round(elapsedMs / 1000));
   return (
-    <div className="chat-steps">
+    <div className="chat-steps mb-2">
       <button
         type="button"
         className="chat-steps-toggle"
@@ -37,7 +37,7 @@ export function ChatSteps({
           : `Used ${steps.length} ${steps.length === 1 ? 'tool' : 'tools'} · ${secs} s`}
       </button>
       {shown && (
-        <ol className="chat-steps-list">
+        <ol className="chat-steps-list list-none mt-1.5 mx-0 mb-0 py-0.5 px-2.5 bg-(--tp-surface) border border-(--tp-border) rounded-[8px]">
           {steps.map((s, i) => (
             <li key={i} className={`chat-step is-${s.status.toLowerCase()}`}>
               <span className="chat-step-mark" aria-hidden="true">

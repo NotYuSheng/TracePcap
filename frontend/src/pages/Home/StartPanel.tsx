@@ -130,18 +130,21 @@ export function StartPanel({
       )}
       {/* The drop box is the button: click it to choose files, or drop them anywhere on the panel. */}
       <button type="button" className="home-drop" onClick={open} disabled={!upload.allowed}>
-        <span className="home-drop-icon" aria-hidden="true">
+        <span
+          className="home-drop-icon w-12 h-12 flex-none rounded-[12px] bg-[#5925dc] text-white flex items-center justify-center text-[1.4rem]"
+          aria-hidden="true"
+        >
           <UploadIcon aria-hidden="true" />
         </span>
-        <span className="home-drop-text">
-          <span className="home-drop-title">
+        <span className="home-drop-text flex flex-col gap-0.5">
+          <span className="home-drop-title text-[1rem] font-bold">
             {!upload.allowed
               ? "Your roles don't allow uploading"
               : uploads.length > 0
                 ? 'Add more captures'
                 : 'Drop captures here, or click to choose'}
           </span>
-          <span className="home-drop-hint">
+          <span className="home-drop-hint text-[0.78rem] text-[#5b4a86] dark:text-[#c4b5fd]">
             {acceptedTypes.join(', ')} · {mb} MB
             {maxPackets > 0 ? ` and ${maxPackets.toLocaleString()} packets` : ''} each
           </span>
@@ -222,7 +225,9 @@ export function StartPanel({
             </span>
           </label>
         ) : (
-          <p className="home-retention">Captures are kept until you delete them.</p>
+          <p className="home-retention m-0 pt-3.5 border-t border-t-(--tp-border) text-[0.82rem] text-(--tp-text-muted)">
+            Captures are kept until you delete them.
+          </p>
         ))}
     </section>
   );

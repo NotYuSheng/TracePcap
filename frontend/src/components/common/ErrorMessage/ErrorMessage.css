@@ -10,33 +10,8 @@
   gap: 1rem;
 }
 
-.error-icon {
-  font-size: 2rem;
-  color: var(--tracepcap-danger);
-}
-
 .error-content {
   flex: 1;
-}
-
-.error-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: #842029;
-}
-
-.error-text {
-  margin-bottom: 1rem;
-  color: #58151c;
-}
-
-[data-theme='dark'] .error-title {
-  color: #f8d7da;
-}
-
-[data-theme='dark'] .error-text {
-  color: #f1aeb5;
 }
 
 .error-content button {

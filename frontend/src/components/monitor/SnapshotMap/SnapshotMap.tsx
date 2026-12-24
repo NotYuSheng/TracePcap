@@ -119,7 +119,7 @@ export function SnapshotMap({
     <div className="snapshot-map">
       <div className="snapshot-map-graph" style={{ height }}>
         {loading ? (
-          <div className="snapshot-map-loading">
+          <div className="snapshot-map-loading h-full flex items-center justify-center text-(--tp-text-muted) text-[0.85rem]">
             <Spinner animation="border" size="sm" className="mr-2" />
             Loading the map…
           </div>
@@ -183,7 +183,9 @@ export function SnapshotMap({
               >
                 <span className="font-mono">{g.data.ip}</span>
                 {g.data.mac && (
-                  <span className="snapshot-map-gone-mac font-mono">{g.data.mac}</span>
+                  <span className="snapshot-map-gone-mac text-(--tp-text-muted) font-mono">
+                    {g.data.mac}
+                  </span>
                 )}
               </button>
             </li>

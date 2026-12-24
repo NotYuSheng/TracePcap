@@ -30,7 +30,11 @@ const SERVER_COLOR = '#1a5276'; // blue — sent by server
 
 function InterleavedStream({ chunks }: { chunks: SessionChunk[] }) {
   if (chunks.length === 0) {
-    return <p className="session-empty">No payload in this stream.</p>;
+    return (
+      <p className="session-empty my-2 mx-0 text-[0.8rem] text-(--tp-text-muted)">
+        No payload in this stream.
+      </p>
+    );
   }
 
   return (
@@ -345,7 +349,11 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
 
 function StunMessagesView({ messages }: { messages: StunMessage[] }) {
   if (messages.length === 0) {
-    return <p className="session-empty">No STUN messages decoded.</p>;
+    return (
+      <p className="session-empty my-2 mx-0 text-[0.8rem] text-(--tp-text-muted)">
+        No STUN messages decoded.
+      </p>
+    );
   }
   return (
     <div>
@@ -487,7 +495,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
             <span className="session-tag">{session.detectedProtocol}</span>
           )}
           {hasMedia && <span className="session-tag">{session.mediaInfo!.containerFormat}</span>}
-          <span className="session-bytes">
+          <span className="session-bytes text-[0.8rem] text-(--tp-text-muted)">
             ↑ {formatBytes(session.totalClientBytes)} from the client · ↓{' '}
             {formatBytes(session.totalServerBytes)} from the server
           </span>
@@ -527,7 +535,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
           type="button"
           className={cn(
             buttonVariants({ variant: 'link', size: 'sm' }),
-            'p-0 ml-auto session-refresh'
+            'p-0 ml-auto session-refresh text-[0.8rem]'
           )}
           onClick={handleReconstruct}
         >

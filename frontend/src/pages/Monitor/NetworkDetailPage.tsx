@@ -199,7 +199,7 @@ export const NetworkDetailPage = () => {
           {/* The capture bar: which network, its facts, and the page-wide actions. */}
           <header className="analysis-capture-bar">
             <div className="analysis-capture-id">
-              <div className="analysis-capture-crumb">
+              <div className="analysis-capture-crumb text-[12px]">
                 <Link to="/monitor">Monitor</Link> <span className="text-muted-foreground">/</span>
               </div>
               <h1 className="analysis-capture-name">{network.name}</h1>
@@ -210,11 +210,11 @@ export const NetworkDetailPage = () => {
                 {network.description && <> · {network.description}</>}
               </div>
             </div>
-            <div className="analysis-capture-actions">
+            <div className="analysis-capture-actions flex flex-wrap items-center gap-y-2.5 gap-x-3.5">
               {toReview > 0 && (
                 <button
                   type="button"
-                  className="network-review-pill"
+                  className="network-review-pill h-7 py-0 px-3 border-0 rounded-[14px] bg-[#fef3c7] text-[#92400e] text-[0.8rem] font-semibold dark:bg-[rgba(252,_211,_77,_0.16)] dark:text-[#fcd34d]"
                   onClick={() => pick('timeline')}
                 >
                   {toReview} to review
@@ -259,7 +259,7 @@ export const NetworkDetailPage = () => {
           >
             {section === 'overview' && (
               <div className="flex flex-col gap-6">
-                <div className="network-stats">
+                <div className="network-stats grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-3.5">
                   <div className="network-stat">
                     <div className="network-stat-label">Captures</div>
                     <div className="network-stat-value">{snapshots.length}</div>
@@ -460,7 +460,11 @@ export const NetworkDetailPage = () => {
             )}
             {section === 'inventory' && (
               <Card className="network-inventory">
-                <div className="network-inventory-tabs" role="tablist" aria-label="Inventory">
+                <div
+                  className="network-inventory-tabs flex flex-wrap gap-1 py-0 px-4 border-b border-b-(--tp-border)"
+                  role="tablist"
+                  aria-label="Inventory"
+                >
                   {(
                     [
                       ['devices', 'Devices', deviceCounts?.all],
@@ -479,7 +483,9 @@ export const NetworkDetailPage = () => {
                     >
                       {label}
                       {count !== undefined && (
-                        <span className="network-inventory-count">{count}</span>
+                        <span className="network-inventory-count text-[0.72rem] py-0 px-1.5 rounded-[8px] bg-(--tp-bg-subtle)">
+                          {count}
+                        </span>
                       )}
                     </button>
                   ))}
@@ -623,7 +629,7 @@ export const NetworkDetailPage = () => {
         </section>
         <section className="network-settings-section">
           <h3 className="h6 mb-2">More</h3>
-          <div className="network-settings-links">
+          <div className="network-settings-links flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowInactivity(true)}>
               When a device counts as gone
             </Button>

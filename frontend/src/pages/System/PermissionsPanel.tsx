@@ -194,7 +194,7 @@ export function PermissionsPanel() {
               ? 'Who has a role is set in Keycloak.'
               : 'Login is off, so there are no accounts: everyone has every role but admin.'}
           </p>
-          <div className="roles-list" role="listbox" aria-label="Roles">
+          <div className="roles-list flex flex-col gap-0.5" role="listbox" aria-label="Roles">
             {roles.map(r => {
               const active = r.key === role.key;
               return (
@@ -206,7 +206,7 @@ export function PermissionsPanel() {
                   className={`roles-list-item${active ? ' active' : ''}`}
                   onClick={() => setSelected(r.key)}
                 >
-                  <span className="roles-list-name">
+                  <span className="roles-list-name flex-1 min-w-0 flex flex-col">
                     <span className="font-semibold">
                       {r.label}
                       {!r.editable && (
@@ -219,7 +219,7 @@ export function PermissionsPanel() {
                     <span className="roles-tag roles-tag-default">default</span>
                   )}
                   <span
-                    className="roles-list-count"
+                    className="roles-list-count text-[0.75rem] text-(--tp-text-muted) tabular-nums"
                     aria-label={`${r.permissions.length} of ${total} permissions`}
                   >
                     {r.permissions.length}
@@ -229,7 +229,7 @@ export function PermissionsPanel() {
             })}
           </div>
           {me.authEnabled && (
-            <div className="roles-default">
+            <div className="roles-default mt-3 py-[9px] px-[11px] rounded-[9px] bg-(--tp-bg-subtle) text-[0.8rem]">
               <label htmlFor="default-role" className="mb-1">
                 Someone whose sign-in carries none of these roles is a
               </label>
@@ -313,11 +313,13 @@ export function PermissionsPanel() {
           )}
 
           {me.authEnabled && (
-            <div className="roles-keycloak">
+            <div className="roles-keycloak mt-3 py-[11px] px-[13px] border border-(--tp-border) rounded-[10px] bg-(--tp-bg-subtle) text-[0.8125rem] leading-[1.5]">
               <div>
                 <strong>Given by the Keycloak client role</strong>{' '}
-                <code className="roles-chip">{role.key}</code> on TracePcap's Keycloak client,{' '}
-                <code>{env.OIDC_CLIENT_ID}</code>
+                <code className="roles-chip py-[1px] px-[7px] border border-(--tp-border) rounded-[6px] bg-(--tp-surface)">
+                  {role.key}
+                </code>{' '}
+                on TracePcap's Keycloak client, <code>{env.OIDC_CLIENT_ID}</code>
               </div>
               <div className="text-muted-foreground mt-1">
                 TracePcap doesn't create it or give it to anyone. In Keycloak:{' '}
@@ -382,10 +384,12 @@ export function PermissionsPanel() {
             </Alert>
           )}
 
-          <div className="roles-perms">
+          <div className="roles-perms [columns:2_320px] gap-x-8 mt-2">
             {grouped(me.permissions).map(g => (
-              <section key={g.label} className="roles-perm-group">
-                <h4 className="roles-perm-heading">{g.label}</h4>
+              <section key={g.label} className="roles-perm-group [break-inside:avoid] pt-3">
+                <h4 className="roles-perm-heading mt-0 mx-0 mb-1 text-[0.7rem] font-semibold tracking-[0.05em] uppercase text-(--tp-text-muted)">
+                  {g.label}
+                </h4>
                 {g.items.map(p => {
                   const id = `perm-${role.key}-${p.action}`;
                   return (
@@ -398,7 +402,7 @@ export function PermissionsPanel() {
                         aria-label={`${role.label}: ${p.label}`}
                         onChange={e => toggle(role, p.action, e.target.checked)}
                       />
-                      <label htmlFor={id} className="roles-perm-text">
+                      <label htmlFor={id} className="roles-perm-text m-0 leading-[1.35]">
                         <span>{p.label}</span>
                         <span className="text-sm text-muted-foreground block">{p.description}</span>
                       </label>

@@ -493,7 +493,10 @@ export function NetworkControls({
                             }
                             onClick={() => onNodeFilterClick(fkey)}
                           >
-                            <span className="nc-dot" style={{ background: color }} />
+                            <span
+                              className="nc-dot inline-block w-2.5 h-2.5 rounded-full border border-[rgb(0_0_0_/_15%)] shrink-0 mr-1"
+                              style={{ background: color }}
+                            />
                             {deviceTypeLabel(key)}
                             <FilterPillCount n={countOf('identities', key)} />
                           </button>
@@ -538,7 +541,10 @@ export function NetworkControls({
                             }
                             onClick={() => onLegendProtocolClick(key)}
                           >
-                            <span className="nc-dot" style={{ background: color }} />
+                            <span
+                              className="nc-dot inline-block w-2.5 h-2.5 rounded-full border border-[rgb(0_0_0_/_15%)] shrink-0 mr-1"
+                              style={{ background: color }}
+                            />
                             {edgeLegendLabel(key)}
                             <FilterPillCount n={countOf('legend', key)} />
                           </button>

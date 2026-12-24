@@ -40,7 +40,7 @@ export const InfoPopover = forwardRef<HTMLDivElement, InfoPopoverProps>(function
     >
       <div className="info-popover-body">
         {kind && <div className="info-popover-kind">{kind}</div>}
-        {title && <div className="info-popover-title">{title}</div>}
+        {title && <div className="info-popover-title text-[0.875rem] font-[650] mb-1">{title}</div>}
         <div className="info-popover-text">{children}</div>
       </div>
       {(source || link) && (

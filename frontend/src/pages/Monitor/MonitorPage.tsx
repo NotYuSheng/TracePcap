@@ -240,7 +240,7 @@ export const MonitorPage = () => {
             />
           </div>
 
-          <div className="monitor-table-card">
+          <div className="monitor-table-card [box-shadow:0_1px_2px_rgba(16,_24,_40,_0.06),_0_1px_3px_rgba(16,_24,_40,_0.04)] bg-(--tp-surface) border border-(--tp-card-border) rounded-[14px] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="data-table align-middle mb-0 monitor-table">
                 <thead>
@@ -275,7 +275,10 @@ export const MonitorPage = () => {
                         }}
                       >
                         <td>
-                          <Link to={`/monitor/${n.id}`} className="monitor-name">
+                          <Link
+                            to={`/monitor/${n.id}`}
+                            className="monitor-name font-semibold text-[1rem] text-(--tp-text) no-underline hover:underline"
+                          >
                             {n.name}
                           </Link>
                           {n.description && (
@@ -283,7 +286,11 @@ export const MonitorPage = () => {
                           )}
                         </td>
                         <td>
-                          <span className={`monitor-pill monitor-pill-${st.key}`}>{st.label}</span>
+                          <span
+                            className={`monitor-pill inline-flex items-center h-6 py-0 px-2.5 rounded-[12px] text-[0.75rem] font-semibold whitespace-nowrap monitor-pill-${st.key}`}
+                          >
+                            {st.label}
+                          </span>
                         </td>
                         <td>
                           {caps.length === 0 ? (
@@ -310,7 +317,7 @@ export const MonitorPage = () => {
                           {last ? (
                             <>
                               <div>{last.capturedAt ? formatDate(last.capturedAt) : '—'}</div>
-                              <div className="text-sm text-muted-foreground truncate monitor-file">
+                              <div className="text-sm text-muted-foreground truncate monitor-file max-w-55">
                                 {last.fileName}
                               </div>
                             </>
@@ -318,7 +325,7 @@ export const MonitorPage = () => {
                             <span className="text-muted-foreground">Never</span>
                           )}
                         </td>
-                        <td className="monitor-num">
+                        <td className="monitor-num tabular-nums">
                           {deviceCounts[n.id] ?? (caps.length === 0 ? 0 : '…')}
                         </td>
                         <td className="text-right whitespace-nowrap">
@@ -437,7 +444,10 @@ export const MonitorPage = () => {
               </table>
             </div>
           </div>
-          <div className="monitor-legend" aria-label="Capture colours">
+          <div
+            className="monitor-legend flex flex-wrap gap-y-2 gap-x-4.5 mt-3 text-[0.78rem] text-(--tp-text-muted)"
+            aria-label="Capture colours"
+          >
             <span>
               <span className="monitor-dot monitor-dot-baseline" aria-hidden="true" />
               Baseline

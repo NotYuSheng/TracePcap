@@ -232,7 +232,7 @@ function HostFlowCard({
   const inner = (
     <>
       {confidence != null && !contested && identity?.basis !== 'HUMAN' && (
-        <span className="cd-conf-pill">
+        <span className="cd-conf-pill absolute top-3 left-[13px] text-[0.62rem] py-[1px] px-1.5 rounded-[20px] bg-(--tp-bg-subtle) text-(--tp-text-muted) border border-(--tp-border) whitespace-nowrap">
           {confidence}% {confidenceWord(confidence)}
         </span>
       )}
@@ -240,10 +240,15 @@ function HostFlowCard({
         {role === 'client' ? 'Client · initiated' : 'Server · responded'}
       </span>
       <span className="cd-host-ip">{formatIpPort(ip, port ?? undefined)}</span>
-      {hostname && <span className="cd-host-hostname">{hostname}</span>}
+      {hostname && (
+        <span className="cd-host-hostname text-[0.74rem] text-[#0ea5e9] -mt-1">{hostname}</span>
+      )}
       {label && (
-        <span className="cd-identity">
-          <span className="cd-identity-ico" style={{ backgroundColor: iconColor }}>
+        <span className="cd-identity flex items-center gap-2 pt-2 border-t border-dashed border-t-(--tp-border)">
+          <span
+            className="cd-identity-ico w-6.5 h-6.5 rounded-[6px] flex-none grid [place-items:center] text-white text-[0.85rem]"
+            style={{ backgroundColor: iconColor }}
+          >
             <Icon
               name={deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'}
               aria-hidden="true"
@@ -253,7 +258,7 @@ function HostFlowCard({
             <strong>{label}</strong>
             <small className="text-muted-foreground">
               {contested ? (
-                <span className="cd-contested">
+                <span className="cd-contested text-[#d97706] inline-flex gap-1 items-center">
                   <TriangleAlertIcon aria-hidden="true" /> contested
                 </span>
               ) : identity?.basis === 'HUMAN' ? (
@@ -463,10 +468,14 @@ function MetaGroup({
     <details className="cd-group" open={defaultOpen}>
       <summary>
         <span>{title}</span>
-        {note && <span className="cd-group-note">{note}</span>}
+        {note && (
+          <span className="cd-group-note text-[0.66rem] text-(--tp-text-muted) font-normal">
+            {note}
+          </span>
+        )}
         <ChevronRightIcon aria-hidden="true" className="cd-group-chev" />
       </summary>
-      <div className="cd-group-body">{children}</div>
+      <div className="cd-group-body pt-0 px-[13px] pb-3">{children}</div>
     </details>
   );
 }
@@ -608,8 +617,11 @@ export const ConversationDetail = ({
               onOpen={fileId ? () => setHostModalIp(source.ip) : undefined}
             />
 
-            <div className="cd-connector">
-              <span className="cd-conn-arrow" aria-hidden="true">
+            <div className="cd-connector flex flex-col items-center justify-center gap-1.5 min-w-32.5 py-1 px-0.5">
+              <span
+                className="cd-conn-arrow text-[1.2rem] text-(--primary) leading-[1]"
+                aria-hidden="true"
+              >
                 →
               </span>
               {(() => {
@@ -639,7 +651,7 @@ export const ConversationDetail = ({
                   {plural(conversation.fragmentedPackets, 'IP fragment')}
                 </Badge>
               )}
-              <span className="cd-conn-stats">
+              <span className="cd-conn-stats text-[0.68rem] text-(--tp-text-muted) text-center tabular-nums">
                 {conversation.packetCount.toLocaleString()} pkts ·{' '}
                 {formatBytes(conversation.totalBytes)}
               </span>
@@ -661,8 +673,8 @@ export const ConversationDetail = ({
             (conversation.customSignatures?.length ?? 0) > 0 ||
             (conversation.suricataAlerts?.length ?? 0) > 0 ||
             (conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now())) && (
-            <div className="cd-sec-strip">
-              <span className="cd-sec-lead">
+            <div className="cd-sec-strip flex flex-wrap gap-2 items-center py-[9px] px-3 rounded-[8px] bg-[rgba(220,_38,_38,_0.09)] border border-[rgba(220,_38,_38,_0.32)] mb-4">
+              <span className="cd-sec-lead font-semibold text-[0.8rem] text-[#dc2626] inline-flex gap-1.5 items-center">
                 <TriangleAlertIcon aria-hidden="true" /> Security signals
               </span>
               {conversation.flowRisks?.map(risk => (
@@ -704,7 +716,7 @@ export const ConversationDetail = ({
           )}
 
           {/* Grouped metadata — scannable sections in place of the flat field wall. */}
-          <div className="cd-groups">
+          <div className="cd-groups grid [grid-template-columns:1fr_1fr] gap-3">
             <MetaGroup title="Timing &amp; Volume" defaultOpen>
               <dl className="cd-kv">
                 <dt>Packets</dt>
@@ -939,7 +951,11 @@ export const ConversationDetail = ({
       </Card>
 
       <div className="cd-packets">
-        <div className="cd-tabs" role="tablist" aria-label="Conversation content">
+        <div
+          className="cd-tabs flex items-center gap-1 py-0 px-3 border-b border-b-(--tp-border)"
+          role="tablist"
+          aria-label="Conversation content"
+        >
           <button
             type="button"
             role="tab"
@@ -947,7 +963,10 @@ export const ConversationDetail = ({
             className={`cd-tab${activeTab === 'packets' ? ' active' : ''}`}
             onClick={() => setActiveTab('packets')}
           >
-            Packets <span className="cd-tab-count">{conversation.packets?.length || 0}</span>
+            Packets{' '}
+            <span className="cd-tab-count ml-1 py-0 px-1.5 rounded-[8px] bg-(--tp-bg-subtle) text-[0.72rem] font-semibold">
+              {conversation.packets?.length || 0}
+            </span>
           </button>
           <button
             type="button"
@@ -959,13 +978,15 @@ export const ConversationDetail = ({
             Session
           </button>
           {activeTab === 'packets' && allPackets.some(p => p.payload) && (
-            <span className="cd-tabs-hint">Click a packet to see its bytes</span>
+            <span className="cd-tabs-hint ml-auto text-[0.75rem] text-(--tp-text-muted)">
+              Click a packet to see its bytes
+            </span>
           )}
         </div>
 
         {activeTab === 'packets' && (
           <div role="tabpanel">
-            <div className="cd-packets-scroll">
+            <div className="cd-packets-scroll max-h-125 overflow-y-auto">
               <table className="cd-packets-table">
                 <thead>
                   <tr>
@@ -1005,7 +1026,7 @@ export const ConversationDetail = ({
                                 .join(' ') || undefined
                             }
                           >
-                            <td className="cd-packet-n">
+                            <td className="cd-packet-n w-9 text-(--tp-text-muted)">
                               {(packetPageClamped - 1) * packetPageSize + index + 1}
                             </td>
                             <td
@@ -1018,19 +1039,26 @@ export const ConversationDetail = ({
                               {formatClock(packet.timestamp, { ms: true })}
                             </td>
                             <td className="text-right cd-packet-len">{packet.size} B</td>
-                            <td className="cd-packet-info">
+                            <td className="cd-packet-info text-(--tp-text) wrap-anywhere">
                               {packet.info ?? packet.protocol.name}
                               {packet.detectedFileType && (
-                                <span className="cd-packet-tag">{packet.detectedFileType}</span>
+                                <span className="cd-packet-tag ml-1.5 py-0 px-1.5 rounded-[8px] bg-[#fef3c7] text-[#92400e] text-[0.68rem] font-semibold">
+                                  {packet.detectedFileType}
+                                </span>
                               )}
                               {asciiPacketIds.has(packet.id) && (
-                                <span className="cd-packet-tag">ASCII</span>
+                                <span className="cd-packet-tag ml-1.5 py-0 px-1.5 rounded-[8px] bg-[#fef3c7] text-[#92400e] text-[0.68rem] font-semibold">
+                                  ASCII
+                                </span>
                               )}
                             </td>
                           </tr>
                           {expandedPacketId === packet.id && (
                             <tr>
-                              <td colSpan={5} className="cd-packet-hex">
+                              <td
+                                colSpan={5}
+                                className="cd-packet-hex py-2! px-2.5! bg-(--tp-bg-subtle)"
+                              >
                                 {packet.payload ? (
                                   <HexViewer
                                     hex={packet.payload}
@@ -1058,7 +1086,7 @@ export const ConversationDetail = ({
               </table>
             </div>
             {allPackets.length > 10 && (
-              <div className="cd-packets-foot">
+              <div className="cd-packets-foot py-1.5 px-2.5 border-t border-t-(--tp-border)">
                 <Pagination
                   currentPage={packetPageClamped}
                   totalPages={packetTotalPages}
@@ -1076,7 +1104,7 @@ export const ConversationDetail = ({
         )}
 
         {activeTab === 'session' && (
-          <div role="tabpanel" className="cd-session">
+          <div role="tabpanel" className="cd-session py-3 px-4">
             <SessionTab conversationId={conversation.id} protocol={conversation.protocol.name} />
           </div>
         )}

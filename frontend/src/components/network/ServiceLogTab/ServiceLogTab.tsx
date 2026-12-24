@@ -106,30 +106,36 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
           {rows.map((row, i) => (
             <li
               key={i}
-              className={`svc-item${config.rowTone?.(row) === 'danger' ? ' svc-item-danger' : ''}`}
+              className={`svc-item py-2 px-3 border-t border-t-(--tp-border) text-[0.82rem] first:[border-top:0]${config.rowTone?.(row) === 'danger' ? ' svc-item-danger [box-shadow:inset_3px_0_0_#dc2626] bg-[rgb(220_38_38_/_5%)]' : ''}`}
             >
-              <div className="svc-item-head">
+              <div className="svc-item-head flex items-baseline gap-2">
                 {lead.map(col => (
-                  <span key={col.header} className="svc-lead">
+                  <span key={col.header} className="svc-lead shrink-0">
                     {col.cell(row, cellCtx)}
                   </span>
                 ))}
-                <span className="svc-title">
+                <span className="svc-title flex-1 min-w-0 wrap-anywhere">
                   {title.map(col => (
                     <span key={col.header}>{col.cell(row, cellCtx)}</span>
                   ))}
                 </span>
                 {aside.map(col => (
-                  <span key={col.header} className="svc-aside">
+                  <span
+                    key={col.header}
+                    className="svc-aside shrink-0 text-(--tp-text-muted) tabular-nums"
+                  >
                     {col.cell(row, cellCtx)}
                   </span>
                 ))}
               </div>
               {meta.length > 0 && (
-                <div className="svc-item-meta">
+                <div className="svc-item-meta flex flex-wrap gap-y-0.5 gap-x-3.5 mt-[3px] text-[0.76rem] text-(--tp-text-muted)">
                   {meta.map(col => (
                     <span key={col.header} className="svc-meta">
-                      <span className="svc-meta-label">{col.header}</span> {col.cell(row, cellCtx)}
+                      <span className="svc-meta-label font-semibold text-(--tp-text-muted) uppercase text-[0.66rem] tracking-[0.04em]">
+                        {col.header}
+                      </span>{' '}
+                      {col.cell(row, cellCtx)}
                     </span>
                   ))}
                 </div>

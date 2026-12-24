@@ -135,7 +135,7 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
         <span className="attack-drift-dot" aria-hidden="true" /> marks one no earlier capture of
         this network showed. Click a cell for its techniques.
       </p>
-      <div className="attack-drift-scroll">
+      <div className="attack-drift-scroll overflow-x-auto">
         <table className="attack-drift-grid">
           <thead>
             <tr>

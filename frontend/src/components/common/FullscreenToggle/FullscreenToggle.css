@@ -2,11 +2,6 @@
   border-color: var(--primary);
 }
 
-.fullscreen-toggle-pulse {
-  border-radius: 6px;
-  animation: fullscreen-toggle-pulse 1.2s ease-out 3;
-}
-
 @keyframes fullscreen-toggle-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(89, 37, 220, 0.6);

@@ -47,13 +47,15 @@ export function AttackFlowTimeline({ flows, host, onHost, tactics }: Props) {
       <ol className="attack-flow list-none pl-0 mb-0" data-testid="attack-flow">
         {flow.steps.map((s, i) => (
           <li key={i} className="attack-flow-step">
-            <div className="attack-flow-rail" aria-hidden="true">
+            <div className="attack-flow-rail flex items-center" aria-hidden="true">
               <span
                 className={`attack-flow-dot${answered.has(s.tacticId) ? ' is-ANSWERED' : ''}`}
               />
-              {i < flow.steps.length - 1 && <span className="attack-flow-line" />}
+              {i < flow.steps.length - 1 && (
+                <span className="attack-flow-line flex-auto h-0.5 bg-[#d1d5db] dark:bg-(--border)" />
+              )}
             </div>
-            <div className="attack-flow-body">
+            <div className="attack-flow-body pr-3.5 flex flex-col gap-[3px] text-[0.8rem]">
               <span
                 className="text-muted-foreground"
                 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}

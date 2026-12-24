@@ -53,7 +53,9 @@ export function FilterPacketsDrawer({
       titleId="chat-filter-packets"
       className="side-drawer-wide"
     >
-      <code className="chat-filter-expr block mb-2">{filter}</code>
+      <code className="chat-filter-expr text-[0.78rem] text-[#3b1891] [word-break:break-word] whitespace-pre-wrap dark:text-[#c4b5fd] block mb-2">
+        {filter}
+      </code>
       <p className="text-muted-foreground text-sm">{total.toLocaleString()} packets match.</p>
       {error && <p className="text-destructive text-sm">{error}</p>}
       {loading ? (
