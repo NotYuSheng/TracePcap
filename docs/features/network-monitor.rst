@@ -369,6 +369,22 @@ The feed can be filtered by:
 
 The badge count in the filter bar reflects the current filter selection.
 
+The **Timeline** list also takes a window of days (**From** / **to**, on your
+display clock): it keeps the captures, notes and outside events that fall in it.
+**Any time** clears it.
+
+Correcting a capture's time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A network's captures are ordered by when they start, read from their first
+packet. A capture recorded on a wrong clock lands in the wrong place, and is then
+compared with the wrong neighbours. Open it on the Timeline, go to
+**Context & notes**, and choose **Correct the time** to set when it really
+started. The capture moves to its place, and the changes along the timeline are
+worked out again; a change that comes back the same (same capture, kind and
+thing) keeps its review and notes. The capture shows the time was set by hand,
+and **Use its own time again** puts it back.
+
 Marking as Reviewed
 ~~~~~~~~~~~~~~~~~~~
 
@@ -911,6 +927,12 @@ Snapshots
    * - ``DELETE``
      - ``/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}``
      - Remove a snapshot and re-run change detection for affected pairs.
+   * - ``PUT``
+     - ``/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/start-time``
+     - Set a snapshot's start time by hand. Body: ``{ "startTime": "ISO-8601 instant" }``. Re-orders the network's snapshots and, if any moved, re-runs change detection along the chain. The snapshot then reports ``startTimeOverridden: true`` and its own ``capturedStartTime``.
+   * - ``DELETE``
+     - ``/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/start-time``
+     - Go back to the snapshot's own start time.
 
 Change Events
 ~~~~~~~~~~~~~
@@ -924,7 +946,7 @@ Change Events
      - Description
    * - ``GET``
      - ``/api/v1/monitor/networks/{networkId}/changes``
-     - List change events. Optional query params: ``changeType``, ``severity``.
+     - List change events. Optional query params: ``changeType``, ``severity``, and ``from`` / ``to`` (ISO-8601 instants) to keep the changes of snapshots starting in that window.
    * - ``PATCH``
      - ``/api/v1/monitor/networks/{networkId}/changes/{eventId}``
      - Update an event. Body: ``{ "reviewed": boolean, "notes": "string" }`` (both optional).

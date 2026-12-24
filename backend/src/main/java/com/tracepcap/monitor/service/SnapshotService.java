@@ -17,6 +17,7 @@ import com.tracepcap.monitor.dto.NetworkSnapshotDto;
 import com.tracepcap.monitor.dto.PatchSnapshotRequest;
 import com.tracepcap.monitor.dto.SnapshotSubnetOverrideDto;
 import com.tracepcap.monitor.dto.SubnetOverrideInput;
+import com.tracepcap.monitor.entity.NetworkChangeEventEntity;
 import com.tracepcap.monitor.entity.NetworkChangeEventEntity.ChangeType;
 import com.tracepcap.monitor.entity.NetworkEntity;
 import com.tracepcap.monitor.entity.NetworkSnapshotEntity;
@@ -279,20 +280,58 @@ public class SnapshotService {
 
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
-  private void reorderSnapshots(UUID networkId) {
+  /** Renumbers the network's captures by start time; true when any moved. */
+  private boolean reorderSnapshots(UUID networkId) {
     List<NetworkSnapshotEntity> ordered =
         snapshotRepository.findOrderedByStartTime(networkId);
+    boolean moved = false;
     for (int i = 0; i < ordered.size(); i++) {
       NetworkSnapshotEntity s = ordered.get(i);
       if (s.getSnapshotOrder() != i) {
         s.setSnapshotOrder(i);
         snapshotRepository.save(s);
+        moved = true;
       }
     }
+    return moved;
+  }
+
+  /**
+   * Sets a capture's start time by hand (#359), or with null goes back to its own. The network's
+   * captures are put back in time order; when that moves any, its changes are worked out again
+   * along the new order, as after a removal.
+   */
+  @Transactional
+  public NetworkSnapshotDto setStartTime(UUID networkId, UUID snapshotId, java.time.Instant startTime) {
+    networkService.findOrThrow(networkId);
+    NetworkSnapshotEntity snapshot =
+        snapshotRepository
+            .findById(snapshotId)
+            .filter(s -> s.getNetwork().getId().equals(networkId))
+            .orElseThrow(() -> new ResourceNotFoundException("Snapshot not found: " + snapshotId));
+    snapshot.setStartTimeOverride(startTime == null ? null : com.tracepcap.common.time.ServerTime.of(startTime));
+    snapshot.setEditVersion(snapshot.getEditVersion() + 1);
+    snapshotRepository.saveAndFlush(snapshot);
+    if (reorderSnapshots(networkId)) {
+      rerunChangeDetectionChain(networkId);
+      events.publishEvent(new com.tracepcap.monitor.event.SnapshotChainChangedEvent(networkId));
+    }
+    NetworkSnapshotEntity saved = snapshotRepository.findById(snapshotId).orElseThrow();
+    return toDto(saved, changeEventRepository.countByToSnapshotId(snapshotId),
+        changeEventRepository.countCriticalByToSnapshotId(snapshotId), securitySignalCount(saved),
+        fetchOverrideDtos(snapshotId));
   }
 
   private void rerunChangeDetectionChain(UUID networkId) {
-    changeEventRepository.deleteByNetworkIdAndChangeTypeNot(networkId, ChangeType.ATTACK_TECHNIQUE_NEW);
+    // An analyst's triage outlives the rework: a change that comes back the same (the same
+    // capture, kind and thing) keeps its review and notes (#359).
+    Map<String, Object[]> kept = new java.util.HashMap<>();
+    for (NetworkChangeEventEntity e : changeEventRepository.findByNetworkIdOrderByDetectedAtDesc(networkId)) {
+      if (!RECONCILED_BY_JOBS.contains(e.getChangeType()) && (e.isReviewed() || e.getNotes() != null)) {
+        kept.putIfAbsent(triageKey(e), new Object[] {e.isReviewed(), e.getNotes()});
+      }
+    }
+    changeEventRepository.deleteByNetworkIdAndChangeTypeNotIn(networkId, RECONCILED_BY_JOBS);
 
     List<NetworkSnapshotEntity> ordered =
         snapshotRepository.findByNetworkIdOrderBySnapshotOrderAsc(networkId);
@@ -307,6 +346,28 @@ public class SnapshotService {
             ordered.get(i - 1).getId(), ordered.get(i).getId(), e.getMessage(), e);
       }
     }
+    if (kept.isEmpty()) return;
+    for (NetworkChangeEventEntity e : changeEventRepository.findByNetworkIdOrderByDetectedAtDesc(networkId)) {
+      Object[] was = kept.get(triageKey(e));
+      if (was == null) continue;
+      e.setReviewed((Boolean) was[0]);
+      e.setNotes((String) was[1]);
+      changeEventRepository.save(e);
+    }
+  }
+
+  /**
+   * Change kinds a job keeps, not change detection: after a {@code SnapshotChainChangedEvent} their
+   * stores bring them up to date in place, reviews and all, so the rework leaves them be.
+   */
+  private static final java.util.EnumSet<ChangeType> RECONCILED_BY_JOBS = java.util.EnumSet.of(
+      ChangeType.ATTACK_TECHNIQUE_NEW, ChangeType.ARTIFACT_NEW, ChangeType.ARTIFACTS_NEW,
+      ChangeType.VOLUME_SPIKE);
+
+  /** What makes two change events the same change: the capture it came with, its kind, its thing. */
+  private static String triageKey(NetworkChangeEventEntity e) {
+    return (e.getToSnapshot() == null ? "" : e.getToSnapshot().getId()) + "|" + e.getChangeType()
+        + "|" + e.getEntityType() + "|" + e.getEntityKey();
   }
 
   private List<SnapshotSubnetOverrideDto> fetchOverrideDtos(UUID snapshotId) {
@@ -387,8 +448,10 @@ public class SnapshotService {
         .fileId(s.getFile().getId())
         .fileName(s.getFile().getFileName())
         .snapshotOrder(s.getSnapshotOrder())
-        .startTime(s.getFile().getStartTime())
-        .endTime(s.getFile().getEndTime())
+        .startTime(s.effectiveStartTime())
+        .endTime(s.effectiveEndTime())
+        .startTimeOverridden(s.getStartTimeOverride() != null)
+        .capturedStartTime(s.getFile().getStartTime())
         .packetCount(s.getFile().getPacketCount())
         .totalBytes(s.getFile().getTotalBytes())
         .changeCount(changeCount)

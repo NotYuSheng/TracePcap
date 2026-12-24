@@ -166,6 +166,13 @@ export const insightsService = {
 
   // ── Snapshot context & per-snapshot insights ─────────────────────────────
 
+  /** Set a capture's start time by hand (#359), or with null go back to its own. */
+  setSnapshotStartTime: (networkId: string, snapshotId: string, startTime: string | null): Promise<NetworkSnapshot> =>
+    (startTime
+      ? apiClient.put<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_START_TIME(networkId, snapshotId), { startTime })
+      : apiClient.delete<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_START_TIME(networkId, snapshotId))
+    ).then(r => r.data),
+
   patchSnapshot: (
     networkId: string,
     snapshotId: string,

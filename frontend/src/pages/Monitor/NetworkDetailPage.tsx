@@ -490,6 +490,7 @@ export const NetworkDetailPage = () => {
                 annotations={annotations}
                 onPatchChange={data.handlePatchChange}
                 onSnapshotUpdated={data.handleSnapshotUpdated}
+                onTimelineChanged={() => reload(false)}
                 onAddNote={() => setShowNotes(true)}
                 onAddEvent={() => setShowEvents(true)}
                 onManage={() => setShowManage(true)}

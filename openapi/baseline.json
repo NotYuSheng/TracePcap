@@ -5608,6 +5608,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "capturedStartTime": {
+            "format": "date-time",
+            "type": "string"
+          },
           "changeCount": {
             "format": "int64",
             "type": "integer"
@@ -5663,6 +5667,9 @@
           "startTime": {
             "format": "date-time",
             "type": "string"
+          },
+          "startTimeOverridden": {
+            "type": "boolean"
           },
           "subnetOverrides": {
             "items": {
@@ -7899,6 +7906,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "StartTimeRequest": {
+        "properties": {
+          "startTime": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startTime"
+        ],
         "type": "object"
       },
       "Step": {
@@ -16776,6 +16795,7 @@
     },
     "/api/v1/monitor/networks/{networkId}/changes": {
       "get": {
+        "description": "from / to (ISO-8601 instants, either optional) keep the changes a capture starting in that window brought (#359), by its start time as set by hand if it was.",
         "operationId": "listChanges",
         "parameters": [
           {
@@ -16802,6 +16822,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -16819,7 +16857,7 @@
             "description": "OK"
           }
         },
-        "summary": "List change events, optionally filtered by type and severity",
+        "summary": "List change events, optionally filtered by type, severity and time",
         "tags": [
           "Monitor Change Events"
         ]
@@ -18158,6 +18196,97 @@
         "summary": "Get the latest generated insight for a snapshot",
         "tags": [
           "Snapshot Insights"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/start-time": {
+      "delete": {
+        "operationId": "clearStartTime",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshotId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkSnapshotDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go back to a snapshot's own start time, from its first packet",
+        "tags": [
+          "Monitor Snapshots"
+        ]
+      },
+      "put": {
+        "description": "For a capture recorded on a wrong clock (#359). The network's captures are put back in time order, and its changes worked out again if that moved any.",
+        "operationId": "setStartTime",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshotId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkSnapshotDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set a snapshot's start time by hand",
+        "tags": [
+          "Monitor Snapshots"
         ]
       }
     },

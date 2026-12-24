@@ -36,6 +36,8 @@ interface CapturePaneProps {
     patch: { reviewed?: boolean; notes?: string | null }
   ) => Promise<void>;
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
+  /** The network's order or changes moved (a capture's time was corrected): reload them. */
+  onTimelineChanged?: () => void;
 }
 
 const when = (s: NetworkSnapshot) => formatDateTime(s.startTime ?? s.addedAt, { seconds: false });
@@ -57,6 +59,7 @@ export function CapturePane({
   changeEvents,
   onPatchChange,
   onSnapshotUpdated,
+  onTimelineChanged,
 }: CapturePaneProps) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('map');
@@ -274,6 +277,7 @@ export function CapturePane({
             networkId={networkId}
             snapshot={snapshot}
             onSnapshotUpdated={onSnapshotUpdated}
+            onTimelineChanged={onTimelineChanged}
           />
         )}
         {tab === 'insights' && (

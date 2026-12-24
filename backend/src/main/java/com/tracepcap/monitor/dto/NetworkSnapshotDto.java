@@ -19,6 +19,10 @@ public class NetworkSnapshotDto {
   private int snapshotOrder;
   private LocalDateTime startTime;
   private LocalDateTime endTime;
+  /** True when {@link #startTime} was set by hand (#359); {@link #capturedStartTime} is then the capture's own. */
+  private boolean startTimeOverridden;
+  /** The capture's own first packet time, whatever the start shown. */
+  private LocalDateTime capturedStartTime;
   private Integer packetCount;
   private Long totalBytes;
   private long changeCount;

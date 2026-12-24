@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -76,5 +76,16 @@ describe('NetworkTimeline list', () => {
     for (let i = 0; i < 20; i++) await userEvent.click(screen.getByRole('button', { name: 'earlier' }));
     expect(screen.getByTestId('picked')).toHaveTextContent('week04.pcap');
     expect(screen.getByRole('button', { name: 'Show week04.pcap on the map' })).toBeInTheDocument();
+  });
+
+  it('narrows to a window of days, and "Any time" clears it (#359)', async () => {
+    renderTimeline(8); // weekly from 1 Jan 2024
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2024-01-10' } });
+    fireEvent.change(screen.getByLabelText('to'), { target: { value: '2024-01-25' } });
+    const shown = screen.getAllByRole('button', { name: /on the map$/ }).map(b => b.getAttribute('aria-label'));
+    expect(shown).toEqual(['Show week03.pcap on the map', 'Show week02.pcap on the map']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Any time' }));
+    expect(screen.getAllByRole('button', { name: /on the map$/ })).toHaveLength(8);
   });
 });
