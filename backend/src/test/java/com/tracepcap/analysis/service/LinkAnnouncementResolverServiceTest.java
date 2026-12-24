@@ -224,4 +224,85 @@ class LinkAnnouncementResolverServiceTest {
     assertThat(winners.get("10.0.0.2").hostname()).isEqualTo("core-sw1");
     assertThat(winners.get("10.0.0.3").hostname()).isEqualTo("ap-dhcp-name");
   }
+
+  /** A BPDU row as the backend's tshark 3.6 prints it for spanning-tree.pcap (see its .gen.py). */
+  private static String[] bpdu(String src, String rootPrio, String rootExt, String rootMac, String bridgePrio,
+      String bridgeExt, String bridgeMac, String port, String vlan, String cost) {
+    String[] f = new String[LinkAnnouncementResolverService.FIELDS.length];
+    java.util.Arrays.fill(f, "");
+    f[0] = src;
+    f[1] = "1730000000.0";
+    f[29] = "STP";
+    f[30] = rootPrio;
+    f[31] = rootExt;
+    f[32] = rootMac;
+    f[33] = bridgePrio;
+    f[34] = bridgeExt;
+    f[35] = bridgeMac;
+    f[36] = port;
+    f[37] = vlan;
+    f[38] = cost;
+    return f;
+  }
+
+  @Test
+  void aBpdu_namesTheRootBridge_andTheRootSaysItIsTheRoot() {
+    Map<String, LinkAnnouncementResolverService.Builder> by = new java.util.LinkedHashMap<>();
+    String core = "00:1a:2b:00:00:01", access = "00:1a:2b:00:00:02";
+    LinkAnnouncementResolverService.parseRow(bpdu(core, "4096", "0", core, "4096", "0", core, "0x8001", "", "0"), by);
+    LinkAnnouncementResolverService.parseRow(bpdu(access, "4096", "0", core, "32768", "0", access, "0x8018", "", "4"), by);
+    LinkAnnouncementResolverService.parseRow(bpdu(access, "4096", "0", core, "32768", "0", access, "0x8018", "", "4"), by);
+    List<Announcement> found = by.values().stream().map(LinkAnnouncementResolverService.Builder::build).toList();
+    assertThat(found).hasSize(2).allSatisfy(a -> {
+      assertThat(a.protocol()).isEqualTo("STP");
+      assertThat(a.stpRoot()).isEqualTo("4096/0/" + core);
+      assertThat(a.capabilities()).containsExactly("bridge");
+      assertThat(a.nativeVlan()).isNull();
+    });
+    assertThat(found.get(0).description()).isEqualTo("STP: this bridge (4096/0/" + core + ") is the root");
+    assertThat(found.get(1).description())
+        .isEqualTo("STP: root bridge 4096/0/" + core + ", root path cost 4, this bridge 32768/0/" + access);
+    assertThat(found.get(1).count()).isEqualTo(2);
+    assertThat(found.get(1).portId()).isEqualTo("0x8018");
+    assertThat(found.get(1).chassisId()).isEqualTo(access);
+  }
+
+  @Test
+  void perVlanSpanningTree_keepsEachVlansRootApart() {
+    // One switch, two VLANs, two roots: merging them would let one VLAN's root overwrite the other.
+    Map<String, LinkAnnouncementResolverService.Builder> by = new java.util.LinkedHashMap<>();
+    String core = "00:1a:2b:00:00:01", access = "00:1a:2b:00:00:02";
+    LinkAnnouncementResolverService.parseRow(bpdu(access, "32768", "10", core, "32768", "10", access, "0x8018", "10", "4"), by);
+    LinkAnnouncementResolverService.parseRow(bpdu(access, "32768", "20", access, "32768", "20", access, "0x8018", "20", "0"), by);
+    List<Announcement> found = by.values().stream().map(LinkAnnouncementResolverService.Builder::build).toList();
+    assertThat(found).extracting(Announcement::nativeVlan, Announcement::stpRoot).containsExactly(
+        org.assertj.core.groups.Tuple.tuple(10, "32768/10/" + core),
+        org.assertj.core.groups.Tuple.tuple(20, "32768/20/" + access));
+    assertThat(found.get(1).description()).startsWith("STP VLAN 20: this bridge");
+  }
+
+  @Test
+  void aBridgesVote_isWeighedBelowADeviceNamingItself() {
+    Announcement stp = new Announcement("STP", "00:1a:2b:00:00:02", null, null, null, null, null, null, null,
+        List.of(), null, Set.of("bridge"), null, null, 1, "4096/0/00:1a:2b:00:00:01");
+    var votes = LinkAnnouncementResolverService.deviceVotes(
+        List.of(new LinkAnnouncementResolverService.Placed("10.0.0.2", "mac", stp)));
+    assertThat(votes.get("10.0.0.2")).singleElement().satisfies(v -> {
+      assertThat(v.deviceType()).isEqualTo("ROUTER");
+      assertThat(v.weight()).isEqualTo(LinkAnnouncementResolverService.STP_VOTE_WEIGHT);
+    });
+  }
+
+  /** The real tshark pass over spanning-tree.pcap (see its .gen.py): the STP field names are right. */
+  @Test
+  void readsTheSpanningTreeCapture() throws Exception {
+    assumeTrue(new ProcessBuilder("tshark", "-v").start().waitFor() == 0, "tshark not installed");
+    List<Announcement> found =
+        new LinkAnnouncementResolverService().resolve(new File("src/test/resources/fixtures/spanning-tree.pcap"));
+    assertThat(found).extracting(Announcement::nativeVlan, Announcement::stpRoot).containsExactlyInAnyOrder(
+        org.assertj.core.groups.Tuple.tuple(null, "4096/0/00:1a:2b:00:00:01"),
+        org.assertj.core.groups.Tuple.tuple(null, "4096/0/00:1a:2b:00:00:01"),
+        org.assertj.core.groups.Tuple.tuple(10, "32768/10/00:1a:2b:00:00:01"),
+        org.assertj.core.groups.Tuple.tuple(20, "32768/20/00:1a:2b:00:00:02"));
+  }
 }

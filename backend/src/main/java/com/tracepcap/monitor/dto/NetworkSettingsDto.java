@@ -17,6 +17,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NetworkSettingsDto {
+  /** Bumped by each person's save; send it back when saving to be told of a conflicting edit (#444). */
+  private Long editVersion;
+
 
   public enum InactivityMode {
     /** Gone once missing from the last {@code inactivityThreshold} captures. */
@@ -35,4 +38,19 @@ public class NetworkSettingsDto {
   @Min(1)
   @Max(3650)
   private Integer inactivityThreshold;
+
+  public static final double DEFAULT_SPIKE_RATIO = 5;
+  public static final long DEFAULT_SPIKE_MIN_BYTES = 1_048_576;
+
+  /**
+   * A host's traffic this many times its usual (the median of its earlier captures) is a volume
+   * spike (#429). Left out of a save, it stays as it was.
+   */
+  @jakarta.validation.constraints.DecimalMin("1.5")
+  @jakarta.validation.constraints.DecimalMax("1000")
+  private Double volumeSpikeRatio;
+
+  /** …when it also moved at least this many bytes. Left out of a save, it stays as it was. */
+  @Min(0)
+  private Long volumeSpikeMinBytes;
 }

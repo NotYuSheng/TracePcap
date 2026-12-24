@@ -124,7 +124,7 @@ network straight on its timeline. Older links still work: ``changes``,
 Change Detection Signals
 ------------------------
 
-The engine runs six independent detection passes when comparing two consecutive
+The engine runs seven independent detection passes when comparing two consecutive
 snapshots:
 
 Signal 1 — Device (MAC) Drift
@@ -308,6 +308,18 @@ tried again ten minutes on, when the network next changes or its ATT&CK tab is
 opened. A capture is read once: a dismissal, a re-analysis or a changed detection
 rule after that doesn't change its techniques or take back its event (mark it
 reviewed).
+
+Signal 7 — OS Change
+~~~~~~~~~~~~~~~~~~~~
+
+Raises a WARNING ``OS_CHANGED`` event when a device (the same MAC) fingerprints as
+another OS family than in the previous snapshot, from its TCP handshakes (see
+:doc:`os-fingerprints`): Windows before, Linux now. Only confident, exact guesses on
+both sides count (confidence 60 or more, quirks matched), and only the family (Windows
+or Unix), not the version or the signature files' spelling of one OS, so an update
+doesn't raise it. A device is a MAC on exactly one address inside the network in each
+capture: a router's MAC fronts every off-subnet address, so it's never compared. A
+reinstall, a dual boot, a VM behind a shared MAC, or a spoofed MAC would raise it.
 
 Severity Levels
 ---------------

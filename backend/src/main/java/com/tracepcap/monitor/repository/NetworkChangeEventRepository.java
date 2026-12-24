@@ -113,4 +113,10 @@ public interface NetworkChangeEventRepository
     for (Object[] row : countCriticalRawByToSnapshotIds(ids)) result.put((UUID) row[0], (Long) row[1]);
     return result;
   }
+
+  /** The row, locked until the transaction ends: an edit checks and bumps its edit_version under it (#444). */
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("SELECT e FROM NetworkChangeEventEntity e WHERE e.id = :id")
+  java.util.Optional<com.tracepcap.monitor.entity.NetworkChangeEventEntity> findForEdit(
+      @org.springframework.data.repository.query.Param("id") java.util.UUID id);
 }

@@ -227,3 +227,39 @@ Corrections against older documentation:
   ``IpGeoInfoEntity`` maps to ``ip_geo_cache``.
 - ``V1__baseline_schema.sql`` is the source of truth for the original indexes; later
   migrations amend it (``packets`` partitioning arrived in ``V41``).
+
+A Shared Analysis Queue
+-----------------------
+
+By default each backend analyses captures on its own thread pool, which is all a
+single instance needs. To let several instances share the work, put the queue on
+RabbitMQ (#1391):
+
+.. code-block:: bash
+
+   QUEUE_MODE=rabbitmq RABBITMQ_PASSWORD=choose-one \
+     docker compose --profile rabbitmq up -d
+
+Each upload is then a persistent message on the durable ``tracepcap.analysis``
+queue. Every instance takes one job per analysis thread (``ASYNC_*_POOL_SIZE``)
+and acknowledges it only when the analysis has finished. A job an instance dies
+holding goes back on the queue, and the next instance clears what the lost run
+left and analyses it again; a finished analysis is never redone. A job that fails
+to start lands in ``tracepcap.analysis.dead`` instead of looping.
+
+The broker isn't published outside the stack's network, keeps its queue on the
+``rabbitmq_data`` volume, and allows an hour per job (above the longest analysis),
+so a slow analysis isn't taken for a dead worker.
+
+Live state is shared too: analysis progress, chat turns and AI jobs are written
+through to a short-lived ``shared_state`` table, so a poll that reaches another
+instance than the one doing the work still finds them. The model runs one AI job at
+a time across every instance, under a database lock; a job waits its turn, and a
+waiting job can be cancelled from any instance.
+
+Each instance registers itself and heartbeats every 20 seconds. Work that outlives
+a request (file extraction, rule follow-up jobs, upload stories) records the
+instance doing it, and recovery, at start-up and every few minutes on one instance,
+touches only work whose instance has been silent for 90 seconds, never a live
+peer's.
+

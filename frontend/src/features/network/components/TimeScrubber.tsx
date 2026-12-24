@@ -1,12 +1,20 @@
 import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Popover } from '@govtechsg/sgds-react';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type { GraphEdge } from '../types';
-import { activeSegments, bytesHistogram, clampWindow, playWindow, type TimeWindow } from '../services/timeWindow';
+import {
+  activeSegments,
+  bytesHistogram,
+  clampWindow,
+  playWindow,
+  type TimeWindow,
+} from '../services/timeWindow';
 import { formatSpan } from '@/utils/formatters';
 import { PlayByControl, type AxisMode } from './PlayByControl';
 import './TimeScrubber.css';
+import { CHECK_SWITCH_CLASS } from '@components/common/Check';
+import { SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const BUCKETS = 120;
 const TICK_MS = 100;
@@ -37,7 +45,9 @@ interface Props {
 }
 
 function clock(ms: number, withDate: boolean, seconds = false): string {
-  return withDate ? formatDateTime(ms, { year: false, seconds, zone: false }) : formatClock(ms, { seconds });
+  return withDate
+    ? formatDateTime(ms, { year: false, seconds, zone: false })
+    : formatClock(ms, { seconds });
 }
 
 const duration = formatSpan;
@@ -80,7 +90,10 @@ export function TimeScrubber({
 
   // Playing walks only the stretches with traffic, back to back, so idle gaps don't play.
   const segments = useMemo(() => activeSegments(edges, bounds), [edges, bounds]);
-  const played = Math.max(1, segments.reduce((n, s) => n + Math.max(1, s.to - s.from), 0));
+  const played = Math.max(
+    1,
+    segments.reduce((n, s) => n + Math.max(1, s.to - s.from), 0)
+  );
   const atRef = useRef(0);
   const winRef = useRef(win);
   winRef.current = win;
@@ -99,9 +112,10 @@ export function TimeScrubber({
         return;
       }
       atRef.current = Math.min(atRef.current + step, played - width);
-      const next = segments.length > 1
-        ? playWindow(segments, atRef.current, width)
-        : clampWindow(bounds.from + atRef.current, width, bounds);
+      const next =
+        segments.length > 1
+          ? playWindow(segments, atRef.current, width)
+          : clampWindow(bounds.from + atRef.current, width, bounds);
       winRef.current = next;
       onChangeRef.current(next);
     }, TICK_MS);
@@ -117,7 +131,11 @@ export function TimeScrubber({
     const width = Math.max(1, played * widthShare);
     if (!win || win.to >= bounds.to || atRef.current + width >= played) {
       atRef.current = 0;
-      set(segments.length > 1 ? playWindow(segments, 0, width) : clampWindow(bounds.from, width, bounds));
+      set(
+        segments.length > 1
+          ? playWindow(segments, 0, width)
+          : clampWindow(bounds.from, width, bounds)
+      );
     }
     setPlaying(true);
   };
@@ -177,9 +195,15 @@ export function TimeScrubber({
     const minWidth = span / 200;
     if (d.mode === 'move') set(clampWindow(d.start.from + dt, d.start.to - d.start.from, bounds));
     else if (d.mode === 'from') {
-      set({ from: Math.min(Math.max(bounds.from, d.start.from + dt), d.start.to - minWidth), to: d.start.to });
+      set({
+        from: Math.min(Math.max(bounds.from, d.start.from + dt), d.start.to - minWidth),
+        to: d.start.to,
+      });
     } else {
-      set({ from: d.start.from, to: Math.max(Math.min(bounds.to, d.start.to + dt), d.start.from + minWidth) });
+      set({
+        from: d.start.from,
+        to: Math.max(Math.min(bounds.to, d.start.to + dt), d.start.from + minWidth),
+      });
     }
   };
 
@@ -192,8 +216,10 @@ export function TimeScrubber({
     const width = cur.to - cur.from;
     const step = span * (e.shiftKey ? 0.1 : 0.01);
     let next: TimeWindow | null | undefined;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = clampWindow(cur.from + step, width, bounds);
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = clampWindow(cur.from - step, width, bounds);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp')
+      next = clampWindow(cur.from + step, width, bounds);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown')
+      next = clampWindow(cur.from - step, width, bounds);
     else if (e.key === 'Home') next = clampWindow(bounds.from, width, bounds);
     else if (e.key === 'End') next = clampWindow(bounds.to - width, width, bounds);
     else if (e.key === 'Escape' && win) next = null;
@@ -207,22 +233,33 @@ export function TimeScrubber({
   const leftPct = (t: number) => ((t - bounds.from) / span) * 100;
 
   const settings = (
-    <Popover id="time-scrubber-settings" className="ts-popover">
-      <Popover.Body>
+    <div id="time-scrubber-settings" className="popover-card ts-popover">
+      <div className="popover-card-body">
         {onModeChange && <PlayByControl mode="window" onChange={onModeChange} />}
         <div className="ts-setting">
-          <span className="ts-setting-label" id="ts-width-label">Window</span>
+          <span className="ts-setting-label" id="ts-width-label">
+            Window
+          </span>
           <div className="ts-segmented" role="group" aria-labelledby="ts-width-label">
             {WIDTHS.map(w => (
-              <button key={w} type="button" aria-pressed={widthShare === w} onClick={() => chooseWidth(w)}>
+              <button
+                key={w}
+                type="button"
+                aria-pressed={widthShare === w}
+                onClick={() => chooseWidth(w)}
+              >
                 {Math.round(w * 100)}%
               </button>
             ))}
           </div>
-          <span className="ts-hint">{Math.round(widthShare * 100)}% of the capture = {duration(span * widthShare)}</span>
+          <span className="ts-hint">
+            {Math.round(widthShare * 100)}% of the capture = {duration(span * widthShare)}
+          </span>
         </div>
         <div className="ts-setting">
-          <span className="ts-setting-label" id="ts-speed-label">Speed</span>
+          <span className="ts-setting-label" id="ts-speed-label">
+            Speed
+          </span>
           <div className="ts-segmented" role="group" aria-labelledby="ts-speed-label">
             {SPEEDS.map(s => (
               <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>
@@ -231,55 +268,68 @@ export function TimeScrubber({
             ))}
           </div>
         </div>
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-animate"
             checked={animate}
             onChange={e => onAnimateChange(e.target.checked)}
           />
-          <label className="form-check-label" htmlFor="ts-animate">Animate traffic</label>
+          <label className="flex items-center gap-2 -label" htmlFor="ts-animate">
+            Animate traffic
+          </label>
         </div>
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-appear"
             checked={appearWhenSeen}
             onChange={e => onAppearWhenSeenChange(e.target.checked)}
           />
-          <label className="form-check-label" htmlFor="ts-appear">Nodes appear when first seen</label>
-          <div className="ts-hint">Until its first conversation a node is hidden or faint, so playing grows the network.</div>
+          <label className="flex items-center gap-2 -label" htmlFor="ts-appear">
+            Nodes appear when first seen
+          </label>
+          <div className="ts-hint">
+            Until its first conversation a node is hidden or faint, so playing grows the network.
+          </div>
         </div>
         {appearWhenSeen && (
           <div className="ts-setting" role="group" aria-label="Nodes not seen yet">
             <span className="ts-setting-label">Nodes not seen yet</span>
             <div className="ts-segmented ts-segmented-2">
               {(['hide', 'faint'] as const).map(s => (
-                <button key={s} type="button" aria-pressed={unseenStyle === s} onClick={() => onUnseenStyleChange(s)}>
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={unseenStyle === s}
+                  onClick={() => onUnseenStyleChange(s)}
+                >
                   {s === 'hide' ? 'Hide them' : 'Show them faint'}
                 </button>
               ))}
             </div>
           </div>
         )}
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-whole"
             checked={!win}
             onChange={e => (e.target.checked ? showAll() : showWindow())}
           />
-          <label className="form-check-label" htmlFor="ts-whole">Show the whole capture</label>
+          <label className="flex items-center gap-2 -label" htmlFor="ts-whole">
+            Show the whole capture
+          </label>
           <div className="ts-hint">Off goes back to the window you had.</div>
         </div>
-      </Popover.Body>
-    </Popover>
+      </div>
+    </div>
   );
 
   return (
@@ -290,7 +340,7 @@ export function TimeScrubber({
         onClick={() => (playing ? setPlaying(false) : play())}
         aria-label={playing ? 'Pause' : 'Play through the capture'}
       >
-        <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
+        <Icon name={playing ? 'bi-pause-fill' : 'bi-play-fill'} aria-hidden="true" />
       </button>
       <span className="ts-edge-time">{clock(bounds.from, multiDay)}</span>
       <div
@@ -302,7 +352,11 @@ export function TimeScrubber({
         aria-valuemin={bounds.from}
         aria-valuemax={bounds.to}
         aria-valuenow={win?.from ?? bounds.from}
-        aria-valuetext={win ? `${clock(win.from, multiDay, true)} to ${clock(win.to, multiDay, true)}` : 'The whole capture'}
+        aria-valuetext={
+          win
+            ? `${clock(win.from, multiDay, true)} to ${clock(win.to, multiDay, true)}`
+            : 'The whole capture'
+        }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -324,7 +378,13 @@ export function TimeScrubber({
           })}
         </div>
         {win && (
-          <div className="ts-window" style={{ left: `${leftPct(win.from)}%`, width: `${Math.max(0.5, leftPct(win.to) - leftPct(win.from))}%` }}>
+          <div
+            className="ts-window"
+            style={{
+              left: `${leftPct(win.from)}%`,
+              width: `${Math.max(0.5, leftPct(win.to) - leftPct(win.from))}%`,
+            }}
+          >
             <span className="ts-handle ts-handle-from" />
             <span className="ts-handle ts-handle-to" />
           </div>
@@ -335,24 +395,35 @@ export function TimeScrubber({
       <div className="ts-readout" aria-live="polite" data-testid="timeline-readout">
         {win ? (
           <>
-            <span className="ts-readout-time">{clock(win.from, multiDay, true)} – {clock(win.to, multiDay, true)}</span>
-            <span className="ts-readout-count">{activeCount} of {edges.length} conversations</span>
+            <span className="ts-readout-time">
+              {clock(win.from, multiDay, true)} – {clock(win.to, multiDay, true)}
+            </span>
+            <span className="ts-readout-count">
+              {activeCount} of {edges.length} conversations
+            </span>
           </>
         ) : (
           <>
             <span className="ts-readout-time">Whole capture</span>
-            <span className="ts-readout-count">{duration(span)} · {edges.length} conversations</span>
+            <span className="ts-readout-count">
+              {duration(span)} · {edges.length} conversations
+            </span>
           </>
         )}
       </div>
       {win && (
-        <button type="button" className="ts-icon-btn" onClick={showAll} aria-label="Show the whole capture">
-          <i className="bi bi-x-lg" aria-hidden="true" />
+        <button
+          type="button"
+          className="ts-icon-btn"
+          onClick={showAll}
+          aria-label="Show the whole capture"
+        >
+          <XIcon aria-hidden="true" />
         </button>
       )}
       <EscapableOverlayTrigger trigger="click" placement="top-end" overlay={settings}>
         <button type="button" className="ts-icon-btn" aria-label="Time axis settings">
-          <i className="bi bi-sliders" aria-hidden="true" />
+          <SlidersHorizontalIcon aria-hidden="true" />
         </button>
       </EscapableOverlayTrigger>
     </div>

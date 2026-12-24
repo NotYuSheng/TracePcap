@@ -55,6 +55,15 @@ public final class CheckTechniques {
             ? AttackTag.tactic(COMMAND_AND_CONTROL, AttackTag.Source.CHECK, check)
             : tech(COMMAND_AND_CONTROL, "T1571", "Non-Standard Port", check + ": port " + join(odd)));
       }
+      case "beaconing" -> {
+        // Its timer shows the C2 tactic; over a web port it also shows the protocol it hides in.
+        Object port = a.get("port");
+        boolean web = port instanceof Number n && Set.of(80, 443, 8080, 8443).contains(n.intValue());
+        out.add(web
+            ? tech(COMMAND_AND_CONTROL, "T1071.001", "Application Layer Protocol: Web Protocols",
+                check + ": port " + port)
+            : AttackTag.tactic(COMMAND_AND_CONTROL, AttackTag.Source.CHECK, check));
+      }
       case "remote-access" ->
           out.add(tech(COMMAND_AND_CONTROL, "T1219", "Remote Access Software",
               check + (a.get("tool") != null ? ": " + a.get("tool") : "")));

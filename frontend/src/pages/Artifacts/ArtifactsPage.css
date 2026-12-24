@@ -1,0 +1,126 @@
+/* The Artifacts page (#1528): a section nav beside the section, both framed as cards to match
+   the Conversations tab. Stacks on narrow screens. */
+.artifacts-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Left: the section list, a sticky bordered card like .conv-list-card. */
+.artifacts-nav {
+  position: sticky;
+  top: calc(var(--tp-header-h, 64px) + 12px);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--tp-surface, #fff);
+  border: 1px solid var(--tp-card-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.artifacts-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--tp-text, #374151);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+}
+.artifacts-nav-link:hover {
+  background: rgba(89, 37, 220, 0.04);
+}
+.artifacts-nav-link.active {
+  background: rgba(89, 37, 220, 0.08);
+  color: #3b1891;
+  font-weight: 600;
+}
+.artifacts-nav-link:focus-visible {
+  outline: 2px solid #5925dc;
+  outline-offset: -2px;
+}
+[data-theme='dark'] .artifacts-nav-link.active {
+  background: rgba(155, 125, 255, 0.18);
+  color: #c9b8ff;
+}
+
+.artifacts-nav-icon {
+  width: 1.1rem;
+  text-align: center;
+  color: var(--tp-text-muted, #8a93a3);
+  flex: none;
+}
+.artifacts-nav-link.active .artifacts-nav-icon {
+  color: #5925dc;
+}
+[data-theme='dark'] .artifacts-nav-link.active .artifacts-nav-icon {
+  color: #c9b8ff;
+}
+
+/* The per-section count, right-aligned in a muted pill. */
+.artifacts-count {
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--tp-border, #eef0f4);
+  color: var(--tp-text-muted, #525a68);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.artifacts-nav-link.active .artifacts-count {
+  background: rgba(89, 37, 220, 0.15);
+  color: #3b1891;
+}
+[data-theme='dark'] .artifacts-nav-link.active .artifacts-count {
+  background: rgba(155, 125, 255, 0.22);
+  color: #d8ccff;
+}
+
+/* Each section frames itself in an ArtifactPane (features/artifacts/ArtifactPane.css). */
+.artifacts-body {
+  min-width: 0;
+}
+
+.artifact-ip {
+  font-size: 0.85em;
+  text-decoration: none;
+}
+.artifact-ip:hover {
+  text-decoration: underline;
+}
+
+/* Long names wrap at dots and dashes, not one letter per line. */
+.artifact-name {
+  display: inline-block;
+  min-width: 14rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .artifacts-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The section list becomes a row that scrolls sideways, like the rail on a phone. */
+  .artifacts-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .artifacts-nav-link {
+    width: auto;
+    white-space: nowrap;
+  }
+  .artifacts-count {
+    margin-left: 0;
+  }
+}

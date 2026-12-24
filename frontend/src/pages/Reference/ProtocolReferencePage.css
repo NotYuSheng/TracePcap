@@ -5,31 +5,6 @@
   min-height: calc(100vh - var(--tp-header-h, 81px));
 }
 
-.reference-rail {
-  position: sticky;
-  top: var(--tp-header-h, 81px);
-  align-self: flex-start;
-  flex: none;
-  width: 236px;
-  height: calc(100vh - var(--tp-header-h, 81px));
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 22px 14px;
-  background: var(--tp-surface, #fff);
-  border-right: 1px solid var(--tp-border, #d5d9e1);
-}
-.reference-rail-heading {
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--tp-text-muted, #525a68);
-  padding: 0 12px 8px;
-}
-.reference-rail-rule {
-  border-top: 1px solid var(--tp-border, #eef0f3);
-  margin: 8px 0;
-}
 .reference-cat {
   display: flex;
   justify-content: space-between;
@@ -56,11 +31,6 @@
   font-size: 0.8rem;
 }
 
-.reference-main {
-  flex: 1;
-  min-width: 0;
-  padding: 24px 32px 40px;
-}
 .reference-head {
   display: flex;
   align-items: flex-end;
@@ -72,22 +42,7 @@
   flex: 1;
   min-width: 260px;
 }
-.reference-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin-bottom: 0.25rem;
-}
-.reference-search {
-  width: 340px;
-  max-width: 100%;
-}
 
-.reference-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
 .reference-card {
   display: flex;
   flex-direction: column;
@@ -106,25 +61,7 @@
   border-color: var(--tp-primary-emphasis, #5925dc);
   box-shadow: 0 0 0 3px var(--tp-primary-subtle, #ede9fe);
 }
-.reference-card-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.reference-card-title {
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-.reference-seen {
-  margin-left: auto;
-  flex: none;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--tp-info-subtle, #dbeafe);
-  color: var(--tp-info-emphasis, #1e40af);
-}
+
 .reference-card-code,
 .reference-detail-code {
   font-family: 'JetBrains Mono', SFMono-Regular, Consolas, monospace;
@@ -140,12 +77,6 @@
   font-size: 0.8rem;
   line-height: 1.45;
   color: var(--tp-text-muted, #525a68);
-}
-.reference-card-evidence {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 10px;
 }
 
 /* The kind of evidence nDPI uses, by colour: how much a label can be trusted. */
@@ -189,12 +120,7 @@
   color: var(--tp-text-muted, #6b7280);
   margin: 0 0 6px;
 }
-.reference-captures {
-  border: 1px solid var(--tp-border, #e5e7eb);
-  border-radius: 10px;
-  overflow: hidden;
-  font-size: 0.85rem;
-}
+
 .reference-capture {
   display: flex;
   gap: 8px;
@@ -238,4 +164,27 @@ a.reference-capture:hover {
   .reference-main {
     padding: 18px 16px 32px;
   }
+}
+
+/* Dark theme: the evidence chips as tints. */
+[data-theme='dark'] .reference-ev-deep {
+  background: rgb(16 185 129 / 0.15);
+  border-color: rgb(16 185 129 / 0.35);
+  color: #6ee7b7;
+}
+[data-theme='dark'] .reference-ev-tls {
+  background: rgb(59 130 246 / 0.15);
+  border-color: rgb(59 130 246 / 0.35);
+  color: #93c5fd;
+}
+[data-theme='dark'] .reference-ev-heur {
+  background: rgb(245 158 11 / 0.15);
+  border-color: rgb(245 158 11 / 0.35);
+  color: #fcd34d;
+}
+[data-theme='dark'] .reference-ev-host,
+[data-theme='dark'] .reference-ev-ip {
+  background: rgb(217 70 239 / 0.15);
+  border-color: rgb(217 70 239 / 0.35);
+  color: #f0abfc;
 }

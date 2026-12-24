@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import type { AnalysisData, TimelineDataPoint } from '@/types';
 import { useHostGroups, groupSize } from '@/features/network/hooks/useHostGroups';
-import { SourceTag } from '@components/analysis/Overview/SourceTag';
+import { SourceTag } from '@components/common/SourceTag';
 import { WorthALookCard } from '@components/analysis/Overview/WorthALookCard';
 import { AttackOverviewCard } from '@components/attack/AttackOverviewCard';
 import { MixBar, type MixRow } from '@components/analysis/Overview/MixBar';
@@ -39,6 +39,9 @@ import { EntityDetailModal } from '@components/common/EntityDetailModal';
 import { ConfirmedFindingsPanel } from '@components/story/ConfirmedFindingsPanel/ConfirmedFindingsPanel';
 import { CaptureQualityNote } from '@components/common/CaptureQualityNote/CaptureQualityNote';
 import type { Answer, CategoryStatus, Considered } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** "Where the hosts are" lists this many groups per heading before "Show all". */
 const HOSTS_SHOWN = 6;
@@ -67,7 +70,7 @@ const ndpiPopoverBody = (
       Treat labels as strong indicators, not definitive classifications. Cross-reference the
       destination IP/port and packet payload if a label looks unexpected.
     </p>
-    <a href="/reference/protocols" target="_blank" rel="noopener noreferrer" className="small">
+    <a href="/reference/protocols" target="_blank" rel="noopener noreferrer" className="text-sm">
       View protocol reference →
     </a>
   </>
@@ -120,7 +123,9 @@ export const AnalysisOverview = () => {
     clusterApi
       .getClusters(fileId, 'asn', {}, networkContext ?? undefined)
       .then(r => alive && setByOrg(r))
-      .catch(() => alive && setByOrg({ groupType: 'asn', clusters: [], edges: [], hiddenClusters: 0 }));
+      .catch(
+        () => alive && setByOrg({ groupType: 'asn', clusters: [], edges: [], hiddenClusters: 0 })
+      );
     return () => {
       alive = false;
     };
@@ -248,7 +253,6 @@ export const AnalysisOverview = () => {
         reason={rulesPermission.reason}
       />
 
-
       <div className="ov-grid">
         {/* Left: the traffic. */}
         <div className="ov-col">
@@ -304,13 +308,11 @@ export const AnalysisOverview = () => {
                   </div>
                   <div className="ov-activity-axis">
                     <span>{formatClock(activity[0].timestamp)}</span>
-                    <span>
-                      {formatClock(activity[activity.length - 1].timestamp)}
-                    </span>
+                    <span>{formatClock(activity[activity.length - 1].timestamp)}</span>
                   </div>
                 </>
               ) : (
-                <p className="small text-muted mb-0">
+                <p className="text-sm text-muted-foreground mb-0">
                   {activityLoaded ? 'This capture is too short to chart over time.' : 'Loading…'}
                 </p>
               )}
@@ -364,7 +366,7 @@ export const AnalysisOverview = () => {
                 </SourceTag>
                 <button
                   type="button"
-                  className="btn btn-link btn-sm p-0 ms-auto"
+                  className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')}
                   onClick={() => navigate(`/analysis/${fileId}/conversations`)}
                 >
                   All conversations
@@ -403,7 +405,7 @@ export const AnalysisOverview = () => {
                 title="How conversations are flagged"
               >
                 <p className="mb-2">A conversation is flagged when any of these mark it:</p>
-                <ul className="mb-2 ps-3">
+                <ul className="mb-2 pl-4">
                   <li>
                     <strong>nDPI risks</strong>: built-in heuristics, e.g. clear-text credentials or
                     a known-malicious TLS fingerprint.
@@ -421,7 +423,7 @@ export const AnalysisOverview = () => {
             </div>
             <SuricataRulesetNote className="mb-2" />
             {flagged.total === 0 ? (
-              <p className="small text-muted mb-0">Nothing flagged in this capture.</p>
+              <p className="text-sm text-muted-foreground mb-0">Nothing flagged in this capture.</p>
             ) : (
               <>
                 <button
@@ -441,11 +443,14 @@ export const AnalysisOverview = () => {
                 {riskTypes.length > 0 && (
                   <div className="ov-sub">
                     <h3>Risks flagged by nDPI</h3>
-                    <div className="d-flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {riskTypes.map(risk => (
                         <button
                           key={risk}
-                          className="badge rounded-pill border-0 ov-badge"
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
                           style={{
                             backgroundColor: RISK_BADGE.bg,
                             color: RISK_BADGE.text,
@@ -467,24 +472,30 @@ export const AnalysisOverview = () => {
                 <div className="ov-sub">
                   <h3>Custom rules matched</h3>
                   {triggeredRules.length === 0 ? (
-                    <p className="small mb-0">
+                    <p className="text-sm mb-0">
                       None.{' '}
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 align-baseline"
+                        className={cn(
+                          buttonVariants({ variant: 'link', size: 'sm' }),
+                          'p-0 align-baseline'
+                        )}
                         onClick={() => navigate(`/analysis/${fileId}/file`)}
                       >
                         Add a rule for this capture
                       </button>
                     </p>
                   ) : (
-                    <div className="d-flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {triggeredRules.map(rule => {
                         const { bg, text } = getSeverityColor(signatureSeverities[rule]);
                         return (
                           <button
                             key={rule}
-                            className="badge rounded-pill border-0 ov-badge"
+                            className={cn(
+                              badgeVariants({ variant: 'secondary' }),
+                              'rounded-full border-0 ov-badge'
+                            )}
                             style={{ backgroundColor: bg, color: text, cursor: 'pointer' }}
                             title="Click to filter conversations by this rule"
                             onClick={() =>
@@ -506,8 +517,8 @@ export const AnalysisOverview = () => {
             {extractedFilesCount != null && extractedFilesCount > 0 && (
               <button
                 type="button"
-                className="btn btn-link btn-sm p-0 mt-2"
-                onClick={() => navigate(`/analysis/${fileId}/extracted-files`)}
+                className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 mt-2')}
+                onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               >
                 {extractedFilesCount} file{extractedFilesCount === 1 ? '' : 's'} found in the
                 traffic
@@ -517,20 +528,25 @@ export const AnalysisOverview = () => {
           </section>
 
           {/* Investigation Summary — deterministic answers surfaced at a glance (#813 slice 4). */}
-          {(answers.length > 0 || considered.length > 0) && <ConfirmedFindingsPanel answers={answers} unknowns={unknowns} considered={considered} fileId={fileId} />}
+          {(answers.length > 0 || considered.length > 0) && (
+            <ConfirmedFindingsPanel
+              answers={answers}
+              unknowns={unknowns}
+              considered={considered}
+              fileId={fileId}
+            />
+          )}
 
           {/* The protocols worth opening, by the question they help answer (#1292). */}
-          {fileId && (
-            <WorthALookCard fileId={fileId} categories={categories} />
-          )}
+          {fileId && <WorthALookCard fileId={fileId} categories={categories} />}
 
           {/* The 14 ATT&CK tactics at a glance, linking to the ATT&CK tab (#1478). */}
           {fileId && <AttackOverviewCard fileId={fileId} categories={categories} />}
           {fileId && <TlsHygieneCard fileId={fileId} />}
 
-          {(
+          {
             <section className="ov-card" aria-labelledby="ov-apps">
-              {(
+              {
                 <div className="ov-sub ov-sub-first">
                   <div className="ov-head">
                     <h2 id="ov-apps">Applications detected</h2>
@@ -539,20 +555,25 @@ export const AnalysisOverview = () => {
                     </SourceTag>
                   </div>
                   {data.detectedApplicationsTruncated && (
-                    <p className="small text-muted mb-2">Showing the top {detectedApps.length}.</p>
-                  )}
-                  <div className="d-flex flex-wrap gap-2">
-                    {detectedApps.length === 0 && (
-                    <p className="small text-muted mb-0">
-                      No applications detected.
+                    <p className="text-sm text-muted-foreground mb-2">
+                      Showing the top {detectedApps.length}.
                     </p>
                   )}
-                  {detectedApps.map(app => {
+                  <div className="flex flex-wrap gap-2">
+                    {detectedApps.length === 0 && (
+                      <p className="text-sm text-muted-foreground mb-0">
+                        No applications detected.
+                      </p>
+                    )}
+                    {detectedApps.map(app => {
                       const appColor = getAppColor(app.name);
                       return (
                         <button
                           key={app.name}
-                          className="badge rounded-pill border-0 ov-badge"
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
                           style={{
                             backgroundColor: appColor,
                             color: getTextColor(appColor),
@@ -569,8 +590,8 @@ export const AnalysisOverview = () => {
                     })}
                   </div>
                 </div>
-              )}
-              {(
+              }
+              {
                 <div className="ov-sub">
                   <div className="ov-head">
                     <h3>Dissected protocols</h3>
@@ -578,16 +599,21 @@ export const AnalysisOverview = () => {
                       {l7PopoverBody}
                     </SourceTag>
                   </div>
-                  <div className="d-flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {(data.detectedL7Protocols?.length ?? 0) === 0 && (
-                    <p className="small text-muted mb-0">No protocols dissected beyond the transport layer.</p>
-                  )}
-                  {(data.detectedL7Protocols ?? []).map(proto => {
+                      <p className="text-sm text-muted-foreground mb-0">
+                        No protocols dissected beyond the transport layer.
+                      </p>
+                    )}
+                    {(data.detectedL7Protocols ?? []).map(proto => {
                       const bg = getL7ProtocolColor(proto);
                       return (
                         <button
                           key={proto}
-                          className="badge rounded-pill border-0 ov-badge"
+                          className={cn(
+                            badgeVariants({ variant: 'secondary' }),
+                            'rounded-full border-0 ov-badge'
+                          )}
                           style={{
                             backgroundColor: bg,
                             color: getTextColor(bg),
@@ -604,9 +630,9 @@ export const AnalysisOverview = () => {
                     })}
                   </div>
                 </div>
-              )}
+              }
             </section>
-          )}
+          }
 
           {hostTops.length > 0 && (
             <section className="ov-card" aria-labelledby="ov-hosts">
@@ -621,7 +647,7 @@ export const AnalysisOverview = () => {
                 </SourceTag>
                 <button
                   type="button"
-                  className="btn btn-link btn-sm p-0 ms-auto"
+                  className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')}
                   onClick={() => navigate(`/analysis/${fileId}/network-diagram`)}
                 >
                   Network map
@@ -630,7 +656,8 @@ export const AnalysisOverview = () => {
               {hostTops.map(top => (
                 <div key={top.id} className="ov-sub ov-sub-first ov-hosts">
                   <h3>
-                    {top.label} <span className="text-muted fw-normal">· {groupSize(top)}</span>
+                    {top.label}{' '}
+                    <span className="text-muted-foreground font-normal">· {groupSize(top)}</span>
                   </h3>
                   {(() => {
                     // The biggest groups first; past HOSTS_SHOWN, the rest are one click away.
@@ -652,7 +679,7 @@ export const AnalysisOverview = () => {
                         {rows.length > HOSTS_SHOWN && (
                           <button
                             type="button"
-                            className="btn btn-link btn-sm p-0"
+                            className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
                             onClick={() =>
                               setHostsOpen(prev => {
                                 const next = new Set(prev);
@@ -687,7 +714,7 @@ export const AnalysisOverview = () => {
           badge={
             entityModal.type === 'APPLICATION' ? (
               <span
-                className="badge rounded-pill"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: getAppColor(entityModal.name),
                   color: getTextColor(getAppColor(entityModal.name)),
@@ -698,7 +725,7 @@ export const AnalysisOverview = () => {
               </span>
             ) : (
               <span
-                className="badge rounded-pill"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: getL7ProtocolColor(entityModal.name),
                   color: getTextColor(getL7ProtocolColor(entityModal.name)),

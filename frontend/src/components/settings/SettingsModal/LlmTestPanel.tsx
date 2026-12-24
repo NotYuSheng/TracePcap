@@ -1,17 +1,31 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { settingsService, type LlmTestResult } from '@/features/settings';
+import {
+  CircleCheckIcon,
+  CircleMinusIcon,
+  CircleXIcon,
+  PlugIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 function apiMessage(err: unknown): string | null {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? null;
 }
 
-const ICON: Record<string, string> = {
-  OK: 'bi-check-circle-fill text-success',
-  WARN: 'bi-exclamation-triangle-fill text-warning',
-  FAIL: 'bi-x-circle-fill text-danger',
-  SKIPPED: 'bi-dash-circle text-muted',
+/** A check's result as its icon, in its colour. */
+function StatusIcon({ status }: { status: string }) {
+  const { icon: Glyph, tone } = ICON[status] ?? ICON.SKIPPED;
+  return <Glyph className={tone} aria-hidden="true" />;
+}
+
+const ICON: Record<string, { icon: LucideIcon; tone: string }> = {
+  OK: { icon: CircleCheckIcon, tone: 'text-success' },
+  WARN: { icon: TriangleAlertIcon, tone: 'text-warning' },
+  FAIL: { icon: CircleXIcon, tone: 'text-destructive' },
+  SKIPPED: { icon: CircleMinusIcon, tone: 'text-muted-foreground' },
 };
 
 /**
@@ -48,52 +62,60 @@ export function LlmTestPanel({
 
   return (
     <div className="llm-test">
-      <Button size="sm" variant="outline-primary" onClick={run} disabled={running}>
+      <Button variant="outline" size="sm" onClick={run} disabled={running}>
         {running ? (
           <>
-            <Spinner animation="border" size="sm" className="me-2" />
+            <Spinner animation="border" size="sm" className="mr-2" />
             Testing…
           </>
         ) : (
           <>
-            <i className="bi bi-plug me-1" aria-hidden="true" />
+            <PlugIcon aria-hidden="true" className="mr-1" />
             {label}
           </>
         )}
       </Button>
-      {error && <p className="small text-danger mt-2 mb-0">{error}</p>}
+      {error && <p className="text-sm text-destructive mt-2 mb-0">{error}</p>}
       {result && (
         <div className="mt-2" role="status" aria-live="polite">
           <p
-            className={`small fw-semibold mb-1 ${
-              !result.ok ? 'text-danger' : result.steps.some(s => s.status === 'WARN') ? 'text-warning-emphasis' : 'text-success'
+            className={`text-sm font-semibold mb-1 ${
+              !result.ok
+                ? 'text-destructive'
+                : result.steps.some(s => s.status === 'WARN')
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-success'
             }`}
           >
-            {!result.ok ? 'Not working.' : result.steps.some(s => s.status === 'WARN') ? 'Connected, with a warning.' : 'Connected.'}{' '}
-            <span className="fw-normal text-muted">
-              {result.model} at <span className="font-monospace">{result.baseUrl}</span>
+            {!result.ok
+              ? 'Not working.'
+              : result.steps.some(s => s.status === 'WARN')
+                ? 'Connected, with a warning.'
+                : 'Connected.'}{' '}
+            <span className="font-normal text-muted-foreground">
+              {result.model} at <span className="font-mono">{result.baseUrl}</span>
             </span>
           </p>
-          <ul className="list-unstyled small mb-2">
+          <ul className="list-none pl-0 text-sm mb-2">
             {result.steps.map(s => (
-              <li key={s.key} className="d-flex gap-2 align-items-baseline">
-                <i className={`bi ${ICON[s.status]}`} aria-hidden="true" />
+              <li key={s.key} className="flex gap-2 items-baseline">
+                <StatusIcon status={s.status} />
                 <span>
                   <b>{s.label}</b>
-                  <span className="visually-hidden"> {s.status.toLowerCase()}</span>: {s.detail}
+                  <span className="sr-only"> {s.status.toLowerCase()}</span>: {s.detail}
                 </span>
               </li>
             ))}
           </ul>
           {onPickModel && result.models.length > 0 && (
-            <div className="small">
-              <span className="text-muted me-1">The server's models:</span>
+            <div className="text-sm">
+              <span className="text-muted-foreground mr-1">The server's models:</span>
               {result.models.map(m => (
                 <Button
                   key={m}
                   size="sm"
-                  variant={m === result.model ? 'primary' : 'outline-secondary'}
-                  className="me-1 mb-1 py-0"
+                  variant={m === result.model ? 'default' : 'outline'}
+                  className="mr-1 mb-1 py-0"
                   onClick={() => onPickModel(m)}
                   disabled={m === result.model}
                 >

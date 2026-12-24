@@ -223,35 +223,50 @@ export function RecentActivity({ retentionHours }: { retentionHours: number | nu
     <section aria-labelledby="home-activity" className="home-section">
       <div className="home-section-head">
         <h2 id="home-activity">Recent activity</h2>
-        <Link to="/settings?tab=audit" className="ms-auto small">
+        <Link to="/settings?tab=audit" className="ml-auto text-sm">
           All changes
         </Link>
       </div>
       <div className="home-card home-activity">
         {events == null && (
-          <div className="text-muted small py-3">
-            <Spinner animation="border" size="sm" className="me-2" />
+          <div className="text-muted-foreground text-sm py-4">
+            <Spinner animation="border" size="sm" className="mr-2" />
             Loading…
           </div>
         )}
-        {events?.length === 0 && <p className="text-muted small py-3 mb-0">Nothing yet.</p>}
+        {events?.length === 0 && (
+          <p className="text-muted-foreground text-sm py-4 mb-0">Nothing yet.</p>
+        )}
         {events && events.length > 0 && (
-          <ul className="home-events">
+          <ul className="home-events list-none m-0 p-0">
             {events.map(e => (
-              <li key={e.key} className="home-event">
-                <span className={`home-dot home-dot-${e.tone}`} aria-hidden="true" />
-                <div className="home-event-body">
+              <li
+                key={e.key}
+                className="home-event leading-[1.45] flex gap-3.5 py-3 px-0 text-[0.9rem] border-b border-b-(--tp-border) last:[border-bottom:0]"
+              >
+                <span
+                  className={`home-dot w-2.5 h-2.5 flex-none mt-1.5 rounded-full home-dot-${e.tone}`}
+                  aria-hidden="true"
+                />
+                <div className="home-event-body flex-1 min-w-0 wrap-anywhere">
                   <div>
                     {e.text}{' '}
                     {e.link && (
-                      <Link to={e.link.to} className="fw-semibold">
+                      <Link to={e.link.to} className="font-semibold">
                         {e.link.label}
                       </Link>
                     )}
                   </div>
-                  {e.meta && <div className="home-event-meta">{e.meta}</div>}
+                  {e.meta && (
+                    <div className="home-event-meta mt-0.5 text-[0.78rem] text-(--tp-text-muted)">
+                      {e.meta}
+                    </div>
+                  )}
                 </div>
-                <time className="home-event-when" dateTime={new Date(e.at).toISOString()}>
+                <time
+                  className="home-event-when flex-none text-[0.78rem] text-(--tp-text-muted)"
+                  dateTime={new Date(e.at).toISOString()}
+                >
                   {e.whenText ?? ago(e.at, now)}
                 </time>
               </li>

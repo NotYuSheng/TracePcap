@@ -67,7 +67,9 @@ async function disableSmoothScroll(page: Page) {
  * header. Every component lands at the same height, with its top edge showing.
  */
 async function showComponent(target: Locator) {
-  await target.evaluate(el => (el.closest('.card, .ov-card, section') ?? el).scrollIntoView({ block: 'start' }));
+  await target.evaluate(el =>
+    (el.closest('[data-slot="card"], .ov-card, section') ?? el).scrollIntoView({ block: 'start' })
+  );
   await target.page().waitForTimeout(120);
 }
 
@@ -93,7 +95,10 @@ async function showType(target: Locator, text: string) {
 async function openSection(page: Page, name: string | RegExp) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const rail = page.locator('nav.analysis-rail');
-  const item = typeof name === 'string' ? rail.getByRole('button', { name, exact: true }) : rail.getByRole('button', { name });
+  const item =
+    typeof name === 'string'
+      ? rail.getByRole('button', { name, exact: true })
+      : rail.getByRole('button', { name });
   await showClick(page, item.first());
   await page.waitForTimeout(250);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -107,12 +112,22 @@ async function graphNodePoints(page: Page, count: number) {
     const rect = s.getContainer().getBoundingClientRect();
     const pts: { x: number; y: number; size: number }[] = [];
     s.getGraph().forEachNode((node: string) => {
-      const d = s.getNodeDisplayData(node) as { x: number; y: number; size: number; hidden?: boolean } | undefined;
+      const d = s.getNodeDisplayData(node) as
+        | { x: number; y: number; size: number; hidden?: boolean }
+        | undefined;
       if (!d || d.hidden) return;
       const v = s.framedGraphToViewport({ x: d.x, y: d.y });
       const x = rect.left + v.x;
       const y = rect.top + v.y;
-      if (!(x > rect.left + 30 && x < rect.right - 30 && y > rect.top + 30 && y < Math.min(rect.bottom, 690) - 20)) return;
+      if (
+        !(
+          x > rect.left + 30 &&
+          x < rect.right - 30 &&
+          y > rect.top + 30 &&
+          y < Math.min(rect.bottom, 690) - 20
+        )
+      )
+        return;
       // Only a node the canvas would receive the click on: not under the time scrubber, the
       // legend or the corner controls drawn over the graph.
       const hit = document.elementFromPoint(x, y);
@@ -125,7 +140,14 @@ async function graphNodePoints(page: Page, count: number) {
 
 async function closeDialogs(page: Page) {
   for (let i = 0; i < 4; i++) {
-    if (!(await page.getByRole('dialog').first().isVisible().catch(() => false))) break;
+    if (
+      !(await page
+        .getByRole('dialog')
+        .first()
+        .isVisible()
+        .catch(() => false))
+    )
+      break;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
   }
@@ -156,7 +178,10 @@ test('README demo walkthrough', async ({ page, request }) => {
   if (SKIP_UPLOAD) {
     const list = await (await request.get('/api/v1/files?page=1&pageSize=200')).json();
     fileId = (list.data ?? []).find((f: { fileName: string }) => f.fileName === DEMO_FILE)?.fileId;
-    expect(fileId, `${DEMO_FILE} isn't analysed yet; run once without DEMO_SKIP_UPLOAD`).toBeTruthy();
+    expect(
+      fileId,
+      `${DEMO_FILE} isn't analysed yet; run once without DEMO_SKIP_UPLOAD`
+    ).toBeTruthy();
     await page.goto(`/analysis/${fileId}`);
   } else {
     const suricata = page.getByRole('checkbox', { name: /Intrusion alerts/ });
@@ -170,7 +195,9 @@ test('README demo walkthrough', async ({ page, request }) => {
     await beat(page);
     await timeline.fastForward('Upload and analysis (Suricata)', 2, async () => {
       await page.waitForURL(/\/analysis\/[0-9a-f-]{36}/, { timeout: 600_000 });
-      await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({ timeout: 600_000 });
+      await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({
+        timeout: 600_000,
+      });
     });
     fileId = page.url().match(/analysis\/([0-9a-f-]{36})/)![1];
   }
@@ -178,11 +205,13 @@ test('README demo walkthrough', async ({ page, request }) => {
   // ── 2. Overview ───────────────────────────────────────────────────────────────────────────
   // The counts and what needs a look, then where the traffic goes and the flows between
   // organisations.
-  await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({
+    timeout: 60_000,
+  });
   await page.waitForTimeout(1_500);
   await beat(page, FEATURE);
   // A "from …" tag says where a number comes from.
-  const source = page.locator('.ov-source').first();
+  const source = page.getByRole('button', { name: /How this is worked out/ }).first();
   await showClick(page, source);
   await beat(page, FEATURE);
   await page.keyboard.press('Escape');
@@ -196,7 +225,9 @@ test('README demo walkthrough', async ({ page, request }) => {
   // The list with its detail pane; the Flagged chip keeps only what nDPI, Suricata or a rule
   // flagged; a click opens one.
   await openSection(page, 'Conversations');
-  await expect(page.getByRole('button', { name: 'Flagged', exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Flagged', exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   await beat(page, FEATURE);
   await showClick(page, page.getByRole('button', { name: 'Flagged', exact: true }));
   await beat(page);
@@ -227,14 +258,23 @@ test('README demo walkthrough', async ({ page, request }) => {
   if (await pause.isVisible().catch(() => false)) await pause.click();
   let nodes: { x: number; y: number }[] = [];
   await expect
-    .poll(async () => (nodes = await graphNodePoints(page, 3)).length, { message: 'hosts on the network map', timeout: 15_000 })
+    .poll(async () => (nodes = await graphNodePoints(page, 3)).length, {
+      message: 'hosts on the network map',
+      timeout: 15_000,
+    })
     .toBeGreaterThan(0);
   let opened = false;
   for (const n of nodes) {
     await page.mouse.move(n.x, n.y, { steps: 14 });
     await page.waitForTimeout(CURSOR);
     await page.mouse.click(n.x, n.y);
-    if (await page.getByRole('dialog').first().isVisible({ timeout: 4_000 }).catch(() => false)) {
+    if (
+      await page
+        .getByRole('dialog')
+        .first()
+        .isVisible({ timeout: 4_000 })
+        .catch(() => false)
+    ) {
       opened = true;
       break;
     }
@@ -249,12 +289,18 @@ test('README demo walkthrough', async ({ page, request }) => {
   // things up: each tool shows as it runs, the filter comes back checked, and its packets open.
   await openSection(page, 'Story');
   await timeline.fastForward('Story being written', 2, async () => {
-    await expect(page.getByRole('navigation', { name: 'Story sections' })).toBeVisible({ timeout: 15 * 60_000 });
+    await expect(page.getByRole('navigation', { name: 'Story sections' })).toBeVisible({
+      timeout: 15 * 60_000,
+    });
   });
   await beat(page, READ);
   await page.getByRole('button', { name: 'Ask about this capture' }).click();
   const ask = page.getByRole('textbox', { name: 'Ask a question about this capture' });
-  await showType(ask, process.env.DEMO_QUESTION ?? 'What is the most serious thing here? Give me a Wireshark filter for it.');
+  await showType(
+    ask,
+    process.env.DEMO_QUESTION ??
+      'What is the most serious thing here? Give me a Wireshark filter for it.'
+  );
   await beat(page);
   await ask.press('Enter');
   // The wait for the first tool fast (a local model thinks for a while first), the first steps at
@@ -264,7 +310,9 @@ test('README demo walkthrough', async ({ page, request }) => {
   });
   await page.waitForTimeout(2_500);
   await timeline.fastForward('The chat looking things up', 2, async () => {
-    await expect(page.getByRole('button', { name: /^Used \d+ tools?/ }).last()).toBeVisible({ timeout: 10 * 60_000 });
+    await expect(page.getByRole('button', { name: /^Used \d+ tools?/ }).last()).toBeVisible({
+      timeout: 10 * 60_000,
+    });
   });
   // Back to the start of the answer: the panel scrolls to its end when the answer lands.
   await page.evaluate(() => {
@@ -280,15 +328,17 @@ test('README demo walkthrough', async ({ page, request }) => {
   const show = page.getByRole('button', { name: 'Show packets' }).first();
   if (await show.isVisible().catch(() => false)) {
     await showClick(page, show);
-    await expect(page.getByRole('dialog', { name: 'Matching packets' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('dialog', { name: 'Matching packets' })).toBeVisible({
+      timeout: 60_000,
+    });
     await page.waitForTimeout(1_200);
     await beat(page, FEATURE);
     await closeDialogs(page);
   }
   await beat(page);
 
-  // ── 6. Files, and the report ──────────────────────────────────────────────────────────────
-  await openSection(page, 'Extracted Files');
+  // ── 6. Artifacts, and the report ─────────────────────────────────────────────────────────────
+  await openSection(page, 'Artifacts');
   await page.waitForTimeout(1_200);
   await beat(page, FEATURE);
   await openSection(page, 'Capture, rules and report');
@@ -325,7 +375,9 @@ test('README demo walkthrough', async ({ page, request }) => {
     // In the DOM isn't on screen: a page this size can hold the paint while the recorder competes for
     // the CPU, and a take ended on the Timeline with the rail already on Inventory. Wait for two
     // painted frames, which only come once the browser has drawn it.
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+    await page.evaluate(
+      () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))
+    );
   });
   await page.waitForTimeout(1_000);
   await beat(page, FEATURE * 1.5);

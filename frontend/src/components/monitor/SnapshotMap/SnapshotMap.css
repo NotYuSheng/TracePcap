@@ -5,15 +5,6 @@
   overflow: hidden;
 }
 
-.snapshot-map-loading {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--tp-text-muted, #525a68);
-  font-size: 0.85rem;
-}
-
 .snapshot-map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -32,7 +23,7 @@
   line-height: 1.4;
 }
 
-.snapshot-map-legend .btn-link {
+.snapshot-map-legend button {
   font-size: inherit;
   line-height: inherit;
   padding: 0;
@@ -101,10 +92,6 @@
   min-height: 0;
 }
 
-.snapshot-map-ghosts .form-check-label {
+.snapshot-map-ghosts [data-slot='check'] > span {
   font-size: inherit;
-}
-
-.snapshot-map-gone-mac {
-  color: var(--tp-text-muted, #525a68);
 }

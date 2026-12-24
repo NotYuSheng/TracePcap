@@ -2,7 +2,12 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Check } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { deviceTypeLabel } from '@/utils/deviceType';
 import type { DeviceType } from '@/types';
@@ -14,6 +19,9 @@ import {
   type HostOccupancy,
   type Occupancy,
 } from '@/features/occupancy/occupancyService';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { CpuIcon, InfoIcon, ScissorsIcon, UserIcon } from 'lucide-react';
 
 function fmt(dt: ApiDateTime | null | undefined): string {
   return dt ? formatDateTime(dt) : '';
@@ -69,7 +77,14 @@ function verdictLine(o: Occupancy): string | null {
  * split an address the evidence didn't (a cloned VM, an off-subnet address), or merge away a split
  * that's wrong (a phone rotating its private MAC). Decisions are kept and audited.
  */
-export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this node', onSelect, onDevices }: Props) {
+export function HostOccupancySection({
+  fileId,
+  ip,
+  focusIdx,
+  focusLabel = 'this node',
+  onSelect,
+  onDevices,
+}: Props) {
   const [data, setData] = useState<HostOccupancy | null>(null);
   const [failed, setFailed] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -116,24 +131,26 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
   };
 
   return (
-    <div className="mb-4" data-testid="host-occupancy">
-      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
-        <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
-          {multiple ? `Devices on this address (${data.occupancies.length})` : 'Devices on this address'}
+    <div className="mb-6" data-testid="host-occupancy">
+      <h6 className="border-b pb-1 mb-2 flex items-center">
+        <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
+          {multiple
+            ? `Devices on this address (${data.occupancies.length})`
+            : 'Devices on this address'}
         </span>
         <button
           type="button"
           aria-label="How devices on an address are worked out"
-          className="btn btn-link p-0 ms-1 text-muted"
+          className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')}
           style={{ fontSize: '0.8rem', lineHeight: 1 }}
           onClick={() => setInfoOpen(true)}
         >
-          <i className="bi bi-info-circle" aria-hidden="true" />
+          <InfoIcon aria-hidden="true" />
         </button>
       </h6>
 
       {multiple ? (
-        <ol className="list-unstyled mb-2" style={{ fontSize: '0.8rem' }}>
+        <ol className="list-none pl-0 mb-2" style={{ fontSize: '0.8rem' }}>
           {data.occupancies.map(o => (
             <li
               key={o.idx}
@@ -143,14 +160,20 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
               <div>
                 <strong>{o.network ? `On ${o.network}` : range(o)}</strong>
                 {focusIdx === o.idx && (
-                  <span className="badge bg-primary-subtle text-primary-emphasis ms-2" data-testid="occupancy-this-node">
+                  <span
+                    className={cn(
+                      badgeVariants({ variant: 'default' }),
+                      'bg-primary/10 text-primary ml-2'
+                    )}
+                    data-testid="occupancy-this-node"
+                  >
                     {focusLabel}
                   </span>
                 )}
                 {onSelect && focusIdx !== o.idx && (
                   <button
                     type="button"
-                    className="btn btn-link p-0 ms-2 align-baseline"
+                    className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')}
                     style={{ fontSize: '0.75rem' }}
                     onClick={() => onSelect(o, deviceKey(ip, o))}
                   >
@@ -160,24 +183,28 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
               </div>
               {verdictLine(o) && (
                 <div data-testid="occupancy-verdict">
-                  <i className="bi bi-cpu me-1 text-muted" aria-hidden="true" />
+                  <CpuIcon aria-hidden="true" className="mr-1 text-muted-foreground" />
                   {verdictLine(o)}
                 </div>
               )}
               <div>
-                {o.mac ? <span className="font-monospace">{o.mac}</span> : <span className="text-muted">MAC unknown</span>}
+                {o.mac ? (
+                  <span className="font-mono">{o.mac}</span>
+                ) : (
+                  <span className="text-muted-foreground">MAC unknown</span>
+                )}
                 {o.hostname && <> · {o.hostname}</>}
                 {' · '}
                 {o.conversations} conversation{o.conversations === 1 ? '' : 's'}
               </div>
               {o.startEvidence && (
-                <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                  {o.startSource === 'manual' && <i className="bi bi-person me-1" aria-hidden="true" />}
+                <div className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
+                  {o.startSource === 'manual' && <UserIcon aria-hidden="true" className="mr-1" />}
                   {o.startEvidence}
                   {o.automatic && data.canEdit && (
                     <button
                       type="button"
-                      className="btn btn-link p-0 ms-2 align-baseline"
+                      className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')}
                       style={{ fontSize: '0.72rem' }}
                       onClick={() => {
                         setActionError(null);
@@ -193,11 +220,12 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
           ))}
         </ol>
       ) : (
-        <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
+        <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
           {data.networks && data.networks.length > 1 ? (
             <>
               A different machine on each of {data.networks.length} networks that share this range:{' '}
-              {data.networks.join(', ')}. They aren't split by time, since they were on the network at once.
+              {data.networks.join(', ')}. They aren't split by time, since they were on the network
+              at once.
             </>
           ) : (
             'One device for the whole capture.'
@@ -209,15 +237,19 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
       )}
 
       {data.decisions.length > 0 && (
-        <ul className="list-unstyled mb-2" style={{ fontSize: '0.72rem' }} data-testid="occupancy-decisions">
+        <ul
+          className="list-none pl-0 mb-2"
+          style={{ fontSize: '0.72rem' }}
+          data-testid="occupancy-decisions"
+        >
           {data.decisions.map(d => (
-            <li key={d.id} className="text-muted">
+            <li key={d.id} className="text-muted-foreground">
               {d.action === 'split' ? 'Split' : 'Merged'} at {fmt(d.at)}
               {d.actor && <> by {d.actor}</>}: {d.reason}
               {data.canEdit && (
                 <button
                   type="button"
-                  className="btn btn-link p-0 ms-2 align-baseline"
+                  className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')}
                   style={{ fontSize: '0.72rem' }}
                   onClick={() => undo(d.id)}
                 >
@@ -230,14 +262,14 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
       )}
 
       {actionError && (
-        <Alert variant="danger" className="py-1 small mb-2">
+        <Alert variant="danger" className="py-1 text-sm mb-2">
           {actionError}
         </Alert>
       )}
 
       {data.firstActivity && (
         <Button
-          variant="outline-secondary"
+          variant="outline"
           size="sm"
           disabled={!data.canEdit}
           onClick={() => {
@@ -245,12 +277,12 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
             setSplitOpen(true);
           }}
         >
-          <i className="bi bi-scissors me-1" aria-hidden="true" />
+          <ScissorsIcon aria-hidden="true" className="mr-1" />
           Split by time…
         </Button>
       )}
       {!data.canEdit && data.editReason && (
-        <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+        <div className="text-muted-foreground mt-1" style={{ fontSize: '0.7rem' }}>
           {data.editReason}
         </div>
       )}
@@ -260,7 +292,11 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
         data={data}
         onHide={() => setSplitOpen(false)}
         onSubmit={async (at, reason) => {
-          const updated = await occupancyService.decide(fileId, ip, { at, action: 'split', reason });
+          const updated = await occupancyService.decide(fileId, ip, {
+            at,
+            action: 'split',
+            reason,
+          });
           setData(updated);
           onDevices?.(updated.occupancies.length);
           setSplitOpen(false);
@@ -282,29 +318,37 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
         }}
       />
 
-      <Modal show={infoOpen} onHide={() => setInfoOpen(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title style={{ fontSize: '1rem' }}>Devices on an address</Modal.Title>
-        </Modal.Header>
-        <Modal.Body style={{ fontSize: '0.85rem' }}>
-          <p>
-            An address can pass from one device to another during a capture, for example when DHCP
-            hands a laptop's address to a phone. When ARP or DHCP shows a <strong>different MAC</strong>{' '}
-            taking over the address, it's split into one entry per device, with the evidence.
-          </p>
-          <p>
-            A different TTL or hostname alone doesn't split it, because one machine rebooting into
-            another system looks the same. Those, and long silences, are offered as suggestions when you
-            split by hand.
-          </p>
-          <p className="mb-0">
-            <strong>Split by time</strong> when you know it's two devices (a cloned VM, a re-imaged
-            machine). <strong>Not a different device?</strong> merges a split that's wrong, such as a
-            phone rotating its private MAC. Both are kept with your reason, recorded in the audit log,
-            and can be undone.
-          </p>
-        </Modal.Body>
-      </Modal>
+      <Dialog
+        open={infoOpen}
+        onOpenChange={open => {
+          if (!open) setInfoOpen(false);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle style={{ fontSize: '1rem' }}>Devices on an address</DialogTitle>
+          </DialogHeader>
+          <div style={{ fontSize: '0.85rem' }}>
+            <p>
+              An address can pass from one device to another during a capture, for example when DHCP
+              hands a laptop's address to a phone. When ARP or DHCP shows a{' '}
+              <strong>different MAC</strong> taking over the address, it's split into one entry per
+              device, with the evidence.
+            </p>
+            <p>
+              A different TTL or hostname alone doesn't split it, because one machine rebooting into
+              another system looks the same. Those, and long silences, are offered as suggestions
+              when you split by hand.
+            </p>
+            <p className="mb-0">
+              <strong>Split by time</strong> when you know it's two devices (a cloned VM, a
+              re-imaged machine). <strong>Not a different device?</strong> merges a split that's
+              wrong, such as a phone rotating its private MAC. Both are kept with your reason,
+              recorded in the audit log, and can be undone.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -359,7 +403,7 @@ function SplitModal({
           <Button variant="secondary" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={submit} disabled={busy || !at || !reason.trim()}>
+          <Button onClick={submit} disabled={busy || !at || !reason.trim()}>
             Split
           </Button>
         </>
@@ -370,10 +414,10 @@ function SplitModal({
           From the time you pick, this address is treated as a different device. Labels, roles and
           evidence already on the device stay with the part before that time.
         </p>
-        <Form.Group className="mb-3">
-          <Form.Label className="small text-muted mb-1">Where</Form.Label>
+        <div className="mb-4">
+          <Label className="text-sm text-muted-foreground mb-1">Where</Label>
           {data.suggestions.map(s => (
-            <Form.Check
+            <Check
               key={s.key}
               type="radio"
               id={`split-${s.key}`}
@@ -382,12 +426,12 @@ function SplitModal({
               onChange={() => setChoice(s.key)}
               label={
                 <>
-                  {fmt(s.at)} <span className="text-muted">· {s.description}</span>
+                  {fmt(s.at)} <span className="text-muted-foreground">· {s.description}</span>
                 </>
               }
             />
           ))}
-          <Form.Check
+          <Check
             type="radio"
             id="split-custom"
             name="split-at"
@@ -396,7 +440,7 @@ function SplitModal({
             label={data.suggestions.length ? 'Another time' : 'At'}
           />
           {choice === 'custom' && (
-            <Form.Control
+            <Input
               type="datetime-local"
               step={1}
               aria-label="Split time"
@@ -407,26 +451,26 @@ function SplitModal({
               onChange={e => setCustom(e.target.value)}
             />
           )}
-          <Form.Text className="text-muted">
-            Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}.
-          </Form.Text>
-        </Form.Group>
-        <Form.Group>
-          <Form.Label htmlFor="split-reason" className="small text-muted mb-1">
+          <p className="mt-1 block text-xs text-muted-foreground text-muted-foreground">
+            Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}
+            .
+          </p>
+        </div>
+        <div>
+          <Label htmlFor="split-reason" className="text-sm text-muted-foreground mb-1">
             Why (kept with the split)
-          </Form.Label>
-          <Form.Control
+          </Label>
+          <Textarea
             id="split-reason"
-            as="textarea"
             rows={2}
             maxLength={1000}
             value={reason}
             onChange={e => setReason(e.target.value)}
             placeholder="e.g. two VMs cloned from one image"
           />
-        </Form.Group>
+        </div>
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}
@@ -476,7 +520,7 @@ function MergeModal({
           <Button variant="secondary" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={submit} disabled={busy || !reason.trim()}>
+          <Button onClick={submit} disabled={busy || !reason.trim()}>
             Merge
           </Button>
         </>
@@ -488,15 +532,14 @@ function MergeModal({
           {target?.startEvidence && <> The split came from: {target.startEvidence}.</>}
         </p>
         <p>
-          Labels, roles and evidence on the later device move to the joined one. If it already has its
-          own, the later device's are kept aside. Undoing the merge moves them back.
+          Labels, roles and evidence on the later device move to the joined one. If it already has
+          its own, the later device's are kept aside. Undoing the merge moves them back.
         </p>
-        <Form.Label htmlFor="merge-reason" className="small text-muted mb-1">
+        <Label htmlFor="merge-reason" className="text-sm text-muted-foreground mb-1">
           Why (kept with the merge)
-        </Form.Label>
-        <Form.Control
+        </Label>
+        <Textarea
           id="merge-reason"
-          as="textarea"
           rows={2}
           maxLength={1000}
           value={reason}
@@ -504,7 +547,7 @@ function MergeModal({
           placeholder="e.g. the same phone, rotating its private MAC"
         />
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}

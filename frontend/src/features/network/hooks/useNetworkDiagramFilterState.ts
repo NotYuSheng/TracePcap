@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { DEFAULT_DIAGRAM_NODES } from '@/features/network/hooks/useNetworkData';
 import type { NetworkDiagramFilterState } from '@/pages/Analysis/AnalysisPage';
 
@@ -21,6 +22,7 @@ export function useNetworkDiagramFilterState(): NetworkDiagramFilterState {
   const [activeFileTypes, setActiveFileTypes] = useState<string[]>([]);
   const [activeCountries, setActiveCountries] = useState<string[]>([]);
   const [activeGhostFilters, setActiveGhostFilters] = useState<string[]>([]);
+  const [focus, setFocus] = useState<GraphFocus | null>(null);
 
   return {
     nodeLimit,
@@ -49,6 +51,8 @@ export function useNetworkDiagramFilterState(): NetworkDiagramFilterState {
     setActiveFileTypes,
     activeCountries,
     setActiveCountries,
+    focus,
+    setFocus,
     activeGhostFilters,
     setActiveGhostFilters,
   };

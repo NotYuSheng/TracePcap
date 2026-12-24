@@ -12,10 +12,11 @@ logging:
     org.springframework: WARN
     org.hibernate: WARN
   file:
-    # Env-overridable log dir. Default lives under /app (owned by the non-root `spring` user the
-    # container runs as); the entrypoint creates + chowns it. /var/log is NOT writable by `spring`,
-    # so hardcoding it there would make the app fail to start under the prod profile.
-    name: ${LOG_DIR:/app/logs}/application.log
+    # Logs go to stdout, which Docker, the observability overlay's Loki (#483) and Kubernetes all
+    # collect. A file is opt-in (#377): it used to be written to /app/logs inside the container,
+    # never mounted, so it was lost with the container. Set LOG_FILE=true and mount a volume at
+    # LOG_DIR (default /app/logs, which the entrypoint creates for the non-root user) to keep one.
+    name: ${LOG_FILE_PATH:}
     max-size: 100MB
     max-history: 30
     total-size-cap: 1GB

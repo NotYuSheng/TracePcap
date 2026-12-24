@@ -82,6 +82,8 @@ WORKDIR /app
 #               OISF's suricata-8.0 PPA (#1269): jammy's own package is 6.0.4, an end-of-life line
 #   tzdata    — timezone data
 #   gosu      — privilege-drop helper for entrypoint
+#   yara      — yara/yarac for the optional YARA file scan (#1488); idle unless YARA_RULES_PATH is
+#               set. No rules are bundled: operators supply their own, so nothing is fetched
 #
 # The ntop apt repo is required because Ubuntu 22.04's built-in nDPI (4.2-2)
 # lacks H.225/H.245 session tracking and several protocol signatures added in v5.
@@ -124,6 +126,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         tzdata \
         gosu \
         suricata \
+        yara \
         $NDPI_PACKAGES && \
     { [ "$TARGETARCH" != "amd64" ] || dpkg-query -W -f='${Version}' ndpi > /opt/ndpi-version; } && \
     ldconfig && \
@@ -206,6 +209,15 @@ RUN mkdir -p /app/config /app/config-defaults && chown spring:spring /app/config
 # Suricata 8 caches compiled Hyperscan rule groups here (sgh-mpm-caching), so a warm-engine restart
 # reuses them instead of recompiling; it must be writable by the runtime user.
 RUN mkdir -p /opt/suricata-cache/sgh && chown -R spring:spring /opt/suricata-cache
+
+# Any non-root user can run it (OpenShift's restricted policy gives a random UID in group 0): the
+# directories it writes are group 0 and group-writable, as the owner's (#383). Under Docker it
+# still starts as root and drops to `spring`, who owns them as before. HOME, for the JVM and the
+# tools it runs, is /tmp: a random UID has no home of its own.
+RUN mkdir -p /app/logs && chown spring:spring /app/logs && \
+    chgrp -R 0 /app/config /app/config-defaults /app/logs /opt/suricata-cache && \
+    chmod -R g=u /app/config /app/config-defaults /app/logs /opt/suricata-cache
+ENV HOME=/tmp
 
 # Copy entrypoint script and make executable while still root
 COPY docker-entrypoint.sh /docker-entrypoint.sh

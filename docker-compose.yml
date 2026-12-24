@@ -250,6 +250,31 @@ services:
       EXTRACTION_MAX_MATCHES_PER_STREAM: ${EXTRACTION_MAX_MATCHES_PER_STREAM:-20}
       EXTRACTION_MAX_STREAM_CONVERSATIONS: ${EXTRACTION_MAX_STREAM_CONVERSATIONS:-50}
       EXTRACTION_MAX_FILE_SIZE_MB: ${EXTRACTION_MAX_FILE_SIZE_MB:-50}
+      # A local file of known-malware SHA-256 hashes (e.g. a MalwareBazaar export), checked against
+      # each extracted file (#1488). Offline: loaded once at startup. Empty = the check is off.
+      MALWARE_HASHLIST_PATH: ${MALWARE_HASHLIST_PATH:-}
+      # ClamAV file scan (#1488). Off by default; start the opt-in daemon with
+      # `docker compose --profile clamav up -d`. Host/port default to the clamav service below.
+      # Where analyses wait for a worker (#1391): local (this instance's pool) or rabbitmq (a queue
+      # several instances share; start the broker with `--profile rabbitmq`).
+      QUEUE_MODE: ${QUEUE_MODE:-local}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-tracepcap}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change-me}
+      FILE_SCAN_CLAMAV_ENABLED: ${FILE_SCAN_CLAMAV_ENABLED:-false}
+      FILE_SCAN_CLAMAV_HOST: ${FILE_SCAN_CLAMAV_HOST:-clamav}
+      FILE_SCAN_CLAMAV_PORT: ${FILE_SCAN_CLAMAV_PORT:-3310}
+      FILE_SCAN_CLAMAV_TIMEOUT_MS: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:-30000}
+      # YARA file scan (#1488): your own rules, e.g. /app/config/yara. Empty = off.
+      YARA_RULES_PATH: ${YARA_RULES_PATH:-}
+      YARA_TIMEOUT_SECONDS: ${YARA_TIMEOUT_SECONDS:-30}
+      # Opt-in VirusTotal hash lookup (#1488): reaches the internet, so off by default.
+      FILE_SCAN_VIRUSTOTAL_ENABLED: ${FILE_SCAN_VIRUSTOTAL_ENABLED:-false}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      VIRUSTOTAL_MIN_DETECTIONS: ${VIRUSTOTAL_MIN_DETECTIONS:-3}
+      VIRUSTOTAL_REQUESTS_PER_MINUTE: ${VIRUSTOTAL_REQUESTS_PER_MINUTE:-4}
+      VIRUSTOTAL_REQUESTS_PER_DAY: ${VIRUSTOTAL_REQUESTS_PER_DAY:-500}
       # Geo from the bundled MMDB only, with no ipinfo.io probe or lookups (no runtime egress).
       # Set false to opt in to ipinfo.io when reachable. See .env.example.
       GEO_FORCE_OFFLINE: ${GEO_FORCE_OFFLINE:-true}
@@ -306,6 +331,21 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    # Ready once Spring is up and the database answers (#377): /actuator/health/readiness. The image
+    # has no curl or wget, so bash's /dev/tcp asks; start_period covers the Flyway migrations.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
     networks:
       - tracepcap-network
 
@@ -351,6 +391,59 @@ services:
       - "${NGINX_PORT:-80}:80"
     depends_on:
       - backend
+    # nginx's own /health (#377): it serves, whatever the backend is doing.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - tracepcap-network
+
+  # Optional ClamAV daemon for file scanning (#1488). Opt-in: it only starts when you ask for its
+  # profile — `docker compose --profile clamav up -d`. The non-"_base" image ships signatures baked
+  # in, so it works offline with no download at start; the clamav_data volume persists (and lets
+  # freshclam update) them. FRESHCLAMD is off so the container makes no periodic outbound update
+  # calls — it stays fully offline. Set FILE_SCAN_CLAMAV_ENABLED=true so the backend uses it.
+  clamav:
+    image: clamav/clamav:1.4
+    container_name: tracepcap-clamav
+    profiles: ["clamav"]
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - tracepcap-network
+
+  # Optional RabbitMQ for the shared analysis queue (#1391). Opt-in: `--profile rabbitmq`, with
+  # QUEUE_MODE=rabbitmq for the backend. Not published: only the backends reach it. Jobs and the
+  # queue survive a restart on the rabbitmq_data volume. consumer_timeout is an hour, above the
+  # longest analysis, so a slow one isn't taken for a dead worker. Change RABBITMQ_PASSWORD.
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: tracepcap-rabbitmq
+    profiles: ["rabbitmq"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-tracepcap}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-me}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit consumer_timeout 3600000"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     networks:
       - tracepcap-network
 
@@ -360,6 +453,9 @@ volumes:
   minio_data:
     driver: local
   config_data:
+    driver: local
+  rabbitmq_data:
+  clamav_data:
     driver: local
 
 networks:

@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import com.tracepcap.common.exception.ResourceNotFoundException;
+import com.tracepcap.common.exception.StaleEditException;
 import com.tracepcap.monitor.dto.NetworkDto;
 import com.tracepcap.monitor.dto.CreateNetworkRequest;
 import com.tracepcap.monitor.dto.UpdateNetworkRequest;
@@ -39,6 +40,7 @@ public class NetworkService {
   private final InsightPresence insightPresence;
   private final PermissionService permissionService;
   private final AuditLogService auditLog;
+  private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
   public List<NetworkDto> getAllNetworks() {
@@ -60,7 +62,9 @@ public class NetworkService {
   }
 
   public NetworkDto updateNetwork(UUID networkId, UpdateNetworkRequest request) {
-    NetworkEntity entity = findOrThrow(networkId);
+    NetworkEntity entity = findForEdit(networkId);
+    StaleEditException.check(entity.getEditVersion(), request.getEditVersion(), "network");
+    entity.setEditVersion(entity.getEditVersion() + 1);
     if (request.getName() != null) {
       entity.setName(request.getName().trim());
     }
@@ -88,12 +92,25 @@ public class NetworkService {
    */
   public NetworkSettingsDto updateSettings(UUID networkId, NetworkSettingsDto settings) {
     permissionService.require(PermissionAction.NETWORK_SETTINGS);
-    NetworkEntity entity = findOrThrow(networkId);
+    NetworkEntity entity = findForEdit(networkId);
+    StaleEditException.check(entity.getEditVersion(), settings.getEditVersion(), "network's settings");
     NetworkSettingsDto before = settingsOf(entity);
     entity.setInactivityMode(settings.getInactivityMode().name());
     entity.setInactivityThreshold(settings.getInactivityThreshold());
+    if (settings.getVolumeSpikeRatio() != null) entity.setVolumeSpikeRatio(settings.getVolumeSpikeRatio());
+    if (settings.getVolumeSpikeMinBytes() != null) entity.setVolumeSpikeMinBytes(settings.getVolumeSpikeMinBytes());
+    // A save that changes nothing isn't an edit: it doesn't make others' copies stale.
+    boolean changed = !before.getInactivityMode().equals(settings.getInactivityMode())
+        || !java.util.Objects.equals(before.getInactivityThreshold(), entity.getInactivityThreshold())
+        || before.getVolumeSpikeRatio() != entity.getVolumeSpikeRatio()
+        || before.getVolumeSpikeMinBytes() != entity.getVolumeSpikeMinBytes();
+    if (changed) entity.setEditVersion(entity.getEditVersion() + 1);
     NetworkSettingsDto after = settingsOf(networkRepository.save(entity));
-    if (!before.equals(after)) {
+    if (changed && (before.getVolumeSpikeRatio() != entity.getVolumeSpikeRatio()
+        || before.getVolumeSpikeMinBytes() != entity.getVolumeSpikeMinBytes())) {
+      eventPublisher.publishEvent(new VolumeEventJobs.SettingsChanged(networkId));
+    }
+    if (changed) {
       auditLog.record("network.settings.update", "network", networkId.toString(), before, after);
     }
     return after;
@@ -107,10 +124,20 @@ public class NetworkService {
       mode = NetworkSettingsDto.DEFAULT_MODE; // the CHECK constraint makes this unreachable
     }
     return NetworkSettingsDto.builder()
+        .editVersion(e.getEditVersion())
         .inactivityMode(mode)
         .inactivityThreshold(
             e.getInactivityThreshold() >= 1 ? e.getInactivityThreshold() : NetworkSettingsDto.DEFAULT_THRESHOLD)
+        .volumeSpikeRatio(e.getVolumeSpikeRatio() >= 1.5 ? e.getVolumeSpikeRatio() : NetworkSettingsDto.DEFAULT_SPIKE_RATIO)
+        .volumeSpikeMinBytes(e.getVolumeSpikeMinBytes() >= 0 ? e.getVolumeSpikeMinBytes() : NetworkSettingsDto.DEFAULT_SPIKE_MIN_BYTES)
         .build();
+  }
+
+  /** The network, its row locked for an edit (#444). */
+  private NetworkEntity findForEdit(UUID networkId) {
+    return networkRepository
+        .findForEdit(networkId)
+        .orElseThrow(() -> new ResourceNotFoundException("Network not found: " + networkId));
   }
 
   NetworkEntity findOrThrow(UUID networkId) {
@@ -170,6 +197,7 @@ public class NetworkService {
                     .id(e.getId())
                     .name(e.getName())
                     .description(e.getDescription())
+                    .editVersion(e.getEditVersion())
                     .snapshotCount(snapshotCounts.getOrDefault(e.getId(), 0L).intValue())
                     .criticalChanges(critical.getOrDefault(e.getId(), 0L))
                     .warningChanges(warning.getOrDefault(e.getId(), 0L))

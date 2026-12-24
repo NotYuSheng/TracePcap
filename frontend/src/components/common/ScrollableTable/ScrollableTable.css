@@ -20,10 +20,6 @@
   border-radius: 3px;
 }
 
-.sct-top-scrollbar-inner {
-  height: 1px;
-}
-
 /* Scroll container */
 .sct-scroll {
   overflow: auto;

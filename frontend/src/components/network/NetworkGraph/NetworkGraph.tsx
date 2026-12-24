@@ -5,27 +5,74 @@ import Graph from 'graphology';
 import Sigma from 'sigma';
 import { EdgeArrowProgram } from 'sigma/rendering';
 import { EdgeCurvedArrowProgram, indexParallelEdgesIndex } from '@sigma/edge-curve';
-import { animatedEdges, drawDeviceLinks, drawEffects, drawFlights, drawParticles, windowEffects, type GraphEffect, type LiveFlight } from './trafficParticles';
+import {
+  animatedEdges,
+  drawDeviceLinks,
+  drawEffects,
+  drawFlights,
+  drawParticles,
+  windowEffects,
+  type GraphEffect,
+  type LiveFlight,
+} from './trafficParticles';
 
 const EMPTY_LINKS: { from: string; to: string; label: string }[] = [];
 import circular from 'graphology-layout/circular';
 import noverlap from 'graphology-layout-noverlap';
 import type { GraphNode, GraphEdge, GraphLayoutType } from '@/features/network/types';
-import { buildGroupTree, layoutGroups, CELL_H, CELL_W, NODE_TOP, type GroupedLayout } from '@/features/network/services/networkGroups';
+import {
+  buildGroupTree,
+  layoutGroups,
+  CELL_H,
+  CELL_W,
+  NODE_TOP,
+  type GroupedLayout,
+} from '@/features/network/services/networkGroups';
 import type { NetworkSegment } from '@/features/networkSegments/networkSegmentService';
 import type { CustomPrivateRange } from '@/features/cluster/types/customPrivateRange.types';
 import { drawGroupBoxes } from './groupBoxes';
 import { drawRoutes } from './routeDrawing';
-import { bendEdges, routeOrthogonal, type EdgeEnds, type Pt } from '@/features/network/services/edgeRouting';
+import {
+  bendEdges,
+  routeOrthogonal,
+  type EdgeEnds,
+  type Pt,
+} from '@/features/network/services/edgeRouting';
 import { groupingEdits, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
-import { getProtocolColor, NODE_TYPE_CONFIG, buildProtocolLegend, buildAppLegend, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
+import {
+  getProtocolColor,
+  buildProtocolLegend,
+  buildAppLegend,
+  DEFAULT_EDGE_COLOR,
+} from '@/features/network/constants';
 import { getAppColor } from '@/utils/appColors';
 import { makeVolumeEdgeColor } from '@/utils/volumeColor';
-import { deviceTypeIcon, deviceTypeLabel, DEVICE_TYPES } from '@/utils/deviceType';
+import {
+  deviceTypeColor,
+  deviceTypeIcon,
+  deviceTypeLabel,
+  DEVICE_TYPES,
+  nodeIdentityKey,
+} from '@/utils/deviceType';
+import {
+  orderedServiceRoles,
+  serviceRoleIcon,
+  serviceRoleLabel,
+  SERVICE_ROLES,
+} from '@/utils/serviceRoles';
 import { useStore } from '@/store';
-import { GENERIC_NODE_TYPES, getNodeIcon } from './nodeIcons';
+import { drawIcon, getNodeIcon, getServiceIcon } from './nodeIcons';
 import { buildNodeLines } from './nodeLines';
 import './NetworkGraph.css';
+import {
+  BoxSelectIcon,
+  FunnelIcon,
+  LayoutDashboardIcon,
+  NetworkIcon,
+  RotateCcwIcon,
+  WorkflowIcon,
+} from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,7 +108,13 @@ interface NetworkGraphProps {
    * The time axis's window: what was active in it. Nodes outside it are dimmed and edges outside it
    * hidden, by redrawing only, so the layout never moves while the window plays. Null shows all.
    */
-  activeInWindow?: { nodeIds: Set<string>; edgeIds: Set<string>; hiddenNodeIds?: Set<string>; faintNodeIds?: Set<string>; window?: { from: number; to: number } } | null;
+  activeInWindow?: {
+    nodeIds: Set<string>;
+    edgeIds: Set<string>;
+    hiddenNodeIds?: Set<string>;
+    faintNodeIds?: Set<string>;
+    window?: { from: number; to: number };
+  } | null;
   /**
    * Called when Fit view is pressed again with the graph already fitted: nothing visibly happens, so
    * the user is probably after the header's fullscreen button (the two used to share an icon).
@@ -86,7 +139,11 @@ interface NetworkGraphProps {
    * Packet replay's current moment: its packets fly along their edges. A new `key` launches them;
    * null when the replay is off.
    */
-  packetFlights?: { key: number; flights: { from: string; to: string; color: string }[]; durationMs: number } | null;
+  packetFlights?: {
+    key: number;
+    flights: { from: string; to: string; color: string }[];
+    durationMs: number;
+  } | null;
   /** A bar along the bottom of the graph (the time axis); the legend and controls move up for it. */
   bottomBar?: import('react').ReactNode;
   /** Dots moving along the visible edges, in the edge's colour; more on busier conversations. */
@@ -146,8 +203,9 @@ const LIGHT_BG = '#f6f8fa';
  * WebGL circle draws the accent color underneath). This function overdraws:
  *   1. White filled circle (covers the WebGL accent circle)
  *   2. Accent-colored border ring
- *   3. Accent-colored Bootstrap Icon centered inside
- *   4. Text label below
+ *   3. Accent-colored Bootstrap Icon centered inside: the Identity verdict's (#499)
+ *   4. A small badge for the first service it runs (DNS, web…), if any
+ *   5. Text label below
  */
 
 function drawNodeLabel(
@@ -156,18 +214,20 @@ function drawNodeLabel(
   labelColor: string,
   nodeFill: string,
   ntMap: Map<string, string>,
-  dtMap: Map<string, string>,
+  idMap: Map<string, string>,
+  svcMap: Map<string, string>,
   linesMap: Map<string, string[]>,
   hlMap?: Map<string, NodeHighlight>,
   contestedMap?: Map<string, boolean>,
-  fit?: { w: number; below: number } | null,
+  fit?: { w: number; below: number } | null
 ): void {
   const { x, y, size, label, color: accentColor } = data;
   // The per-node sidecars are keyed by node id: two nodes can share a label (one device that moved
   // to another address, or two devices that shared one, both named by the same hostname).
   const id = data.key ?? label ?? '';
   const nodeType = ntMap.get(id) ?? 'unknown';
-  const deviceType = dtMap.get(id) ?? '';
+  const identityKey = idMap.get(id) ?? 'UNKNOWN';
+  const service = svcMap.get(id);
   // Change highlights (Monitor) name nodes by their label (IP or MAC).
   const highlight = label ? hlMap?.get(label) : undefined;
   const contested = contestedMap?.get(id) ?? false;
@@ -208,17 +268,28 @@ function drawNodeLabel(
     ctx.setLineDash([]);
   }
 
-  // Bootstrap Icon — reflects the same logic as getNodeColor/getNodeIcon
-  const cp = getNodeIcon(nodeType, deviceType);
-  ctx.font = `${size * 0.9}px "bootstrap-icons"`;
-  ctx.fillStyle = accentColor;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(cp, x, y);
+  // The Identity verdict's icon, as getNodeColor's colour is (#499)
+  drawIcon(ctx, getNodeIcon(identityKey, nodeType === 'cluster'), x, y, size, accentColor);
+
+  // A service it runs, as a badge on the rim: what it serves, not what it is.
+  const badge = getServiceIcon(service);
+  if (badge) {
+    const r = Math.max(4, size * 0.42);
+    const bx = x + size * 0.72;
+    const by = y - size * 0.72;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = nodeFill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, size * 0.06);
+    ctx.strokeStyle = labelColor;
+    ctx.stroke();
+    drawIcon(ctx, badge, bx, by, r * 1.25, labelColor);
+  }
 
   // Text label(s) below — one line per configured field.
   // An empty label means the node is dimmed (hover) and should draw no text.
-  let lines = label ? linesMap.get(id) ?? linesMap.get(label) ?? [label] : [];
+  let lines = label ? (linesMap.get(id) ?? linesMap.get(label) ?? [label]) : [];
   if (fit && lines.length > 0) {
     // A cell of the network map: as many lines as fit under the node, each cut to the cell's width,
     // so neighbours never overlap; zooming in shows the rest.
@@ -226,12 +297,14 @@ function drawNodeLabel(
     lines = lines.slice(0, Math.max(0, room));
     ctx.font = `500 11px Inter, system-ui, sans-serif`;
     const maxW = fit.w - 10;
-    lines = lines.map(l => {
-      if (ctx.measureText(l).width <= maxW) return l;
-      let t = l;
-      while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-      return t.length > 1 ? t + '…' : '';
-    }).filter(Boolean);
+    lines = lines
+      .map(l => {
+        if (ctx.measureText(l).width <= maxW) return l;
+        let t = l;
+        while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+        return t.length > 1 ? t + '…' : '';
+      })
+      .filter(Boolean);
   }
   if (lines.length > 0) {
     ctx.font = `500 11px Inter, system-ui, sans-serif`;
@@ -247,17 +320,13 @@ function drawNodeLabel(
 }
 
 /**
- * The node's colour, from its adjudicated nodeType.
- *
- * <p>This used to adjudicate: nodeType-wins-else-deviceType-else-fallback, resolving two competing
- * classifications by display precedence — in the browser, with no confidence and no contested
- * state (#521, #499). But nodeType is now a projection of the backend's host-identity adjudication
- * (see networkService's applyIdentities), so it already *is* the one answer. There is nothing left
- * to resolve; the colour just follows it.
+ * The node's colour: its Identity verdict's, from the one identity palette the legend, the details
+ * and the filters use too (#499). It used to come from nodeType, a second palette in which the same
+ * concept ("Web Server") had another colour; the services a host runs are badges now, not colours.
  */
 function getNodeColor(node: GraphNode): string {
-  const { nodeType } = node.data;
-  return NODE_TYPE_CONFIG[nodeType as keyof typeof NODE_TYPE_CONFIG]?.color ?? '#95a5a6';
+  if (node.data.isCluster) return '#95a5a6';
+  return deviceTypeColor(nodeIdentityKey(node.data));
 }
 
 // ---------------------------------------------------------------------------
@@ -275,8 +344,11 @@ function deduplicateEdges(edges: GraphEdge[]): GraphEdge[] {
   }
   const result: GraphEdge[] = [];
   for (const group of groups.values()) {
-    if (group.length === 1) { result.push(group[0]); continue; }
-    const dominant = group.reduce((b, e) => e.data.packetCount > b.data.packetCount ? e : b);
+    if (group.length === 1) {
+      result.push(group[0]);
+      continue;
+    }
+    const dominant = group.reduce((b, e) => (e.data.packetCount > b.data.packetCount ? e : b));
     const totalPackets = group.reduce((s, e) => s + e.data.packetCount, 0);
     const totalBytes = group.reduce((s, e) => s + e.data.totalBytes, 0);
     const raw = dominant.data.appName ?? dominant.data.protocol;
@@ -290,7 +362,6 @@ function deduplicateEdges(edges: GraphEdge[]): GraphEdge[] {
   }
   return result;
 }
-
 
 /**
  * Range of positive edge volumes, used to fit the volume colour scale.
@@ -374,7 +445,7 @@ function buildGraph(
   edges: GraphEdge[],
   primarySource?: string,
   edgeColorMode: EdgeColorMode = 'transport',
-  darkMode = false,
+  darkMode = false
 ): Graph {
   const graph = new Graph({ multi: true, type: 'directed' });
 
@@ -400,7 +471,8 @@ function buildGraph(
       color,
       label: n.label,
       nodeType,
-      deviceType: n.data.deviceType ?? '',
+      identityKey: nodeIdentityKey(n.data),
+      serviceRoles: orderedServiceRoles(n.data.serviceRoles),
       identityContested: !!n.data.identityContested,
       isCluster: !!n.data.isCluster,
       clusterId: n.data.clusterId,
@@ -427,7 +499,9 @@ function buildGraph(
         edgeColorMode === 'volume'
           ? volumeColor(e.data.totalBytes ?? 0)
           : edgeColorMode === 'application'
-            ? (appName ? getAppColor(appName) : DEFAULT_EDGE_COLOR)
+            ? appName
+              ? getAppColor(appName)
+              : DEFAULT_EDGE_COLOR
             : getProtocolColor(e.data.protocol),
       size: 1.2,
       label: e.label,
@@ -539,8 +613,7 @@ export const NetworkGraph = memo(function NetworkGraph({
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
   }, [themeMode]);
-  const darkMode =
-    !forceLight && (themeMode === 'dark' || (themeMode === 'system' && sysDark));
+  const darkMode = !forceLight && (themeMode === 'dark' || (themeMode === 'system' && sysDark));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerReady, setContainerReady] = useState(false);
@@ -549,9 +622,15 @@ export const NetworkGraph = memo(function NetworkGraph({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    if (el.offsetWidth > 0) { setContainerReady(true); return; }
+    if (el.offsetWidth > 0) {
+      setContainerReady(true);
+      return;
+    }
     const ro = new ResizeObserver(() => {
-      if (el.offsetWidth > 0) { setContainerReady(true); ro.disconnect(); }
+      if (el.offsetWidth > 0) {
+        setContainerReady(true);
+        ro.disconnect();
+      }
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -574,7 +653,8 @@ export const NetworkGraph = memo(function NetworkGraph({
   }, []);
   const graphRef = useRef<Graph | null>(null);
   const nodeTypeByLabel = useRef<Map<string, string>>(new Map());
-  const deviceTypeByLabel = useRef<Map<string, string>>(new Map());
+  const identityByLabel = useRef<Map<string, string>>(new Map());
+  const serviceByLabel = useRef<Map<string, string>>(new Map());
   const contestedByLabel = useRef<Map<string, boolean>>(new Map());
   // Per-node text lines (keyed by the node's label), derived from the user's label config.
   const nodeLinesByLabel = useRef<Map<string, string[]>>(new Map());
@@ -586,10 +666,14 @@ export const NetworkGraph = memo(function NetworkGraph({
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
   const onLayoutCompleteRef = useRef(onLayoutComplete);
-  useEffect(() => { onLayoutCompleteRef.current = onLayoutComplete; });
+  useEffect(() => {
+    onLayoutCompleteRef.current = onLayoutComplete;
+  });
 
   const nodesRef = useRef(nodes);
-  useEffect(() => { nodesRef.current = nodes; });
+  useEffect(() => {
+    nodesRef.current = nodes;
+  });
 
   const highlightedNodesRef = useRef(highlightedNodes);
   useEffect(() => {
@@ -610,7 +694,13 @@ export const NetworkGraph = memo(function NetworkGraph({
   // Legend highlight: click a node type or an edge colour to pick out its nodes and edges.
   const [legendFocus, setLegendFocus] = useState<LegendFocus | null>(null);
   const legendMatchRef = useRef<{ nodes: Set<string>; edges: Set<string> } | null>(null);
-  const grouping = { segments: networkSegments, customRanges: customPrivateRanges, dnsNames, deviceLinks, ...(mapEdits ? groupingEdits(mapEdits) : {}) };
+  const grouping = {
+    segments: networkSegments,
+    customRanges: customPrivateRanges,
+    dnsNames,
+    deviceLinks,
+    ...(mapEdits ? groupingEdits(mapEdits) : {}),
+  };
   const groupingRef = useRef(grouping);
   groupingRef.current = grouping;
   const onGroupClickRef = useRef(onGroupClick);
@@ -635,7 +725,8 @@ export const NetworkGraph = memo(function NetworkGraph({
       return;
     }
     const now = performance.now();
-    for (const f of packetFlights.flights) flightsRef.current.push({ ...f, t0: now, dur: packetFlights.durationMs });
+    for (const f of packetFlights.flights)
+      flightsRef.current.push({ ...f, t0: now, dur: packetFlights.durationMs });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flightKey]);
   // Appear rings and device-move animations, set off as the time window crosses them.
@@ -687,7 +778,12 @@ export const NetworkGraph = memo(function NetworkGraph({
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (!reduced) {
-      const fresh = windowEffects(activeInWindowRef.current, activeInWindow, deviceLinksRef.current, performance.now());
+      const fresh = windowEffects(
+        activeInWindowRef.current,
+        activeInWindow,
+        deviceLinksRef.current,
+        performance.now()
+      );
       if (fresh.length) effectsRef.current.push(...fresh);
     }
     if (!activeInWindow) effectsRef.current.length = 0;
@@ -709,7 +805,13 @@ export const NetworkGraph = memo(function NetworkGraph({
   useEffect(() => {
     const sigma = sigmaRef.current;
     if (layoutType !== 'grouped' || !sigma) return;
-    applyGroupedLayout(sigma, nodesRef.current, groupingRef.current, groupLayoutRef, edgeRoutingRef.current);
+    applyGroupedLayout(
+      sigma,
+      nodesRef.current,
+      groupingRef.current,
+      groupLayoutRef,
+      edgeRoutingRef.current
+    );
     sigma.refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [networkSegments, customPrivateRanges, dnsNames, mapEdits]);
@@ -730,7 +832,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       const matchEdges = new Set<string>();
       if (legendFocus.kind === 'node') {
         graph.forEachNode((id, a) => {
-          if (legendNodeMatches(legendFocus.key, a['nodeType'] as string | undefined, a['deviceType'] as string | undefined)) matchNodes.add(id);
+          if (legendNodeMatches(legendFocus.key, a)) matchNodes.add(id);
         });
         graph.forEachEdge((id, _a, src, tgt) => {
           if (matchNodes.has(src) || matchNodes.has(tgt)) matchEdges.add(id);
@@ -774,7 +876,8 @@ export const NetworkGraph = memo(function NetworkGraph({
   // base protocols (TCP/UDP/ICMP…); Application lists the nDPI applications
   // (WhatsApp, YouTube…) the same way the strokes are coloured, via getAppColor.
   const protocolLegend = useMemo(() => {
-    if (edgeColorMode === 'volume' || edgeColorMode === 'hidden') return { entries: [], hasUnmapped: false };
+    if (edgeColorMode === 'volume' || edgeColorMode === 'hidden')
+      return { entries: [], hasUnmapped: false };
     if (edgeColorMode === 'application') return buildAppLegend(edges.map(e => e.data.appName));
     return buildProtocolLegend(edges.map(e => e.data.protocol));
   }, [edges, edgeColorMode]);
@@ -851,23 +954,45 @@ export const NetworkGraph = memo(function NetworkGraph({
         const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
         ctx.save();
         if (faint) ctx.globalAlpha = 0.3;
-        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, deviceTypeByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current, labelFitRef.current);
+        drawNodeLabel(
+          ctx,
+          data,
+          labelColor,
+          nodeFill,
+          nodeTypeByLabel.current,
+          identityByLabel.current,
+          serviceByLabel.current,
+          nodeLinesByLabel.current,
+          highlightedNodesRef.current,
+          contestedByLabel.current,
+          labelFitRef.current
+        );
         ctx.restore();
       },
       defaultDrawNodeHover: (ctx, data) => {
         const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
         ctx.save();
         if (faint) ctx.globalAlpha = 0.3;
-        drawNodeLabel(ctx, data, labelColor, nodeFill, nodeTypeByLabel.current, deviceTypeByLabel.current, nodeLinesByLabel.current, highlightedNodesRef.current, contestedByLabel.current);
+        drawNodeLabel(
+          ctx,
+          data,
+          labelColor,
+          nodeFill,
+          nodeTypeByLabel.current,
+          identityByLabel.current,
+          serviceByLabel.current,
+          nodeLinesByLabel.current,
+          highlightedNodesRef.current,
+          contestedByLabel.current
+        );
         ctx.restore();
       },
       nodeReducer: (node, data) => {
         const res = { ...data };
         const hovNode = sigmaRef.current?.['hoveredNode'] as string | undefined;
         const isHovered = !!hovNode && node === hovNode;
-        const neighbors = hovNode && graph.hasNode(hovNode)
-          ? new Set(graph.neighbors(hovNode))
-          : new Set<string>();
+        const neighbors =
+          hovNode && graph.hasNode(hovNode) ? new Set(graph.neighbors(hovNode)) : new Set<string>();
 
         const dimColor = darkMode ? '#3a3f4b' : '#c8cdd6';
 
@@ -960,7 +1085,7 @@ export const NetworkGraph = memo(function NetworkGraph({
         layout?.headerFor ?? (() => 0),
         darkMode,
         activeInWindowRef.current?.nodeIds ?? null,
-        dropTargetRef.current,
+        dropTargetRef.current
       );
       drawRoutes(canvas, sigma);
     });
@@ -1007,8 +1132,12 @@ export const NetworkGraph = memo(function NetworkGraph({
           labelCtx.globalCompositeOperation = 'destination-over'; // behind the labels already drawn
           graph.forEachEdge((_edge, attrs, source, target) => {
             if (attrs['hidden']) return;
-            const s = sigma.graphToViewport(graph.getNodeAttributes(source) as { x: number; y: number });
-            const t = sigma.graphToViewport(graph.getNodeAttributes(target) as { x: number; y: number });
+            const s = sigma.graphToViewport(
+              graph.getNodeAttributes(source) as { x: number; y: number }
+            );
+            const t = sigma.graphToViewport(
+              graph.getNodeAttributes(target) as { x: number; y: number }
+            );
             labelCtx.beginPath();
             const route = attrs['route'] as { x: number; y: number }[] | undefined;
             if (route) {
@@ -1086,7 +1215,9 @@ export const NetworkGraph = memo(function NetworkGraph({
       // Network map: the innermost box under the pointer is where the device would go.
       const layout = groupLayoutRef.current;
       if (layout) {
-        const hit = layout.boxes.filter(b => b.leaf && pos.x >= b.x && pos.x <= b.x + b.w && -pos.y >= b.y && -pos.y <= b.y + b.h);
+        const hit = layout.boxes.filter(
+          b => b.leaf && pos.x >= b.x && pos.x <= b.x + b.w && -pos.y >= b.y && -pos.y <= b.y + b.h
+        );
         dropTargetRef.current = hit[0]?.id ?? null;
       }
       sigma.refresh();
@@ -1105,7 +1236,13 @@ export const NetworkGraph = memo(function NetworkGraph({
         if (target && home && target !== home.id && onMoveToGroupRef.current) {
           onMoveToGroupRef.current(dragNode, target);
         } else {
-          applyGroupedLayout(sigma, nodesRef.current, groupingRef.current, groupLayoutRef, edgeRoutingRef.current);
+          applyGroupedLayout(
+            sigma,
+            nodesRef.current,
+            groupingRef.current,
+            groupLayoutRef,
+            edgeRoutingRef.current
+          );
           sigma.refresh();
         }
       } else if (dragMoved) {
@@ -1131,11 +1268,14 @@ export const NetworkGraph = memo(function NetworkGraph({
         labelFitRef.current = null;
       }
       nodeTypeByLabel.current.clear();
-      deviceTypeByLabel.current.clear();
+      identityByLabel.current.clear();
+      serviceByLabel.current.clear();
       contestedByLabel.current.clear();
       graph.forEachNode((node, attrs) => {
-        nodeTypeByLabel.current.set(node, attrs['nodeType'] as string ?? 'unknown');
-        deviceTypeByLabel.current.set(node, attrs['deviceType'] as string ?? '');
+        nodeTypeByLabel.current.set(node, (attrs['nodeType'] as string) ?? 'unknown');
+        identityByLabel.current.set(node, (attrs['identityKey'] as string) ?? 'UNKNOWN');
+        const service = (attrs['serviceRoles'] as string[] | undefined)?.[0];
+        if (service) serviceByLabel.current.set(node, service);
         if (attrs['identityContested']) contestedByLabel.current.set(node, true);
       });
     });
@@ -1144,16 +1284,18 @@ export const NetworkGraph = memo(function NetworkGraph({
     // uses to draw a solid-colored circle over the hovered node. This removes
     // the built-in hover highlight while keeping our canvas overdraw intact.
     sigma.on('afterRender', () => {
-      const gl = (sigma as unknown as { webGLContexts: { hoverNodes: WebGLRenderingContext } }).webGLContexts?.hoverNodes;
+      const gl = (sigma as unknown as { webGLContexts: { hoverNodes: WebGLRenderingContext } })
+        .webGLContexts?.hoverNodes;
       if (gl) gl.clear(gl.COLOR_BUFFER_BIT);
     });
-
 
     // Override background color via the canvas element behind WebGL
     const canvas = containerRef.current.querySelector('canvas');
     // In the network map the group boxes sit under the graph, so its canvas stays clear (the
     // wrapper behind it carries the same background colour).
-    if (canvas) (canvas as HTMLCanvasElement).style.background = layoutType === 'grouped' ? 'transparent' : bgColor;
+    if (canvas)
+      (canvas as HTMLCanvasElement).style.background =
+        layoutType === 'grouped' ? 'transparent' : bgColor;
 
     // ── Events ────────────────────────────────────────────────────────────────
 
@@ -1169,7 +1311,10 @@ export const NetworkGraph = memo(function NetworkGraph({
 
     sigma.on('clickNode', ({ node, event }) => {
       // Suppress click when the mousedown was part of a drag gesture
-      if (suppressNextClick) { suppressNextClick = false; return; }
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
 
       const original = nodesRef.current.find(n => n.id === node);
       if (!original) return;
@@ -1223,13 +1368,21 @@ export const NetworkGraph = memo(function NetworkGraph({
     resetLayoutRef.current = () => {
       setNodesMoved(false);
       if (layoutType === 'grouped') {
-        applyGroupedLayout(sigma, nodesRef.current, groupingRef.current, groupLayoutRef, edgeRoutingRef.current);
+        applyGroupedLayout(
+          sigma,
+          nodesRef.current,
+          groupingRef.current,
+          groupLayoutRef,
+          edgeRoutingRef.current
+        );
         sigma.refresh();
       } else if (layoutType === 'hierarchicalTd') {
         setLayouting(true);
         applyHierarchicalLayout(graph, layoutWorkerRef.current!)
           .then(() => !cancelled && sigma.refresh())
-          .catch(err => !cancelled && console.error('[NetworkGraph] hierarchical layout failed:', err))
+          .catch(
+            err => !cancelled && console.error('[NetworkGraph] hierarchical layout failed:', err)
+          )
           .finally(() => !cancelled && setLayouting(false));
       } else {
         circular.assign(graph, { scale: 1 });
@@ -1247,21 +1400,23 @@ export const NetworkGraph = memo(function NetworkGraph({
       });
     } else if (layoutType === 'hierarchicalTd') {
       setLayouting(true);
-      applyHierarchicalLayout(graph, layoutWorkerRef.current!).then(() => {
-        if (cancelled) return;
-        sigma.refresh();
-        sigma.getCamera().animate({ ratio: 1 }, { duration: 400 });
-        setLayouting(false);
-        revealCanvas();
-        requestAnimationFrame(() => onLayoutCompleteRef.current?.());
-      }).catch(err => {
-        if (cancelled) return;
-        console.error('[NetworkGraph] hierarchical layout failed:', err);
-        setLayouting(false);
-        // Show what there is and let a waiting report capture go on, rather than time out.
-        revealCanvas();
-        requestAnimationFrame(() => onLayoutCompleteRef.current?.());
-      });
+      applyHierarchicalLayout(graph, layoutWorkerRef.current!)
+        .then(() => {
+          if (cancelled) return;
+          sigma.refresh();
+          sigma.getCamera().animate({ ratio: 1 }, { duration: 400 });
+          setLayouting(false);
+          revealCanvas();
+          requestAnimationFrame(() => onLayoutCompleteRef.current?.());
+        })
+        .catch(err => {
+          if (cancelled) return;
+          console.error('[NetworkGraph] hierarchical layout failed:', err);
+          setLayouting(false);
+          // Show what there is and let a waiting report capture go on, rather than time out.
+          revealCanvas();
+          requestAnimationFrame(() => onLayoutCompleteRef.current?.());
+        });
     } else {
       // Circular layout — synchronous, applied before first render so there
       // is no visible jump from random positions to laid-out positions.
@@ -1328,9 +1483,9 @@ export const NetworkGraph = memo(function NetworkGraph({
         edgeColorMode === 'volume'
           ? volumeColor((attrs.totalBytes as number) ?? 0)
           : edgeColorMode === 'application'
-            ? ((attrs.appName as string)
-                ? getAppColor(attrs.appName as string)
-                : DEFAULT_EDGE_COLOR)
+            ? (attrs.appName as string)
+              ? getAppColor(attrs.appName as string)
+              : DEFAULT_EDGE_COLOR
             : getProtocolColor((attrs.protocol as string) ?? '')
       );
     });
@@ -1347,7 +1502,8 @@ export const NetworkGraph = memo(function NetworkGraph({
     const camera = sigmaRef.current?.getCamera();
     if (!camera) return;
     const { x, y, ratio } = camera.getState();
-    const fitted = Math.abs(x - 0.5) < 1e-3 && Math.abs(y - 0.5) < 1e-3 && Math.abs(ratio - 1) < 1e-3;
+    const fitted =
+      Math.abs(x - 0.5) < 1e-3 && Math.abs(y - 0.5) < 1e-3 && Math.abs(ratio - 1) < 1e-3;
     if (fitted) {
       // Two presses that changed nothing, close together: point the user at fullscreen.
       const now = Date.now();
@@ -1381,7 +1537,13 @@ export const NetworkGraph = memo(function NetworkGraph({
         ref={groupsCanvasRef}
         className="network-graph-groups"
         aria-hidden="true"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+        }}
       />
       <div className="network-graph-canvas" ref={containerRef} />
       {/* Traffic dots, drawn over the graph; clicks go through to it. */}
@@ -1389,15 +1551,21 @@ export const NetworkGraph = memo(function NetworkGraph({
         ref={particlesRef}
         className="network-graph-particles"
         aria-hidden="true"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+        }}
       />
 
       {/* Empty-state overlay — sits on top when there is nothing to show */}
       {nodes.length === 0 && (
         <div className="network-graph-empty" style={{ position: 'absolute', inset: 0 }}>
-          <i className="bi bi-diagram-3" style={{ fontSize: '4rem', opacity: 0.3 }} />
-          <h5 className="mt-3 text-muted">No Network Data Available</h5>
-          <p className="text-muted">
+          <WorkflowIcon style={{ fontSize: '4rem', opacity: 0.3 }} aria-hidden="true" />
+          <h5 className="mt-4 text-muted-foreground">No Network Data Available</h5>
+          <p className="text-muted-foreground">
             {activeFilterCount > 0
               ? 'No nodes match the current filters.'
               : 'Upload a pcap file to visualize network topology'}
@@ -1416,11 +1584,16 @@ export const NetworkGraph = memo(function NetworkGraph({
             aria-label="Reset positions: put dragged nodes back"
             onClick={() => resetLayoutRef.current?.()}
           >
-            <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
+            <RotateCcwIcon aria-hidden="true" />
           </button>
         )}
-        <button className="ng-ctrl-btn" title="Fit view" aria-label="Fit view" onClick={handleFitView}>
-          <i className="bi bi-bounding-box-circles" aria-hidden="true" />
+        <button
+          className="ng-ctrl-btn"
+          title="Fit view"
+          aria-label="Fit view"
+          onClick={handleFitView}
+        >
+          <BoxSelectIcon aria-hidden="true" />
         </button>
         {onLayoutChange && (
           <>
@@ -1430,7 +1603,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Circular layout: devices around a ring, spread out so none overlap"
               onClick={() => onLayoutChange('circular')}
             >
-              <i className="bi bi-diagram-2" aria-hidden="true" />
+              <NetworkIcon aria-hidden="true" />
             </button>
             <button
               className={`ng-ctrl-btn${layoutType === 'hierarchicalTd' ? ' active' : ''}`}
@@ -1438,7 +1611,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Hierarchical layout: layered top to bottom by who talks to whom"
               onClick={() => onLayoutChange('hierarchicalTd')}
             >
-              <i className="bi bi-diagram-3" aria-hidden="true" />
+              <WorkflowIcon aria-hidden="true" />
             </button>
             <button
               className={`ng-ctrl-btn${layoutType === 'grouped' ? ' active' : ''}`}
@@ -1446,7 +1619,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Network map: grouped by network. Drag a device onto another box to move it there"
               onClick={() => onLayoutChange('grouped')}
             >
-              <i className="bi bi-grid-1x2" aria-hidden="true" />
+              <LayoutDashboardIcon aria-hidden="true" />
             </button>
           </>
         )}
@@ -1454,12 +1627,11 @@ export const NetworkGraph = memo(function NetworkGraph({
           <button
             className={`ng-ctrl-btn${activeFilterCount > 0 ? ' active' : ''}`}
             title="Filters"
+            aria-label="Filters"
             onClick={onFilterClick}
           >
-            <i className="bi bi-funnel" />
-            {activeFilterCount > 0 && (
-              <span className="ng-filter-badge">{activeFilterCount}</span>
-            )}
+            <FunnelIcon aria-hidden="true" />
+            {activeFilterCount > 0 && <span className="ng-filter-badge">{activeFilterCount}</span>}
           </button>
         )}
       </div>
@@ -1467,7 +1639,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       {/* ── Layout spinner ───────────────────────────────────────────────── */}
       {layouting && (
         <div className="ng-layouting">
-          <Spinner animation="border" size="sm" className="text-secondary me-2" />
+          <Spinner animation="border" size="sm" className="text-muted-foreground mr-2" />
           Computing layout…
         </div>
       )}
@@ -1475,15 +1647,20 @@ export const NetworkGraph = memo(function NetworkGraph({
       {/* ── Hidden neighbor tooltip ──────────────────────────────────────── */}
       {tooltipPos && hiddenNeighbors.length > 0 && (
         <div className="nf-hidden-tooltip" style={{ left: tooltipPos.x, top: tooltipPos.y }}>
-          <div className="nf-hidden-tooltip-title">Hidden neighbors ({hiddenNeighbors.length})</div>
+          <div className="nf-hidden-tooltip-title font-semibold text-[rgba(201,_209,_217,_0.55)] mb-1 uppercase text-[10px] tracking-[0.05em]">
+            Hidden neighbors ({hiddenNeighbors.length})
+          </div>
           <ul className="nf-hidden-tooltip-list">
             {hiddenNeighbors.slice(0, 10).map(n => (
               <li key={n.id}>
-                {n.data.ip}{n.data.hostname ? ` (${n.data.hostname})` : ''}
+                {n.data.ip}
+                {n.data.hostname ? ` (${n.data.hostname})` : ''}
               </li>
             ))}
             {hiddenNeighbors.length > 10 && (
-              <li className="nf-hidden-tooltip-more">+{hiddenNeighbors.length - 10} more</li>
+              <li className="nf-hidden-tooltip-more text-[rgba(201,_209,_217,_0.5)]! [font-family:inherit]! italic">
+                +{hiddenNeighbors.length - 10} more
+              </li>
             )}
           </ul>
         </div>
@@ -1497,42 +1674,49 @@ export const NetworkGraph = memo(function NetworkGraph({
         role="group"
         aria-label="Legend: click an entry to highlight it"
       >
-        {/* Specific service nodeTypes present in this graph */}
-        {Object.entries(NODE_TYPE_CONFIG)
-          .filter(([type]) => !GENERIC_NODE_TYPES.has(type) && type !== 'cluster' &&
-            nodes.some(n => !n.data.isCluster && (n.data.nodeType ?? 'unknown') === type))
-          .map(([type, cfg]) => (
-            <LegendButton key={type} focus={legendFocus} value={{ kind: 'node', key: `type:${type}` }} onPick={setLegendFocus}>
-              <i className={`bi ${cfg.icon} ng-legend-icon`} style={{ color: cfg.color }} aria-hidden="true" />
-              <span className="ng-legend-label">{cfg.label}</span>
-            </LegendButton>
-          ))}
-        {/* Device types present among generic (client/unknown) nodes */}
-        {DEVICE_TYPES
-          .filter(dt => dt !== 'UNKNOWN' &&
-            nodes.some(n => GENERIC_NODE_TYPES.has(n.data.nodeType ?? 'unknown') && n.data.deviceType === dt))
-          .map(dt => (
-            <LegendButton key={dt} focus={legendFocus} value={{ kind: 'node', key: `device:${dt}` }} onPick={setLegendFocus}>
-              {/*
-                Swatch matches what the node actually renders. Generic nodes (client/unknown) now
-                take their colour from NODE_TYPE_CONFIG[nodeType], not from deviceTypeColor — so
-                using the device colour here would advertise a colour no node shows (#521 review).
-                The device icon still distinguishes IoT from Mobile; the colour follows the node.
-              */}
-              <i
-                className={`bi ${deviceTypeIcon(dt)} ng-legend-icon`}
-                style={{ color: NODE_TYPE_CONFIG['client'].color }}
+        {/* Identities present: the colour and icon each node draws (#499) */}
+        {[...DEVICE_TYPES, 'VIRTUAL_ADDRESS']
+          .filter(key => nodes.some(n => !n.data.isCluster && nodeIdentityKey(n.data) === key))
+          .map(key => (
+            <LegendButton
+              key={key}
+              focus={legendFocus}
+              value={{ kind: 'node', key: `id:${key}` }}
+              onPick={setLegendFocus}
+            >
+              <Icon
+                name={deviceTypeIcon(key)}
+                style={{ color: deviceTypeColor(key) }}
                 aria-hidden="true"
+                className="ng-legend-icon"
               />
-              <span className="ng-legend-label">{deviceTypeLabel(dt)}</span>
+              <span className="ng-legend-label">{deviceTypeLabel(key)}</span>
             </LegendButton>
           ))}
-        {/* Fallback: show Unknown only if generic nodes exist with no specific deviceType */}
-        {nodes.some(n => GENERIC_NODE_TYPES.has(n.data.nodeType ?? 'unknown') && (!n.data.deviceType || n.data.deviceType === 'UNKNOWN')) && (
-          <LegendButton focus={legendFocus} value={{ kind: 'node', key: 'unknown' }} onPick={setLegendFocus}>
-            <i className="bi bi-question-circle ng-legend-icon" style={{ color: NODE_TYPE_CONFIG['unknown'].color }} aria-hidden="true" />
-            <span className="ng-legend-label">Unknown</span>
-          </LegendButton>
+        {/* Services present: the badge on a node's rim */}
+        {SERVICE_ROLES.some(role => nodes.some(n => n.data.serviceRoles?.includes(role))) && (
+          <>
+            <div className="ng-legend-divider" />
+            <div className="ng-legend-heading">Services</div>
+            {SERVICE_ROLES.filter(role => nodes.some(n => n.data.serviceRoles?.includes(role))).map(
+              role => (
+                <LegendButton
+                  key={role}
+                  focus={legendFocus}
+                  value={{ kind: 'node', key: `svc:${role}` }}
+                  onPick={setLegendFocus}
+                >
+                  <Icon
+                    name={serviceRoleIcon(role)}
+                    style={{ color: 'var(--tp-text-muted)' }}
+                    aria-hidden="true"
+                    className="ng-legend-icon"
+                  />
+                  <span className="ng-legend-label">{serviceRoleLabel(role)}</span>
+                </LegendButton>
+              )
+            )}
+          </>
         )}
 
         {/* ── Edge-protocol colours — line swatches, driven by PROTOCOL_COLORS ── */}
@@ -1541,14 +1725,27 @@ export const NetworkGraph = memo(function NetworkGraph({
             <div className="ng-legend-divider" />
             <div className="ng-legend-heading">Edges</div>
             {protocolLegend.entries.map(({ color, label }) => (
-              <LegendButton key={color} focus={legendFocus} value={{ kind: 'edge', color }} onPick={setLegendFocus}>
+              <LegendButton
+                key={color}
+                focus={legendFocus}
+                value={{ kind: 'edge', color }}
+                onPick={setLegendFocus}
+              >
                 <span className="ng-legend-line" style={{ background: color }} aria-hidden="true" />
                 <span className="ng-legend-label">{label}</span>
               </LegendButton>
             ))}
             {protocolLegend.hasUnmapped && (
-              <LegendButton focus={legendFocus} value={{ kind: 'edge', color: DEFAULT_EDGE_COLOR }} onPick={setLegendFocus}>
-                <span className="ng-legend-line" style={{ background: DEFAULT_EDGE_COLOR }} aria-hidden="true" />
+              <LegendButton
+                focus={legendFocus}
+                value={{ kind: 'edge', color: DEFAULT_EDGE_COLOR }}
+                onPick={setLegendFocus}
+              >
+                <span
+                  className="ng-legend-line"
+                  style={{ background: DEFAULT_EDGE_COLOR }}
+                  aria-hidden="true"
+                />
                 <span className="ng-legend-label">Other</span>
               </LegendButton>
             )}
@@ -1566,7 +1763,7 @@ export const NetworkGraph = memo(function NetworkGraph({
 function blendColor(hex: string, bg: string, alpha: number): string {
   const parse = (h: string) => {
     let c = h.replace('#', '');
-    if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2]; // expand shorthand
+    if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; // expand shorthand
     return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
   };
   const [r1, g1, b1] = parse(hex);
@@ -1586,7 +1783,7 @@ function applyGroupedLayout(
   nodes: GraphNode[],
   grouping: Parameters<typeof buildGroupTree>[1],
   out: { current: GroupedLayout | null },
-  routing: EdgeRouting = 'bend',
+  routing: EdgeRouting = 'bend'
 ): void {
   const graph = sigma.getGraph();
   const present = nodes.filter(n => graph.hasNode(n.id));
@@ -1630,7 +1827,12 @@ function applyEdgeRouting(graph: Graph, layout: GroupedLayout, routing: EdgeRout
   if (routing === 'straight') return;
   const all: EdgeEnds[] = [];
   graph.forEachEdge((edge, attrs, source, target) => {
-    all.push({ key: edge, source, target, curvature: attrs['type'] === 'curved' ? ((attrs['curvature'] as number) ?? 0) : 0 });
+    all.push({
+      key: edge,
+      source,
+      target,
+      curvature: attrs['type'] === 'curved' ? ((attrs['curvature'] as number) ?? 0) : 0,
+    });
   });
   const pos = layout.positions;
   const routes: Map<string, Pt[]> = routing === 'lanes' ? routeOrthogonal(all, pos) : new Map();
@@ -1640,29 +1842,38 @@ function applyEdgeRouting(graph: Graph, layout: GroupedLayout, routing: EdgeRout
   });
   routes.forEach((route, edge) => {
     // Stored in graph coordinates (y up), ready for graphToViewport.
-    graph.mergeEdgeAttributes(edge, { ...keep(edge), route: route.map(p => ({ x: p.x, y: -p.y })), routedBy: 'lanes' });
+    graph.mergeEdgeAttributes(edge, {
+      ...keep(edge),
+      route: route.map(p => ({ x: p.x, y: -p.y })),
+      routedBy: 'lanes',
+    });
   });
-  const bends = bendEdges(all.filter(e => !routes.has(e.key)), pos);
+  const bends = bendEdges(
+    all.filter(e => !routes.has(e.key)),
+    pos
+  );
   bends.forEach((curvature, edge) => {
     graph.mergeEdgeAttributes(edge, { ...keep(edge), type: 'curved', curvature, routedBy: 'bend' });
   });
 }
 
-/** What a legend click picks out: a node type (`type:<nodeType>`, `device:<deviceType>`, `unknown`) or an edge colour. */
+/** What a legend click picks out: an identity (`id:<key>`), a service (`svc:<role>`) or an edge colour. */
 type LegendFocus = { kind: 'node'; key: string } | { kind: 'edge'; color: string };
 
-/** Mirrors how the legend lists node types: specific service types, else generic nodes by device type. */
-function legendNodeMatches(key: string, nodeType: string | undefined, deviceType: string | undefined): boolean {
-  const nt = nodeType ?? 'unknown';
-  if (key.startsWith('type:')) return nt === key.slice(5);
-  const generic = GENERIC_NODE_TYPES.has(nt);
-  if (key.startsWith('device:')) return generic && deviceType === key.slice(7);
-  return generic && (!deviceType || deviceType === 'UNKNOWN');
+/** Mirrors the legend: an identity (`id:<key>`) or a service a node runs (`svc:<role>`). */
+function legendNodeMatches(key: string, attrs: Record<string, unknown>): boolean {
+  if (attrs['isCluster']) return false;
+  if (key.startsWith('id:')) return attrs['identityKey'] === key.slice(3);
+  if (key.startsWith('svc:'))
+    return ((attrs['serviceRoles'] as string[] | undefined) ?? []).includes(key.slice(4));
+  return false;
 }
 
 function sameFocus(a: LegendFocus | null, b: LegendFocus): boolean {
   if (!a || a.kind !== b.kind) return false;
-  return a.kind === 'node' ? a.key === (b as { key: string }).key : a.color === (b as { color: string }).color;
+  return a.kind === 'node'
+    ? a.key === (b as { key: string }).key
+    : a.color === (b as { color: string }).color;
 }
 
 /** A legend entry: a toggle that highlights its nodes or edges; pressing it again clears. */
@@ -1679,7 +1890,12 @@ function LegendButton({
 }) {
   const on = sameFocus(focus, value);
   return (
-    <button type="button" className="ng-legend-item ng-legend-btn" aria-pressed={on} onClick={() => onPick(on ? null : value)}>
+    <button
+      type="button"
+      className="ng-legend-item ng-legend-btn"
+      aria-pressed={on}
+      onClick={() => onPick(on ? null : value)}
+    >
       {children}
     </button>
   );

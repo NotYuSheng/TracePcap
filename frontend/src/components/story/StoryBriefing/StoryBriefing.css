@@ -31,10 +31,6 @@
   overflow-y: auto;
 }
 
-.briefing-outline-label {
-  padding: 0 10px 6px;
-}
-
 .briefing-outline-item {
   display: flex;
   align-items: baseline;
@@ -64,7 +60,7 @@
 .briefing-outline-item:focus-visible,
 .briefing-ask:focus-visible,
 .briefing-link:focus-visible {
-  outline: 2px solid var(--sgds-primary, #5925dc);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -76,27 +72,12 @@
   overflow: hidden;
 }
 
-.briefing-dot {
-  width: 7px;
-  height: 7px;
-  transform: translateY(-1px);
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--tp-border, #d1d5db);
-}
-
 .briefing-dot-critical {
   background: #d92d20;
 }
 
 .briefing-dot-suspicious {
   background: #f79009;
-}
-
-.briefing-coverage {
-  margin-top: 18px;
-  padding: 12px 10px 0;
-  border-top: 1px solid var(--tp-border, #e3e6ec);
 }
 
 .briefing-coverage-bar {
@@ -113,7 +94,7 @@
 }
 
 .briefing-cov-out {
-  background: #d1d5db;
+  background: var(--border);
 }
 
 .briefing-cov-open {
@@ -121,14 +102,7 @@
 }
 
 .briefing-cov-none {
-  background: repeating-linear-gradient(135deg, transparent 0 3px, #d1d5db 3px 6px);
-}
-
-.briefing-coverage-text {
-  margin-top: 6px;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--tp-text-muted, #525a68);
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 6px);
 }
 
 .briefing-link {
@@ -141,9 +115,28 @@
 }
 
 /* Reading column. */
+/* The document on a plain white area, edge to edge: from halfway across the gap after the outline
+   to the page's right edge and bottom, and up to the capture header, so the outline reads as a
+   sidebar on the grey page. The negative margins undo .analysis-body's padding (20px 24px 32px);
+   the text keeps its measure. */
 .briefing-doc {
   min-width: 0;
+  background: var(--tp-surface, #fff);
+  margin: -20px -24px -32px -20px;
+  padding: 24px 24px 32px 20px;
+  min-height: calc(100vh - var(--tp-header-h, 81px));
+}
+
+.briefing-doc > * {
   max-width: 980px;
+}
+
+@media (max-width: 1199.98px) {
+  /* The outline is hidden here: the white area takes the whole width, from the top. */
+  .briefing-doc {
+    margin: -20px -24px -32px;
+    padding: 24px 24px 32px;
+  }
 }
 
 .briefing-part {
@@ -172,16 +165,6 @@
 
 .briefing-text {
   min-width: 0;
-}
-
-.briefing-headline {
-  margin: 12px 0 0;
-  font-size: 1.85rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--tp-text, #0b1220);
-  text-wrap: balance;
 }
 
 .briefing-h {
@@ -305,16 +288,6 @@
   gap: 4px;
 }
 
-.briefing-event {
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  gap: 14px;
-  padding: 10px 0 10px 12px;
-  border-left: 3px solid var(--tp-border, #e3e6ec);
-  font-size: 0.88rem;
-  line-height: 1.55;
-}
-
 .briefing-event-critical {
   border-left-color: #d92d20;
 }
@@ -396,42 +369,11 @@
   display: block;
 }
 
-.briefing-stopped {
-  margin: 10px 0 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--tp-bg-subtle, #f5f6f8);
-  font-size: 0.8rem;
-  color: var(--tp-text, #374151);
-}
-
-.briefing-steps {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0 0 0 12px;
-  border-left: 2px solid var(--tp-primary-subtle, #ede9fe);
-}
-
-.briefing-step {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
-  padding: 5px 0;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: var(--tp-text, #374151);
-}
-
 .briefing-step-n {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.72rem;
   color: var(--tp-text-muted, #525a68);
   padding-top: 2px;
-}
-
-.briefing-step-summary {
-  display: block;
-  color: var(--tp-text-muted, #525a68);
 }
 
 /* Where the checks stand, under the headline. */
@@ -454,23 +396,11 @@
   min-width: 100px;
 }
 
-.briefing-stand-label {
-  font-weight: 600;
-}
-
 .briefing-lede-quiet {
   font-weight: 400;
   font-size: 0.9rem;
   color: var(--tp-text-muted, #525a68);
   margin: 0 0 14px;
-}
-
-.briefing-h .briefing-info {
-  margin-left: 6px;
-  font-size: 0.85rem;
-  line-height: 1;
-  vertical-align: 2px;
-  color: var(--tp-text-muted, #525a68);
 }
 
 /* Evidence under a part, and every list of rows: dot, what, where. */
@@ -553,13 +483,6 @@ button.briefing-row:hover .briefing-row-what {
   text-align: right;
 }
 
-.briefing-row-detail {
-  margin: -2px 0 8px 20px;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--tp-text-muted, #525a68);
-}
-
 .briefing-row-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -581,9 +504,6 @@ button.briefing-row:hover .briefing-row-what {
   flex-shrink: 0;
   transform: translateY(-1px);
 }
-
-
-
 
 .briefing-meter {
   display: block;
@@ -617,12 +537,6 @@ button.briefing-row:hover .briefing-row-what {
   text-decoration: underline;
 }
 
-.briefing-quiet {
-  margin: 6px 0;
-  font-size: 0.82rem;
-  color: var(--tp-text-muted, #525a68);
-}
-
 .briefing-filters {
   display: flex;
   flex-wrap: wrap;
@@ -634,12 +548,6 @@ button.briefing-row:hover .briefing-row-what {
 .briefing-filters .briefing-search {
   width: 280px;
   max-width: 100%;
-}
-
-.briefing-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .briefing-chip {
@@ -667,23 +575,13 @@ button.briefing-row:hover .briefing-row-what {
 .briefing-chip:focus-visible,
 .briefing-row:focus-visible,
 .briefing-hyp:focus-visible {
-  outline: 2px solid var(--sgds-primary, #5925dc);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
 /* The traffic strip under What happened, with the events pinned on it. */
 .briefing-strip-wrap {
   margin-top: 14px;
-}
-
-.briefing-strip {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 1px;
-  height: 72px;
-  padding-top: 14px;
-  border-bottom: 1px solid var(--tp-border, #d5d9e1);
 }
 
 .briefing-bar {
@@ -719,6 +617,8 @@ button.briefing-row:hover .briefing-row-what {
 
 .briefing-pin-suspicious {
   background: #f79009;
+  /* White on amber is too faint to read; dark brown keeps the number legible in both themes. */
+  color: #3a2300;
 }
 
 .briefing-pin-normal {
@@ -734,10 +634,6 @@ button.briefing-row:hover .briefing-row-what {
   color: var(--tp-text-muted, #525a68);
 }
 
-.briefing-chart {
-  margin-top: 10px;
-}
-
 .briefing-event-n {
   display: inline-block;
   width: 16px;
@@ -751,6 +647,9 @@ button.briefing-row:hover .briefing-row-what {
   line-height: 16px;
   text-align: center;
   vertical-align: 1px;
+}
+.briefing-event-n.briefing-pin-suspicious {
+  color: #3a2300;
 }
 
 /* Traffic make-up. */
@@ -771,14 +670,6 @@ button.briefing-row:hover .briefing-row-what {
   gap: 14px 28px;
 }
 
-.briefing-checks {
-  margin-top: 14px;
-}
-
-.briefing-legacy {
-  margin-top: 12px;
-}
-
 [data-theme='dark'] .briefing-tag-critical {
   background: rgb(248 113 113 / 16%);
   color: #fca5a5;
@@ -792,11 +683,9 @@ button.briefing-row:hover .briefing-row-what {
 [data-theme='dark'] .briefing-cov-out {
   background: #4b5563;
 }
-
 [data-theme='dark'] .briefing-cov-none {
   background: repeating-linear-gradient(135deg, transparent 0 3px, #4b5563 3px 6px);
 }
-
 @media (max-width: 1199.98px) {
   .briefing {
     grid-template-columns: minmax(0, 1fr);

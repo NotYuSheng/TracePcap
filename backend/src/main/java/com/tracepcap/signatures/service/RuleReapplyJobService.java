@@ -76,9 +76,9 @@ public class RuleReapplyJobService {
     UUID id = UUID.randomUUID();
     String actor = currentActor.username(); // the worker thread has no request to ask
     jdbc.update(
-        "INSERT INTO rule_reapply_jobs (id, file_id, status, total, requested_by, created_at, kind)"
-            + " VALUES (?, ?, 'RUNNING', ?, ?, ?, 'REAPPLY')",
-        id, fileId, targets.size(), actor, Timestamp.valueOf(LocalDateTime.now()));
+        "INSERT INTO rule_reapply_jobs (id, file_id, status, total, requested_by, created_at, kind, owner_instance)"
+            + " VALUES (?, ?, 'RUNNING', ?, ?, ?, 'REAPPLY', ?)",
+        id, fileId, targets.size(), actor, Timestamp.valueOf(LocalDateTime.now()), me());
     Map<String, Object> after = new LinkedHashMap<>();
     after.put("captures", targets.size());
     if (fileId != null) after.put("fileId", fileId.toString());
@@ -111,8 +111,8 @@ public class RuleReapplyJobService {
       UUID id = UUID.randomUUID();
       List<UUID> rules = what == RuleSyncService.FollowUp.RECHECK ? changed.recheckRules() : List.of();
       jdbc.update(
-          "INSERT INTO rule_reapply_jobs (id, file_id, file_ids, rule_ids, status, total, requested_by, created_at, kind)"
-              + " VALUES (?, ?, ?, ?, 'RUNNING', ?, ?, ?, ?)",
+          "INSERT INTO rule_reapply_jobs (id, file_id, file_ids, rule_ids, status, total, requested_by, created_at, kind, owner_instance)"
+              + " VALUES (?, ?, ?, ?, 'RUNNING', ?, ?, ?, ?, ?)",
           ps -> {
             ps.setObject(1, id);
             ps.setObject(2, targets.size() == 1 ? targets.get(0) : null);
@@ -122,6 +122,7 @@ public class RuleReapplyJobService {
             ps.setString(6, changed.actor());
             ps.setTimestamp(7, Timestamp.valueOf(LocalDateTime.now()));
             ps.setString(8, what.name());
+            ps.setObject(9, me());
           });
       start.add(() -> submitFollowUp(id, targets, what, rules, changed.actor()));
     });
@@ -218,23 +219,65 @@ public class RuleReapplyJobService {
    */
   @EventListener(ApplicationReadyEvent.class)
   public void markInterrupted() {
+    if (clusterLock != null) clusterLock.runAlone("orphaned-rule-jobs", this::recoverOrphans);
+    else recoverOrphans();
+  }
+
+  /**
+   * A peer can stop while this instance runs on (#1391): its jobs are found here too, on one
+   * instance, not only when something restarts.
+   */
+  @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 120_000, initialDelay = 120_000)
+  public void recoverOrphanedJobs() {
+    if (clusterLock != null) clusterLock.runAlone("orphaned-rule-jobs", this::recoverOrphans);
+  }
+
+  /** Jobs left RUNNING by an instance that's gone (or by one before owners were recorded). */
+  private static final String ORPHANED = " status = 'RUNNING' AND (owner_instance IS NULL OR NOT (owner_instance = ANY (CAST(? AS uuid[]))))";
+
+  private void recoverOrphans() {
+    String alive = aliveArray();
     int n =
         jdbc.update(
             "UPDATE rule_reapply_jobs SET status = 'INTERRUPTED', finished_at = ?"
-                + " WHERE status = 'RUNNING' AND kind = 'REAPPLY'",
-            Timestamp.valueOf(LocalDateTime.now()));
+                + " WHERE kind = 'REAPPLY' AND" + ORPHANED,
+            Timestamp.valueOf(LocalDateTime.now()), alive);
     if (n > 0) log.warn("{} re-apply job(s) were interrupted by a restart; start Re-apply again to finish", n);
     for (RuleReapplyJobDto job :
-        jdbc.query("SELECT * FROM rule_reapply_jobs WHERE status = 'RUNNING' AND kind <> 'REAPPLY' ORDER BY created_at", MAPPER)) {
+        jdbc.query("SELECT * FROM rule_reapply_jobs WHERE kind <> 'REAPPLY' AND" + ORPHANED + " ORDER BY created_at",
+            MAPPER, alive)) {
       List<UUID> targets = job.getFileIds() != null ? job.getFileIds() : List.of();
-      jdbc.update(
+      // Claimed by this instance, so no other one runs it again too.
+      int claimed = jdbc.update(
           "UPDATE rule_reapply_jobs SET done = 0, failed = 0, reclassified_count = 0, stale_labels_count = 0,"
-              + " reclassified = NULL WHERE id = ?",
-          job.getId());
+              + " reclassified = NULL, owner_instance = ? WHERE id = ? AND" + ORPHANED,
+          me(), job.getId(), alive);
+      if (claimed == 0) continue;
       log.warn("Rule follow-up job {} was cut short by a restart; running it again on {} capture(s)", job.getId(), targets.size());
       submitFollowUp(
           job.getId(), targets, RuleSyncService.FollowUp.valueOf(job.getKind()), ruleIds(job.getId()), job.getRequestedBy());
     }
+  }
+
+  // ── Which instance runs a job (#1391); absent in tests: one instance, as before. ──
+
+  private com.tracepcap.common.db.InstanceRegistry instances;
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setInstances(com.tracepcap.common.db.InstanceRegistry instances, com.tracepcap.common.db.ClusterLock clusterLock) {
+    this.instances = instances;
+    this.clusterLock = clusterLock;
+  }
+
+  private UUID me() {
+    return instances != null ? instances.id() : null;
+  }
+
+  /** The live instances, as a Postgres {@code uuid[]} literal. */
+  private String aliveArray() {
+    java.util.Set<UUID> alive = instances != null ? instances.alive() : java.util.Set.of();
+    return "{" + String.join(",", alive.stream().map(UUID::toString).toList()) + "}";
   }
 
   @PreDestroy

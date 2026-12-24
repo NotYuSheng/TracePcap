@@ -1,6 +1,8 @@
 import { displayTimeZone } from '@/utils/formatters/time';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
 import { useEffect, useState, type MutableRefObject } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Check } from '@components/common/Check';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -9,6 +11,7 @@ import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { AnalysisData } from '@/types';
 import type { NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
 import { captureNetworkMap } from './captureNetworkMap';
+import { usePermission } from '@/features/me/useMe';
 import {
   BRIEFING,
   ROWS,
@@ -18,6 +21,7 @@ import {
   type ReportSection,
 } from './reportSections';
 import './ReportDrawer.css';
+import { FileTextIcon } from 'lucide-react';
 
 interface ReportDrawerProps {
   show: boolean;
@@ -55,6 +59,7 @@ export function ReportDrawer({
   const [extraction, setExtraction] = useState<boolean | null>(null);
   const [kind, setKind] = useState<ReportKind>('briefing');
   const [chosen, setChosen] = useState<Set<ReportSection>>(new Set(BRIEFING));
+  const viewRendered = usePermission('VIEW_RENDERED_SESSIONS');
   const [mapMode, setMapMode] = useState<'asLeft' | 'whole'>('whole');
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,9 +84,13 @@ export function ReportDrawer({
   const unavailable = new Set<ReportSection>();
   if (!hasStory) unavailable.add('STORY');
   if (extraction === false) unavailable.add('EXTRACTED_FILES');
+  if (extraction === false || !viewRendered.allowed) unavailable.add('RENDERED');
   const why: Partial<Record<ReportSection, string>> = {
     STORY: 'Not written yet',
     EXTRACTED_FILES: 'Extraction was off',
+    RENDERED: !viewRendered.allowed
+      ? 'Needs “See pages and emails as rendered”'
+      : 'Extraction was off',
   };
 
   // Opening starts from the briefing, the map as left when the Network tab was used.
@@ -128,7 +137,11 @@ export function ReportDrawer({
           networkId,
           summary,
           shown: asLeft
-            ? { nodes: state.filteredNodes, edges: state.filteredEdges, deviceLinks: state.deviceLinks }
+            ? {
+                nodes: state.filteredNodes,
+                edges: state.filteredEdges,
+                deviceLinks: state.deviceLinks,
+              }
             : undefined,
         });
         caption = mapCaption(asLeft, state.activeFilterLabels, state.nodeLimitNote);
@@ -168,7 +181,9 @@ export function ReportDrawer({
           recommendedAppMemoryMb: (data.recommendedAppMemoryMb as number | null) ?? null,
         });
       } else {
-        setError(e instanceof Error && !raw ? e.message : 'The report couldn’t be built. Try again.');
+        setError(
+          e instanceof Error && !raw ? e.message : 'The report couldn’t be built. Try again.'
+        );
       }
     } finally {
       setStep(null);
@@ -183,33 +198,33 @@ export function ReportDrawer({
       titleId="report-drawer-title"
       footer={
         <div className="report-drawer-footer">
-          <span className="text-muted small" aria-live="polite">
+          <span className="text-muted-foreground text-sm" aria-live="polite">
             {step ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 {step}
               </>
             ) : null}
           </span>
-          <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={busy}>
+          <Button variant="outline" size="sm" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={download} disabled={busy || chosen.size === 0}>
-            <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
+          <Button size="sm" onClick={download} disabled={busy || chosen.size === 0}>
+            <FileTextIcon aria-hidden="true" className="mr-1" />
             Download PDF
           </Button>
         </div>
       }
     >
       {error && (
-        <Alert variant="danger" className="mb-3" dismissible onClose={() => setError(null)}>
+        <Alert variant="danger" className="mb-4" dismissible onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
       {memoryError && (
-        <Alert variant="danger" className="mb-3" dismissible onClose={() => setMemoryError(null)}>
-          <p className="mb-1 fw-semibold">The report is too large for this deployment</p>
-          <p className="mb-0 small">
+        <Alert variant="danger" className="mb-4" dismissible onClose={() => setMemoryError(null)}>
+          <p className="mb-1 font-semibold">The report is too large for this deployment</p>
+          <p className="mb-0 text-sm">
             The network map was <strong>{memoryError.attemptedSizeMb} MB</strong>.{' '}
             {memoryError.recommendedAppMemoryMb ? (
               <>
@@ -248,7 +263,7 @@ export function ReportDrawer({
           const off = unavailable.has(r.key);
           return (
             <div key={r.key} className={`report-drawer-row${off ? ' is-off' : ''}`}>
-              <Form.Check
+              <Check
                 type="checkbox"
                 id={`report-${r.key}`}
                 label={r.label}
@@ -309,10 +324,17 @@ function ReportChoice({
 }) {
   return (
     <label className={`report-drawer-choice${checked ? ' is-on' : ''}${disabled ? ' is-off' : ''}`}>
-      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} />
+      <input
+        type="radio"
+        className={CHECK_BOX_CLASS}
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
       <span>
         <b>{title}</b>
-        <span className="report-drawer-hint d-block">{detail}</span>
+        <span className="report-drawer-hint block">{detail}</span>
       </span>
     </label>
   );

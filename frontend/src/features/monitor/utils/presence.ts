@@ -4,7 +4,12 @@ import type { CSSProperties } from 'react';
 import type { AbsentEntity, NetworkSettings, NetworkSnapshot } from '../types/monitor.types';
 
 /** Today's behaviour, and what every network has until configured (#488). */
-export const DEFAULT_NETWORK_SETTINGS: NetworkSettings = { inactivityMode: 'SNAPSHOTS', inactivityThreshold: 1 };
+export const DEFAULT_NETWORK_SETTINGS: NetworkSettings = {
+  inactivityMode: 'SNAPSHOTS',
+  inactivityThreshold: 1,
+  volumeSpikeRatio: 5,
+  volumeSpikeMinBytes: 1_048_576,
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -43,7 +48,11 @@ export function presenceOf(
 }
 
 /** Badge styling for something not in the latest capture: struck through if gone, dashed if quiet. */
-export function absentBadge(entity: AbsentEntity): { className: string; style: CSSProperties; title: string } {
+export function absentBadge(entity: AbsentEntity): {
+  className: string;
+  style: CSSProperties;
+  title: string;
+} {
   if (entity.presence === 'quiet') {
     return {
       className: 'py-0 px-1',
@@ -52,7 +61,7 @@ export function absentBadge(entity: AbsentEntity): { className: string; style: C
     };
   }
   return {
-    className: 'text-decoration-line-through border-0 py-0 px-1',
+    className: 'line-through border-0 py-0 px-1',
     style: { fontSize: '0.75em', opacity: 0.5 },
     title: `No longer seen. Last seen in ${entity.lastSeenFileName}`,
   };

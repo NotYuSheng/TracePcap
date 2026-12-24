@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Alert } from '@components/common/Alert';
 import type { ServiceTabConfig, ServiceLogCellContext } from '@/features/network/serviceTabs';
 import './ServiceLogTab.css';
+import { Spinner } from '@components/common/Spinner/Spinner';
+import { ShieldAlertIcon } from 'lucide-react';
 
 interface ServiceLogTabProps {
   fileId: string;
@@ -27,7 +29,7 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
       fileId,
       openPacket: frame => navigate(`/analysis/${fileId}/conversations?packet=${frame}`),
     }),
-    [fileId, navigate],
+    [fileId, navigate]
   );
 
   useEffect(() => {
@@ -36,22 +38,34 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     setError(null);
     config
       .fetchDetail(fileId, ip)
-      .then(d => { if (active) setDetail(d); })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Failed to load'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then(d => {
+        if (active) setDetail(d);
+      })
+      .catch(e => {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to load');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [fileId, ip, config]);
 
   if (loading) {
     return (
-      <div className="text-center py-4">
-        <div className="spinner-border spinner-border-sm text-primary" role="status" />
-        <p className="text-muted mt-2 small">Loading {config.label} activity…</p>
+      <div className="text-center py-6">
+        <Spinner size="sm" className="text-primary" />
+        <p className="text-muted-foreground mt-2 text-sm">Loading {config.label} activity…</p>
       </div>
     );
   }
   if (error) {
-    return <div className="alert alert-warning py-2 small mb-0">{error}</div>;
+    return (
+      <Alert variant="warning" className="py-2 text-sm mb-0">
+        {error}
+      </Alert>
+    );
   }
   if (!detail) return null;
 
@@ -70,39 +84,58 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     <div>
       {banner && (
         <Alert variant="danger" className="py-2">
-          <i className="bi bi-shield-exclamation me-2" />
+          <ShieldAlertIcon className="mr-2" aria-hidden="true" />
           {banner}
         </Alert>
       )}
       {infoFields.length > 0 && (
-        <dl className="row mb-2 small">
+        <dl className="grid grid-cols-12 gap-x-6 mb-2 text-sm">
           {infoFields.map(field => (
-            <div className="col-12 d-flex gap-2 mb-1" key={field.label}>
-              <dt className="text-muted" style={{ minWidth: 130, flexShrink: 0 }}>{field.label}</dt>
+            <div className="col-span-12 flex gap-2 mb-1" key={field.label}>
+              <dt className="text-muted-foreground" style={{ minWidth: 130, flexShrink: 0 }}>
+                {field.label}
+              </dt>
               <dd className="mb-0">{field.value}</dd>
             </div>
           ))}
         </dl>
       )}
-      <p className="text-muted small mb-2">{config.getSummary(detail)}</p>
+      <p className="text-muted-foreground text-sm mb-2">{config.getSummary(detail)}</p>
       {rows.length > 0 && (
         <ul className="svc-list" aria-label={`${config.label} activity`}>
           {rows.map((row, i) => (
-            <li key={i} className={`svc-item${config.rowTone?.(row) === 'danger' ? ' svc-item-danger' : ''}`}>
-              <div className="svc-item-head">
+            <li
+              key={i}
+              className={`svc-item py-2 px-3 border-t border-t-(--tp-border) text-[0.82rem] first:[border-top:0]${config.rowTone?.(row) === 'danger' ? ' svc-item-danger [box-shadow:inset_3px_0_0_#dc2626] bg-[rgb(220_38_38_/_5%)]' : ''}`}
+            >
+              <div className="svc-item-head flex items-baseline gap-2">
                 {lead.map(col => (
-                  <span key={col.header} className="svc-lead">{col.cell(row, cellCtx)}</span>
+                  <span key={col.header} className="svc-lead shrink-0">
+                    {col.cell(row, cellCtx)}
+                  </span>
                 ))}
-                <span className="svc-title">{title.map(col => <span key={col.header}>{col.cell(row, cellCtx)}</span>)}</span>
+                <span className="svc-title flex-1 min-w-0 wrap-anywhere">
+                  {title.map(col => (
+                    <span key={col.header}>{col.cell(row, cellCtx)}</span>
+                  ))}
+                </span>
                 {aside.map(col => (
-                  <span key={col.header} className="svc-aside">{col.cell(row, cellCtx)}</span>
+                  <span
+                    key={col.header}
+                    className="svc-aside shrink-0 text-(--tp-text-muted) tabular-nums"
+                  >
+                    {col.cell(row, cellCtx)}
+                  </span>
                 ))}
               </div>
               {meta.length > 0 && (
-                <div className="svc-item-meta">
+                <div className="svc-item-meta flex flex-wrap gap-y-0.5 gap-x-3.5 mt-[3px] text-[0.76rem] text-(--tp-text-muted)">
                   {meta.map(col => (
                     <span key={col.header} className="svc-meta">
-                      <span className="svc-meta-label">{col.header}</span> {col.cell(row, cellCtx)}
+                      <span className="svc-meta-label font-semibold text-(--tp-text-muted) uppercase text-[0.66rem] tracking-[0.04em]">
+                        {col.header}
+                      </span>{' '}
+                      {col.cell(row, cellCtx)}
                     </span>
                   ))}
                 </div>
@@ -112,7 +145,9 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
         </ul>
       )}
       {rows.length === 0 && (
-        <p className="text-muted small fst-italic mt-2 mb-0">No {config.label} activity recorded.</p>
+        <p className="text-muted-foreground text-sm italic mt-2 mb-0">
+          No {config.label} activity recorded.
+        </p>
       )}
     </div>
   );

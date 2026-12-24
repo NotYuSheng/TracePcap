@@ -77,6 +77,10 @@ public class LinkAnnouncementEntity {
   @Column(name = "native_vlan")
   private Integer nativeVlan;
 
+  /** For STP (#1463): the root bridge the BPDUs name, priority/extension/MAC. Null otherwise. */
+  @Column(name = "stp_root", length = 40)
+  private String stpRoot;
+
   /** Comma-joined. */
   @Column(length = 255)
   private String capabilities;

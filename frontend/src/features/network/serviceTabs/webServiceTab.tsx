@@ -5,30 +5,50 @@ import {
 } from '@/features/cluster/services/clusterApi';
 import type { ServiceTabConfig, ServiceLogInfoField } from './types';
 import { wholePercent } from '@/utils/formatters';
-
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ExternalLinkIcon } from 'lucide-react';
 
 function statusClass(status: number | null): string {
-  if (status == null) return 'text-muted';
-  if (status >= 500) return 'text-danger fw-semibold';
-  if (status >= 400) return 'text-warning-emphasis fw-semibold';
+  if (status == null) return 'text-muted-foreground';
+  if (status >= 500) return 'text-destructive font-semibold';
+  if (status >= 400) return 'text-amber-700 dark:text-amber-300 font-semibold';
   return 'text-success';
 }
 
 function infoFields(d: WebServerDetail): ServiceLogInfoField[] {
   const fields: ServiceLogInfoField[] = [];
   if (d.serverSoftware) {
-    fields.push({ label: 'Server', value: <span style={{ fontFamily: 'monospace' }}>{d.serverSoftware}</span> });
+    fields.push({
+      label: 'Server',
+      value: <span style={{ fontFamily: 'monospace' }}>{d.serverSoftware}</span>,
+    });
   }
   if (d.contentTypes.length > 0) {
     fields.push({ label: 'Content types', value: d.contentTypes.join(', ') });
   }
   if (d.tls) {
     if (d.tls.sniNames.length > 0) {
-      fields.push({ label: 'TLS SNI names', value: <span style={{ fontFamily: 'monospace' }}>{d.tls.sniNames.join(', ')}</span> });
+      fields.push({
+        label: 'TLS SNI names',
+        value: <span style={{ fontFamily: 'monospace' }}>{d.tls.sniNames.join(', ')}</span>,
+      });
     }
-    if (d.tls.subject) fields.push({ label: 'TLS subject', value: <span style={{ fontFamily: 'monospace' }}>{d.tls.subject}</span> });
-    if (d.tls.issuer) fields.push({ label: 'TLS issuer', value: <span style={{ fontFamily: 'monospace' }}>{d.tls.issuer}</span> });
-    if (d.tls.ja3s) fields.push({ label: 'JA3S', value: <span style={{ fontFamily: 'monospace' }}>{d.tls.ja3s}</span> });
+    if (d.tls.subject)
+      fields.push({
+        label: 'TLS subject',
+        value: <span style={{ fontFamily: 'monospace' }}>{d.tls.subject}</span>,
+      });
+    if (d.tls.issuer)
+      fields.push({
+        label: 'TLS issuer',
+        value: <span style={{ fontFamily: 'monospace' }}>{d.tls.issuer}</span>,
+      });
+    if (d.tls.ja3s)
+      fields.push({
+        label: 'JA3S',
+        value: <span style={{ fontFamily: 'monospace' }}>{d.tls.ja3s}</span>,
+      });
   }
   return fields;
 }
@@ -61,40 +81,49 @@ export const webServiceTab: ServiceTabConfig<WebServerDetail, HttpEndpoint> = {
     row.clientErrorCount > row.successCount + row.serverErrorCount ? 'danger' : undefined,
 
   columns: [
-    { header: 'Method', slot: 'lead', cell: row => <span className="fw-semibold">{row.method ?? '—'}</span> },
-    { header: 'Path', slot: 'title', cell: row => <span className="font-monospace">{row.path}</span> },
+    {
+      header: 'Method',
+      slot: 'lead',
+      cell: row => <span className="font-semibold">{row.method ?? '—'}</span>,
+    },
+    { header: 'Path', slot: 'title', cell: row => <span className="font-mono">{row.path}</span> },
     {
       header: 'Status',
       cell: row => <span className={statusClass(row.topStatus)}>{row.topStatus ?? '—'}</span>,
     },
-    { header: 'Content-Type', cell: row => row.contentType ?? <span className="text-muted">—</span> },
+    {
+      header: 'Content-Type',
+      cell: row => row.contentType ?? <span className="text-muted-foreground">—</span>,
+    },
     { header: 'Count', slot: 'aside', cell: row => `×${row.requestCount.toLocaleString()}` },
     {
       header: 'Packets',
       cell: (row, ctx) => {
         if (row.requestFrame == null && row.responseFrame == null) {
-          return <span className="text-muted">—</span>;
+          return <span className="text-muted-foreground">—</span>;
         }
         return (
-          <span className="d-flex gap-2">
+          <span className="flex gap-2">
             {row.requestFrame != null && (
               <button
                 type="button"
-                className="btn btn-link btn-sm p-0"
+                className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
                 title="View the request packet"
                 onClick={() => ctx.openPacket(row.requestFrame!)}
               >
-                <i className="bi bi-box-arrow-up-right me-1" />Req
+                <ExternalLinkIcon className="mr-1" aria-hidden="true" />
+                Req
               </button>
             )}
             {row.responseFrame != null && (
               <button
                 type="button"
-                className="btn btn-link btn-sm p-0"
+                className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
                 title="View the response packet"
                 onClick={() => ctx.openPacket(row.responseFrame!)}
               >
-                <i className="bi bi-box-arrow-up-right me-1" />Resp
+                <ExternalLinkIcon className="mr-1" aria-hidden="true" />
+                Resp
               </button>
             )}
           </span>

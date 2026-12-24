@@ -81,8 +81,13 @@ public class HostnameResolverService {
 
   /** The row layout {@link #parseRow} reads; an IPv6 packet's source is folded into ip.src (#1357). */
   static final String[] FIELDS = {
-    "_ws.col.Protocol", "ip.src", "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dns.resp.name", "dns.a", "dns.aaaa", "dns.ptr.domain_name", "dns.qry.name", "nbns.name", "nbns.addr", "ntlmssp.auth.hostname"
+    "_ws.col.Protocol", "ip.src", "dhcp.option.hostname", "dhcp.option.requested_ip_address", "dns.resp.name", "dns.a", "dns.aaaa", "dns.ptr.domain_name", "dns.qry.name", "nbns.name", "nbns.addr", "ntlmssp.auth.hostname",
+    // DHCPv6's client FQDN (option 39, #1463), the address it asks for, its message type: 12-14
+    "dhcpv6.client_domain", "dhcpv6.iaaddr.ip", "dhcpv6.msgtype"
   };
+
+  /** DHCPv6 messages a client sends naming an address it takes: Solicit, Request, Renew, Rebind. */
+  static final java.util.Set<String> DHCPV6_CLIENT_TAKES = java.util.Set.of("1", "3", "5", "6");
 
   /**
    * Scans the capture and returns a map of IP → resolved hostname for every host whose name could
@@ -97,7 +102,7 @@ public class HostnameResolverService {
     //   0 _ws.col.Protocol  1 ip.src  2 dhcp.option.hostname
     //   3 dhcp.option.requested_ip_address  4 dns.resp.name  5 dns.a  6 dns.aaaa
     //   7 dns.ptr.domain_name  8 dns.qry.name  9 nbns.name  10 nbns.addr
-    //   11 ntlmssp.auth.hostname
+    //   11 ntlmssp.auth.hostname  12 dhcpv6.client_domain  13 dhcpv6.iaaddr.ip  14 dhcpv6.msgtype
     ProcessBuilder pb =
         new ProcessBuilder(
             TsharkFields.command(
@@ -108,7 +113,8 @@ public class HostnameResolverService {
             "-Y",
             "dhcp.option.hostname || (mdns && dns.flags.response==1) || nbns.name"
                 + " || (llmnr && dns.flags.response==1)"
-                + " || (dns.flags.response==1 && dns.qry.type==12) || ntlmssp.auth.hostname",
+                + " || (dns.flags.response==1 && dns.qry.type==12) || ntlmssp.auth.hostname"
+                + " || dhcpv6.client_domain",
             "-T",
             "fields",
             "-E",
@@ -198,6 +204,19 @@ public class HostnameResolverService {
     if (f.length > 11 && !f[11].isBlank()) {
       String name = firstValue(f[11]);
       if (name != null && !"NULL".equals(name)) record(result, firstValue(f[1]), name, SOURCE_NTLM);
+      return;
+    }
+
+    // DHCPv6 (#1463): the client names itself (option 39), the v6 counterpart of DHCP's option 12.
+    // It sends from its link-local address, so the name goes only on the address it asks to take,
+    // and only from a client's own Solicit, Request, Renew or Rebind: not a server's Reply, a relay's
+    // forward (its outer type is all a first-occurrence read sees), a Decline (the address is someone
+    // else's) or a Release.
+    if (f.length > 14 && !f[12].isBlank()) {
+      String ip = firstValue(f[13]);
+      if (DHCPV6_CLIENT_TAKES.contains(firstValue(f[14])) && IpLocality.isHostAddress(ip) && !IpLocality.isLinkLocal(ip)) {
+        record(result, ip, stripTrailingDot(firstValue(f[12])), SOURCE_DHCP);
+      }
       return;
     }
 

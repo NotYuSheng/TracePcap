@@ -1,6 +1,10 @@
 import React from 'react';
-import { Form, Pagination as SgdsPagination } from '@govtechsg/sgds-react';
-import './Pagination.css';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { cn } from '@/lib/utils';
+import { pageWindow } from './pageWindow';
 
 interface PaginationProps {
   currentPage: number;
@@ -12,9 +16,8 @@ interface PaginationProps {
   pageSizeOptions?: number[];
   showPageSizeSelector?: boolean;
   /**
-   * Compact mode for narrow containers (e.g. the monitor drift panels, where the pager
-   * sits in a ~250px column). Drops the "Previous"/"Next" text labels for icon-only
-   * direction buttons and shows fewer page numbers so the whole pager fits on one row.
+   * Compact mode for narrow containers (e.g. the monitor drift panels, where the pager sits in a
+   * ~250px column): icon-only Previous/Next and fewer page numbers, so it fits on one row.
    */
   compact?: boolean;
 }
@@ -34,65 +37,83 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
-
-  // SGDS requires a React state setter; wrap our callback to be compatible
-  const setCurrentPage: React.Dispatch<React.SetStateAction<number>> = value => {
-    const newPage = typeof value === 'function' ? value(currentPage) : value;
-    onPageChange(newPage);
-  };
-
-  const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newPageSize = parseInt(e.target.value, 10);
-    if (onPageSizeChange) {
-      onPageSizeChange(newPageSize);
-    }
-  };
+  const go = (p: number) => onPageChange(Math.min(totalPages, Math.max(1, p)));
 
   return (
-    <div className={`pagination-container${compact ? ' pagination-container--compact' : ''}`}>
-      <div className="pagination-meta">
-        <span className="pagination-info">
+    <div
+      className={cn(
+        'pagination-container flex flex-wrap items-center justify-between gap-4 px-4 py-3',
+        compact && 'pagination-container--compact gap-2 px-2 py-2'
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-6">
+        <span className="text-sm text-muted-foreground">
           Showing {startItem} to {endItem} of {totalItems} items
         </span>
 
         {showPageSizeSelector && onPageSizeChange && (
-          <div className="page-size-selector">
-            <Form.Label htmlFor="pageSize">
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="pageSize"
+              className="text-sm font-normal whitespace-nowrap text-muted-foreground"
+            >
               Items per page:
-            </Form.Label>
-            <Form.Select
+            </Label>
+            <NativeSelect
               id="pageSize"
+              size="sm"
               value={pageSize}
-              onChange={handlePageSizeChange}
+              onChange={e => onPageSizeChange(parseInt(e.target.value, 10))}
             >
               {pageSizeOptions.map(size => (
                 <option key={size} value={size}>
                   {size}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           </div>
         )}
       </div>
 
-      <div
-        onClickCapture={e => {
-          const anchor = (e.target as HTMLElement).closest('a');
-          if (anchor) e.preventDefault();
-        }}
-      >
-        <SgdsPagination
-          dataLength={totalItems}
-          currentPage={currentPage}
-          itemsPerPage={pageSize}
-          setCurrentPage={setCurrentPage}
-          size="sm"
-          limit={compact ? 3 : 5}
-          ellipsisOn
-          ellipsisJump={2}
-          directionVariant={compact ? 'icon' : 'icon-text'}
-        />
-      </div>
+      <nav aria-label="Page navigation" className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size={compact ? 'icon-sm' : 'sm'}
+          onClick={() => go(currentPage - 1)}
+          disabled={currentPage <= 1}
+          aria-label="Previous page"
+        >
+          <ChevronLeft aria-hidden="true" />
+          {!compact && 'Previous'}
+        </Button>
+        {pageWindow(currentPage, totalPages, compact ? 3 : 5).map((p, i) =>
+          p === 'gap' ? (
+            <span key={`gap${i}`} className="px-1 text-muted-foreground" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <Button
+              key={p}
+              variant={p === currentPage ? 'outline' : 'ghost'}
+              size="icon-sm"
+              aria-current={p === currentPage ? 'page' : undefined}
+              onClick={() => go(p)}
+            >
+              {p}
+            </Button>
+          )
+        )}
+        <Button
+          variant="ghost"
+          size={compact ? 'icon-sm' : 'sm'}
+          onClick={() => go(currentPage + 1)}
+          disabled={currentPage >= totalPages}
+          aria-label="Next page"
+        >
+          {!compact && 'Next'}
+          <ChevronRight aria-hidden="true" />
+        </Button>
+      </nav>
     </div>
   );
 };

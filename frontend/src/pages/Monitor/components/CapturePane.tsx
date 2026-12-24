@@ -2,7 +2,9 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Check } from '@components/common/Check';
 import { NetworkDiagramView } from '@/pages/NetworkDiagram/NetworkDiagramView';
 import { useNetworkDiagramFilterState } from '@/features/network/hooks/useNetworkDiagramFilterState';
 import { useGoneDevices } from '@/features/monitor/hooks/useGoneDevices';
@@ -16,6 +18,7 @@ import {
 } from '@/components/monitor/SnapshotTabs';
 import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import './CapturePane.css';
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 
 type Tab = 'map' | 'changes' | 'security' | 'subnets' | 'context' | 'insights';
 
@@ -28,7 +31,10 @@ interface CapturePaneProps {
   onStep: (delta: -1 | 1) => void;
   snapshots: NetworkSnapshot[];
   changeEvents: ChangeEvent[];
-  onPatchChange: (eventId: string, patch: { reviewed?: boolean; notes?: string | null }) => Promise<void>;
+  onPatchChange: (
+    eventId: string,
+    patch: { reviewed?: boolean; notes?: string | null }
+  ) => Promise<void>;
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
 }
 
@@ -59,18 +65,27 @@ export function CapturePane({
   const [ghosts, setGhosts] = useState(false);
   const [hoverGone, setHoverGone] = useState<string | null>(null);
 
-  const changes = useMemo(() => changeEvents.filter(e => e.toSnapshotId === snapshot.id), [changeEvents, snapshot.id]);
+  const changes = useMemo(
+    () => changeEvents.filter(e => e.toSnapshotId === snapshot.id),
+    [changeEvents, snapshot.id]
+  );
   const gone = useGoneDevices(networkId, snapshot, previous);
   const hovered = gone.find(n => n.id === hoverGone);
   const ghostNodes = useMemo(
     () => (ghosts ? gone : hovered ? [hovered] : []),
     [ghosts, gone, hovered]
   );
-  const changeHighlights = useMemo(() => buildHighlightMap(changeEvents, snapshot.id), [changeEvents, snapshot.id]);
+  const changeHighlights = useMemo(
+    () => buildHighlightMap(changeEvents, snapshot.id),
+    [changeEvents, snapshot.id]
+  );
   const highlights = useMemo(() => {
     if (!hovered) return changeHighlights;
     const m = new Map(changeHighlights);
-    m.set(hovered.label ?? hovered.data.ip, { color: '#5925dc', label: 'Gone since the capture before' });
+    m.set(hovered.label ?? hovered.data.ip, {
+      color: '#5925dc',
+      label: 'Gone since the capture before',
+    });
     return m;
   }, [changeHighlights, hovered]);
   const legend = useMemo(() => {
@@ -83,8 +98,16 @@ export function CapturePane({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      if (document.querySelector('.modal.show')) return;
+      if (
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.tagName === 'SELECT' ||
+          t.isContentEditable)
+      )
+        return;
+      // An open dialog, drawer or menu keeps the arrow keys.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
       if (e.key === 'ArrowLeft' && index > 0) onStep(-1);
       if (e.key === 'ArrowRight' && index < total - 1) onStep(1);
     };
@@ -114,9 +137,10 @@ export function CapturePane({
           <>
             <span>
               <span className="capture-dot capture-dot-gone" aria-hidden="true" />
-              {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'} gone since the capture before
+              {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'} gone since
+              the capture before
             </span>
-            <Form.Check
+            <Check
               id={`ghosts-${snapshot.id}`}
               type="switch"
               className="capture-ghosts"
@@ -140,8 +164,8 @@ export function CapturePane({
                 onFocus={() => setHoverGone(g.id)}
                 onBlur={() => setHoverGone(h => (h === g.id ? null : h))}
               >
-                <span className="font-monospace">{g.data.ip}</span>
-                {g.data.mac && <span className="capture-gone-mac font-monospace">{g.data.mac}</span>}
+                <span className="font-mono">{g.data.ip}</span>
+                {g.data.mac && <span className="capture-gone-mac font-mono">{g.data.mac}</span>}
               </button>
             </li>
           ))}
@@ -155,22 +179,38 @@ export function CapturePane({
       <div className="capture-head">
         <div className="capture-title">
           <h2>{snapshot.fileName}</h2>
-          <span className="text-muted small">
+          <span className="text-muted-foreground text-sm">
             {when(snapshot)} · {previous ? `compared with ${when(previous)}` : 'the baseline'}
           </span>
         </div>
         <div className="capture-nav">
-          <Button size="sm" variant="outline-secondary" disabled={index <= 0} onClick={() => onStep(-1)} aria-label="Earlier capture">
-            <i className="bi bi-chevron-left" aria-hidden="true" />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={index <= 0}
+            onClick={() => onStep(-1)}
+            aria-label="Earlier capture"
+          >
+            <ChevronLeftIcon aria-hidden="true" />
           </Button>
-          <span className="small text-muted">
+          <span className="text-sm text-muted-foreground">
             {index + 1} of {total}
           </span>
-          <Button size="sm" variant="outline-secondary" disabled={index >= total - 1} onClick={() => onStep(1)} aria-label="Later capture">
-            <i className="bi bi-chevron-right" aria-hidden="true" />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={index >= total - 1}
+            onClick={() => onStep(1)}
+            aria-label="Later capture"
+          >
+            <ChevronRightIcon aria-hidden="true" />
           </Button>
-          <Button size="sm" variant="outline-secondary" onClick={() => navigate(`/analysis/${snapshot.fileId}`)}>
-            Open the capture <i className="bi bi-box-arrow-up-right ms-1" aria-hidden="true" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(`/analysis/${snapshot.fileId}`)}
+          >
+            Open the capture <ExternalLinkIcon aria-hidden="true" className="ml-1" />
           </Button>
         </div>
       </div>
@@ -185,7 +225,9 @@ export function CapturePane({
             onClick={() => setTab(t.id)}
           >
             {t.label}
-            {t.count !== undefined && <span className="capture-tab-count">{t.count.toLocaleString()}</span>}
+            {t.count !== undefined && (
+              <span className="capture-tab-count">{t.count.toLocaleString()}</span>
+            )}
           </button>
         ))}
       </div>
@@ -202,20 +244,41 @@ export function CapturePane({
         )}
         {tab === 'changes' &&
           (changes.length ? (
-            <ChangeList events={changes} snapshots={snapshots} onPatch={onPatchChange} pageSize={12} />
+            <ChangeList
+              events={changes}
+              snapshots={snapshots}
+              onPatch={onPatchChange}
+              pageSize={12}
+            />
           ) : (
-            <p className="text-muted mb-0">
-              {previous ? 'Nothing changed since the capture before.' : 'The baseline: later captures are compared with it.'}
+            <p className="text-muted-foreground mb-0">
+              {previous
+                ? 'Nothing changed since the capture before.'
+                : 'The baseline: later captures are compared with it.'}
             </p>
           ))}
-        {tab === 'security' && <SnapshotSecurityPane networkId={networkId} fileId={snapshot.fileId} />}
+        {tab === 'security' && (
+          <SnapshotSecurityPane networkId={networkId} fileId={snapshot.fileId} />
+        )}
         {tab === 'subnets' && (
-          <SnapshotSubnetsTab key={snapshot.id} networkId={networkId} snapshot={snapshot} onSnapshotUpdated={onSnapshotUpdated} />
+          <SnapshotSubnetsTab
+            key={snapshot.id}
+            networkId={networkId}
+            snapshot={snapshot}
+            onSnapshotUpdated={onSnapshotUpdated}
+          />
         )}
         {tab === 'context' && (
-          <SnapshotContextTab key={snapshot.id} networkId={networkId} snapshot={snapshot} onSnapshotUpdated={onSnapshotUpdated} />
+          <SnapshotContextTab
+            key={snapshot.id}
+            networkId={networkId}
+            snapshot={snapshot}
+            onSnapshotUpdated={onSnapshotUpdated}
+          />
         )}
-        {tab === 'insights' && <SnapshotInsightsTab networkId={networkId} snapshotId={snapshot.id} />}
+        {tab === 'insights' && (
+          <SnapshotInsightsTab networkId={networkId} snapshotId={snapshot.id} />
+        )}
       </div>
     </Card>
   );

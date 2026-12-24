@@ -68,7 +68,7 @@
   justify-content: flex-start;
 }
 
-.nt-actions .btn-link {
+.nt-actions button {
   margin-left: auto;
   font-size: 0.82rem;
 }
@@ -168,7 +168,7 @@
 }
 
 /* Details and Open the capture: one style, on one line. */
-.nt-link.btn {
+.nt-link {
   padding: 0;
   border: 0;
   font-size: 0.8rem;
@@ -188,9 +188,6 @@
   color: var(--tp-text-muted, #525a68);
   font-size: 0.85rem;
 }
-
-
-
 
 .nt-search {
   padding: 10px 14px 0;

@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Badge } from '@govtechsg/sgds-react';
-import { SourceTag } from './SourceTag';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { SourceTag } from '@components/common/SourceTag';
 import type { CategoryStatus } from '@/types';
 import { worthALookGroups } from '@/features/insights/categoryStatus';
 
-const STATUS: Record<CategoryStatus['status'], { label: string; bg: string }> = {
+const STATUS: Record<CategoryStatus['status'], { label: string; bg: BadgeVariant }> = {
   ANSWERED: { label: 'Answered', bg: 'success' },
   RULED_OUT: { label: 'Ruled out', bg: 'secondary' },
   OPEN: { label: 'Open', bg: 'warning' },
@@ -33,36 +33,44 @@ export function WorthALookCard({
         <h2 id="ov-worth">Worth a look</h2>
         <SourceTag id="src-worth" source="this capture's protocols" title="How this is chosen">
           <p className="mb-2">
-            Each investigation category has protocols that speak to it: Kerberos and LDAP name who is
-            signed in, SMB and DCE-RPC show one machine acting on another, DNS and TLS show the
+            Each investigation category has protocols that speak to it: Kerberos and LDAP name who
+            is signed in, SMB and DCE-RPC show one machine acting on another, DNS and TLS show the
             servers a host reached. This lists the ones present in this capture, by category.
           </p>
           <p className="mb-0">
-            <strong>Answered</strong>: the Investigation Summary has an answer. <strong>Ruled
-            out</strong>: candidates were tested and ruled out (listed in the Summary).{' '}
-            <strong>Open</strong>: nothing was concluded, so these are where to look. Categories
-            without any of their protocols here are left out.
+            <strong>Answered</strong>: the Investigation Summary has an answer.{' '}
+            <strong>Ruled out</strong>: candidates were tested and ruled out (listed in the
+            Summary). <strong>Open</strong>: nothing was concluded, so these are where to look.
+            Categories without any of their protocols here are left out.
           </p>
         </SourceTag>
       </div>
-      <div className="d-flex flex-column gap-3">
+      <div className="flex flex-col gap-4">
         {groups.map(g => {
           const s = STATUS[g.status];
           return (
             <div key={g.key} data-testid={`worth-${g.key}`}>
-              <div className="d-flex align-items-center gap-2 mb-1">
-                <span className="fw-semibold" style={{ fontSize: '0.85rem' }}>{g.label}</span>
-                <Badge bg={s.bg} text={s.bg === 'light' ? 'dark' : undefined} style={{ fontSize: 9 }}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-semibold" style={{ fontSize: '0.85rem' }}>
+                  {g.label}
+                </span>
+                <Badge variant={s.bg} style={{ fontSize: 9 }}>
                   {s.label}
                 </Badge>
               </div>
-              <ul className="list-unstyled mb-0 ps-4 d-flex flex-column gap-1" style={{ fontSize: '0.8rem' }}>
+              <ul
+                className="list-none pl-0 mb-0 pl-6 flex flex-col gap-1"
+                style={{ fontSize: '0.8rem' }}
+              >
                 {g.leads.map(l => (
                   <li key={l.label}>
-                    <Link to={`/analysis/${fileId}/conversations?${l.query}`} className="fw-semibold text-decoration-none">
+                    <Link
+                      to={`/analysis/${fileId}/conversations?${l.query}`}
+                      className="font-semibold no-underline"
+                    >
                       {l.label}
                     </Link>
-                    <span className="text-muted"> — {l.shows}</span>
+                    <span className="text-muted-foreground"> — {l.shows}</span>
                   </li>
                 ))}
               </ul>

@@ -136,7 +136,7 @@ export const ScrollableTable = ({ children, maxHeight = '62vh' }: ScrollableTabl
         {children}
       </div>
       <div ref={topBarRef} className="sct-top-scrollbar" onScroll={handleTopScroll}>
-        <div ref={topInnerRef} className="sct-top-scrollbar-inner" />
+        <div ref={topInnerRef} className="sct-top-scrollbar-inner h-[1px]" />
       </div>
     </div>
   );

@@ -1,7 +1,11 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { Alert } from '@components/common/Alert';
 
 interface EditNetworkModalProps {
@@ -40,8 +44,8 @@ export const EditNetworkModal = ({
     try {
       await onSave(name.trim(), description.trim());
       onHide();
-    } catch {
-      setError('Failed to save changes. Please try again.');
+    } catch (err) {
+      setError(staleEditMessage(err) ?? 'Failed to save changes. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -63,10 +67,10 @@ export const EditNetworkModal = ({
           <Button variant="secondary" onClick={handleHide} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="edit-network-form" variant="primary" disabled={saving || !name.trim()}>
+          <Button type="submit" form="edit-network-form" disabled={saving || !name.trim()}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -77,12 +81,16 @@ export const EditNetworkModal = ({
       }
     >
       <form onSubmit={handleSubmit} id="edit-network-form">
-        {error && <Alert variant="danger" className="py-2">{error}</Alert>}
-        <Form.Group className="mb-3">
-          <Form.Label className="fw-semibold" htmlFor="edit-network-name">
-            Name <span className="text-danger">*</span>
-          </Form.Label>
-          <Form.Control
+        {error && (
+          <Alert variant="danger" className="py-2">
+            {error}
+          </Alert>
+        )}
+        <div className="mb-4">
+          <Label className="font-semibold" htmlFor="edit-network-name">
+            Name <span className="text-destructive">*</span>
+          </Label>
+          <Input
             id="edit-network-name"
             type="text"
             value={name}
@@ -91,20 +99,19 @@ export const EditNetworkModal = ({
             required
             autoFocus
           />
-        </Form.Group>
-        <Form.Group className="mb-3">
-          <Form.Label className="fw-semibold" htmlFor="edit-network-desc">
+        </div>
+        <div className="mb-4">
+          <Label className="font-semibold" htmlFor="edit-network-desc">
             Description
-          </Form.Label>
-          <Form.Control
+          </Label>
+          <Textarea
             id="edit-network-desc"
-            as="textarea"
             rows={3}
             placeholder="Optional description of this network segment"
             value={description}
             onChange={e => setDescription(e.target.value)}
           />
-        </Form.Group>
+        </div>
       </form>
     </SideDrawer>
   );

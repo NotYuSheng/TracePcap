@@ -81,13 +81,31 @@ public class NetworkDeviceService {
   private final PermissionService permissionService;
   private final AuditLogService auditLog;
   private final CurrentActor currentActor;
+  private final DeviceChurnResolver churn;
 
   // ── Read ────────────────────────────────────────────────────────────────────
 
   /** {@code show}: all (null), irregular, or private. {@code q} matches name, MAC, address, vendor or label. */
   @Transactional(readOnly = true)
   public PagedResponse<NetworkDeviceDto> list(UUID networkId, String q, String show, int page, int pageSize) {
+    return list(networkId, q, show, false, page, pageSize);
+  }
+
+  /**
+   * As {@link #list(UUID, String, String, int, int)}; {@code observedNamesOnly} shows a device
+   * whose name was carried from an earlier snapshot under its address instead (#1464), for when
+   * certainty matters.
+   */
+  @Transactional(readOnly = true)
+  public PagedResponse<NetworkDeviceDto> list(
+      UUID networkId, String q, String show, boolean observedNamesOnly, int page, int pageSize) {
     List<NetworkDeviceDto> all = devices(networkId);
+    if (observedNamesOnly) {
+      all = all.stream()
+          .map(d -> d.getCarriedName() == null ? d
+              : d.toBuilder().name(DeviceKeys.ipOf(d.getLastKey())).carriedName(null).build())
+          .toList();
+    }
     String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
     List<NetworkDeviceDto> out = new ArrayList<>();
     for (NetworkDeviceDto d : all) {
@@ -109,6 +127,78 @@ public class NetworkDeviceService {
 
   /** Every device, most recently seen first; MACs an analyst linked are one device. */
   List<NetworkDeviceDto> devices(UUID networkId) {
+    List<NetworkDeviceDto> out = new ArrayList<>();
+    for (Grouped g : grouped(networkId)) out.add(g.device());
+    out.sort(
+        Comparator.comparingInt((NetworkDeviceDto d) -> -lastSnapshot(d))
+            .thenComparing(d -> d.getName() == null ? "" : d.getName(), String.CASE_INSENSITIVE_ORDER));
+    return out;
+  }
+
+  /**
+   * The names of a network's devices, for labelling change events keyed by a MAC or an address
+   * (#648): an event says "LAPTOP-ALICE", not only 10.0.0.23. A device whose only name is its
+   * address has none here.
+   */
+  @Transactional(readOnly = true)
+  public DeviceNames names(UUID networkId) {
+    Map<String, String> byMac = new HashMap<>();
+    Map<UUID, Map<String, String>> byAddress = new HashMap<>();
+    Set<String> ambiguous = new HashSet<>();
+    for (Grouped g : grouped(networkId)) {
+      NetworkDeviceDto d = g.device();
+      String name = d.getName();
+      if (name == null || name.isBlank()) continue;
+      if (d.getAddresses().stream().anyMatch(a -> name.equals(a.getIp()))) continue;
+      for (Acc a : g.macs()) {
+        byMac.put(com.tracepcap.common.net.MacAddress.normalise(a.mac), name);
+        for (Sighting s : a.sightings) {
+          String ip = DeviceKeys.ipOf(s.key());
+          Map<String, String> here = byAddress.computeIfAbsent(s.fileId(), k -> new HashMap<>());
+          String before = here.putIfAbsent(ip, name);
+          // Two devices on one address in one capture: say neither.
+          if (before != null && !before.equals(name)) ambiguous.add(s.fileId() + "|" + ip);
+        }
+      }
+    }
+    for (String k : ambiguous) {
+      int bar = k.indexOf('|');
+      byAddress.get(UUID.fromString(k.substring(0, bar))).remove(k.substring(bar + 1));
+    }
+    // Events name their snapshot, not its capture.
+    Map<UUID, Map<String, String>> bySnapshot = new HashMap<>();
+    jdbc.query("SELECT id, file_id FROM network_snapshots WHERE network_id = ?",
+        rs -> {
+          Map<String, String> here = byAddress.get(rs.getObject(2, UUID.class));
+          if (here != null) bySnapshot.put(rs.getObject(1, UUID.class), here);
+        },
+        networkId);
+    return new DeviceNames(byMac, bySnapshot);
+  }
+
+  /**
+   * Device names by MAC, and by address in each capture.
+   *
+   * @param byMac canonical (lower-case, colon) MAC → name
+   * @param byAddress snapshot id → address → name of the device on it in that snapshot's capture
+   */
+  public record DeviceNames(Map<String, String> byMac, Map<UUID, Map<String, String>> byAddress) {
+    public static final DeviceNames NONE = new DeviceNames(Map.of(), Map.of());
+
+    /** The name behind {@code key} (a MAC or an address) in the snapshot {@code snapshotId}; else null. */
+    public String of(UUID snapshotId, String key) {
+      if (key == null) return null;
+      String byItsMac = byMac.get(com.tracepcap.common.net.MacAddress.normalise(key));
+      if (byItsMac != null) return byItsMac;
+      Map<String, String> here = snapshotId == null ? null : byAddress.get(snapshotId);
+      return here == null ? null : here.get(DeviceKeys.ipOf(key));
+    }
+  }
+
+  /** One device: its MACs' sightings and how it reads. */
+  private record Grouped(List<Acc> macs, NetworkDeviceDto device) {}
+
+  private List<Grouped> grouped(UUID networkId) {
     Map<String, Acc> byMac = sightings(networkId);
     List<DeviceLinkEntity> decided = links.findByNetworkIdOrderByIdAsc(networkId);
 
@@ -122,7 +212,7 @@ public class NetworkDeviceService {
     Map<String, List<Acc>> groups = new LinkedHashMap<>();
     for (Acc a : byMac.values()) groups.computeIfAbsent(root(parent, a.mac), k -> new ArrayList<>()).add(a);
 
-    List<NetworkDeviceDto> out = new ArrayList<>();
+    List<Grouped> out = new ArrayList<>();
     for (List<Acc> g : groups.values()) {
       Set<String> macs = new HashSet<>();
       g.forEach(a -> macs.add(a.mac));
@@ -130,11 +220,8 @@ public class NetworkDeviceService {
       for (DeviceLinkEntity l : decided) {
         if (macs.contains(l.getMacA()) || macs.contains(l.getMacB())) mine.add(toDto(l));
       }
-      out.add(merge(g, mine));
+      out.add(new Grouped(g, merge(g, mine)));
     }
-    out.sort(
-        Comparator.comparingInt((NetworkDeviceDto d) -> -lastSnapshot(d))
-            .thenComparing(d -> d.getName() == null ? "" : d.getName(), String.CASE_INSENSITIVE_ORDER));
     return out;
   }
 
@@ -203,6 +290,8 @@ public class NetworkDeviceService {
                 .build());
     auditLog.record("network-device.link." + req.getDecision(), AUDIT_TARGET,
         networkId + "/" + pair[0] + "+" + pair[1], null, audit(saved));
+    // Its MAC hand-over isn't a device leaving and another arriving (#648).
+    churn.resolve(saved);
     return toDto(saved);
   }
 
@@ -214,6 +303,7 @@ public class NetworkDeviceService {
         links.findById(linkId)
             .filter(x -> x.getNetworkId().equals(networkId))
             .orElseThrow(() -> new ResourceNotFoundException("Device link not found: " + linkId));
+    churn.reopen(l.getId());
     links.delete(l);
     auditLog.record("network-device.link.undo", AUDIT_TARGET,
         networkId + "/" + l.getMacA() + "+" + l.getMacB(), audit(l), null);
@@ -238,7 +328,8 @@ public class NetworkDeviceService {
         // they have one, and the pair's address isn't a device.
         if (MacKind.of(mac) == MacKind.VIRTUAL_ROUTER) continue;
         Acc a = byMac.computeIfAbsent(mac, Acc::new);
-        a.see(n, fileId, h, labelByKey.getOrDefault(h.ip(), labelByKey.get("mac:" + mac)));
+        a.see(n, fileId, chain.get(i).getFile().getStartTime(), h,
+            labelByKey.getOrDefault(h.ip(), labelByKey.get("mac:" + mac)));
       }
     }
     return byMac;
@@ -402,6 +493,7 @@ public class NetworkDeviceService {
   private static boolean matches(NetworkDeviceDto d, String needle) {
     if (contains(d.getName(), needle) || contains(d.getVendor(), needle) || contains(d.getLabel(), needle)) return true;
     if (d.getMacs().stream().anyMatch(m -> contains(m, needle))) return true;
+    if (d.getHostnames() != null && d.getHostnames().stream().anyMatch(h -> contains(h.getName(), needle))) return true;
     return d.getAddresses().stream().anyMatch(a -> contains(a.getIp(), needle));
   }
 
@@ -428,24 +520,70 @@ public class NetworkDeviceService {
     int firstSnapshot = Integer.MAX_VALUE;
     int lastSnapshot;
     final Map<String, int[]> addresses = new LinkedHashMap<>();
+    /** Each name it was seen under (#648): first and last snapshot, and the latest source. */
+    final Map<String, int[]> names = new LinkedHashMap<>();
+    final Map<String, String> nameSources = new HashMap<>();
     final Set<UUID> seen = new LinkedHashSet<>();
     final Set<String> warnings = new LinkedHashSet<>();
     final List<Sighting> sightings = new ArrayList<>();
+    /** The last name this MAC gave itself (DHCP, mDNS, LLMNR, NBNS, NTLM), and when (#1464). */
+    String announcedName;
+    String announcedSource;
+    int announcedSnapshot;
+    UUID announcedFileId;
+    java.time.LocalDateTime announcedAt;
+    /** The latest snapshot's name came from an earlier one. */
+    boolean carried;
+    /** The snapshot whose observed name {@link #name} is: a later address of the MAC there keeps it. */
+    int namedIn;
+    /** The addresses this MAC had in the latest snapshot it was seen in. */
+    final Set<String> ipsInLatest = new LinkedHashSet<>();
+
+    /** A MAC behind this many addresses at once is a gateway's: hosts beyond it show its MAC. */
+    static final int GATEWAY_ADDRESSES = 3;
 
     Acc(String mac) {
       this.mac = mac;
     }
 
-    void see(int n, UUID fileId, HostFacts h, String labelHere) {
+    void see(int n, UUID fileId, java.time.LocalDateTime capturedAt, HostFacts h, String labelHere) {
       String ip = DeviceKeys.ipOf(h.ip());
       int[] range = addresses.computeIfAbsent(ip, k -> new int[] {n, n});
       range[1] = Math.max(range[1], n);
       seen.add(fileId);
       sightings.add(new Sighting(fileId, h.ip()));
       firstSnapshot = Math.min(firstSnapshot, n);
+      if (n > lastSnapshot) ipsInLatest.clear();
       lastSnapshot = Math.max(lastSnapshot, n);
-      // Later snapshots win: the device as it is now.
-      name = h.hostname() != null && !h.hostname().isBlank() ? h.hostname() : ip;
+      ipsInLatest.add(ip);
+      // Later snapshots win: the device as it is now. A name observed here beats one carried, and a
+      // carried one beats the bare address, unless the MAC is a router's or a gateway's.
+      boolean observed = h.hostname() != null && !h.hostname().isBlank();
+      if (observed) {
+        int[] seenAs = names.computeIfAbsent(h.hostname(), k -> new int[] {n, n});
+        seenAs[0] = Math.min(seenAs[0], n);
+        seenAs[1] = Math.max(seenAs[1], n);
+        if (h.hostnameSource() != null) nameSources.put(h.hostname(), h.hostnameSource());
+        name = h.hostname();
+        carried = false;
+        namedIn = n;
+        if (com.tracepcap.analysis.spi.HostClassificationLookup.SELF_ANNOUNCED_NAME_SOURCES.contains(h.hostnameSource())) {
+          announcedName = h.hostname();
+          announcedSource = h.hostnameSource();
+          announcedSnapshot = n;
+          announcedFileId = fileId;
+          announcedAt = capturedAt;
+        }
+      } else if (namedIn != n) {
+        boolean router = "ROUTER".equals(h.deviceType()) || ipsInLatest.size() >= GATEWAY_ADDRESSES;
+        if (announcedName != null && announcedSnapshot < n && !router) {
+          name = announcedName;
+          carried = true;
+        } else {
+          name = ip;
+          carried = false;
+        }
+      }
       deviceType = h.deviceType();
       if (h.manufacturer() != null) vendor = h.manufacturer();
       if (labelHere != null) label = labelHere;
@@ -460,6 +598,8 @@ public class NetworkDeviceService {
     group.sort(Comparator.comparingInt((Acc a) -> a.lastSnapshot));
     Acc latest = group.get(group.size() - 1);
     Map<String, int[]> addresses = new LinkedHashMap<>();
+    Map<String, int[]> names = new LinkedHashMap<>();
+    Map<String, String> nameSources = new HashMap<>();
     Set<UUID> seen = new LinkedHashSet<>();
     Set<String> warnings = new LinkedHashSet<>();
     List<String> macs = new ArrayList<>();
@@ -471,6 +611,12 @@ public class NetworkDeviceService {
         m[0] = Math.min(m[0], r[0]);
         m[1] = Math.max(m[1], r[1]);
       });
+      a.names.forEach((nm, r) -> {
+        int[] m = names.computeIfAbsent(nm, k -> new int[] {r[0], r[1]});
+        m[0] = Math.min(m[0], r[0]);
+        m[1] = Math.max(m[1], r[1]);
+      });
+      nameSources.putAll(a.nameSources);
       seen.addAll(a.seen);
       warnings.addAll(a.warnings);
       if (a.label != null) label = a.label;
@@ -495,15 +641,32 @@ public class NetworkDeviceService {
     addresses.forEach((ip, r) ->
         addrs.add(NetworkDeviceDto.Address.builder().ip(ip).firstSnapshot(r[0]).lastSnapshot(r[1]).build()));
     addrs.sort(Comparator.comparingInt(NetworkDeviceDto.Address::getFirstSnapshot));
+    List<NetworkDeviceDto.Hostname> hostnames = new ArrayList<>();
+    names.forEach((nm, r) -> hostnames.add(NetworkDeviceDto.Hostname.builder()
+        .name(nm).source(nameSources.get(nm)).firstSnapshot(r[0]).lastSnapshot(r[1]).build()));
+    hostnames.sort(Comparator.comparingInt(NetworkDeviceDto.Hostname::getFirstSnapshot)
+        .thenComparing(NetworkDeviceDto.Hostname::getName, String.CASE_INSENSITIVE_ORDER));
     return NetworkDeviceDto.builder()
         .mac(latest.mac)
         .macs(macs)
         .name(latest.name)
+        .carriedName(latest.carried
+            ? NetworkDeviceDto.CarriedName.builder()
+                .source(latest.announcedSource)
+                .snapshot(latest.announcedSnapshot)
+                .fileId(latest.announcedFileId)
+                .capturedAt(latest.announcedAt)
+                .mac(latest.mac)
+                .randomisedMac(kind == MacKind.PRIVATE)
+                .sharedMac(latest.ipsInLatest.size() > 1)
+                .build()
+            : null)
         .deviceType(latest.deviceType)
         .vendor(latest.vendor)
         .macKind(kind.name())
         .label(label)
         .addresses(addrs)
+        .hostnames(hostnames)
         .seenInFileIds(new ArrayList<>(seen))
         .lastFileId(latest.lastFileId)
         .lastKey(latest.lastKey)

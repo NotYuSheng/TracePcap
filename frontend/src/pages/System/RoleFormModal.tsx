@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -90,46 +94,48 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
       titleId="role-form-title"
       footer={
         <>
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={saving}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="role-form" variant="primary" disabled={!canSave}>
-            {saving && <Spinner animation="border" size="sm" className="me-1" />}
+          <Button type="submit" form="role-form" disabled={!canSave}>
+            {saving && <Spinner animation="border" size="sm" className="mr-1" />}
             {editing ? 'Save' : 'Create role'}
           </Button>
         </>
       }
     >
-      <Form id="role-form" onSubmit={submit}>
-        <Form.Group className="mb-3" controlId="role-label">
-          <Form.Label>Name</Form.Label>
-          <Form.Control
+      <form id="role-form" onSubmit={submit}>
+        <div className="mb-4">
+          <Label htmlFor="role-label">Name</Label>
+          <Input
+            id="role-label"
             value={label}
             maxLength={60}
             autoFocus
             placeholder="Incident responder"
             onChange={e => setLabel(e.target.value)}
           />
-        </Form.Group>
-        <Form.Group className="mb-3" controlId="role-key">
-          <Form.Label>Keycloak client role</Form.Label>
-          <Form.Control
-            className="font-monospace"
+        </div>
+        <div className="mb-4">
+          <Label htmlFor="role-key">Keycloak client role</Label>
+          <Input
+            id="role-key"
+            className="font-mono"
             value={effectiveKey}
             maxLength={100}
             disabled={!!editing}
-            isInvalid={taken || keyInvalid}
+            aria-invalid={taken || keyInvalid}
             onChange={e => {
               setKeyTouched(true);
               setKey(e.target.value.trim());
             }}
           />
-          <Form.Control.Feedback type="invalid">
+          <p className="field-feedback mt-1 text-sm text-destructive">
             {taken
               ? 'There is already a role with this name.'
               : "Letters, digits, '-', '_' and '.' only, starting with a letter or digit."}
-          </Form.Control.Feedback>
-          <Form.Text>
+          </p>
+          <p className="mt-1 block text-xs text-muted-foreground">
             {editing ? (
               "Can't change: it's what Keycloak assigns. To use another name, create a new role."
             ) : (
@@ -139,39 +145,45 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
                 identity team creates it there and assigns it to groups.
               </>
             )}
-          </Form.Text>
-        </Form.Group>
-        <Form.Group className="mb-3" controlId="role-description">
-          <Form.Label>Description</Form.Label>
-          <Form.Control
-            as="textarea"
+          </p>
+        </div>
+        <div className="mb-4">
+          <Label htmlFor="role-description">Description</Label>
+          <Textarea
+            id="role-description"
             rows={2}
             maxLength={255}
             value={description}
             placeholder="Who it's for and what they do"
             onChange={e => setDescription(e.target.value)}
           />
-        </Form.Group>
+        </div>
         {!editing && (
-          <Form.Group controlId="role-copy-from">
-            <Form.Label>Start from</Form.Label>
-            <Form.Select value={copyFrom} onChange={e => setCopyFrom(e.target.value)}>
+          <div>
+            <Label htmlFor="role-copy-from">Start from</Label>
+            <NativeSelect
+              id="role-copy-from"
+              value={copyFrom}
+              onChange={e => setCopyFrom(e.target.value)}
+            >
               <option value="">Nothing: seeing captures only</option>
               {roles.map(r => (
                 <option key={r.key} value={r.key}>
                   {r.label}'s permissions
                 </option>
               ))}
-            </Form.Select>
-            <Form.Text>You can change any permission afterwards.</Form.Text>
-          </Form.Group>
+            </NativeSelect>
+            <p className="mt-1 block text-xs text-muted-foreground">
+              You can change any permission afterwards.
+            </p>
+          </div>
         )}
         {error && (
-          <Alert variant="danger" className="py-2 mt-3 mb-0 small">
+          <Alert variant="danger" className="py-2 mt-4 mb-0 text-sm">
             {error}
           </Alert>
         )}
-      </Form>
+      </form>
     </SideDrawer>
   );
 }

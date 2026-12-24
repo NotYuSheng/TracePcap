@@ -1,10 +1,12 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type { NetworkAnnotation } from '@/features/insights/types/insights.types';
+import { Textarea } from '@/components/ui/textarea';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 interface NetworkAnnotationsPanelProps {
   annotations: NetworkAnnotation[];
@@ -49,20 +51,28 @@ function AnnotationRow({
 
   if (editing) {
     return (
-      <div className="border rounded p-2 mb-2 bg-light">
-        <textarea
-          className="form-control form-control-sm mb-2"
+      <div className="border rounded p-2 mb-2 bg-muted">
+        <Textarea
+          className="h-8 text-sm mb-2"
           rows={3}
           value={draft}
           onChange={e => setDraft(e.target.value)}
           autoFocus
         />
-        <div className="d-flex gap-2">
-          <Button size="sm" variant="primary" onClick={handleSave} disabled={saving || !draft.trim()}>
-            {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+        <div className="flex gap-2">
+          <Button size="sm" onClick={handleSave} disabled={saving || !draft.trim()}>
+            {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
             Save
           </Button>
-          <Button size="sm" variant="outline-secondary" onClick={() => { setEditing(false); setDraft(annotation.body); }} disabled={saving}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditing(false);
+              setDraft(annotation.body);
+            }}
+            disabled={saving}
+          >
             Cancel
           </Button>
         </div>
@@ -71,20 +81,28 @@ function AnnotationRow({
   }
 
   return (
-    <div className="d-flex justify-content-between align-items-start border rounded p-2 mb-2 bg-light">
+    <div className="flex justify-between items-start border rounded p-2 mb-2 bg-muted">
       <div style={{ flex: 1 }}>
-        <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{annotation.body}</div>
-        <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+        <div className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>
+          {annotation.body}
+        </div>
+        <div className="text-muted-foreground mt-1" style={{ fontSize: '0.7rem' }}>
           {formatDateTime(annotation.createdAt)}
           {annotation.updatedAt !== annotation.createdAt && ' (edited)'}
         </div>
       </div>
-      <div className="d-flex gap-1 ms-2 flex-shrink-0">
-        <Button size="sm" variant="outline-secondary" onClick={() => setEditing(true)}>
-          <i className="bi bi-pencil" />
+      <div className="flex gap-1 ml-2 shrink-0">
+        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+          <PencilIcon aria-hidden="true" />
         </Button>
-        <Button size="sm" variant="outline-danger" onClick={handleDelete} disabled={deleting}>
-          {deleting ? <Spinner animation="border" size="sm" /> : <i className="bi bi-trash" />}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleDelete}
+          disabled={deleting}
+          className="text-destructive"
+        >
+          {deleting ? <Spinner animation="border" size="sm" /> : <Trash2Icon aria-hidden="true" />}
         </Button>
       </div>
     </div>
@@ -129,21 +147,16 @@ export const NetworkAnnotationsPanel = ({
   return (
     <div>
       {annotations.length === 0 && (
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           No annotations yet. Add analyst notes — they will be fed to the AI as context when
           generating insights.
         </p>
       )}
 
       {annotations.length > 0 && (
-        <div className="mb-3">
+        <div className="mb-4">
           {visibleAnnotations.map(a => (
-            <AnnotationRow
-              key={a.id}
-              annotation={a}
-              onUpdate={onUpdate}
-              onDelete={onDelete}
-            />
+            <AnnotationRow key={a.id} annotation={a} onUpdate={onUpdate} onDelete={onDelete} />
           ))}
           {totalPages > 1 && (
             <Pagination
@@ -159,16 +172,20 @@ export const NetworkAnnotationsPanel = ({
       )}
 
       <form onSubmit={handleAdd}>
-        {error && <Alert variant="danger" className="py-2 small">{error}</Alert>}
-        <textarea
-          className="form-control form-control-sm mb-2"
+        {error && (
+          <Alert variant="danger" className="py-2 text-sm">
+            {error}
+          </Alert>
+        )}
+        <Textarea
+          className="h-8 text-sm mb-2"
           rows={3}
           placeholder="Write an analyst annotation… (e.g. 'New PLC installed on 192.168.1.45 during maintenance window')"
           value={body}
           onChange={e => setBody(e.target.value)}
         />
-        <Button size="sm" type="submit" variant="outline-primary" disabled={saving || !body.trim()}>
-          {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+        <Button variant="outline" size="sm" type="submit" disabled={saving || !body.trim()}>
+          {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
           Add Annotation
         </Button>
       </form>

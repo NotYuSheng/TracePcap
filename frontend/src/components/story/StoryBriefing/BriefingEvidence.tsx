@@ -1,14 +1,19 @@
 import { formatDate } from '@/utils/formatters/time';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@govtechsg/sgds-react';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
-import type { AgentHypothesis, Finding, StoryAggregates, StoryTimelineEvent, TimelineDataPoint } from '@/types';
+import type {
+  AgentHypothesis,
+  Finding,
+  StoryAggregates,
+  StoryTimelineEvent,
+  TimelineDataPoint,
+} from '@/types';
 import { stepArgs, type ChatStep } from '@/features/chat/chatService';
 import { formatBytes, formatDuration, formatNumber, formatSpan, plural } from '@/utils/formatters';
 import { findingSeverityHex } from '@/utils/severityColors';
 import { bySeverity } from './matchFindings';
 import { eventClock } from './eventClock';
+import { Input } from '@/components/ui/input';
+import { SourceTag } from '@components/common/SourceTag';
 
 const FINDING_LABEL: Record<Finding['severity'], string> = {
   CRITICAL: 'Critical',
@@ -18,7 +23,13 @@ const FINDING_LABEL: Record<Finding['severity'], string> = {
 };
 
 function Dot({ severity }: { severity: string }) {
-  return <span className="briefing-sdot" style={{ background: findingSeverityHex(severity) }} aria-hidden="true" />;
+  return (
+    <span
+      className="briefing-sdot"
+      style={{ background: findingSeverityHex(severity) }}
+      aria-hidden="true"
+    />
+  );
 }
 
 /** One finding's identity across filters, so an opened row stays with its finding. */
@@ -33,34 +44,51 @@ const where = (f: Finding) =>
       : `${f.affectedIps[0]} +${f.affectedIps.length - 1}`;
 
 /** An explainer behind an ⓘ, in the story's own style. */
-function Explainer({ id, label, title, source, anchor, children }: {
-  id: string; label: string; title: string; source: string; anchor: string; children: ReactNode;
+function Explainer({
+  id,
+  title,
+  source,
+  anchor,
+  children,
+}: {
+  id: string;
+  title: string;
+  source: string;
+  anchor: string;
+  children: ReactNode;
 }) {
-  const popover = (
-    <InfoPopover id={id} kind="How it works" title={title} source={source} docs="features/story-mode" docsAnchor={anchor}>
-      {children}
-    </InfoPopover>
-  );
   return (
-    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button type="button" variant="link" className="briefing-info p-0" aria-label={label}>
-        <i className="bi bi-info-circle" aria-hidden="true"></i>
-      </Button>
-    </EscapableOverlayTrigger>
+    <SourceTag
+      id={id}
+      kind="How it works"
+      title={title}
+      source={source}
+      docs="features/story-mode"
+      docsAnchor={anchor}
+      className="ml-2 align-[2px]"
+    >
+      {children}
+    </SourceTag>
   );
 }
 
 export function FindingsExplainer() {
   return (
-    <Explainer id="info-findings" label="About the findings" title="How findings are made" source="8 detectors" anchor="deterministic-findings">
+    <Explainer
+      id="info-findings"
+      title="How findings are made"
+      source="8 detectors"
+      anchor="deterministic-findings"
+    >
       <p className="mb-2">
-        Computed from every conversation, not by the LLM: <strong>nDPI risks</strong>, <strong>beacons</strong>,{' '}
-        <strong>TLS anomalies</strong>, <strong>volume</strong>, <strong>fan-out</strong>, <strong>long sessions</strong>,{' '}
-        <strong>unknown apps</strong> and <strong>port mismatches</strong>.
+        Computed from every conversation, not by the LLM: <strong>nDPI risks</strong>,{' '}
+        <strong>beacons</strong>, <strong>TLS anomalies</strong>, <strong>volume</strong>,{' '}
+        <strong>fan-out</strong>, <strong>long sessions</strong>, <strong>unknown apps</strong> and{' '}
+        <strong>port mismatches</strong>.
       </p>
       <p className="mb-0">
-        The story is written from these and can&apos;t add findings of its own. Each one sits under the part of the story
-        that talks about it; all of them are in Every finding.
+        The story is written from these and can&apos;t add findings of its own. Each one sits under
+        the part of the story that talks about it; all of them are in Every finding.
       </p>
     </Explainer>
   );
@@ -73,17 +101,26 @@ function FindingRow({ finding, note }: { finding: Finding; note?: string }) {
   const metrics = Object.entries(finding.metrics ?? {}).filter(([, v]) => v !== null && v !== '');
   return (
     <li className="briefing-row-item">
-      <button type="button" className="briefing-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+      <button
+        type="button"
+        className="briefing-row"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(o => !o)}
+      >
         <Dot severity={finding.severity} />
         <span className="briefing-row-what">
-          <span className="visually-hidden">{FINDING_LABEL[finding.severity]}: </span>
+          <span className="sr-only">{FINDING_LABEL[finding.severity]}: </span>
           {finding.title}
           {note && <span className="briefing-row-note"> · {note}</span>}
         </span>
         <span className="briefing-row-where">{where(finding)}</span>
       </button>
       {open && (
-        <div id={id} className="briefing-row-detail">
+        <div
+          id={id}
+          className="briefing-row-detail -mt-0.5 mr-0 mb-2 ml-5 text-[0.8rem] leading-[1.5] text-(--tp-text-muted)"
+        >
           <p className="mb-1">{finding.summary}</p>
           {metrics.length > 0 && (
             <div className="briefing-row-metrics">
@@ -94,7 +131,9 @@ function FindingRow({ finding, note }: { finding: Finding; note?: string }) {
               ))}
             </div>
           )}
-          {finding.affectedIps.length > 2 && <div className="briefing-mono">{finding.affectedIps.join(', ')}</div>}
+          {finding.affectedIps.length > 2 && (
+            <div className="briefing-mono">{finding.affectedIps.join(', ')}</div>
+          )}
         </div>
       )}
     </li>
@@ -117,7 +156,12 @@ export function PartFindings({ findings, shown = 3 }: { findings: Finding[]; sho
         ))}
       </ul>
       {sorted.length > shown && (
-        <button type="button" className="briefing-more" aria-expanded={all} onClick={() => setAll(a => !a)}>
+        <button
+          type="button"
+          className="briefing-more"
+          aria-expanded={all}
+          onClick={() => setAll(a => !a)}
+        >
           {all ? 'Show fewer' : `Show ${sorted.length - shown} more`}
         </button>
       )}
@@ -129,13 +173,20 @@ const PAGE = 10;
 const SEVERITIES: Finding['severity'][] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
 /** Every finding, searchable: the ones the story shows say where. */
-export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf: Map<Finding, string> }) {
+export function EveryFinding({
+  findings,
+  partOf,
+}: {
+  findings: Finding[];
+  partOf: Map<Finding, string>;
+}) {
   const [query, setQuery] = useState('');
   const [severity, setSeverity] = useState<Finding['severity'] | null>(null);
   const [onlyLoose, setOnlyLoose] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const counts = useMemo(
-    () => Object.fromEntries(SEVERITIES.map(s => [s, findings.filter(f => f.severity === s).length])),
+    () =>
+      Object.fromEntries(SEVERITIES.map(s => [s, findings.filter(f => f.severity === s).length])),
     [findings]
   );
   const q = query.trim().toLowerCase();
@@ -160,9 +211,9 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
   return (
     <div>
       <div className="briefing-filters">
-        <input
+        <Input
           type="search"
-          className="form-control form-control-sm briefing-search"
+          className="h-8 text-sm briefing-search"
           placeholder="Search a host, a type, a word…"
           aria-label="Search the findings"
           value={query}
@@ -171,29 +222,60 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
             reset();
           }}
         />
-        <div className="briefing-chips" role="group" aria-label="Severity">
-          <button type="button" className={`briefing-chip${severity === null ? ' on' : ''}`} aria-pressed={severity === null} onClick={() => { setSeverity(null); reset(); }}>
+        <div className="briefing-chips flex flex-wrap gap-1.5" role="group" aria-label="Severity">
+          <button
+            type="button"
+            className={`briefing-chip${severity === null ? ' on' : ''}`}
+            aria-pressed={severity === null}
+            onClick={() => {
+              setSeverity(null);
+              reset();
+            }}
+          >
             All {findings.length}
           </button>
           {SEVERITIES.filter(s => counts[s] > 0).map(s => (
-            <button key={s} type="button" className={`briefing-chip${severity === s ? ' on' : ''}`} aria-pressed={severity === s} onClick={() => { setSeverity(s); reset(); }}>
+            <button
+              key={s}
+              type="button"
+              className={`briefing-chip${severity === s ? ' on' : ''}`}
+              aria-pressed={severity === s}
+              onClick={() => {
+                setSeverity(s);
+                reset();
+              }}
+            >
               <Dot severity={s} />
               {FINDING_LABEL[s]} {counts[s]}
             </button>
           ))}
         </div>
         {loose > 0 && loose < findings.length && (
-          <button type="button" className={`briefing-chip${onlyLoose ? ' on' : ''}`} aria-pressed={onlyLoose} onClick={() => { setOnlyLoose(v => !v); reset(); }}>
+          <button
+            type="button"
+            className={`briefing-chip${onlyLoose ? ' on' : ''}`}
+            aria-pressed={onlyLoose}
+            onClick={() => {
+              setOnlyLoose(v => !v);
+              reset();
+            }}
+          >
             Not in the story ({loose})
           </button>
         )}
       </div>
       {matches.length === 0 ? (
-        <p className="briefing-quiet">No findings match.</p>
+        <p className="briefing-quiet my-1.5 mx-0 text-[0.82rem] text-(--tp-text-muted)">
+          No findings match.
+        </p>
       ) : (
         <ul className="briefing-rows">
           {matches.slice(0, limit).map(f => (
-            <FindingRow key={findingKey(f)} finding={f} note={partOf.has(f) ? `in “${partOf.get(f)}”` : undefined} />
+            <FindingRow
+              key={findingKey(f)}
+              finding={f}
+              note={partOf.has(f) ? `in “${partOf.get(f)}”` : undefined}
+            />
           ))}
         </ul>
       )}
@@ -212,17 +294,31 @@ export function EveryFinding({ findings, partOf }: { findings: Finding[]; partOf
 const PIN_GAP_PX = 20;
 
 /** Where each timed event's pin sits on the strip, numbered as the list numbers them. */
-function pins(events: StoryTimelineEvent[], start: number, end: number, step: number, widthPx: number) {
+function pins(
+  events: StoryTimelineEvent[],
+  start: number,
+  end: number,
+  step: number,
+  widthPx: number
+) {
   const gap = (PIN_GAP_PX / widthPx) * 100;
   const edge = gap / 2;
   // Nudged apart in time order, whatever order the list is in; each keeps its list number.
   const timed = events
     .map((e, i) => ({ n: i + 1, type: e.type, at: e.timestamp }))
     // A time written to the minute can fall just before the first bucket: within one bucket counts.
-    .filter((p): p is { n: number; type: StoryTimelineEvent['type']; at: number } => p.at != null && p.at >= start - step && p.at <= end + step)
+    .filter(
+      (p): p is { n: number; type: StoryTimelineEvent['type']; at: number } =>
+        p.at != null && p.at >= start - step && p.at <= end + step
+    )
     .sort((a, b) => a.at - b.at)
-    .map(p => ({ n: p.n, type: p.type, left: Math.min(100, Math.max(0, ((p.at - start) / (end - start)) * 100)) }));
-  for (let i = 0; i < timed.length; i++) timed[i].left = Math.max(timed[i].left, i === 0 ? edge : timed[i - 1].left + gap);
+    .map(p => ({
+      n: p.n,
+      type: p.type,
+      left: Math.min(100, Math.max(0, ((p.at - start) / (end - start)) * 100)),
+    }));
+  for (let i = 0; i < timed.length; i++)
+    timed[i].left = Math.max(timed[i].left, i === 0 ? edge : timed[i - 1].left + gap);
   // Pins pushed past the right edge come back from it, keeping their order.
   for (let i = timed.length - 1; i >= 0; i--) {
     const limit = i === timed.length - 1 ? 100 - edge : timed[i + 1].left - gap;
@@ -235,7 +331,15 @@ function pins(events: StoryTimelineEvent[], start: number, end: number, step: nu
  * Packets over the capture as a strip, with the story's timed events numbered on it: what happened
  * read against when the traffic was. The full chart (protocols, granularity) opens below.
  */
-export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[]; events: StoryTimelineEvent[]; chart?: ReactNode }) {
+export function TrafficStrip({
+  data,
+  events,
+  chart,
+}: {
+  data: TimelineDataPoint[];
+  events: StoryTimelineEvent[];
+  chart?: ReactNode;
+}) {
   const [full, setFull] = useState(false);
   // The strip's width, so pins are kept a readable number of pixels apart at any size.
   const stripRef = useRef<HTMLDivElement>(null);
@@ -259,7 +363,7 @@ export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[
     <div className="briefing-strip-wrap">
       <div
         ref={stripRef}
-        className="briefing-strip"
+        className="briefing-strip relative flex items-end gap-[1px] h-18 pt-3.5 border-b border-b-(--tp-border)"
         role="img"
         aria-label={`Packets over time, ${eventClock(start, true)} to ${eventClock(end, true)}, at most ${formatNumber(peak)} per ${formatSpan(step)}`}
       >
@@ -267,11 +371,18 @@ export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[
           <span
             key={i}
             className={`briefing-bar${d.packetCount > peak * 0.4 ? ' high' : ''}`}
-            style={{ height: `${Math.max(d.packetCount > 0 ? 4 : 1, (d.packetCount / peak) * 100)}%` }}
+            style={{
+              height: `${Math.max(d.packetCount > 0 ? 4 : 1, (d.packetCount / peak) * 100)}%`,
+            }}
           />
         ))}
         {pins(events, start, end, step, widthPx).map(({ n, type, left }) => (
-          <span key={n} className={`briefing-pin briefing-pin-${type}`} style={{ left: `${left}%` }} aria-hidden="true">
+          <span
+            key={n}
+            className={`briefing-pin briefing-pin-${type}`}
+            style={{ left: `${left}%` }}
+            aria-hidden="true"
+          >
             {n}
           </span>
         ))}
@@ -283,10 +394,15 @@ export function TrafficStrip({ data, events, chart }: { data: TimelineDataPoint[
       </div>
       {chart && (
         <>
-          <button type="button" className="briefing-more" aria-expanded={full} onClick={() => setFull(f => !f)}>
+          <button
+            type="button"
+            className="briefing-more"
+            aria-expanded={full}
+            onClick={() => setFull(f => !f)}
+          >
             {full ? 'Hide the full chart' : 'Show the full chart, by protocol'}
           </button>
-          {full && <div className="briefing-chart">{chart}</div>}
+          {full && <div className="briefing-chart mt-2.5">{chart}</div>}
         </>
       )}
     </div>
@@ -302,7 +418,9 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
   const [allProtocols, setAllProtocols] = useState(false);
   const cov = aggregates.coverage;
   const atRisk = aggregates.protocolRiskMatrix.reduce((s, r) => s + r.atRisk, 0);
-  const protocols = [...aggregates.protocolRiskMatrix].sort((a, b) => b.atRisk - a.atRisk || b.total - a.total);
+  const protocols = [...aggregates.protocolRiskMatrix].sort(
+    (a, b) => b.atRisk - a.atRisk || b.total - a.total
+  );
   const asns = aggregates.topExternalAsns;
   const tls = aggregates.tlsAnomalySummary;
   const tlsBad = tls.selfSigned + tls.expired + tls.unknownCa;
@@ -312,7 +430,9 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
       <div className="briefing-makeup-col">
         <span className="briefing-eyebrow">Outside networks</span>
         {asns.length === 0 ? (
-          <p className="briefing-quiet">No traffic left the network.</p>
+          <p className="briefing-quiet my-1.5 mx-0 text-[0.82rem] text-(--tp-text-muted)">
+            No traffic left the network.
+          </p>
         ) : (
           <ul className="briefing-rows">
             {(allAsns ? asns : asns.slice(0, ASNS_SHOWN)).map((a, i) => (
@@ -320,18 +440,27 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
                 <span className="briefing-row-what">
                   {a.org || 'Unknown'}
                   <span className="briefing-row-note">
-                    {' '}· {[a.asn, a.country].filter(Boolean).join(' · ')}{a.asn || a.country ? ' · ' : ''}
+                    {' '}
+                    · {[a.asn, a.country].filter(Boolean).join(' · ')}
+                    {a.asn || a.country ? ' · ' : ''}
                     {plural(a.flowCount, 'flow')}, {formatBytes(a.bytes)}
                   </span>
                 </span>
-                <span className="briefing-meter" aria-hidden="true"><span style={{ width: `${(a.pct / maxAsn) * 100}%` }} /></span>
+                <span className="briefing-meter" aria-hidden="true">
+                  <span style={{ width: `${(a.pct / maxAsn) * 100}%` }} />
+                </span>
                 <span className="briefing-row-where">{a.pct.toFixed(1)}%</span>
               </li>
             ))}
           </ul>
         )}
         {asns.length > ASNS_SHOWN && (
-          <button type="button" className="briefing-more" aria-expanded={allAsns} onClick={() => setAllAsns(v => !v)}>
+          <button
+            type="button"
+            className="briefing-more"
+            aria-expanded={allAsns}
+            onClick={() => setAllAsns(v => !v)}
+          >
             {allAsns ? 'Show fewer' : `All ${asns.length} networks`}
           </button>
         )}
@@ -352,7 +481,12 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
           ))}
         </ul>
         {protocols.length > PROTOCOLS_SHOWN && (
-          <button type="button" className="briefing-more" aria-expanded={allProtocols} onClick={() => setAllProtocols(v => !v)}>
+          <button
+            type="button"
+            className="briefing-more"
+            aria-expanded={allProtocols}
+            onClick={() => setAllProtocols(v => !v)}
+          >
             {allProtocols ? 'Show fewer' : `All ${protocols.length} protocols`}
           </button>
         )}
@@ -365,9 +499,13 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
               <li key={i} className="briefing-row briefing-row-static">
                 <Dot severity="HIGH" />
                 <span className="briefing-row-what">
-                  <span className="briefing-mono">{b.srcIp} → {b.dstIp ?? '?'}:{b.dstPort ?? '*'}</span>
+                  <span className="briefing-mono">
+                    {b.srcIp} → {b.dstIp ?? '?'}:{b.dstPort ?? '*'}
+                  </span>
                   <span className="briefing-row-note">
-                    {' '}· {b.appName ?? b.protocol} · {plural(b.flowCount, 'flow')} every {formatDuration(b.avgIntervalMs)}
+                    {' '}
+                    · {b.appName ?? b.protocol} · {plural(b.flowCount, 'flow')} every{' '}
+                    {formatDuration(b.avgIntervalMs)}
                   </span>
                 </span>
                 <span className="briefing-row-where">jitter {(b.cv * 100).toFixed(1)}%</span>
@@ -378,13 +516,33 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
       )}
       <MakeupFacts
         facts={[
-          [`${formatNumber(cov.totalConversations)} flows`, `${formatNumber(cov.totalPackets)} packets`],
-          [`${cov.totalConversations > 0 ? ((atRisk / cov.totalConversations) * 100).toFixed(1) : '0.0'}% at risk`, 'flows with an nDPI risk'],
+          [
+            `${formatNumber(cov.totalConversations)} flows`,
+            `${formatNumber(cov.totalPackets)} packets`,
+          ],
+          [
+            `${cov.totalConversations > 0 ? ((atRisk / cov.totalConversations) * 100).toFixed(1) : '0.0'}% at risk`,
+            'flows with an nDPI risk',
+          ],
           [`${aggregates.unknownAppPct.toFixed(1)}% unknown`, 'no application identified'],
           tls.total === 0
             ? ['No TLS', 'no certificates to check']
-            : [`${tlsBad} TLS ${tlsBad === 1 ? 'anomaly' : 'anomalies'}`, tlsBad === 0 ? `all ${tls.total} TLS flows OK` : [tls.selfSigned && `${tls.selfSigned} self-signed`, tls.expired && `${tls.expired} expired`, tls.unknownCa && `${tls.unknownCa} unknown issuer`].filter(Boolean).join(', ')],
-          [plural(aggregates.beaconCandidates.length, 'beacon candidate'), 'regular, automated timing'],
+            : [
+                `${tlsBad} TLS ${tlsBad === 1 ? 'anomaly' : 'anomalies'}`,
+                tlsBad === 0
+                  ? `all ${tls.total} TLS flows OK`
+                  : [
+                      tls.selfSigned && `${tls.selfSigned} self-signed`,
+                      tls.expired && `${tls.expired} expired`,
+                      tls.unknownCa && `${tls.unknownCa} unknown issuer`,
+                    ]
+                      .filter(Boolean)
+                      .join(', '),
+              ],
+          [
+            plural(aggregates.beaconCandidates.length, 'beacon candidate'),
+            'regular, automated timing',
+          ],
         ]}
       />
     </div>
@@ -406,19 +564,24 @@ function MakeupFacts({ facts }: { facts: [string, string][] }) {
 
 export function MakeupExplainer() {
   return (
-    <Explainer id="info-aggregates" label="About the traffic make-up" title="Traffic make-up" source="every conversation" anchor="traffic-make-up">
+    <Explainer
+      id="info-aggregates"
+      title="Traffic make-up"
+      source="every conversation"
+      anchor="traffic-make-up"
+    >
       <p className="mb-2">
-        Computed from <strong>every conversation</strong> in the capture, not just the sample the LLM read, so it reflects
-        the whole capture.
+        Computed from <strong>every conversation</strong> in the capture, not just the sample the
+        LLM read, so it reflects the whole capture.
       </p>
       <p className="mb-2">
-        <strong>Beacon-like timing</strong>: three or more connections to the same destination, tested for regularity by
-        the spread of the gaps between them (jitter under 10% is highly regular). Short captures can give false positives,
-        and NTP or telemetry can look like this.
+        <strong>Beacon-like timing</strong>: three or more connections to the same destination,
+        tested for regularity by the spread of the gaps between them (jitter under 10% is highly
+        regular). Short captures can give false positives, and NTP or telemetry can look like this.
       </p>
       <p className="mb-0">
-        <strong>TLS</strong> reads the certificate issuers seen during analysis; they aren&apos;t re-checked. Network and
-        country come from the bundled GeoIP database.
+        <strong>TLS</strong> reads the certificate issuers seen during analysis; they aren&apos;t
+        re-checked. Network and country come from the bundled GeoIP database.
       </p>
     </Explainer>
   );
@@ -439,13 +602,25 @@ const STOPPED: Record<string, string> = {
 };
 
 /** The explanations the investigation tested, each opening to its evidence, then every lookup it made. */
-export function Tested({ hypotheses, steps, stopped }: { hypotheses: AgentHypothesis[]; steps: ChatStep[]; stopped?: string | null }) {
+export function Tested({
+  hypotheses,
+  steps,
+  stopped,
+}: {
+  hypotheses: AgentHypothesis[];
+  steps: ChatStep[];
+  stopped?: string | null;
+}) {
   const [openRow, setOpenRow] = useState<number | null>(null);
   const [showSteps, setShowSteps] = useState(false);
   const base = useId();
   return (
     <>
-      {stopped && STOPPED[stopped] && <p className="briefing-stopped">{STOPPED[stopped]}</p>}
+      {stopped && STOPPED[stopped] && (
+        <p className="briefing-stopped mt-2.5 mx-0 mb-0 py-2 px-3 rounded-[8px] bg-(--tp-bg-subtle) text-[0.8rem] text-(--tp-text)">
+          {STOPPED[stopped]}
+        </p>
+      )}
       {hypotheses.length > 0 && (
         <ul className="briefing-hyps">
           {hypotheses.map((h, i) => {
@@ -459,12 +634,17 @@ export function Tested({ hypotheses, steps, stopped }: { hypotheses: AgentHypoth
                   aria-controls={h.evidence ? `${base}-${i}` : undefined}
                   onClick={() => h.evidence && setOpenRow(open ? null : i)}
                 >
-                  <span className={`briefing-tag briefing-hyp-${h.status.toLowerCase()}`}>{HYPOTHESIS[h.status]}</span>
+                  <span className={`briefing-tag briefing-hyp-${h.status.toLowerCase()}`}>
+                    {HYPOTHESIS[h.status]}
+                  </span>
                   <span className="briefing-hyp-text">{h.hypothesis}</span>
                   <span className="briefing-hyp-conf">{h.confidence.toLowerCase()} confidence</span>
                 </button>
                 {h.evidence && (
-                  <div id={`${base}-${i}`} className={`briefing-hyp-evidence${open ? ' open' : ''}`}>
+                  <div
+                    id={`${base}-${i}`}
+                    className={`briefing-hyp-evidence${open ? ' open' : ''}`}
+                  >
                     {h.evidence}
                   </div>
                 )}
@@ -475,18 +655,36 @@ export function Tested({ hypotheses, steps, stopped }: { hypotheses: AgentHypoth
       )}
       {steps.length > 0 && (
         <div className="briefing-ev">
-          <button type="button" className="briefing-more" aria-expanded={showSteps} aria-controls={`${base}-steps`} onClick={() => setShowSteps(v => !v)}>
+          <button
+            type="button"
+            className="briefing-more"
+            aria-expanded={showSteps}
+            aria-controls={`${base}-steps`}
+            onClick={() => setShowSteps(v => !v)}
+          >
             {showSteps ? 'Hide the lookups' : `See each of the ${plural(steps.length, 'lookup')}`}
           </button>
           {showSteps && (
-            <ol id={`${base}-steps`} className="briefing-steps">
+            <ol
+              id={`${base}-steps`}
+              className="briefing-steps list-none mt-2 mx-0 mb-0 pt-0 pr-0 pb-0 pl-3 [border-left:2px_solid_var(--tp-primary-subtle,_#ede9fe)]"
+            >
               {steps.map((s, i) => (
-                <li key={i} className="briefing-step">
+                <li
+                  key={i}
+                  className="briefing-step grid [grid-template-columns:22px_minmax(0,_1fr)] gap-2 py-[5px] px-0 text-[0.82rem] leading-[1.5] text-(--tp-text)"
+                >
                   <span className="briefing-step-n">{i + 1}</span>
                   <span>
                     <b>{s.label}</b> <span className="briefing-mono">{stepArgs(s)}</span>
-                    {s.status === 'FAILED' && <span className="briefing-tag briefing-tag-critical ms-1">failed</span>}
-                    {s.summary && <span className="briefing-step-summary">{s.summary}</span>}
+                    {s.status === 'FAILED' && (
+                      <span className="briefing-tag briefing-tag-critical ml-1">failed</span>
+                    )}
+                    {s.summary && (
+                      <span className="briefing-step-summary block text-(--tp-text-muted)">
+                        {s.summary}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}

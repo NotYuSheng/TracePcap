@@ -31,6 +31,20 @@ public final class ServicePorts {
           2049, // NFS
           3389, 5985, 5986); // RDP, WinRM
 
+  /**
+   * Protocols that poll on a timer by design: name and time lookups, address leases, discovery. A
+   * steady rhythm to one of these, even to a server outside, is the protocol working (#375). Unlike
+   * {@link #isInfrastructure}, web and mail ports aren't here: a beacon to a server outside hides on
+   * them more than anywhere.
+   */
+  private static final Set<Integer> PERIODIC_BY_DESIGN =
+      Set.of(53, 853, 67, 68, 123, 137, 138, 1900, 5353, 5355);
+
+  /** Whether traffic to {@code port} is periodic by design (DNS, NTP, DHCP, discovery). */
+  public static boolean isPeriodicByDesign(Integer port) {
+    return port != null && PERIODIC_BY_DESIGN.contains(port);
+  }
+
   /** Whether {@code port} is an ordinary infrastructure service port. Null (no port) is not. */
   public static boolean isInfrastructure(Integer port) {
     return port != null && INFRASTRUCTURE.contains(port);

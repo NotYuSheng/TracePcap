@@ -34,7 +34,7 @@ export function deviceTypeLabel(deviceType: DeviceType): string {
 }
 
 /**
- * Returns a hex colour for the device type (used in NetworkDiagram nodes).
+ * The colour of an identity: the one palette the graph, its legend and the details share (#499).
  */
 export function deviceTypeColor(deviceType: DeviceType): string {
   return DEVICE_TYPE_CONFIG[deviceType]?.color ?? DEFAULT_COLOR;
@@ -61,6 +61,7 @@ const DEVICE_TYPE_ICONS: Partial<Record<DeviceType, string>> = {
   WEB_SERVER:     'bi-globe',
   API_SERVER:     'bi-hdd-stack',
   L2_DEVICE:      'bi-ethernet',
+  VIRTUAL_ADDRESS: 'bi-diagram-2',
 };
 
 /**

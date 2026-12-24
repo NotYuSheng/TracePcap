@@ -2,25 +2,7 @@
 .network-page {
   width: 100%;
 }
-.network-review-pill {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 14px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-[data-theme='dark'] .network-review-pill {
-  background: rgba(252, 211, 77, 0.16);
-  color: #fcd34d;
-}
-.network-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
+
 .network-stat {
   padding: 16px;
   border: 1px solid var(--tp-card-border);
@@ -65,7 +47,7 @@
 }
 
 /* A tab that holds several sections stacks their cards. */
-.network-page .analysis-body > .card + .card {
+.network-page .analysis-body > [data-slot='card'] + [data-slot='card'] {
   margin-top: 1rem;
 }
 
@@ -86,14 +68,6 @@
 /* Inventory: one card, three tabs. */
 .network-inventory {
   border-radius: 14px;
-}
-
-.network-inventory-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--tp-border, #eceef3);
 }
 
 .network-inventory-tab {
@@ -120,16 +94,10 @@
   border-bottom-color: #a993ff;
 }
 
-.network-inventory-count {
-  font-size: 0.72rem;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: var(--tp-bg-subtle, #f3f4f6);
-}
-
 /* Settings drawer: expected state and subnets have tables, so it is wider than a filter drawer. */
-.modal-dialog.side-drawer.network-settings-drawer {
+.side-drawer.network-settings-drawer {
   width: 760px;
+  max-width: 100vw;
 }
 
 .network-settings-section {
@@ -140,10 +108,4 @@
 .network-settings-section:first-child {
   border-top: 0;
   padding-top: 4px;
-}
-
-.network-settings-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }

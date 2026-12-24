@@ -1,4 +1,9 @@
-import { BROWSER_ZONE, displayTimeZonePreference, formatDate, zoneLabel } from '@/utils/formatters/time';
+import {
+  BROWSER_ZONE,
+  displayTimeZonePreference,
+  formatDate,
+  zoneLabel,
+} from '@/utils/formatters/time';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AgentHypothesis,
@@ -75,7 +80,12 @@ const RANK: Record<Severity, number> = { normal: 0, suspicious: 1, critical: 2 }
 const localDay = (ms: number) => formatDate(ms);
 
 const sectionId = (title: string, i: number) =>
-  `story-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'part'}-${i}`;
+  `story-${
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'part'
+  }-${i}`;
 
 function worst(levels: (Severity | null | undefined)[]): Severity | null {
   let w: Severity | null = null;
@@ -104,7 +114,9 @@ function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => vo
         <div className="briefing-mnote">
           <span className="briefing-eyebrow">{hosts.length === 1 ? 'Host' : 'Hosts'}</span>
           {hosts.map((h, i) => (
-            <span key={i} className="briefing-mono">{h}</span>
+            <span key={i} className="briefing-mono">
+              {h}
+            </span>
           ))}
         </div>
       )}
@@ -117,15 +129,22 @@ function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => vo
 
 /** The story's events, numbered to match the pins on the traffic strip when it is shown. */
 function Events({ events, numbered }: { events: StoryTimelineEvent[]; numbered: boolean }) {
-  const days = new Set(events.filter(e => e.timestamp != null).map(e => localDay(e.timestamp as number)));
+  const days = new Set(
+    events.filter(e => e.timestamp != null).map(e => localDay(e.timestamp as number))
+  );
   const withDate = days.size > 1;
   return (
     <ol className="briefing-events">
       {events.map((e, i) => (
-        <li key={i} className={`briefing-event briefing-event-${e.type}`}>
+        <li
+          key={i}
+          className={`briefing-event grid [grid-template-columns:116px_minmax(0,_1fr)] gap-3.5 pt-2.5 pr-0 pb-2.5 pl-3 [border-left:3px_solid_var(--tp-border,_#e3e6ec)] text-[0.88rem] leading-[1.55] briefing-event-${e.type}`}
+        >
           {e.timestamp != null ? (
             <time className="briefing-event-time" dateTime={new Date(e.timestamp).toISOString()}>
-              {numbered && <span className={`briefing-event-n briefing-pin-${e.type}`}>{i + 1}</span>}
+              {numbered && (
+                <span className={`briefing-event-n briefing-pin-${e.type}`}>{i + 1}</span>
+              )}
               {eventClock(e.timestamp, withDate)}
             </time>
           ) : (
@@ -135,10 +154,14 @@ function Events({ events, numbered }: { events: StoryTimelineEvent[]; numbered: 
             <div className="briefing-event-title">
               {e.title}
               {SEVERITY_LABEL[e.type] && (
-                <span className={`briefing-tag briefing-tag-${e.type}`}>{SEVERITY_LABEL[e.type]}</span>
+                <span className={`briefing-tag briefing-tag-${e.type}`}>
+                  {SEVERITY_LABEL[e.type]}
+                </span>
               )}
             </div>
-            {e.description && <div className="briefing-event-text">{renderNarrative(e.description)}</div>}
+            {e.description && (
+              <div className="briefing-event-text">{renderNarrative(e.description)}</div>
+            )}
           </div>
         </li>
       ))}
@@ -162,7 +185,13 @@ function CoverageBar({ counts }: { counts: Record<CategoryStatus['status'], numb
       aria-label={`${counts.ANSWERED} answered, ${counts.RULED_OUT} ruled out, ${counts.OPEN} open, ${counts.NOT_OBSERVABLE} not observable`}
     >
       {COVERAGE_PARTS.map(p =>
-        counts[p.status] > 0 ? <span key={p.key} className={`briefing-cov-${p.key}`} style={{ flexGrow: counts[p.status] }} /> : null
+        counts[p.status] > 0 ? (
+          <span
+            key={p.key}
+            className={`briefing-cov-${p.key}`}
+            style={{ flexGrow: counts[p.status] }}
+          />
+        ) : null
       )}
     </div>
   );
@@ -175,10 +204,21 @@ function CoverageBar({ counts }: { counts: Record<CategoryStatus['status'], numb
  * The traffic strip carries the events; the investigation's verdicts open to their lookups; the
  * open checks and every finding close it. Stories written before headlines and ledes still read.
  */
-export function StoryBriefing({ story, categories, head, checks, traffic = NO_TRAFFIC, trafficChart, onAsk }: StoryBriefingProps) {
+export function StoryBriefing({
+  story,
+  categories,
+  head,
+  checks,
+  traffic = NO_TRAFFIC,
+  trafficChart,
+  onAsk,
+}: StoryBriefingProps) {
   const hypotheses = story.agentHypotheses ?? NO_HYPOTHESES;
   const findings = story.findings ?? NO_FINDINGS;
-  const coverage = useMemo(() => (categories?.length ? statusCounts(categories) : null), [categories]);
+  const coverage = useMemo(
+    () => (categories?.length ? statusCounts(categories) : null),
+    [categories]
+  );
 
   const parts = useMemo<Part[]>(() => {
     const sections = story.narrative ?? [];
@@ -194,7 +234,8 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
     byPart.forEach((fs, s) => fs.forEach(f => partOf.set(f, s.title)));
     const verdictSeverity = worst([...sections.map(partSeverity), ...events.map(e => e.type)]);
     const ask = (title: string) => () => onAsk(`About "${title}": `);
-    const go = (id: string) => () => document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    const go = (id: string) => () =>
+      document.getElementById(id)?.scrollIntoView({ block: 'start' });
 
     const out: Part[] = [];
     out.push({
@@ -205,17 +246,24 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
         <div className="briefing-sec briefing-verdict">
           <div className="briefing-text">
             {verdictSeverity && verdictSeverity !== 'normal' && (
-              <span className={`briefing-tag briefing-tag-${verdictSeverity}`}>{SEVERITY_LABEL[verdictSeverity]}</span>
+              <span className={`briefing-tag briefing-tag-${verdictSeverity}`}>
+                {SEVERITY_LABEL[verdictSeverity]}
+              </span>
             )}
-            <h1 className="briefing-headline">{story.headline ?? summary?.lede ?? 'What this capture shows'}</h1>
+            <h1 className="briefing-headline mt-3 mx-0 mb-0 text-[1.85rem] leading-[1.25] font-semibold tracking-[-0.015em] text-(--tp-text) [text-wrap:balance]">
+              {story.headline ?? summary?.lede ?? 'What this capture shows'}
+            </h1>
             {story.headline && summary?.lede && <p className="briefing-lede">{summary.lede}</p>}
             {coverage && coverage.total > 0 && (
               <div className="briefing-stand">
-                <span className="briefing-stand-label">{plural(coverage.total, 'check')}</span>
+                <span className="briefing-stand-label font-semibold">
+                  {plural(coverage.total, 'check')}
+                </span>
                 <CoverageBar counts={coverage.counts} />
                 <span className="briefing-stand-text">
                   <b>{coverage.counts.ANSWERED}</b> answered · <b>{coverage.counts.OPEN}</b> open ·{' '}
-                  <b>{coverage.counts.RULED_OUT}</b> ruled out · <b>{coverage.counts.NOT_OBSERVABLE}</b> can&apos;t be seen
+                  <b>{coverage.counts.RULED_OUT}</b> ruled out ·{' '}
+                  <b>{coverage.counts.NOT_OBSERVABLE}</b> can&apos;t be seen
                 </span>
                 {checks && (
                   <button type="button" className="briefing-link" onClick={go('story-checked')}>
@@ -225,7 +273,9 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
               </div>
             )}
             <StoryAttackLine fileId={story.fileId} categories={categories} />
-            {summary && <PartAttack ids={summary.attack} fileId={story.fileId} categories={categories} />}
+            {summary && (
+              <PartAttack ids={summary.attack} fileId={story.fileId} categories={categories} />
+            )}
             {summary && <div className="briefing-body">{renderNarrative(summary.content)}</div>}
           </div>
           {summary && <Margin section={summary} onAsk={ask('the summary')} />}
@@ -249,8 +299,8 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             <aside className="briefing-margin">
               <div className="briefing-mnote">
                 <span className="briefing-eyebrow">Times</span>
-                {displayTimeZonePreference() === BROWSER_ZONE ? 'Your local time' : 'Shown in'} ({zoneLabel()}). Change it
-                in Settings.
+                {displayTimeZonePreference() === BROWSER_ZONE ? 'Your local time' : 'Shown in'} (
+                {zoneLabel()}). Change it in Settings.
               </div>
             </aside>
           </div>
@@ -288,7 +338,9 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             <h2 className="briefing-h">
               Traffic make-up <MakeupExplainer />
             </h2>
-            <p className="briefing-lede briefing-lede-quiet">Computed from every conversation, not by the LLM.</p>
+            <p className="briefing-lede briefing-lede-quiet">
+              Computed from every conversation, not by the LLM.
+            </p>
             <TrafficMakeup aggregates={story.aggregates} />
           </div>
         ),
@@ -309,15 +361,18 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
               <h2 className="briefing-h">What was tested</h2>
               {hypotheses.length > 0 && (
                 <p className="briefing-lede">
-                  The investigation checked {plural(hypotheses.length, 'explanation')} against the capture: {held} held,{' '}
-                  {out_} {out_ === 1 ? 'was' : 'were'} ruled out
-                  {hypotheses.length - held - out_ > 0 ? `, ${hypotheses.length - held - out_} still open` : ''}.
+                  The investigation checked {plural(hypotheses.length, 'explanation')} against the
+                  capture: {held} held, {out_} {out_ === 1 ? 'was' : 'were'} ruled out
+                  {hypotheses.length - held - out_ > 0
+                    ? `, ${hypotheses.length - held - out_} still open`
+                    : ''}
+                  .
                 </p>
               )}
               {hypotheses.length > 0 || steps.length > 0 ? (
                 <Tested hypotheses={hypotheses} steps={steps} stopped={story.agentStopped} />
               ) : (
-                <div className="briefing-legacy">
+                <div className="briefing-legacy mt-3">
                   <InvestigationPanel steps={legacy} />
                 </div>
               )}
@@ -326,7 +381,9 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
               {steps.length > 0 && (
                 <div className="briefing-mnote">
                   <b>{plural(steps.length, 'lookup')}</b>
-                  {story.agentStopped && story.agentStopped !== 'answered' ? 'stopped at a limit' : 'until it was settled'}
+                  {story.agentStopped && story.agentStopped !== 'answered'
+                    ? 'stopped at a limit'
+                    : 'until it was settled'}
                 </div>
               )}
               <button type="button" className="briefing-ask" onClick={ask('what was tested')}>
@@ -338,33 +395,35 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
       });
     }
 
-    if (checks) out.push({
-      id: 'story-checked',
-      title: "What's open",
-      node: (
-        <div className="briefing-sec">
-          <div className="briefing-text">
-            <h2 className="briefing-h">What&apos;s open</h2>
-            {coverage && coverage.total > 0 && (
-              <p className="briefing-lede">
-                {coverage.counts.OPEN > 0
-                  ? `${coverage.counts.OPEN} of ${plural(coverage.total, 'check')} have no answer yet.`
-                  : `All ${plural(coverage.total, 'check')} are settled.`}
-              </p>
-            )}
-            <div className="briefing-checks">{checks}</div>
+    if (checks)
+      out.push({
+        id: 'story-checked',
+        title: "What's open",
+        node: (
+          <div className="briefing-sec">
+            <div className="briefing-text">
+              <h2 className="briefing-h">What&apos;s open</h2>
+              {coverage && coverage.total > 0 && (
+                <p className="briefing-lede">
+                  {coverage.counts.OPEN > 0
+                    ? `${coverage.counts.OPEN} of ${plural(coverage.total, 'check')} have no answer yet.`
+                    : `All ${plural(coverage.total, 'check')} are settled.`}
+                </p>
+              )}
+              <div className="briefing-checks mt-3.5">{checks}</div>
+            </div>
+            <aside className="briefing-margin">
+              {coverage && coverage.total > 0 && (
+                <div className="briefing-mnote">
+                  <b>{coverage.counts.ANSWERED} answered</b>
+                  {coverage.counts.RULED_OUT} ruled out, {coverage.counts.NOT_OBSERVABLE} can&apos;t
+                  be seen in this capture
+                </div>
+              )}
+            </aside>
           </div>
-          <aside className="briefing-margin">
-            {coverage && coverage.total > 0 && (
-              <div className="briefing-mnote">
-                <b>{coverage.counts.ANSWERED} answered</b>
-                {coverage.counts.RULED_OUT} ruled out, {coverage.counts.NOT_OBSERVABLE} can&apos;t be seen in this capture
-              </div>
-            )}
-          </aside>
-        </div>
-      ),
-    });
+        ),
+      });
 
     if (findings.length > 0) {
       const placed = partOf.size;
@@ -378,7 +437,10 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             </h2>
             <p className="briefing-lede briefing-lede-quiet">
               {plural(findings.length, 'finding')} from the detectors
-              {placed > 0 ? `; ${placed} ${placed === 1 ? 'is' : 'are'} shown under the part of the story that talks about ${placed === 1 ? 'it' : 'them'}` : ''}.
+              {placed > 0
+                ? `; ${placed} ${placed === 1 ? 'is' : 'are'} shown under the part of the story that talks about ${placed === 1 ? 'it' : 'them'}`
+                : ''}
+              .
             </p>
             <EveryFinding findings={findings} partOf={partOf} />
           </div>
@@ -422,7 +484,9 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
   return (
     <div className="briefing">
       <nav className="briefing-outline" aria-label="Story sections">
-        <span className="briefing-eyebrow briefing-outline-label">On this page</span>
+        <span className="briefing-eyebrow briefing-outline-label pt-0 px-2.5 pb-1.5">
+          On this page
+        </span>
         {parts.map(p => (
           <button
             key={p.id}
@@ -431,15 +495,18 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             aria-current={active === p.id ? 'location' : undefined}
             onClick={() => go(p.id)}
           >
-            <span className={`briefing-dot briefing-dot-${p.severity ?? 'none'}`} aria-hidden="true" />
+            <span
+              className={`briefing-dot w-[7px] h-[7px] [transform:translateY(-1px)] rounded-full shrink-0 bg-(--tp-border) briefing-dot-${p.severity ?? 'none'}`}
+              aria-hidden="true"
+            />
             <span className="briefing-outline-text">{p.title}</span>
           </button>
         ))}
         {coverage && coverage.total > 0 && (
-          <div className="briefing-coverage">
+          <div className="briefing-coverage mt-4.5 pt-3 px-2.5 pb-0 border-t border-t-(--tp-border)">
             <span className="briefing-eyebrow">Coverage</span>
             <CoverageBar counts={coverage.counts} />
-            <div className="briefing-coverage-text">
+            <div className="briefing-coverage-text mt-1.5 text-[0.75rem] leading-[1.5] text-(--tp-text-muted)">
               {coverage.counts.OPEN > 0
                 ? `${coverage.counts.OPEN} of ${coverage.total} checks still open.`
                 : `All ${coverage.total} checks settled.`}{' '}

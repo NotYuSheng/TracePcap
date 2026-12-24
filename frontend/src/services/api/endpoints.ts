@@ -9,6 +9,17 @@ export const API_ENDPOINTS = {
   FILE_VERSIONS: (fileId: string) => `/files/${fileId}/versions`,
   FILE_DELETE: (fileId: string) => `/files/${fileId}`,
   FILE_DOWNLOAD: (fileId: string) => `/files/${fileId}/download`,
+  /** Hunts (#1491): the catalogue, running one against a capture, and saved hunts. */
+  HUNT_SOURCES: '/hunt-sources',
+  HUNT_RESULTS: (fileId: string) => `/files/${fileId}/hunt-results`,
+  SAVED_HUNTS: '/hunts',
+  SAVED_HUNT: (id: string) => `/hunts/${id}`,
+  /** Anonymised exports of a capture (#1485). */
+  ANONYMISED_EXPORTS: (fileId: string) => `/files/${fileId}/anonymised-exports`,
+  ANONYMISED_EXPORT: (id: string) => `/anonymised-exports/${id}`,
+  ANONYMISED_EXPORT_DOWNLOAD: (id: string) => `/anonymised-exports/${id}/download`,
+  ANONYMISED_EXPORT_MAPPING: (id: string) => `/anonymised-exports/${id}/mapping`,
+  ANONYMISED_EXPORT_CONVERSATIONS: (id: string) => `/anonymised-exports/${id}/conversations`,
   FILES_MERGE: '/files/merge',
 
   // Analysis
@@ -18,10 +29,25 @@ export const API_ENDPOINTS = {
   // No /five-ws or /kill-chain endpoint exists. The five-Ws data ships as the `fiveWs` field of
   // the analysis summary above; there is no kill-chain equivalent.
 
+  // Artifacts (#1528): everything a capture revealed, section by section
+  ARTIFACTS: (fileId: string) => `/files/${fileId}/artifacts`,
+  ARTIFACT_WEBSITES: (fileId: string) => `/files/${fileId}/artifacts/websites`,
+  ARTIFACT_DNS_NAMES: (fileId: string) => `/files/${fileId}/artifacts/dns-names`,
+  ARTIFACT_WEB_REQUESTS: (fileId: string) => `/files/${fileId}/artifacts/web-requests`,
+  ARTIFACT_CERTIFICATES: (fileId: string) => `/files/${fileId}/artifacts/certificates`,
+  ARTIFACT_USER_AGENTS: (fileId: string) => `/files/${fileId}/artifacts/user-agents`,
+  ARTIFACT_CREDENTIALS: (fileId: string) => `/files/${fileId}/artifacts/credentials`,
+  /** Reveals one captured password: needs Reveal captured passwords, and is audited. */
+  ARTIFACT_CREDENTIAL_REVEAL: (fileId: string, credentialId: number) =>
+    `/files/${fileId}/artifacts/credentials/${credentialId}/reveal`,
+
   // Host Classifications
   HOST_CLASSIFICATIONS: (fileId: string) => `/files/${fileId}/host-classifications`,
   WINDOWS_LOGONS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/windows-logons`,
+  /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+  SERVICE_ANNOUNCEMENTS: (fileId: string, ip: string) =>
+    `/files/${fileId}/hosts/${encodeURIComponent(ip)}/service-announcements`,
   /** What a network device on a host announced about itself over LLDP/CDP (#1459). */
   LINK_ANNOUNCEMENTS: (fileId: string, ip: string) =>
     `/files/${fileId}/hosts/${encodeURIComponent(ip)}/link-announcements`,
@@ -33,6 +59,22 @@ export const API_ENDPOINTS = {
   /** A network's devices across its snapshots, by MAC (#918 slice 4). */
   NETWORK_DEVICES: (networkId: string) => `/monitor/networks/${networkId}/devices`,
   NETWORK_DEVICE_COUNTS: (networkId: string) => `/monitor/networks/${networkId}/device-counts`,
+  // A monitored network's artifacts across its snapshots (#1536).
+  NETWORK_ARTIFACTS: (networkId: string) => `/monitor/networks/${networkId}/artifacts`,
+  NETWORK_ARTIFACT_WEBSITES: (networkId: string) => `/monitor/networks/${networkId}/artifacts/websites`,
+  NETWORK_ARTIFACT_CERTIFICATES: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/certificates`,
+  NETWORK_ARTIFACT_USER_AGENTS: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/user-agents`,
+  NETWORK_ARTIFACT_DNS_NAMES: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/dns-names`,
+  NETWORK_ARTIFACT_WEB_REQUESTS: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/web-requests`,
+  NETWORK_ARTIFACT_FILES: (networkId: string) => `/monitor/networks/${networkId}/artifacts/files`,
+  NETWORK_ARTIFACT_CREDENTIALS: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/credentials`,
+  NETWORK_ARTIFACT_CREDENTIAL_REVEAL: (networkId: string) =>
+    `/monitor/networks/${networkId}/artifacts/credentials/reveal`,
   NETWORK_DEVICE_LINK_SUGGESTIONS: (networkId: string) => `/monitor/networks/${networkId}/device-link-suggestions`,
   NETWORK_DEVICE_LINKS: (networkId: string) => `/monitor/networks/${networkId}/device-links`,
   NETWORK_DEVICE_LINK: (networkId: string, linkId: number) => `/monitor/networks/${networkId}/device-links/${linkId}`,
@@ -84,6 +126,8 @@ export const API_ENDPOINTS = {
   CONVERSATIONS: (fileId: string) => `/conversations/${fileId}`,
   ENTITY_STATS: (fileId: string) => `/conversations/${fileId}/entity-stats`,
   CONVERSATION_DETAIL: (conversationId: string) => `/conversations/detail/${conversationId}`,
+  /** A conversation's traffic over its own time, bucketed (#430). */
+  CONVERSATION_ACTIVITY: (conversationId: string) => `/conversations/detail/${conversationId}/activity`,
   CONVERSATIONS_EXPORT: (fileId: string) => `/conversations/${fileId}/export`,
   CONVERSATIONS_PCAP_EXPORT: (fileId: string) => `/conversations/${fileId}/export-pcap`,
   CONVERSATION_PCAP_EXPORT: (conversationId: string) =>
@@ -120,6 +164,9 @@ export const API_ENDPOINTS = {
   EXTRACTED_FILES_WARNINGS: (fileId: string) => `/files/${fileId}/extractions/warnings`,
   EXTRACTED_FILE_DOWNLOAD: (fileId: string, extractionId: string) =>
     `/files/${fileId}/extractions/${extractionId}/download`,
+  /** A captured page or email as it was shown, sanitised (#1490). */
+  EXTRACTED_FILE_RENDERED_VIEW: (fileId: string, extractionId: string) =>
+    `/files/${fileId}/extractions/${extractionId}/rendered-view`,
   EXTRACTED_FILE_PREVIEW: (fileId: string, extractionId: string) =>
     `/files/${fileId}/extractions/${extractionId}/preview`,
 
@@ -203,7 +250,15 @@ export const MONITOR_ENDPOINTS = {
   NETWORKS: '/monitor/networks',
   NETWORK: (id: string) => `/monitor/networks/${id}`,
   NETWORK_SETTINGS: (id: string) => `/monitor/networks/${id}/settings`,
+  /** One network as a portable bundle (#482). */
+  NETWORK_BUNDLE: (id: string) => `/monitor/networks/${id}/bundle`,
+  /** The bundle with its captures, as a tar. */
+  NETWORK_BUNDLE_ARCHIVE: (id: string) => `/monitor/networks/${id}/bundle-archive`,
+  NETWORK_IMPORTS: '/monitor/network-imports',
   SNAPSHOTS: (networkId: string) => `/monitor/networks/${networkId}/snapshots`,
+  /** The hosts that moved the most in a snapshot, each against its usual (#429). */
+  TOP_TALKERS: (networkId: string, snapshotId: string) =>
+    `/monitor/networks/${networkId}/snapshots/${snapshotId}/top-talkers`,
   SNAPSHOT: (networkId: string, snapshotId: string) =>
     `/monitor/networks/${networkId}/snapshots/${snapshotId}`,
   CHANGES: (networkId: string) => `/monitor/networks/${networkId}/changes`,

@@ -1,7 +1,8 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Alert } from '@components/common/Alert';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -48,7 +49,9 @@ export function RetentionCard({ fileId }: { fileId: string }) {
   useEffect(() => {
     load();
     apiClient
-      .get<{ fileRetentionHours?: number; monitorFileRetentionHours?: number }>(API_ENDPOINTS.SYSTEM_LIMITS)
+      .get<{ fileRetentionHours?: number; monitorFileRetentionHours?: number }>(
+        API_ENDPOINTS.SYSTEM_LIMITS
+      )
       .then(r => {
         setRetentionHours(r.data.fileRetentionHours ?? null);
         setMonitorHours(r.data.monitorFileRetentionHours ?? null);
@@ -95,11 +98,18 @@ export function RetentionCard({ fileId }: { fileId: string }) {
     summary =
       keptWith.length > 0 ? (
         <>
-          Kept with {networks.reduce<React.ReactNode[]>((a, n, i) => (i ? [...a, ', ', n] : [n]), [])}:{' '}
-          {monitorHours ? `deleted ${monitorHours} hours after upload, by the monitor retention` : 'not deleted on a timer'}.
+          Kept with{' '}
+          {networks.reduce<React.ReactNode[]>((a, n, i) => (i ? [...a, ', ', n] : [n]), [])}:{' '}
+          {monitorHours
+            ? `deleted ${monitorHours} hours after upload, by the monitor retention`
+            : 'not deleted on a timer'}
+          .
         </>
       ) : (
-        <>A monitor upload: {monitorHours ? `deleted ${monitorHours} hours after upload` : 'not deleted on a timer'}.</>
+        <>
+          A monitor upload:{' '}
+          {monitorHours ? `deleted ${monitorHours} hours after upload` : 'not deleted on a timer'}.
+        </>
       );
   } else if (!retentionHours) {
     summary = <>Captures aren't deleted on a timer.</>;
@@ -121,24 +131,29 @@ export function RetentionCard({ fileId }: { fileId: string }) {
   const backIsPast = windowEnd != null && windowEnd <= now;
 
   return (
-    <Card className="mb-4">
-      <Card.Body>
+    <Card className="mb-6">
+      <CardContent>
         <h5 className="mb-2">Retention</h5>
-        <p className="mb-3">{summary}</p>
+        <p className="mb-4">{summary}</p>
         {error && (
-          <Alert variant="warning" className="py-2 small">
+          <Alert variant="warning" className="py-2 text-sm">
             {error}
           </Alert>
         )}
         {!monitor && !!retentionHours && (
-          <div className="d-flex flex-wrap gap-2 align-items-center">
+          <div className="flex flex-wrap gap-2 items-center">
             {facts.keepForever ? (
               <>
-                <Button size="sm" variant="outline-secondary" disabled={busy} onClick={() => change({ keepForever: false })}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => change({ keepForever: false })}
+                >
                   Let it expire
                 </Button>
                 {backIsPast && (
-                  <span className="small text-muted">
+                  <span className="text-sm text-muted-foreground">
                     It's past the {retentionHours}-hour window, so the next cleanup would delete it.
                   </span>
                 )}
@@ -147,20 +162,27 @@ export function RetentionCard({ fileId }: { fileId: string }) {
               <>
                 {EXTEND_DAYS.map(d => (
                   <Button
+                    variant="outline"
                     key={d}
                     size="sm"
-                    variant="outline-primary"
                     disabled={busy}
-                    onClick={() => change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })}
+                    onClick={() =>
+                      change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })
+                    }
                   >
                     Keep {d} {d === 1 ? 'day' : 'days'} longer
                   </Button>
                 ))}
-                <Button size="sm" variant="primary" disabled={busy} onClick={() => change({ keepForever: true })}>
+                <Button size="sm" disabled={busy} onClick={() => change({ keepForever: true })}>
                   Keep forever
                 </Button>
                 {own != null && (
-                  <Button size="sm" variant="link" disabled={busy} onClick={() => change({ keepForever: false })}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => change({ keepForever: false })}
+                  >
                     Back to the retention window
                   </Button>
                 )}
@@ -168,7 +190,7 @@ export function RetentionCard({ fileId }: { fileId: string }) {
             )}
           </div>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }

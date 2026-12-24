@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
@@ -65,12 +67,12 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
       : [{ fileId: defaultFileId, fileName: 'This capture' }, ...files];
 
   return (
-    <div className="border rounded p-2 mt-3" data-testid="rule-preview-panel">
-      <div className="d-flex flex-wrap align-items-center gap-2">
-        <Form.Label htmlFor="rule-preview-file" className="small mb-0 fw-semibold">
+    <div className="border rounded p-2 mt-4" data-testid="rule-preview-panel">
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor="rule-preview-file" className="text-sm mb-0 font-semibold">
           Test against a capture
-        </Form.Label>
-        <Form.Select
+        </Label>
+        <NativeSelect
           id="rule-preview-file"
           size="sm"
           style={{ width: 'auto', maxWidth: 320 }}
@@ -87,24 +89,21 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
               {f.fileName}
             </option>
           ))}
-        </Form.Select>
-        <Button
-          size="sm"
-          variant="outline-primary"
-          onClick={test}
-          disabled={!canTest || !fileId || busy}
-        >
+        </NativeSelect>
+        <Button variant="outline" size="sm" onClick={test} disabled={!canTest || !fileId || busy}>
           {busy ? <Spinner animation="border" size="sm" /> : 'Test'}
         </Button>
       </div>
       {!canTest && (
-        <div className="small text-muted mt-1">Fix the form first; then you can test it.</div>
+        <div className="text-sm text-muted-foreground mt-1">
+          Fix the form first; then you can test it.
+        </div>
       )}
-      {error && <div className="small text-danger mt-1">{error}</div>}
+      {error && <div className="text-sm text-destructive mt-1">{error}</div>}
       {result && (
-        <div className="small mt-2" data-testid="rule-preview-result">
+        <div className="text-sm mt-2" data-testid="rule-preview-result">
           {result.packetsDeleted ? (
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               Can't test this rule here: it looks inside packets, and retention deleted this
               capture's packets.
             </span>
@@ -116,7 +115,7 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
               </strong>{' '}
               in {result.fileName}. Nothing has been saved.
               {result.sample.length > 0 && (
-                <ul className="mb-0 mt-1 font-monospace">
+                <ul className="mb-0 mt-1 font-mono">
                   {result.sample.map(s => (
                     <li key={s.conversationId}>
                       {s.srcIp}
@@ -127,7 +126,7 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
                     </li>
                   ))}
                   {result.matches != null && result.matches > result.sample.length && (
-                    <li className="text-muted">
+                    <li className="text-muted-foreground">
                       …and {result.matches - result.sample.length} more
                     </li>
                   )}

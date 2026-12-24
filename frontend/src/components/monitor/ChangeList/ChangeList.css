@@ -1,9 +1,3 @@
-.change-list-summary {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  color: var(--tp-text-muted, #525a68);
-}
-
 .change-list-tools {
   display: flex;
   flex-wrap: wrap;
@@ -12,20 +6,14 @@
   margin-bottom: 4px;
 }
 
-.change-list-tools .form-control {
+.change-list-tools input {
   flex: 1 1 200px;
   max-width: 320px;
 }
 
-.change-list-tools .form-select {
+.change-list-tools select {
   width: auto;
   flex: 0 0 auto;
-}
-
-.change-list-severity {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .change-list-chip {
@@ -54,25 +42,10 @@
   color: #c9b8ff;
 }
 
-.change-list-chip-count {
-  color: var(--tp-text-muted, #8a93a3);
-  font-weight: 400;
-}
-
 .change-list-compact {
   font-size: 0.82rem;
 }
 
-.change-list-compact .change-list-tools .form-control {
+.change-list-compact .change-list-tools input {
   max-width: none;
-}
-
-.change-list-empty {
-  margin: 8px 0 0;
-  font-size: 0.82rem;
-  color: var(--tp-text-muted, #525a68);
-}
-
-.change-list-pages {
-  margin-top: 8px;
 }

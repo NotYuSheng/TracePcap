@@ -1,7 +1,8 @@
-import { Button, Container } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { isRouteErrorResponse, useRouteError, useNavigate } from 'react-router-dom';
 import './RouteErrorBoundary.css';
+import { HouseIcon, OctagonAlertIcon, RotateCwIcon } from 'lucide-react';
 
 /**
  * Catch-all error UI rendered by React Router (`errorElement`) whenever a route
@@ -49,27 +50,36 @@ export const RouteErrorBoundary = () => {
   }
 
   return (
-    <Container className="route-error-boundary">
+    <div className="mx-auto w-full max-w-screen-xl px-3 route-error-boundary">
       <Alert variant="danger" role="alert">
-        <div className="route-error-icon">
-          <i className="bi bi-exclamation-octagon-fill"></i>
+        <div className="route-error-icon text-[2rem] text-(--tracepcap-danger)">
+          <OctagonAlertIcon aria-hidden="true" />
         </div>
-        <div className="route-error-content">
-          <h5 className="route-error-title">{title}</h5>
-          <p className="route-error-text">{message}</p>
+        <div className="route-error-content flex-1">
+          <h5 className="route-error-title text-[1.1rem] font-semibold mb-2 text-[#842029] dark:text-[#f8d7da]">
+            {title}
+          </h5>
+          <p className="route-error-text mb-4 text-[#58151c] dark:text-[#f1aeb5]">{message}</p>
           {detail && import.meta.env.DEV && (
-            <pre className="route-error-detail">{detail}</pre>
+            <pre className="route-error-detail bg-[rgba(0,_0,_0,_0.05)] rounded-[4px] py-2 px-3 text-[0.8rem] whitespace-pre-wrap [word-break:break-word] mb-4 dark:bg-[rgba(255,_255,_255,_0.08)]">
+              {detail}
+            </pre>
           )}
           <div className="route-error-actions">
-            <Button size="sm" variant="danger" onClick={() => window.location.reload()}>
-              <i className="bi bi-arrow-clockwise"></i> Reload page
+            <Button variant="destructive" size="sm" onClick={() => window.location.reload()}>
+              <RotateCwIcon aria-hidden="true" /> Reload page
             </Button>
-            <Button size="sm" variant="outline-danger" onClick={() => navigate('/')}>
-              <i className="bi bi-house"></i> Go to home
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/')}
+              className="text-destructive"
+            >
+              <HouseIcon aria-hidden="true" /> Go to home
             </Button>
           </div>
         </div>
       </Alert>
-    </Container>
+    </div>
   );
 };

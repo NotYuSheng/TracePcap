@@ -88,6 +88,8 @@ services:
       # localhost defaults), stacktraces/exception details suppressed in error responses, Swagger
       # UI + /v3/api-docs disabled, WARN-level logging to file. See docs production-hardening.
       SPRING_PROFILES_ACTIVE: prod
+      # Logs go to stdout; true also keeps a rotating file in LOG_DIR (mount a volume there) (#377).
+      LOG_FILE: ${LOG_FILE:-false}
       # Read by application-prod.yml, which intends an empty default. Passing it here is
       # what makes it settable at all — previously an operator could set it and nothing
       # happened (#641). Deliberately absent from the base file so the dev profile keeps

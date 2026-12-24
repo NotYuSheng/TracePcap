@@ -4,6 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { UploadEntry } from '@features/upload/hooks/useFileUpload';
 import { formatBytes } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** A file the drop zone turned away, with why in plain words. */
 export interface Rejected {
@@ -36,7 +38,7 @@ function useAnalysisPhase(fileId: string | undefined): Phase | null {
     const poll = async () => {
       try {
         const { data } = await apiClient.get<{ status: string; packetCount?: number | null }>(
-          API_ENDPOINTS.FILE_METADATA(fileId),
+          API_ENDPOINTS.FILE_METADATA(fileId)
         );
         const status = data.status.toUpperCase();
         if (!alive) return;
@@ -85,7 +87,10 @@ function UploadRow({ u }: { u: UploadEntry }) {
         <div className="upload-row-name">{u.fileName}</div>
         <div className="upload-row-meta">Already analysed. Nothing was uploaded again.</div>
         {u.duplicateOfFileId && (
-          <Link to={`/analysis/${u.duplicateOfFileId}`} className="upload-row-link">
+          <Link
+            to={`/analysis/${u.duplicateOfFileId}`}
+            className="upload-row-link text-[0.78rem] font-semibold"
+          >
             Open that analysis
           </Link>
         )}
@@ -100,7 +105,7 @@ function UploadRow({ u }: { u: UploadEntry }) {
           {u.error ? `Couldn’t upload: ${u.error}` : 'Analysis failed. Open it to see why.'}
         </div>
         {to && !u.error && (
-          <Link to={to} className="upload-row-link">
+          <Link to={to} className="upload-row-link text-[0.78rem] font-semibold">
             See why
           </Link>
         )}
@@ -110,14 +115,17 @@ function UploadRow({ u }: { u: UploadEntry }) {
   if (analysis?.kind === 'ready') {
     return (
       <li className="upload-row upload-row-ok">
-        <span className="upload-row-dot" aria-hidden="true" />
-        <div className="flex-grow-1 min-w-0">
+        <span
+          className="upload-row-dot w-2.5 h-2.5 flex-none rounded-full bg-[#16a34a]"
+          aria-hidden="true"
+        />
+        <div className="grow min-w-0">
           <div className="upload-row-name">{u.fileName}</div>
           <div className="upload-row-meta upload-row-meta-ok">
             Ready{analysis.packets != null ? ` · ${analysis.packets.toLocaleString()} packets` : ''}
           </div>
         </div>
-        <Link to={to!} className="btn btn-primary btn-sm">
+        <Link to={to!} className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}>
           Open
         </Link>
       </li>
@@ -129,14 +137,14 @@ function UploadRow({ u }: { u: UploadEntry }) {
   const pct = uploading ? u.progress : (p?.percent ?? 0);
   return (
     <li className="upload-row">
-      <div className="d-flex gap-2">
-        <div className="upload-row-name flex-grow-1">{u.fileName}</div>
+      <div className="flex gap-2">
+        <div className="upload-row-name grow">{u.fileName}</div>
         <span className={uploading ? 'upload-row-meta' : 'upload-row-meta upload-row-meta-busy'}>
           {uploading ? `${u.progress}%` : 'Analysing'}
         </span>
       </div>
       <div
-        className="upload-row-bar"
+        className="upload-row-bar h-1.5 rounded-[3px] bg-(--tp-border) overflow-hidden"
         role="progressbar"
         aria-label={`${uploading ? 'Upload' : 'Analysis'} progress for ${u.fileName}`}
         aria-valuenow={Math.round(pct)}
@@ -178,7 +186,7 @@ export function UploadQueue({
   const busy = uploads.some(u => u.isUploading);
   return (
     <div className="upload-queue">
-      <ol className="upload-rows" aria-label="Uploads">
+      <ol className="upload-rows list-none m-0 p-0 flex flex-col gap-2" aria-label="Uploads">
         {uploads.map(u => (
           <UploadRow key={u.id} u={u} />
         ))}
@@ -190,7 +198,14 @@ export function UploadQueue({
         ))}
       </ol>
       {!busy && (
-        <button type="button" className="btn btn-link btn-sm p-0 align-self-start text-muted" onClick={onClear}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'link', size: 'sm' }),
+            'p-0 self-start text-muted-foreground'
+          )}
+          onClick={onClear}
+        >
           Clear these
         </button>
       )}

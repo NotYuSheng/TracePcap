@@ -68,7 +68,7 @@ Three grades, fixed per fact *type* at schema level:
    * - REPORTED
      - Content asserted by a network party. The assertion *event* is measured; the assertion
        *content* is testimony from an untrusted party.
-     - DHCP hostname, NBNS name, HTTP User-Agent, TLS cert subject
+     - DHCP hostname (and DHCPv6's client FQDN), NBNS name, HTTP User-Agent, TLS cert subject
    * - INFERRED
      - A third-party tool's judgment — deterministic to run, but heuristic, with known error
        modes.

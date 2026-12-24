@@ -68,6 +68,12 @@ public class ChangeDetectionService {
   private final NetworkSnapshotRepository snapshotRepository;
   private final List<SnapshotRevalidationHook> revalidationHooks;
   private final SubnetOverrideCarryForwardService subnetOverrideCarryForwardService;
+  /** Each host's OS from its TCP handshakes (#1487); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  /** The capture's spanning-tree bridges (#1463); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.LinkAnnouncementLookup linkAnnouncements;
+  /** The capture's routing hellos (#1463); null in tests that don't need it. */
+  private final com.tracepcap.analysis.spi.ServiceAnnouncementLookup serviceAnnouncements;
 
   /**
    * Compare two consecutive snapshots and persist NetworkChangeEventEntity records. fromSnapshot
@@ -81,6 +87,8 @@ public class ChangeDetectionService {
 
     List<NetworkChangeEventEntity> events = new ArrayList<>();
     events.addAll(detectMacChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
+    events.addAll(detectOsChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
+    events.addAll(detectInfrastructureChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIpMacDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectIspAsnChanges(fromFileId, toFileId, fromSnapshot, toSnapshot));
     events.addAll(detectProtocolAppDrift(fromFileId, toFileId, fromSnapshot, toSnapshot));
@@ -344,6 +352,164 @@ public class ChangeDetectionService {
     // MACs gone from toSnapshot are surfaced as absent entities in the UI — no event needed
 
     return events;
+  }
+
+  // ── Signal 1b: a device's OS family changed (#1487) ─────────────────────────
+
+  private List<NetworkChangeEventEntity> detectOsChanges(
+      UUID fromFileId, UUID toFileId, NetworkSnapshotEntity fromSnapshot, NetworkSnapshotEntity toSnapshot) {
+    if (fromFileId == null || osFingerprints == null) return List.of();
+    List<NetworkChangeEventEntity> events = new ArrayList<>();
+    LocalityRules rules = effectiveCidrs(toSnapshot);
+    for (OsChange c : osChanges(hostClassificationLookup.hostFacts(fromFileId), hostClassificationLookup.hostFacts(toFileId),
+        osFingerprints.guessesFor(fromFileId), osFingerprints.guessesFor(toFileId), rules)) {
+      events.add(buildEvent(toSnapshot.getNetwork().getId(), fromSnapshot, toSnapshot,
+          ChangeType.OS_CHANGED, EntityType.DEVICE, c.mac(),
+          Map.of("os", c.from(), "ip", orEmpty(c.fromIp())),
+          Map.of("os", c.to(), "ip", orEmpty(c.toIp())),
+          Severity.WARNING));
+    }
+    return events;
+  }
+
+  // ── Signal 1c: the network's own infrastructure (#1463) ─────────────────────
+
+  /**
+   * A new spanning-tree root, or a router the network hadn't shown before. The root bridge is the
+   * switch every other one defers to; it changing between captures is a misconfiguration, a switch
+   * added with a lower priority, or a host claiming the root to see traffic. Compared only for a
+   * VLAN both captures saw BPDUs for, so a capture taken elsewhere (no BPDUs) raises nothing. A
+   * router is new when neither its OSPF router ID nor its address sent hellos in the previous
+   * capture, and only when that capture saw routing hellos at all, for the same reason.
+   */
+  private List<NetworkChangeEventEntity> detectInfrastructureChanges(
+      UUID fromFileId, UUID toFileId, NetworkSnapshotEntity fromSnapshot, NetworkSnapshotEntity toSnapshot) {
+    if (fromFileId == null) return List.of();
+    List<NetworkChangeEventEntity> events = new ArrayList<>();
+    UUID networkId = toSnapshot.getNetwork().getId();
+    if (linkAnnouncements != null) {
+      for (RootChange c : rootChanges(linkAnnouncements.spanningTreeRoots(fromFileId),
+          linkAnnouncements.spanningTreeRoots(toFileId))) {
+        events.add(buildEvent(networkId, fromSnapshot, toSnapshot,
+            ChangeType.STP_ROOT_CHANGED, EntityType.INFRASTRUCTURE,
+            c.vlan() == null ? "spanning tree" : "VLAN " + c.vlan(),
+            Map.of("root", c.from()), Map.of("root", c.to()), Severity.WARNING));
+      }
+    }
+    if (serviceAnnouncements != null) {
+      for (var r : newRouters(serviceAnnouncements.routers(fromFileId), serviceAnnouncements.routers(toFileId))) {
+        events.add(buildEvent(networkId, fromSnapshot, toSnapshot,
+            ChangeType.NEW_ROUTER, EntityType.INFRASTRUCTURE, r.ip(), null,
+            r.routerId() == null
+                ? Map.of("protocol", r.protocol(), "ip", r.ip())
+                : Map.of("protocol", r.protocol(), "ip", r.ip(), "routerId", r.routerId()),
+            Severity.WARNING));
+      }
+    }
+    return events;
+  }
+
+  /** A VLAN's spanning-tree root, before and after. */
+  record RootChange(Integer vlan, String from, String to) {}
+
+  static List<RootChange> rootChanges(
+      List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.SpanningTreeRoot> before,
+      List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.SpanningTreeRoot> after) {
+    Map<Integer, String> was = new HashMap<>();
+    before.forEach(r -> was.put(r.vlan(), r.root()));
+    List<RootChange> out = new ArrayList<>();
+    for (var r : after) {
+      String old = was.get(r.vlan());
+      if (old != null && !old.equals(r.root())) out.add(new RootChange(r.vlan(), old, r.root()));
+    }
+    return out;
+  }
+
+  static List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> newRouters(
+      List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> before,
+      List<com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> after) {
+    if (before.isEmpty()) return List.of(); // no hellos last time: nothing to compare against
+    java.util.Set<String> ids = new java.util.HashSet<>();
+    java.util.Set<String> ips = new java.util.HashSet<>();
+    before.forEach(r -> {
+      if (r.routerId() != null) ids.add(r.routerId());
+      ips.add(r.ip());
+    });
+    java.util.Map<String, com.tracepcap.analysis.spi.ServiceAnnouncementLookup.Router> fresh = new java.util.LinkedHashMap<>();
+    for (var r : after) {
+      boolean known = (r.routerId() != null && ids.contains(r.routerId())) || ips.contains(r.ip());
+      if (!known) fresh.putIfAbsent(r.ip(), r); // one event per address, whichever protocols
+    }
+    return List.copyOf(fresh.values());
+  }
+
+  /** A device whose OS family changed: its MAC, and its OS and address before and after. */
+  record OsChange(String mac, String from, String fromIp, String to, String toIp) {}
+
+  /**
+   * The devices (same MAC) whose TCP handshakes fingerprint as another OS family in the later
+   * capture: Windows before, Unix now, or the other way. A device is a MAC on exactly one address
+   * inside the network in each capture: a router's MAC fronts every off-subnet address, and a
+   * multi-address host's guesses could be two machines'. Only confident, exact guesses (60 or
+   * more, quirks matched), and only the family (the signature's class), so a version, or the
+   * signature files' spellings of one OS ("Mac OS X", "MacOS X"), don't raise it.
+   */
+  static List<OsChange> osChanges(
+      List<HostFacts> fromHosts, List<HostFacts> toHosts,
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> fromGuesses,
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses, LocalityRules rules) {
+    Map<String, String> before = deviceAddresses(fromHosts, rules);
+    Map<String, String> after = deviceAddresses(toHosts, rules);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = bestOsByIp(fromGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = bestOsByIp(toGuesses);
+    List<OsChange> out = new ArrayList<>();
+    for (var e : after.entrySet()) {
+      String wasIp = before.get(e.getKey());
+      if (wasIp == null) continue;
+      var a = osBefore.get(wasIp);
+      var b = osAfter.get(e.getValue());
+      if (a == null || b == null || a.osClass().equals(b.osClass())) continue;
+      out.add(new OsChange(e.getKey(), a.label(), wasIp, b.label(), e.getValue()));
+    }
+    return out;
+  }
+
+  /** Each MAC (normalised) on exactly one address inside the network; others are left out. */
+  private static Map<String, String> deviceAddresses(List<HostFacts> hosts, LocalityRules rules) {
+    Map<String, java.util.Set<String>> ips = new java.util.HashMap<>();
+    for (HostFacts h : hosts) {
+      if (h.mac() == null || h.mac().isBlank() || h.ip() == null) continue;
+      String mac = com.tracepcap.common.net.MacAddress.normalise(h.mac());
+      if (mac == null) continue;
+      ips.computeIfAbsent(mac, k -> new java.util.HashSet<>()).add(h.ip());
+    }
+    Map<String, String> out = new java.util.HashMap<>();
+    ips.forEach((mac, set) -> {
+      if (set.size() != 1) return;
+      String ip = set.iterator().next();
+      boolean inside = com.tracepcap.common.net.IpAddress.parse(ip).map(a -> a.isLocal(rules)).orElse(false);
+      if (inside) out.put(mac, ip);
+    });
+    return out;
+  }
+
+  /**
+   * Each address's most confident exact OS guess of a known family (Windows or Unix), its own SYNs
+   * before its SYN-ACKs; a tool's fingerprint isn't one.
+   */
+  private static Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> bestOsByIp(
+      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> out = new java.util.HashMap<>();
+    for (var g : guesses) {
+      if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
+      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
+      var cur = out.get(g.ip());
+      boolean better = cur == null
+          || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
+          || (java.util.Objects.equals(g.side(), cur.side()) && g.confidence() > cur.confidence());
+      if (better) out.put(g.ip(), g);
+    }
+    return out;
   }
 
   // ── Signal 2: IP ↔ MAC binding drift ────────────────────────────────────────
@@ -839,6 +1005,11 @@ public class ChangeDetectionService {
    * and the cluster graph. It now comes from the shared policy; only the per-snapshot CIDRs, which
    * are genuinely local to the monitor, are still assembled here.
    */
+  /** What's inside the network for this snapshot: its subnet overrides, else the network's ranges. */
+  LocalityRules localityFor(NetworkSnapshotEntity snapshot) {
+    return effectiveCidrs(snapshot);
+  }
+
   private LocalityRules effectiveCidrs(NetworkSnapshotEntity snapshot) {
     // The snapshot's network's ranges: its own entries layered on the default (#915 phase 4).
     UUID networkId = snapshot != null ? snapshotNetworkId(snapshot) : null;

@@ -37,6 +37,8 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    features/reanalysis
    features/address-reuse
    features/network-devices
+   features/os-fingerprints
+   features/service-announcements
    features/overlapping-networks
    features/network-address-config
    features/network-visualization
@@ -50,6 +52,7 @@ Designed for air-gapped and offline deployments — GeoIP lookups use a bundled 
    features/ids-threat-detection
    features/conversations
    features/session-reconstruction
+   features/artifacts
    features/file-extraction
    features/geolocation
    features/mac-lookup

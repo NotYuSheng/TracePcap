@@ -49,6 +49,7 @@ public class LinkAnnouncementWriter {
                       .firstSeen(a.firstSeen())
                       .lastSeen(a.lastSeen())
                       .seenCount(a.count())
+                      .stpRoot(a.stpRoot())
                       .build();
                 })
             .toList());

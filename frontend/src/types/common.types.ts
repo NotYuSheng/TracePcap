@@ -98,6 +98,9 @@ export interface Conversation {
   /** Bytes from srcIp to dstIp and back (#1260); absent for conversations analysed before then. */
   bytesSrcToDst?: number | null;
   bytesDstToSrc?: number | null;
+  /** Packets each way (#427); absent for conversations analysed before then. */
+  packetsSrcToDst?: number | null;
+  packetsDstToSrc?: number | null;
   /** Each Suricata alert as it fired (#1265), oldest first; absent for captures analysed before. */
   idsAlerts?: IdsAlert[];
   /**
@@ -589,6 +592,25 @@ export interface HostIdentity {
   candidates?: { label: string; source: string; score: number; reasons?: string[] }[] | null;
 }
 
+/** A passive OS guess from a host's TCP handshakes (#1487). */
+export interface OsGuess {
+  ip: string;
+  /** REQUEST: from its SYNs, as a client. RESPONSE: its SYN-ACKs, as a server. */
+  side: 'REQUEST' | 'RESPONSE';
+  name: string;
+  flavor: string | null;
+  /** win, unix, other, or ! for a tool (Nmap's SYN scan). */
+  osClass: string | null;
+  generic: boolean;
+  /** tracepcap (current systems) or p0f (older). */
+  source: string;
+  confidence: number;
+  fuzzy: boolean;
+  signature: string | null;
+  matched: string | null;
+  packets: number;
+}
+
 /**
  * The full explainable classification for one host (#556 follow-up): the adjudicated verdict plus
  * the measured evidence axes, fetchable from just fileId+ip so every host-inspection surface renders
@@ -607,6 +629,8 @@ export interface HostIdentityEvidence {
   ttl?: number | null;
   /** Every TTL seen from this IP, lowest first (#918). */
   ttls?: number[] | null;
+  /** Passive OS guesses from its TCP SYNs / SYN-ACKs (#1487), the most confident first. */
+  osGuesses?: OsGuess[] | null;
   /** VIRTUAL_FAILOVER for a router failover pair's virtual address (#918). */
   addressKind?: string | null;
   /** Why this may be more than one machine (#918); absent when nothing conflicts. */

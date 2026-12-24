@@ -13,7 +13,7 @@
   color: var(--tp-text, #1f2937);
 }
 
-.nd-limit-slim .form-select {
+.nd-limit-slim select {
   width: auto;
   font-size: 0.8rem;
   padding-top: 2px;

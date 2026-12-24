@@ -2,7 +2,7 @@
 
 Playwright tests that drive the real app in a browser. They guard against
 runtime-only regressions that type-checking and builds miss — notably the
-React 19 issue where SGDS `Alert` rendered `null` and error states showed a
+React 19 issue where the old SGDS `Alert` rendered `null` and error states showed a
 blank screen instead of a message (issue #384).
 
 ## Run locally
@@ -31,17 +31,21 @@ route interception, so they do not require a (un)reachable LLM.
 ## Hero recording
 
 `hero.spec.ts` drives the GIF at the top of the README (`sample-files/TracePcap-Hero.gif`):
-~43 seconds that open on the network diagram, the most striking view, then pass quickly over
+~50 seconds that open on the network diagram, the most striking view, then pass quickly over
 the other screens that matter. It uses `sample-files/office_showcase.pcap`
 (`python3 sample-files/gen_small_office.py --showcase`: the small office plus one address two
 devices held in turn, a laptop that moved address, a client nobody answered, and a telnet
-login to a camera), uploaded once, kept, then reused by name, and the walkthrough's monitored
+login to a camera), uploaded once, kept, then reused while its name and size match (a regenerated showcase is
+uploaded fresh), and the walkthrough's monitored
 network (`demo-fixture.ts`, the eight weekly captures).
 
 ```bash
-DEMO_SPEC=hero DEMO_WIDTH=960 DEMO_FPS=4 DEMO_COLORS=96 DEMO_START=0.4 \
+DEMO_SPEC=hero DEMO_WIDTH=960 DEMO_FPS=4 DEMO_COLORS=96 DEMO_START=0.4 DEMO_LOSSY=60 \
   scripts/record-demo.sh sample-files/TracePcap-Hero.gif
 ```
+
+`DEMO_LOSSY=60` needs gifsicle (`sudo apt install gifsicle`); it takes the take from 12 MB to
+6.4 MB with no visible damage to text.
 
 What it shows, in order:
 
@@ -50,6 +54,8 @@ What it shows, in order:
   through, a zoom onto 10.20.20.51 (the address two phones held in turn), the second phone
   opened, and the map filtered to the `unsafe protocol` flag, which leaves the telnet login framed.
 - **Overview**, then **Conversations** filtered to Flagged with one opened.
+- **Artifacts**: the files the capture carried, then Credentials with one cleartext login
+  revealed (the showcase's FTP/NAS/scan-to-email logins), then the websites visited.
 - **Story**, paged through top to bottom, then **the chat**: `HERO_QUESTION` (who logged in to
   the camera over telnet, and a Wireshark filter) answered with its tools listed under the answer.
 - **MITRE ATT&CK** on `HERO_ATTACK_CAPTURE` (default `hp-sub.pcap`): the tactics, an answered one

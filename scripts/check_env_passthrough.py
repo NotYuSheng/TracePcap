@@ -45,6 +45,7 @@ PLACEHOLDER = re.compile(r"\$\{([A-Z][A-Z0-9_]*)[:}]")
 PASSTHROUGH = {
     "APP_MEMORY_MB": "read by backend/docker-entrypoint.sh to size the heap and upload limit",
     "TZ":            "container timezone, consumed by the OS not the application",
+    "LOG_FILE":      "read by backend/docker-entrypoint.sh: true also writes a log file (#377)",
 }
 
 # Each deployable stack: the compose files layered in order, and the Spring
@@ -68,6 +69,7 @@ EXEMPT = {
     "SERVER_PORT":             "internal; fixed at 8080 behind nginx",
     "SPRING_PROFILES_ACTIVE":  "set per compose file to select the profile",
     "LOG_DIR":                 "set by backend/docker-entrypoint.sh",
+    "LOG_FILE_PATH":           "set by backend/docker-entrypoint.sh from LOG_FILE (#377)",
     # Deliberately passed by the production overlays only. Setting it in the base
     # file would either leak the dev profile's localhost origins into production,
     # or — passed empty — defeat the dev default, since Spring treats an empty env

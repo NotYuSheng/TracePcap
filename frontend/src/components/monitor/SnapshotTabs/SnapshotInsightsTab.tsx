@@ -7,7 +7,13 @@ import { useAiJob } from '@/features/aiJobs/useAiJob';
 import type { InsightOptions, NetworkInsight } from '@/features/insights/types/insights.types';
 
 /** The AI write-up for one capture: shown when there is one, generated on request. */
-export function SnapshotInsightsTab({ networkId, snapshotId }: { networkId: string; snapshotId: string }) {
+export function SnapshotInsightsTab({
+  networkId,
+  snapshotId,
+}: {
+  networkId: string;
+  snapshotId: string;
+}) {
   const [result, setResult] = useState<{ id: string; insight: NetworkInsight | null } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -21,16 +27,23 @@ export function SnapshotInsightsTab({ networkId, snapshotId }: { networkId: stri
   }, [networkId, snapshotId]);
 
   // Generated in the background (one job at a time for the model): the tab follows the job.
-  const job = useAiJob<NetworkInsight>('SNAPSHOT_INSIGHTS', networkId, {
-    onDone: ins => { if (ins) setResult({ id: snapshotId, insight: ins }); },
-  }, snapshotId);
+  const job = useAiJob<NetworkInsight>(
+    'SNAPSHOT_INSIGHTS',
+    networkId,
+    {
+      onDone: ins => {
+        if (ins) setResult({ id: snapshotId, insight: ins });
+      },
+    },
+    snapshotId
+  );
   const handleGenerate = async (options: InsightOptions) => {
     await job.start(() => aiJobsService.startSnapshotInsights(networkId, snapshotId, options));
   };
 
   if (result?.id !== snapshotId) {
     return (
-      <div className="text-center py-4">
+      <div className="text-center py-6">
         <Spinner animation="border" className="text-primary" />
       </div>
     );

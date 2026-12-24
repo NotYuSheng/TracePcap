@@ -62,6 +62,10 @@ final class Derivations {
   static final String RULE_REMOTE_ACCESS =
       "A remote-admin tool talking to a server outside the network is reported for confirmation:"
           + " IT uses these tools too, so it is never called a C2 on this alone.";
+  static final String RULE_BEACONING =
+      "Ten or more connections to one server outside the network, over a minute or more, at intervals"
+          + " and sizes regular enough to score 85% or more (RITA's timing and size measures), are"
+          + " reported as possible beaconing for confirmation, never as a C2 on this alone.";
   static final String RULE_TRANSFER =
       "A transfer of 5 MB or more to a server outside the network that isn't a known CDN or cloud"
           + " provider is reported for review, never asserted as exfiltration.";

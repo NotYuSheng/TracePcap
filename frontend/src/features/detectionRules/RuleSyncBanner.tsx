@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, ProgressBar } from '@govtechsg/sgds-react';
+import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import {
   detectionRulesService,
@@ -8,6 +9,7 @@ import {
 } from './detectionRulesService';
 import { useReapplyJob } from './useReapplyJob';
 import { plural } from '@utils/formatters';
+import { ArrowLeftRightIcon, CircleAlertIcon, RepeatIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface RuleSyncBannerProps {
   /** One capture; omit for the whole install. */
@@ -32,29 +34,34 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
   if (changed === 0 && stale === 0) return null;
   const rows = job.reclassified ?? [];
   return (
-    <div className="w-100 mt-1" data-testid="reapply-reclassified">
+    <div className="w-full mt-1" data-testid="reapply-reclassified">
       {changed > 0 && (
         <div>
-          <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
+          <ArrowLeftRightIcon aria-hidden="true" className="mr-1" />
           {changed} host{changed === 1 ? '' : 's'} changed device type, from the rules' new votes:
         </div>
       )}
       {rows.length > 0 && (
-        <ul className="mb-1 ps-4">
+        <ul className="mb-1 pl-6">
           {rows.map(r => (
             <li key={`${r.fileId}-${r.ip}`}>
-              <span className="font-monospace">{r.ip}</span>: {r.from} → <strong>{r.to}</strong>
-              {r.rules.length > 0 && <span className="text-muted"> (rule {r.rules.join(', ')})</span>}
+              <span className="font-mono">{r.ip}</span>: {r.from} → <strong>{r.to}</strong>
+              {r.rules.length > 0 && (
+                <span className="text-muted-foreground"> (rule {r.rules.join(', ')})</span>
+              )}
             </li>
           ))}
-          {changed > rows.length && <li className="text-muted">and {changed - rows.length} more</li>}
+          {changed > rows.length && (
+            <li className="text-muted-foreground">and {changed - rows.length} more</li>
+          )}
         </ul>
       )}
       {stale > 0 && (
         <div>
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
-          {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with the
-          evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review them on the host.
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />
+          {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with
+          the evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review
+          them on the host.
         </div>
       )}
     </div>
@@ -64,7 +71,10 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
 /** What a rule change's follow-up job does, for its progress line (#1377). */
 const FOLLOW_UP: Record<string, { doing: string; did: string }> = {
   RECHECK: { doing: 'Checking the saved rule', did: 'Checked the saved rule on' },
-  RESCORE: { doing: 'Updating labels and device types after the rule change', did: 'Updated labels and device types on' },
+  RESCORE: {
+    doing: 'Updating labels and device types after the rule change',
+    did: 'Updated labels and device types on',
+  },
   RELABEL: { doing: 'Updating labels after the rename', did: 'Updated labels on' },
 };
 
@@ -76,7 +86,9 @@ function jobLine(job: ReapplyJob): string {
     if (job.status === 'INTERRUPTED') return `${followUp.doing} was interrupted.`;
     if (job.status === 'FAILED')
       return `${followUp.doing} failed${job.error ? `: ${job.error}` : '.'}`;
-    const failedFollowUp = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
+    const failedFollowUp = job.failed
+      ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.`
+      : '';
     return `${followUp.did} ${plural(job.done, 'capture')}.${failedFollowUp}`;
   }
   if (job.status === 'RUNNING')
@@ -156,21 +168,22 @@ export function RuleSyncBanner({
     <div data-testid="rule-sync-banner">
       {running && job && (
         <Alert variant="info" className="py-2">
-          <div className="small mb-1">{jobLine(job)}</div>
-          <ProgressBar
-            now={job.total ? ((job.done + job.failed) / job.total) * 100 : 0}
-            style={{ height: 6 }}
+          <div className="text-sm mb-1">{jobLine(job)}</div>
+          <Progress
+            value={job.total ? ((job.done + job.failed) / job.total) * 100 : 0}
+            className="h-1.5"
+            aria-label="Rules synced"
           />
         </Alert>
       )}
       {!running && job && (
         <Alert
           variant={job.status === 'DONE' && !job.failed ? 'success' : 'warning'}
-          className="py-2 small d-flex flex-wrap align-items-center gap-2"
+          className="py-2 text-sm flex flex-wrap items-center gap-2"
         >
-          <span className="me-auto">{jobLine(job)}</span>
+          <span className="mr-auto">{jobLine(job)}</span>
           {fileId && job.status === 'DONE' && (
-            <Button size="sm" variant="outline-primary" onClick={() => window.location.reload()}>
+            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
               Show updated matches
             </Button>
           )}
@@ -178,14 +191,14 @@ export function RuleSyncBanner({
         </Alert>
       )}
       {error && (
-        <Alert variant="danger" className="py-2 small">
+        <Alert variant="danger" className="py-2 text-sm">
           {error}
         </Alert>
       )}
       {!running && stale > 0 && (
-        <Alert variant="warning" className="py-2 small d-flex flex-wrap align-items-center gap-2">
-          <span className="me-auto">
-            <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />
+        <Alert variant="warning" className="py-2 text-sm flex flex-wrap items-center gap-2">
+          <span className="mr-auto">
+            <RepeatIcon aria-hidden="true" className="mr-1" />
             {fileId ? (
               <>
                 {stale} detection rule{stale === 1 ? '' : 's'} changed or added since this capture
@@ -200,7 +213,7 @@ export function RuleSyncBanner({
             )}
             {!canReapply && reason && <> You can't re-apply: {reason}</>}
           </span>
-          <Button size="sm" variant="primary" onClick={() => start(fileId)} disabled={!canReapply}>
+          <Button size="sm" onClick={() => start(fileId)} disabled={!canReapply}>
             {fileId
               ? 'Re-apply to this capture'
               : `Re-apply to ${stale} capture${stale === 1 ? '' : 's'}`}
@@ -208,8 +221,8 @@ export function RuleSyncBanner({
         </Alert>
       )}
       {uncheckable > 0 && (
-        <Alert variant="secondary" className="py-2 small">
-          <i className="bi bi-exclamation-circle me-1" aria-hidden="true" />
+        <Alert variant="secondary" className="py-2 text-sm">
+          <CircleAlertIcon aria-hidden="true" className="mr-1" />
           {fileId ? (
             <>
               Couldn't re-check <strong>{status.uncheckableRules.join(', ')}</strong>: these rules

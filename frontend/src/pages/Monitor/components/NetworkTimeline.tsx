@@ -2,15 +2,21 @@ import { formatDateTime, toMs } from '@/utils/formatters/time';
 
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeList } from '@/components/monitor/ChangeList';
 import { changeSummary } from '@/features/monitor/utils/describeChange';
 import { CapturePane } from './CapturePane';
 import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
-import type { NetworkAnnotation, NetworkExternalEvent } from '@/features/insights/types/insights.types';
+import type {
+  NetworkAnnotation,
+  NetworkExternalEvent,
+} from '@/features/insights/types/insights.types';
 import { formatBytes, formatSpan } from '@/utils/formatters';
 import './NetworkTimeline.css';
+import { CalendarDaysIcon, StickyNoteIcon } from 'lucide-react';
 
 type Filter = 'all' | 'changes' | 'captures' | 'notes';
 
@@ -32,7 +38,10 @@ interface NetworkTimelineProps {
   changeEvents: ChangeEvent[];
   externalEvents: NetworkExternalEvent[];
   annotations: NetworkAnnotation[];
-  onPatchChange: (eventId: string, patch: { reviewed?: boolean; notes?: string | null }) => Promise<void>;
+  onPatchChange: (
+    eventId: string,
+    patch: { reviewed?: boolean; notes?: string | null }
+  ) => Promise<void>;
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
   onAddNote: () => void;
   onAddEvent: () => void;
@@ -64,7 +73,10 @@ export function NetworkTimeline({
   onAddEvent,
   onManage,
 }: NetworkTimelineProps) {
-  const ordered = useMemo(() => [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder), [snapshots]);
+  const ordered = useMemo(
+    () => [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder),
+    [snapshots]
+  );
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -82,14 +94,24 @@ export function NetworkTimeline({
   }, [changeEvents]);
   const notesBy = useMemo(() => {
     const m = new Map<string, NetworkAnnotation[]>();
-    for (const n of annotations) if (n.snapshotId) m.set(n.snapshotId, [...(m.get(n.snapshotId) ?? []), n]);
+    for (const n of annotations)
+      if (n.snapshotId) m.set(n.snapshotId, [...(m.get(n.snapshotId) ?? []), n]);
     return m;
   }, [annotations]);
 
   const entries = useMemo(() => {
     const all: Entry[] = [
-      ...ordered.map((snapshot, index) => ({ kind: 'capture' as const, at: timeOf(snapshot), snapshot, index })),
-      ...externalEvents.map(event => ({ kind: 'event' as const, at: new Date(event.eventTime).getTime(), event })),
+      ...ordered.map((snapshot, index) => ({
+        kind: 'capture' as const,
+        at: timeOf(snapshot),
+        snapshot,
+        index,
+      })),
+      ...externalEvents.map(event => ({
+        kind: 'event' as const,
+        at: new Date(event.eventTime).getTime(),
+        event,
+      })),
       ...annotations
         .filter(n => !n.snapshotId)
         .map(note => ({ kind: 'note' as const, at: new Date(note.createdAt).getTime(), note })),
@@ -106,7 +128,8 @@ export function NetworkTimeline({
   const byKind = entries.filter(e => {
     if (filter === 'all') return true;
     if (filter === 'captures') return e.kind === 'capture';
-    if (filter === 'changes') return e.kind === 'capture' && (changesBy.get(e.snapshot.id)?.length ?? 0) > 0;
+    if (filter === 'changes')
+      return e.kind === 'capture' && (changesBy.get(e.snapshot.id)?.length ?? 0) > 0;
     return e.kind !== 'capture' || (notesBy.get(e.snapshot.id)?.length ?? 0) > 0;
   });
   const matching = q ? byKind.filter(e => entryText(e).toLowerCase().includes(q)) : byKind;
@@ -148,23 +171,22 @@ export function NetworkTimeline({
             {chip('notes', 'Notes and events', counts.notes)}
           </div>
           <div className="nt-actions">
-            <Button size="sm" variant="outline-secondary" onClick={onAddNote}>
-              <i className="bi bi-sticky me-1" aria-hidden="true" />
+            <Button variant="outline" size="sm" onClick={onAddNote}>
+              <StickyNoteIcon aria-hidden="true" className="mr-1" />
               Note
             </Button>
-            <Button size="sm" variant="outline-secondary" onClick={onAddEvent}>
-              <i className="bi bi-calendar-event me-1" aria-hidden="true" />
+            <Button variant="outline" size="sm" onClick={onAddEvent}>
+              <CalendarDaysIcon aria-hidden="true" className="mr-1" />
               Outside event
             </Button>
-            <Button size="sm" variant="link" className="p-0" onClick={onManage}>
+            <Button variant="link" size="sm" className="p-0" onClick={onManage}>
               Manage captures
             </Button>
           </div>
         </div>
         {paged && (
           <div className="nt-search">
-            <Form.Control
-              size="sm"
+            <Input
               type="search"
               placeholder="Search: capture name, event, note…"
               aria-label="Search the timeline"
@@ -173,13 +195,16 @@ export function NetworkTimeline({
                 setQuery(e.target.value);
                 setPage(1);
               }}
+              className="h-8 text-sm"
             />
           </div>
         )}
         <ol className="nt-list">
           {shown.length === 0 && (
             <li className="nt-empty">
-              {ordered.length === 0 ? 'Add a capture of this network to start its timeline.' : 'Nothing matches.'}
+              {ordered.length === 0
+                ? 'Add a capture of this network to start its timeline.'
+                : 'Nothing matches.'}
             </li>
           )}
           {shown.map(e => {
@@ -189,7 +214,9 @@ export function NetworkTimeline({
               const notes = notesBy.get(s.id) ?? [];
               const isPicked = picked?.id === s.id;
               const span =
-                s.startTime && s.endTime ? formatSpan(new Date(s.endTime).getTime() - new Date(s.startTime).getTime()) : null;
+                s.startTime && s.endTime
+                  ? formatSpan(new Date(s.endTime).getTime() - new Date(s.startTime).getTime())
+                  : null;
               return (
                 <li key={`c-${s.id}`} className={`nt-entry nt-capture${isPicked ? ' picked' : ''}`}>
                   <button
@@ -226,8 +253,8 @@ export function NetworkTimeline({
                         <>
                           <p className="nt-change-summary">{changeSummary(changes)}</p>
                           <Button
-                            size="sm"
                             variant="link"
+                            size="sm"
                             className="nt-link"
                             onClick={() => setOpenChanges(prev => new Set(prev).add(s.id))}
                           >
@@ -239,12 +266,17 @@ export function NetworkTimeline({
                   )}
                   {notes.map(n => (
                     <p key={n.id} className="nt-attached-note">
-                      <i className="bi bi-sticky me-1" aria-hidden="true" />
+                      <StickyNoteIcon aria-hidden="true" className="mr-1" />
                       {n.body}
                     </p>
                   ))}
                   <div className="nt-capture-links">
-                    <Button size="sm" variant="link" className="nt-link" onClick={() => navigate(`/analysis/${s.fileId}`)}>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="nt-link"
+                      onClick={() => navigate(`/analysis/${s.fileId}`)}
+                    >
                       Open the capture
                     </Button>
                   </div>
@@ -299,9 +331,11 @@ export function NetworkTimeline({
         />
       ) : (
         <Card className="nt-map-card">
-          <Card.Body>
-            <p className="text-muted mb-0">A capture's map and details show here once the network has one.</p>
-          </Card.Body>
+          <CardContent>
+            <p className="text-muted-foreground mb-0">
+              A capture's map and details show here once the network has one.
+            </p>
+          </CardContent>
         </Card>
       )}
     </div>

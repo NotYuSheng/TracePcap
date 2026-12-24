@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Check } from '@components/common/Check';
 import { Alert } from '@components/common/Alert';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -11,6 +15,7 @@ import {
   type AddressKind,
   type AddressSource,
 } from './networkAddressService';
+import { PlusIcon } from 'lucide-react';
 
 interface KindConfig {
   kind: AddressKind;
@@ -85,7 +90,7 @@ export function NetworkAddressConfigModal({
       wide
     >
       <div style={{ fontSize: '0.85rem' }}>
-        <p className="text-muted small">
+        <p className="text-muted-foreground text-sm">
           Each list starts from the shared default, which applies to every network. Entries you set
           here apply in this network only, to its existing snapshots too: override a default entry,
           hide it, or add one only this network has.
@@ -111,9 +116,8 @@ export function AddressTabs({
   const [active, setActive] = useState<AddressKind>('subnets');
   return (
     <>
-      {/* SGDS buttons as the tabs: plain nav-tabs inside a card body collapse to zero width in
-          this theme and the panel covers them, so the lists couldn't be reached. */}
-      <div className="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Address lists">
+      {/* Buttons as the tabs, one per address list. */}
+      <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Address lists">
         {KINDS.map(k => (
           <Button
             key={k.kind}
@@ -123,7 +127,7 @@ export function AddressTabs({
             id={`${idPrefix}-tab-${k.kind}`}
             aria-selected={active === k.kind}
             aria-controls={`${idPrefix}-panel-${k.kind}`}
-            variant={active === k.kind ? 'primary' : 'outline-primary'}
+            variant={active === k.kind ? 'default' : 'outline'}
             onClick={() => setActive(k.kind)}
           >
             {k.title}
@@ -206,7 +210,7 @@ function AddressList({
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!entries) {
     return (
-      <div className="text-muted small d-flex align-items-center gap-2">
+      <div className="text-muted-foreground text-sm flex items-center gap-2">
         <Spinner size="sm" /> Loading…
       </div>
     );
@@ -214,49 +218,48 @@ function AddressList({
 
   return (
     <div data-testid={`address-list-${kind}`}>
-      <p className="text-muted small mb-2">{config.intro}</p>
-      <div className="d-flex gap-2 mb-2">
-        <Form.Control
-          size="sm"
+      <p className="text-muted-foreground text-sm mb-2">{config.intro}</p>
+      <div className="flex gap-2 mb-2">
+        <Input
           type="search"
           placeholder="Search CIDR or value"
           aria-label={`Search ${config.title}`}
           value={search}
           onChange={e => setSearch(e.target.value)}
+          className="h-8 text-sm"
         />
         <Button
           size="sm"
-          variant="primary"
           disabled={!allowed}
           onClick={() => setEditing({})}
-          className="text-nowrap"
+          className="whitespace-nowrap"
         >
-          <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" className="mr-1" />
           {inNetwork ? 'Add for this network' : 'Add'}
         </Button>
       </div>
-      {!allowed && reason && <div className="text-muted small mb-2">{reason}</div>}
+      {!allowed && reason && <div className="text-muted-foreground text-sm mb-2">{reason}</div>}
       {actionError && (
-        <Alert variant="danger" className="py-1 small">
+        <Alert variant="danger" className="py-1 text-sm">
           {actionError}
         </Alert>
       )}
 
       {entries.length === 0 ? (
-        <p className="text-muted fst-italic small mb-0">
+        <p className="text-muted-foreground italic text-sm mb-0">
           {inNetwork ? 'Nothing here yet, in the default or this network.' : 'Nothing here yet.'}
         </p>
       ) : shown.length === 0 ? (
-        <p className="text-muted fst-italic small mb-0">No entries match “{search}”.</p>
+        <p className="text-muted-foreground italic text-sm mb-0">No entries match “{search}”.</p>
       ) : (
-        <table className="table table-sm align-middle mb-0">
+        <table className="data-table data-table-sm align-middle mb-0">
           <thead>
             <tr>
               <th scope="col">CIDR</th>
               <th scope="col">{config.valueLabel}</th>
               {inNetwork && <th scope="col">From</th>}
-              <th scope="col" className="text-end">
-                <span className="visually-hidden">Actions</span>
+              <th scope="col" className="text-right">
+                <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
@@ -265,46 +268,44 @@ function AddressList({
               <tr
                 key={`${e.scope}-${e.id}`}
                 data-testid="address-row"
-                className={e.hidden ? 'text-muted' : undefined}
+                className={e.hidden ? 'text-muted-foreground' : undefined}
               >
-                <td className="font-monospace">{e.hidden ? <s>{e.cidr}</s> : e.cidr}</td>
+                <td className="font-mono">{e.hidden ? <s>{e.cidr}</s> : e.cidr}</td>
                 <td>
                   {e.hidden ? (
                     <s>{valueOf(e, kind)}</s>
                   ) : (
-                    valueOf(e, kind) || <span className="text-muted">—</span>
+                    valueOf(e, kind) || <span className="text-muted-foreground">—</span>
                   )}
                 </td>
                 {inNetwork && (
                   <td>
                     {e.scope === 'default' ? (
-                      <Badge bg="secondary">default</Badge>
+                      <Badge variant="secondary">default</Badge>
                     ) : e.hidden ? (
-                      <Badge bg="warning" text="dark">
-                        hidden here
-                      </Badge>
+                      <Badge variant="warning">hidden here</Badge>
                     ) : e.overridesDefault ? (
-                      <Badge bg="primary">overridden here</Badge>
+                      <Badge variant="primary">overridden here</Badge>
                     ) : (
-                      <Badge bg="primary">this network</Badge>
+                      <Badge variant="primary">this network</Badge>
                     )}
                   </td>
                 )}
-                <td className="text-end text-nowrap">
+                <td className="text-right whitespace-nowrap">
                   {!inNetwork ? (
                     <>
                       <Button
-                        size="sm"
                         variant="link"
+                        size="sm"
                         disabled={!allowed}
                         onClick={() => setEditing({ entry: e })}
                       >
                         Edit
                       </Button>
                       <Button
-                        size="sm"
                         variant="link"
-                        className="text-danger"
+                        size="sm"
+                        className="text-destructive"
                         disabled={!allowed}
                         onClick={() => run(() => source.remove(kind, e), "Couldn't delete it.")}
                       >
@@ -314,16 +315,16 @@ function AddressList({
                   ) : e.scope === 'default' ? (
                     <>
                       <Button
-                        size="sm"
                         variant="link"
+                        size="sm"
                         disabled={!allowed}
                         onClick={() => setEditing({ entry: e })}
                       >
                         Override
                       </Button>
                       <Button
-                        size="sm"
                         variant="link"
+                        size="sm"
                         disabled={!allowed}
                         onClick={() =>
                           run(
@@ -339,8 +340,8 @@ function AddressList({
                     <>
                       {!e.hidden && (
                         <Button
-                          size="sm"
                           variant="link"
+                          size="sm"
                           disabled={!allowed}
                           onClick={() => setEditing({ entry: e })}
                         >
@@ -348,8 +349,8 @@ function AddressList({
                         </Button>
                       )}
                       <Button
-                        size="sm"
                         variant="link"
+                        size="sm"
                         disabled={!allowed}
                         onClick={() => run(() => source.remove(kind, e), "Couldn't revert it.")}
                       >
@@ -450,45 +451,40 @@ function EntryModal({
       titleId="address-entry-title"
       footer={
         <>
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={busy}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={busy}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            form="address-entry-form"
-            variant="primary"
-            disabled={busy || !valid}
-          >
-            {busy && <Spinner animation="border" size="sm" className="me-1" />}
+          <Button type="submit" form="address-entry-form" disabled={busy || !valid}>
+            {busy && <Spinner animation="border" size="sm" className="mr-1" />}
             Save
           </Button>
         </>
       }
     >
-      <Form id="address-entry-form" onSubmit={submit}>
+      <form id="address-entry-form" onSubmit={submit}>
         {overriding && (
-          <p className="text-muted small">
+          <p className="text-muted-foreground text-sm">
             The default says <strong>{valueOf(entry!, kind) || '—'}</strong>. What you set here
             applies in this network only; the default stays as it is everywhere else.
           </p>
         )}
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="address-cidr" className="small text-muted mb-1">
+        <div className="mb-4">
+          <Label htmlFor="address-cidr" className="text-sm text-muted-foreground mb-1">
             CIDR or address
-          </Form.Label>
-          <Form.Control
+          </Label>
+          <Input
             id="address-cidr"
-            className="font-monospace"
+            className="font-mono"
             value={cidr}
             disabled={!!entry}
             placeholder="e.g. 10.20.0.0/16"
             onChange={e => setCidr(e.target.value)}
           />
-        </Form.Group>
+        </div>
         {kind === 'custom-private-ranges' ? (
-          <Form.Group>
-            <Form.Label className="small text-muted mb-1">Treat as</Form.Label>
-            <Form.Check
+          <div>
+            <Label className="text-sm text-muted-foreground mb-1">Treat as</Label>
+            <Check
               type="radio"
               id="address-internal"
               name="address-classification"
@@ -496,7 +492,7 @@ function EntryModal({
               checked={classification === 'PRIVATE'}
               onChange={() => setClassification('PRIVATE')}
             />
-            <Form.Check
+            <Check
               type="radio"
               id="address-external"
               name="address-classification"
@@ -504,27 +500,27 @@ function EntryModal({
               checked={classification === 'PUBLIC'}
               onChange={() => setClassification('PUBLIC')}
             />
-          </Form.Group>
+          </div>
         ) : (
-          <Form.Group>
-            <Form.Label htmlFor="address-label" className="small text-muted mb-1">
+          <div>
+            <Label htmlFor="address-label" className="text-sm text-muted-foreground mb-1">
               {config.valueLabel}
-            </Form.Label>
-            <Form.Control
+            </Label>
+            <Input
               id="address-label"
               value={label}
               maxLength={100}
               onChange={e => setLabel(e.target.value)}
               placeholder={kind === 'subnets' ? 'e.g. HQ servers' : 'e.g. Branch office'}
             />
-          </Form.Group>
+          </div>
         )}
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}
-      </Form>
+      </form>
     </SideDrawer>
   );
 }

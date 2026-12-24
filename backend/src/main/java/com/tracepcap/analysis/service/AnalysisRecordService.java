@@ -47,10 +47,30 @@ public class AnalysisRecordService {
     java.time.LocalDateTime bootedAt =
         com.tracepcap.common.time.ServerTime.ofEpochMilli(
             java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime());
+    java.util.Set<java.util.UUID> alive = instances != null ? instances.alive() : java.util.Set.of();
     int n =
         fileRepository.failRunningExtractions(
-            "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt);
+            "Interrupted by a restart. Re-run the analysis to extract files.", bootedAt,
+            alive.isEmpty() ? java.util.Set.of(new java.util.UUID(0, 0)) : alive);
     if (n > 0) log.warn("{} file extraction(s) were interrupted by a restart", n);
+  }
+
+  /**
+   * Another instance can stop while this one runs on (#1391): its extractions are found here, on
+   * one instance, rather than only when something restarts.
+   */
+  @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 120_000, initialDelay = 120_000)
+  public void failOrphanedExtractions() {
+    if (clusterLock != null) clusterLock.runAlone("orphaned-extractions", this::failInterruptedExtractions);
+  }
+
+  private com.tracepcap.common.db.InstanceRegistry instances;
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setInstances(com.tracepcap.common.db.InstanceRegistry instances, com.tracepcap.common.db.ClusterLock clusterLock) {
+    this.instances = instances;
+    this.clusterLock = clusterLock;
   }
 
   /**
@@ -67,6 +87,23 @@ public class AnalysisRecordService {
    * REQUIRES_NEW so the update persists even when called from a catch block where the outer
    * transaction is being rolled back.
    */
+  /**
+   * Clears the IN_PROGRESS record an interrupted analysis left (#1391): its work rolled back with
+   * it, but the record would make a retry skip. A finished analysis is left alone. Whether one was
+   * cleared.
+   */
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public boolean resetInterrupted(UUID fileId) {
+    return analysisResultRepository
+        .findByFileId(fileId)
+        .filter(a -> a.getStatus() == AnalysisResultEntity.AnalysisStatus.IN_PROGRESS)
+        .map(a -> {
+          analysisResultRepository.delete(a);
+          return true;
+        })
+        .orElse(false);
+  }
+
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void markFailed(UUID analysisId, UUID fileId, String errorMessage) {
     analysisResultRepository

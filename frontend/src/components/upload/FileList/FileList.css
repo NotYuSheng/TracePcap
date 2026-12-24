@@ -1,6 +1,8 @@
 /* Your captures (All uploads A, in the home page). */
 .captures-card {
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 1px 3px rgba(16, 24, 40, 0.04);
   background: var(--tp-surface, #fff);
   border: 1px solid var(--tp-card-border);
   border-radius: 14px;
@@ -17,22 +19,13 @@
   font-size: 1.1rem;
   font-weight: 700;
 }
-.captures-count {
-  font-size: 0.78rem;
-  color: var(--tp-text-muted, #4b5563);
-}
+
 .captures-head .captures-search {
   width: 220px;
   flex: none;
   margin-left: auto;
 }
-.captures-filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 0 18px 12px;
-}
+
 .captures-chip {
   height: 28px;
   padding: 0 10px;
@@ -62,11 +55,11 @@
   gap: 6px;
   font-size: 0.78rem;
 }
-.captures-monitor .form-check-input {
+.captures-monitor input[type='checkbox'] {
   float: none;
   margin: 0;
 }
-.captures-monitor .form-check-label {
+.captures-monitor [data-slot='check'] > span {
   line-height: 1;
 }
 .captures-table tbody tr:last-child td {
@@ -93,29 +86,15 @@
 .captures-check {
   width: 40px;
 }
-.captures-check .form-check {
+.captures-check [data-slot='check'] {
   margin: 0;
   min-height: 0;
 }
-.captures-status-col {
-  width: 140px;
-}
+
 .captures-row-selected td {
   background: rgba(89, 37, 220, 0.06);
 }
-.captures-name {
-  font-weight: 600;
-  color: var(--tp-text, #1f2937);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.captures-name:hover {
-  text-decoration: underline;
-}
-.captures-meta {
-  font-size: 0.78rem;
-  color: var(--tp-text-muted, #4b5563);
-}
+
 .captures-more::after {
   display: none;
 }
@@ -133,17 +112,7 @@
   color: #fca5a5;
   border-color: rgba(252, 165, 165, 0.6);
 }
-.captures-clear {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  color: #d1d5db;
-  font-size: 0.85rem;
-}
-.captures-foot {
-  padding: 8px 18px;
-  border-top: 1px solid var(--tp-border, #eceef3);
-}
+
 .captures-table .captures-status-inline {
   display: none;
 }
@@ -184,27 +153,49 @@
   border-radius: 50%;
   flex: none;
 }
-.file-status-queued { color: var(--tp-text-muted, #4b5563); }
-.file-status-queued .file-status-dot { background: #9ca3af; }
-.file-status-analysing { color: #3b1891; }
-.file-status-analysing .file-status-dot { background: #5925dc; }
-.file-status-ready { color: #166534; }
-.file-status-ready .file-status-dot { background: #16a34a; }
-.file-status-expiring { color: #92400e; }
-.file-status-expiring .file-status-dot { background: #d97706; }
-.file-status-failed { color: #991b1b; }
-.file-status-failed .file-status-dot { background: #dc2626; }
-[data-theme='dark'] .file-status-analysing { color: #c9b8ff; }
-[data-theme='dark'] .file-status-ready { color: #86efac; }
-[data-theme='dark'] .file-status-expiring { color: #fcd34d; }
-[data-theme='dark'] .file-status-failed { color: #fca5a5; }
-.file-notes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 2px;
-  font-size: 0.78rem;
+.file-status-queued {
+  color: var(--tp-text-muted, #4b5563);
 }
+.file-status-queued .file-status-dot {
+  background: #9ca3af;
+}
+.file-status-analysing {
+  color: #3b1891;
+}
+.file-status-analysing .file-status-dot {
+  background: #5925dc;
+}
+.file-status-ready {
+  color: #166534;
+}
+.file-status-ready .file-status-dot {
+  background: #16a34a;
+}
+.file-status-expiring {
+  color: #92400e;
+}
+.file-status-expiring .file-status-dot {
+  background: #d97706;
+}
+.file-status-failed {
+  color: #991b1b;
+}
+.file-status-failed .file-status-dot {
+  background: #dc2626;
+}
+[data-theme='dark'] .file-status-analysing {
+  color: #c9b8ff;
+}
+[data-theme='dark'] .file-status-ready {
+  color: #86efac;
+}
+[data-theme='dark'] .file-status-expiring {
+  color: #fcd34d;
+}
+[data-theme='dark'] .file-status-failed {
+  color: #fca5a5;
+}
+
 .file-note {
   color: var(--tp-text-muted, #4b5563);
 }
@@ -222,4 +213,3 @@ a.file-note {
 [data-theme='dark'] .captures-table th {
   background: var(--tp-bg-subtle, #1a1d27);
 }
-

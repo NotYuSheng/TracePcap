@@ -52,22 +52,6 @@
 .ov-sub-first {
   margin-top: 0;
 }
-.ov-source {
-  border: 1px solid var(--tp-border, #d8dce5);
-  background: var(--tp-bg-subtle, #f7f8fb);
-  color: var(--tp-text-muted, #4b5563);
-  border-radius: 10px;
-  padding: 1px 8px;
-  font-size: 0.72rem;
-  font-weight: 500;
-}
-.ov-source:hover {
-  border-color: #5925dc;
-  color: #3b1891;
-}
-[data-theme='dark'] .ov-source:hover {
-  color: #c9b8ff;
-}
 .ov-totals {
   display: flex;
   flex-wrap: wrap;

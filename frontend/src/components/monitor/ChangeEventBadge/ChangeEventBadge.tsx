@@ -1,12 +1,16 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { IconTooltip } from '@components/common/IconTooltip';
 import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { parseDateTime } from '@/utils/dateUtils';
 import { severityHex, severityIcon } from '@/utils/severityColors';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { describeEvent } from '@/features/monitor/utils/describeChange';
+import { MessageSquareTextIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface ChangeEventBadgeProps {
   event: ChangeEvent;
@@ -16,22 +20,31 @@ interface ChangeEventBadgeProps {
   compact?: boolean;
 }
 
-
-export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }: ChangeEventBadgeProps) => {
+export const ChangeEventBadge = ({
+  event,
+  snapshots,
+  onPatch,
+  compact = false,
+}: ChangeEventBadgeProps) => {
   const toSnap = snapshots.find(s => s.id === event.toSnapshotId);
   const detectedMs = parseDateTime(event.detectedAt as unknown as string | number[]);
   const formattedTime = formatDateTime(detectedMs);
 
   const [showNotes, setShowNotes] = useState(false);
   const [draftNotes, setDraftNotes] = useState(event.notes ?? '');
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Optimistic local state so UI responds immediately
   const [localReviewed, setLocalReviewed] = useState(event.reviewed);
   const [localNotes, setLocalNotes] = useState(event.notes ?? '');
 
   // Keep local state in sync when the parent refreshes the event from the server
-  useEffect(() => { setLocalReviewed(event.reviewed); }, [event.reviewed]);
-  useEffect(() => { setLocalNotes(event.notes ?? ''); }, [event.notes]);
+  useEffect(() => {
+    setLocalReviewed(event.reviewed);
+  }, [event.reviewed]);
+  useEffect(() => {
+    setLocalNotes(event.notes ?? '');
+  }, [event.notes]);
 
   const handleReviewToggle = async () => {
     const next = !localReviewed;
@@ -48,102 +61,120 @@ export const ChangeEventBadge = ({ event, snapshots, onPatch, compact = false }:
 
   const handleSaveNotes = async () => {
     setSaving(true);
+    setNotesError(null);
     try {
       await onPatch(event.id, { notes: draftNotes.trim() || null });
       setLocalNotes(draftNotes.trim());
       setShowNotes(false);
-    } catch {
-      // revert draft to last saved
-      setDraftNotes(localNotes);
+    } catch (err) {
+      // Keep what they typed: say why it didn't save rather than throw their words away.
+      setNotesError(staleEditMessage(err) ?? "Couldn't save the notes. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="py-2 border-bottom">
-    <div
-      className={`d-flex align-items-start gap-3${localReviewed ? ' opacity-50' : ''}`}
-      style={{ transition: 'opacity 0.2s' }}
-    >
-      <i
-        className={`bi ${severityIcon(event.severity)} flex-shrink-0 mt-1`}
-        style={{ color: severityHex(event.severity) }}
-      />
-      <div className="flex-grow-1 min-w-0">
-        <div className="text-break" style={{ overflowWrap: 'anywhere' }}>{describeEvent(event)}</div>
-        {toSnap && !compact && (
-          <small className="text-muted d-block">
-            Snapshot {toSnap.snapshotOrder + 1}: {toSnap.fileName}
-          </small>
-        )}
-        {localNotes && !showNotes && (
-          <small className="text-muted fst-italic d-block mt-1">
-            <i className="bi bi-chat-left-text me-1"></i>{localNotes}
-          </small>
-        )}
-      </div>
-
-      <div className="d-flex align-items-center gap-2 flex-shrink-0">
-        {!compact && <small className="text-muted text-nowrap">{formattedTime}</small>}
-        <IconTooltip text={showNotes ? 'Hide notes' : (localNotes ? 'Edit notes' : 'Add notes')}>
-          <Button
-            size="sm"
-            variant="link"
-            className="p-0 text-muted"
-            aria-label={showNotes ? 'Hide notes' : (localNotes ? 'Edit notes' : 'Add notes')}
-            onClick={() => { setShowNotes(v => !v); setDraftNotes(localNotes); }}
-          >
-            <i className={`bi bi-chat-left-text${localNotes ? '-fill' : ''}`}></i>
-          </Button>
-        </IconTooltip>
-        <IconTooltip text={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}>
-          <Button
-            size="sm"
-            variant="link"
-            className={`p-0 ${localReviewed ? 'text-success' : 'text-muted'}`}
-            aria-label={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}
-            onClick={handleReviewToggle}
-            disabled={saving}
-          >
-            <i className={`bi bi-check-circle${localReviewed ? '-fill' : ''}`}></i>
-          </Button>
-        </IconTooltip>
-      </div>
-    </div>
-    {/* The notes editor gets the row's full width, not the text column beside the buttons. */}
-        {showNotes && (
-          <div className="mt-2 ms-4">
-            <Form.Control
-              as="textarea"
-              size="sm"
-              rows={2}
-              placeholder="Add notes…"
-              value={draftNotes}
-              onChange={e => setDraftNotes(e.target.value)}
-              autoFocus
-            />
-            <div className="d-flex gap-1 mt-1">
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={handleSaveNotes}
-                disabled={saving}
-              >
-                {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
-                Save
-              </Button>
-              <Button
-                size="sm"
-                variant="outline-secondary"
-                onClick={() => { setShowNotes(false); setDraftNotes(localNotes); }}
-                disabled={saving}
-              >
-                Cancel
-              </Button>
-            </div>
+    <div className="py-2 border-b">
+      <div
+        className={`flex items-start gap-4${localReviewed ? ' opacity-50' : ''}`}
+        style={{ transition: 'opacity 0.2s' }}
+      >
+        <Icon
+          name={severityIcon(event.severity)}
+          style={{ color: severityHex(event.severity) }}
+          className="shrink-0 mt-1"
+          aria-hidden="true"
+        />
+        <div className="grow min-w-0">
+          <div className="break-words" style={{ overflowWrap: 'anywhere' }}>
+            {describeEvent(event)}
           </div>
-        )}
+          {toSnap && !compact && (
+            <small className="text-muted-foreground block">
+              Snapshot {toSnap.snapshotOrder + 1}: {toSnap.fileName}
+            </small>
+          )}
+          {localNotes && !showNotes && (
+            <small className="text-muted-foreground italic block mt-1">
+              <MessageSquareTextIcon className="mr-1" aria-hidden="true" />
+              {localNotes}
+            </small>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!compact && (
+            <small className="text-muted-foreground whitespace-nowrap">{formattedTime}</small>
+          )}
+          <IconTooltip text={showNotes ? 'Hide notes' : localNotes ? 'Edit notes' : 'Add notes'}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 text-muted-foreground"
+              aria-label={showNotes ? 'Hide notes' : localNotes ? 'Edit notes' : 'Add notes'}
+              onClick={() => {
+                setShowNotes(v => !v);
+                setDraftNotes(localNotes);
+              }}
+            >
+              <Icon
+                name={localNotes ? 'chat-left-text-fill' : 'chat-left-text'}
+                aria-hidden="true"
+              />
+            </Button>
+          </IconTooltip>
+          <IconTooltip text={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}>
+            <Button
+              variant="link"
+              size="sm"
+              className={`p-0 ${localReviewed ? 'text-success' : 'text-muted'}`}
+              aria-label={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}
+              onClick={handleReviewToggle}
+              disabled={saving}
+            >
+              <Icon
+                name={localReviewed ? 'check-circle-fill' : 'check-circle'}
+                aria-hidden="true"
+              />
+            </Button>
+          </IconTooltip>
+        </div>
+      </div>
+      {/* The notes editor gets the row's full width, not the text column beside the buttons. */}
+      {showNotes && (
+        <div className="mt-2 ml-6">
+          <Textarea
+            rows={2}
+            placeholder="Add notes…"
+            value={draftNotes}
+            onChange={e => setDraftNotes(e.target.value)}
+            autoFocus
+          />
+          {notesError && (
+            <div className="text-sm text-destructive mt-1" role="alert">
+              {notesError}
+            </div>
+          )}
+          <div className="flex gap-1 mt-1">
+            <Button size="sm" onClick={handleSaveNotes} disabled={saving}>
+              {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
+              Save
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setShowNotes(false);
+                setDraftNotes(localNotes);
+              }}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

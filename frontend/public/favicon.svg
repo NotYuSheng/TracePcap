@@ -1,3 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5925dc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The navbar's Lucide "activity" mark in the app's primary blue (the primary token as hex: a favicon
+       can't read the app's CSS). The lighter dark-theme primary on a dark browser tab strip. -->
+  <style>
+    polyline { stroke: #0074ca; }
+    @media (prefers-color-scheme: dark) { polyline { stroke: #4c9deb; } }
+  </style>
   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
 </svg>

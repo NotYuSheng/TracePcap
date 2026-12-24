@@ -91,6 +91,7 @@ public class ReportService {
   private final CaptureNetworkLookup captureNetworkLookup;
   private final NetworkClusterService clusterService;
   private final com.tracepcap.knowledge.service.AttackOverview attackOverview;
+  private final com.tracepcap.extraction.render.RenderedViewService renderedViews;
 
   /** Everything one report is drawn from, gathered once. */
   private record Facts(
@@ -169,6 +170,10 @@ public class ReportService {
       if (sections.contains(Section.APPENDIX)) {
         doc.newPage();
         appendix(doc, facts);
+      }
+      if (sections.contains(Section.RENDERED) && !renderable(facts.extracted()).isEmpty()) {
+        doc.newPage();
+        rendered(doc, fileId, renderable(facts.extracted()));
       }
     } catch (Exception e) {
       log.error("PDF generation failed for file {}", fileId, e);
@@ -480,6 +485,9 @@ public class ReportService {
     if (sections.contains(Section.CONVERSATIONS)) inside.add("Conversations: the busiest " + BUSIEST + ", and the internet hosts");
     if (sections.contains(Section.EXTRACTED_FILES) && !f.extracted().isEmpty()) inside.add("Extracted files: " + f.extracted().size());
     if (sections.contains(Section.APPENDIX)) inside.add("Appendix: every flagged conversation, by flag; how each device was classified");
+    if (sections.contains(Section.RENDERED) && !renderable(f.extracted()).isEmpty()) {
+      inside.add("Pages and emails as shown: " + renderable(f.extracted()).size() + ", as text");
+    }
 
     List<String> out = new ArrayList<>();
     if (!hasStory(f)) out.add("Story: not written for this capture yet");
@@ -516,6 +524,7 @@ public class ReportService {
       case CONVERSATIONS -> "Conversations";
       case EXTRACTED_FILES -> "Extracted files";
       case APPENDIX -> "Appendix";
+      case RENDERED -> "Pages and emails as shown";
     };
   }
 
@@ -742,6 +751,62 @@ public class ReportService {
       t.addCell(cell(ef.getSha256(), font(6.4f, Font.NORMAL, ReportPdf.TEXT)));
     }
     doc.add(t);
+  }
+
+  // ── Pages and emails as shown (#1490) ───────────────────────────────────────
+
+  /** At most this many, and this much of each one's text: the report is a summary, not an archive. */
+  static final int RENDERED_SHOWN = 25;
+  static final int RENDERED_TEXT = 1_500;
+
+  private static List<ExtractedFileEntity> renderable(List<ExtractedFileEntity> files) {
+    return files.stream()
+        .filter(f -> com.tracepcap.extraction.render.RenderedViewService.kindOf(f) != null)
+        .filter(f -> f.getMinioPath() != null && f.getSkippedReason() == null)
+        .toList();
+  }
+
+  /**
+   * Each page and email as text, from the same sanitised rendering the app shows: an email's
+   * headers, body and attachments; a page's address, title and visible text. No images, nothing run.
+   */
+  private void rendered(Document doc, UUID fileId, List<ExtractedFileEntity> files) throws Exception {
+    heading(doc, "Pages and emails as shown", files.size() + " rebuilt from the capture, as text; nothing in them was run");
+    int shown = 0;
+    for (ExtractedFileEntity f : files) {
+      if (shown == RENDERED_SHOWN) {
+        para(doc, "And " + (files.size() - shown) + " more: open them in TracePcap under Artifacts, Files.",
+            ReportPdf.muted());
+        break;
+      }
+      com.tracepcap.extraction.render.RenderedViewDto view;
+      try {
+        view = renderedViews.render(fileId, f.getId());
+      } catch (RuntimeException e) {
+        continue; // one that won't render is left out, not the report
+      }
+      shown++;
+      org.jsoup.nodes.Document page = org.jsoup.Jsoup.parse(view.html());
+      String title = view.kind().equals("email") ? view.title()
+          : (page.title().isBlank() ? view.sourceUrl() : page.title());
+      ReportPdf.subheading(doc, (view.kind().equals("email") ? "Email: " : "Page: ") + cap(title, 140));
+      if (view.kind().equals("page") && view.sourceUrl() != null) para(doc, view.sourceUrl(), ReportPdf.muted());
+      for (var h : view.headers()) {
+        if (!h.name().equals("Subject")) para(doc, h.name() + ": " + h.value(), ReportPdf.small());
+      }
+      String text = page.body() == null ? "" : page.body().text().trim();
+      para(doc, text.isEmpty() ? "(no text)" : cap(text, RENDERED_TEXT), ReportPdf.body());
+      if (!view.attachments().isEmpty()) {
+        para(doc, "Attachments: " + view.attachments().stream()
+            .map(a -> a.name() + (a.size() != null ? " (" + Humanize.bytes(a.size()) + ")" : ""))
+            .collect(java.util.stream.Collectors.joining(", ")), ReportPdf.small());
+      }
+    }
+  }
+
+  private static String cap(String s, int max) {
+    if (s == null) return "";
+    return s.length() <= max ? s : s.substring(0, max - 1) + "…";
   }
 
   // ── Appendix ─────────────────────────────────────────────────────────────────

@@ -63,4 +63,21 @@ class AutoStoryWriterTest {
     verify(jobs).submit(eq("STORY"), eq(waiting), eq("a.pcap"), eq("UPLOAD"), any());
     verify(jobs).submit(eq("STORY"), eq(writing), eq("b.pcap"), eq("UPLOAD"), any());
   }
+
+  @Test
+  void a_story_active_on_another_instance_or_still_extracting_is_left_alone() {
+    UUID elsewhere = UUID.randomUUID();
+    UUID extracting = UUID.randomUUID();
+    FileEntity busy = file(extracting, "c.pcap");
+    busy.setExtractionStatus(FileEntity.EXTRACTION_RUNNING);
+    when(files.findByStatusAndStoryStatusIn(eq(FileEntity.FileStatus.COMPLETED), anyCollection()))
+        .thenReturn(List.of(file(elsewhere, "b.pcap"), busy));
+    when(jobs.list("STORY", elsewhere))
+        .thenReturn(List.of(com.tracepcap.common.aijob.AiJobDto.builder().status("RUNNING").build()));
+
+    writer.resumeAfterRestart();
+
+    verify(files, never()).updateStoryStatus(any(), any(), any());
+    verify(jobs, never()).submit(any(), any(), any(), any(), any());
+  }
 }
