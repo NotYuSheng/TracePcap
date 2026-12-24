@@ -266,7 +266,10 @@ export const MonitorPage = () => {
                         className="monitor-row"
                         onClick={e => {
                           // The whole row opens the network; its own buttons and links still act alone.
-                          if ((e.target as HTMLElement).closest('a, button, .dropdown-menu'))
+                          // Clicks in its portalled menu and dialogs bubble here through React, but
+                          // aren't inside the row's DOM.
+                          const target = e.target as HTMLElement;
+                          if (!e.currentTarget.contains(target) || target.closest('a, button'))
                             return;
                           navigate(`/monitor/${n.id}`);
                         }}

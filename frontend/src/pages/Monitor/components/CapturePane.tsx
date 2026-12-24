@@ -106,7 +106,8 @@ export function CapturePane({
           t.isContentEditable)
       )
         return;
-      if (document.querySelector('.modal.show')) return;
+      // An open dialog, drawer or menu keeps the arrow keys.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
       if (e.key === 'ArrowLeft' && index > 0) onStep(-1);
       if (e.key === 'ArrowRight' && index < total - 1) onStep(1);
     };

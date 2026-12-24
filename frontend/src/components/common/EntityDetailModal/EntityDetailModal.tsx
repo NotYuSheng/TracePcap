@@ -524,7 +524,7 @@ export function EntityDetailModal({
             </ul>
           </div>
 
-          <div className="side-drawer-body">
+          <div className="side-drawer-body flex-1 overflow-y-auto px-5 py-4">
             {/* ── DETAILS TAB ──────────────────────────────────────── */}
             {activeTab === 'details' && (
               <div>

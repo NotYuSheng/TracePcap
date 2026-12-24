@@ -580,7 +580,7 @@ export const ConversationDetail = ({
     <div className="conversation-detail">
       <Card className={bare ? 'mb-6 cd-bare' : 'mb-6'}>
         <CardHeader
-          className={`flex items-center justify-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}
+          className={`flex items-center justify-between${bare && !(extractedCount && fileId) ? ' hidden' : ''}`}
         >
           <h5 className={bare ? 'sr-only' : 'mb-0'}>Conversation Details</h5>
           {extractedCount != null && extractedCount > 0 && fileId && (

@@ -30,7 +30,7 @@ import {
 } from 'lucide';
 import { iconFor } from '@components/common/Icon/icons';
 import { deviceTypeIcon } from '@/utils/deviceType';
-import { serviceRoleIcon } from '@/utils/serviceRoles';
+import { SERVICE_ROLES, serviceRoleIcon } from '@/utils/serviceRoles';
 
 /** The shapes of every icon a node can draw, by Lucide name. */
 export const CANVAS_ICON_NODES: Record<string, IconNode> = {
@@ -68,9 +68,11 @@ export function getNodeIcon(identityKey: string, isCluster = false): IconNode {
   return shapes(isCluster ? CLUSTER_ICON_NAME : deviceTypeIcon(identityKey as never));
 }
 
-/** The badge for a service a node runs (dns, web, api, tls), or none. */
+/** The badge for a service a node runs (dns, web, api, tls), or none: other roles get no badge. */
 export function getServiceIcon(role: string | undefined): IconNode | undefined {
-  return role ? shapes(serviceRoleIcon(role)) : undefined;
+  return role && (SERVICE_ROLES as readonly string[]).includes(role)
+    ? shapes(serviceRoleIcon(role))
+    : undefined;
 }
 
 function points(list: string): number[] {

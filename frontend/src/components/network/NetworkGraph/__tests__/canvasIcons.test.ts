@@ -43,7 +43,8 @@ describe('a node draws its identity, never a service (#499)', () => {
     expect(getNodeIcon('UNKNOWN')).toBe(CANVAS_ICON_NODES.CircleHelp);
   });
 
-  it('draws no badge without a service', () => {
+  it('draws no badge without a service, or for a role with no badge of its own', () => {
     expect(getServiceIcon(undefined)).toBeUndefined();
+    expect(getServiceIcon('smtp')).toBeUndefined();
   });
 });

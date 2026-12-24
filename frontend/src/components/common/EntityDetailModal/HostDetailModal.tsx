@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useNetworkData } from '@/features/network/hooks/useNetworkData';
 import { EntityDetailModal } from './EntityDetailModal';
 import { graphNodeEntity } from './graphNodeEntity';
@@ -82,23 +82,24 @@ export function HostDetailModal({
 
   if (loading) {
     return (
-      <Dialog
+      <Sheet
         open
         onOpenChange={open => {
           if (!open) onClose();
         }}
       >
-        <DialogContent
+        <SheetContent
+          side="right"
           aria-label={`Loading ${label}`}
-          className="side-drawer side-drawer-host side-drawer-content"
+          className="side-drawer side-drawer-host w-full"
           aria-describedby={undefined}
         >
           <div className="flex items-center gap-2 py-6 justify-center text-muted-foreground">
             <Spinner size="sm" />
             Loading {label}…
           </div>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     );
   }
 
