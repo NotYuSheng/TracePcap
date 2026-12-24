@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Answer, Considered } from '@/types';
@@ -14,10 +12,11 @@ import {
   CircleHelpIcon,
   ClipboardCheckIcon,
   ClipboardXIcon,
-  InfoIcon,
   SignpostIcon,
 } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
+import { SourceTag } from '@components/common/SourceTag';
+import { InfoHint } from '@components/common/InfoHint';
 
 interface ConfirmedFindingsPanelProps {
   answers: Answer[];
@@ -40,8 +39,9 @@ const GOAL_LABEL: Record<string, string> = {
 
 /** Click-toggled help behind the header's info icon — app convention (no native title tooltip). */
 function InvestigationSummaryInfoPopover() {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-investigation-summary"
       kind="How it works"
       title="Investigation Summary"
@@ -59,20 +59,7 @@ function InvestigationSummaryInfoPopover() {
         traffic exhibited it), <strong>Reported</strong> (a party asserted it on the wire), or{' '}
         <strong>Inferred</strong> (a tool judged it) — so it is never presented as certain.
       </p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About Investigation Summary"
-      >
-        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 
@@ -107,22 +94,6 @@ const CONCLUSION_META: Record<string, { label: string; bg: string; title: string
 function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; id: string }) {
   const meta = CONCLUSION_META[kind];
   if (!meta) return null;
-  const popover = (
-    <InfoPopover
-      id={`info-conclusion-${id}`}
-      kind="How it was concluded"
-      title={meta.title}
-      source="corroboration checks"
-      docs="architecture/knowledge-layer"
-    >
-      <p className={reason ? 'mb-2' : 'mb-0'}>{meta.note}</p>
-      {reason && (
-        <p className="mb-0">
-          <strong>Here:</strong> {reason}
-        </p>
-      )}
-    </InfoPopover>
-  );
   return (
     <span className="inline-flex items-center gap-1" data-testid="conclusion-chip">
       <span
@@ -139,17 +110,23 @@ function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; i
       </span>
       {/* "auto": on the Overview this panel sits in the right-hand column, where a popover
           placed to the right runs off the screen. */}
-      <EscapableOverlayTrigger trigger="click" placement="auto" overlay={popover}>
-        <Button
-          variant="link"
-          type="button"
-          className="p-0 text-muted-foreground"
-          style={{ lineHeight: 1 }}
-          aria-label={`About ${meta.title}`}
-        >
-          <InfoIcon style={{ fontSize: '0.75rem' }} aria-hidden="true" />
-        </Button>
-      </EscapableOverlayTrigger>
+      <InfoHint
+        id={`info-conclusion-${id}`}
+        kind="How it was concluded"
+        title={meta.title}
+        source="corroboration checks"
+        docs="architecture/knowledge-layer"
+        placement="auto"
+        label={`About ${meta.title}`}
+        className="ml-0"
+      >
+        <p className={reason ? 'mb-2' : 'mb-0'}>{meta.note}</p>
+        {reason && (
+          <p className="mb-0">
+            <strong>Here:</strong> {reason}
+          </p>
+        )}
+      </InfoHint>
     </span>
   );
 }
@@ -333,15 +310,11 @@ export const ConfirmedFindingsPanel = ({
   return (
     <Card>
       <CardContent>
-        <h5 className="mb-1 flex items-center">
+        <h5 className="mb-4 flex items-center">
           <ClipboardCheckIcon aria-hidden="true" className="mr-2" />
           Investigation Summary
           <InvestigationSummaryInfoPopover />
         </h5>
-        <p className="text-muted-foreground text-sm mb-4">
-          Deterministic answers to the standard questions, drawn from the evidence — each labelled
-          with how directly it is known (measured, reported, or inferred), not asserted as certain.
-        </p>
 
         {loading ? (
           <div className="text-muted-foreground text-sm flex items-center gap-2 py-2">

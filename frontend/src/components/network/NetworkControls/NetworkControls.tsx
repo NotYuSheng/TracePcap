@@ -1,4 +1,3 @@
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { PROTOCOL_COLORS, PROTOCOL_LABELS, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
 import { DEVICE_TYPES, deviceTypeLabel, deviceTypeColor, deviceTypeIcon } from '@/utils/deviceType';
@@ -20,26 +19,14 @@ import { CHECK_BOX_CLASS } from '@components/common/Check';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CircleXIcon, FunnelIcon, InfoIcon, PaletteIcon, SearchIcon, TagIcon } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
+import { InfoHint } from '@components/common/InfoHint';
 
-function InfoPopover({ id, title, body }: { id: string; title: string; body: ReactNode }) {
-  const popover = (
-    <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
-      <div className="popover-card-title">{title}</div>
-      <div className="popover-card-body text-sm">{body}</div>
-    </div>
-  );
+/** Help on one filter field: the shared InfoHint, so every ⓘ in the app opens the same popover. */
+function FieldInfo({ id, title, body }: { id: string; title: string; body: ReactNode }) {
   return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-1"
-        style={{ lineHeight: 1 }}
-        aria-label={`About ${title}`}
-      >
-        <InfoIcon style={{ fontSize: '0.8rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    <InfoHint id={id} title={title} kind="How it works">
+      {body}
+    </InfoHint>
   );
 }
 
@@ -353,7 +340,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Ghost Node Filters"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-ghost"
                           title="Ghost Node Filters"
                           body={
@@ -463,7 +450,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Node Identity"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-nodeidentity"
                           title="Node Identity"
                           body="Filter by each node's adjudicated identity — the single verdict on what a host is, combining measured service roles, hardware/OUI and behaviour. A human-confirmed identity wins; otherwise it is the machine's best classification."
@@ -512,7 +499,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Edge Protocols"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-edgeprotocols"
                           title="Edge Protocols"
                           body="Filter edges (connections) by their transport protocol — TCP, UDP, or ICMP. Hiding a protocol removes all edges using it from the graph."
@@ -560,7 +547,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Dissected Protocol"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-l7protocol"
                           title="Dissected Protocol"
                           body="The deepest protocol Wireshark's tshark could decode in each flow, determined by its built-in deterministic dissectors (e.g. TLS, HTTP, DNS, QUIC). Select multiple to show any of them."
@@ -604,7 +591,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Applications"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-app"
                           title="Application"
                           body={
@@ -663,7 +650,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Category"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-cat"
                           title="Category"
                           body={
@@ -712,7 +699,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Risk Type"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-risk"
                           title="Risk Type"
                           body={
@@ -761,7 +748,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Custom Rules"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-customrules"
                           title="Custom Rules"
                           body="Filter by your own custom detection rules defined in signatures.yml. Only rules that matched at least one conversation in this file are shown."
@@ -805,7 +792,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="File Types"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-filetypes"
                           title="File Types"
                           body="Shows only conversations containing at least one packet where a file signature (magic bytes) was detected in the payload — e.g. PDF, ZIP, PNG."
@@ -849,7 +836,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Network Labels"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-netlabels"
                           title="Network Labels"
                           body="Filter by your defined network segments (e.g. Office, DMZ). Only conversations where at least one endpoint falls within a labelled CIDR range are shown."
@@ -890,7 +877,7 @@ export function NetworkControls({
                     <PillSectionHeader
                       label="Country"
                       info={
-                        <InfoPopover
+                        <FieldInfo
                           id="nc-info-country"
                           title="Country filter"
                           body="Filter by the country of external IP addresses (source or destination). Based on ip-api.com geolocation data."

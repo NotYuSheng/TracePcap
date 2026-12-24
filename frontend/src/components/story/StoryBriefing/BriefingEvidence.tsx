@@ -1,8 +1,5 @@
 import { formatDate } from '@/utils/formatters/time';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type {
   AgentHypothesis,
   Finding,
@@ -16,7 +13,7 @@ import { findingSeverityHex } from '@/utils/severityColors';
 import { bySeverity } from './matchFindings';
 import { eventClock } from './eventClock';
 import { Input } from '@/components/ui/input';
-import { InfoIcon } from 'lucide-react';
+import { SourceTag } from '@components/common/SourceTag';
 
 const FINDING_LABEL: Record<Finding['severity'], string> = {
   CRITICAL: 'Critical',
@@ -49,37 +46,29 @@ const where = (f: Finding) =>
 /** An explainer behind an ⓘ, in the story's own style. */
 function Explainer({
   id,
-  label,
   title,
   source,
   anchor,
   children,
 }: {
   id: string;
-  label: string;
   title: string;
   source: string;
   anchor: string;
   children: ReactNode;
 }) {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
       id={id}
       kind="How it works"
       title={title}
       source={source}
       docs="features/story-mode"
       docsAnchor={anchor}
+      className="ml-2 align-[2px]"
     >
       {children}
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button variant="link" type="button" className="briefing-info p-0" aria-label={label}>
-        <InfoIcon aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 
@@ -87,7 +76,6 @@ export function FindingsExplainer() {
   return (
     <Explainer
       id="info-findings"
-      label="About the findings"
       title="How findings are made"
       source="8 detectors"
       anchor="deterministic-findings"
@@ -578,7 +566,6 @@ export function MakeupExplainer() {
   return (
     <Explainer
       id="info-aggregates"
-      label="About the traffic make-up"
       title="Traffic make-up"
       source="every conversation"
       anchor="traffic-make-up"

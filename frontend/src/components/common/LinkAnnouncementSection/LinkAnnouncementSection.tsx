@@ -1,13 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { LinkAnnouncement } from '@/features/conversation/types';
 import { formatDateTime } from '@/utils/formatters/time';
 import { plural } from '@/utils/formatters';
-import { InfoIcon } from 'lucide-react';
+import { SourceTag } from '@components/common/SourceTag';
 
 interface Props {
   fileId: string;
@@ -25,8 +22,9 @@ const CAPABILITY_LABEL: Record<string, string> = {
 };
 
 function AboutButton() {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-link-announcements"
       kind="How it works"
       title="LLDP and CDP"
@@ -43,20 +41,7 @@ function AboutButton() {
         name, and what it says it is votes for its type; change either from this host&apos;s
         identity above.
       </p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About LLDP and CDP"
-      >
-        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 

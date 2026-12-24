@@ -1,6 +1,4 @@
 import { formatClock } from '@/utils/formatters/time';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge, badgeVariants } from '@/components/ui/badge';
@@ -8,16 +6,18 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { InvestigationStep } from '@/types';
 import { formatBytes } from '@/utils/formatters';
 import { cn } from '@/lib/utils';
-import { InfoIcon, LightbulbIcon, SearchIcon } from 'lucide-react';
+import { LightbulbIcon, SearchIcon } from 'lucide-react';
 import { Icon } from '@components/common/Icon';
+import { SourceTag } from '@components/common/SourceTag';
 
 interface InvestigationPanelProps {
   steps: InvestigationStep[];
 }
 
 function InvestigationInfo() {
-  const popover = (
-    <InfoPopover
+  return (
+    <SourceTag
+      className="ml-2"
       id="info-investigation"
       kind="How it works"
       title="Investigation"
@@ -38,20 +38,7 @@ function InvestigationInfo() {
         <strong>Limitations:</strong> Query generation is LLM-driven and may not cover every
         finding. Queries cap at 5 per generation.
       </p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button
-        variant="link"
-        type="button"
-        className="p-0 text-muted-foreground ml-2"
-        style={{ lineHeight: 1 }}
-        aria-label="About Investigation"
-      >
-        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 
