@@ -4,17 +4,6 @@
   gap: 0.5rem;
 }
 
-.tp-heatmap-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.tp-heatmap-clear {
-  text-decoration: none;
-}
-
 /* The grid is fitted to this box's width, so it should not normally scroll. The
    overflow is a safety net for narrow containers, and this is also the element
    the canvas measures itself against. */
@@ -29,40 +18,6 @@
   position: relative;
   display: inline-block;
   line-height: 0;
-}
-
-.tp-heatmap-canvas {
-  display: block;
-}
-
-.tp-heatmap-tooltip {
-  position: absolute;
-  z-index: 5;
-  pointer-events: none;
-  background: var(--tp-surface, #fff);
-  color: var(--tp-text, #212529);
-  border: 1px solid var(--tp-border, #dee2e6);
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  padding: 4px 8px;
-  font-size: 0.7rem;
-  line-height: 1.4;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.tp-heatmap-tooltip-muted {
-  color: var(--tp-text-muted, #6c757d);
-}
-
-.tp-heatmap-readout {
-  min-height: 1.2em;
-  font-variant-numeric: tabular-nums;
-}
-
-.tp-heatmap-empty {
-  padding: 1.5rem;
-  text-align: center;
 }
 
 /* ── Fullscreen (the traffic card's fullscreen dialog) ──────────────────────
@@ -96,12 +51,4 @@
   height: auto;
   padding: 0 0.35rem;
   line-height: 1.2;
-}
-
-.tp-heatmap-zoom-value {
-  font-size: 0.7rem;
-  color: var(--tp-text-muted, #6c757d);
-  min-width: 34px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }

@@ -125,8 +125,13 @@ export function ProtocolReferencePage() {
 
   return (
     <div className="reference-shell">
-      <nav className="reference-rail" aria-label="Protocol categories">
-        <div className="reference-rail-heading">Categories</div>
+      <nav
+        className="reference-rail sticky top-[var(--tp-header-h,_81px)] self-start flex-none w-59 h-[calc(100vh_-_var(--tp-header-h,_81px))] overflow-y-auto box-border py-5.5 px-3.5 bg-(--tp-surface) border-r border-r-(--tp-border)"
+        aria-label="Protocol categories"
+      >
+        <div className="reference-rail-heading text-[0.7rem] font-semibold tracking-[0.05em] uppercase text-(--tp-text-muted) pt-0 px-3 pb-2">
+          Categories
+        </div>
         <button
           type="button"
           className={`reference-cat${!q && category === ALL ? ' on' : ''}`}
@@ -143,7 +148,7 @@ export function ProtocolReferencePage() {
           <span>Seen in your captures</span>
           <span className="reference-cat-count">{usage ? seen.size : ''}</span>
         </button>
-        <div className="reference-rail-rule" />
+        <div className="reference-rail-rule border-t border-t-(--tp-border) my-2 mx-0" />
         {Object.entries(CATEGORY_LABELS)
           .filter(([key]) => counts[key])
           .sort((a, b) =>
@@ -163,15 +168,15 @@ export function ProtocolReferencePage() {
           ))}
       </nav>
 
-      <main className="reference-main">
+      <main className="reference-main flex-1 min-w-0 pt-6 px-8 pb-10">
         <div className="reference-head">
           <div>
-            <h1 className="reference-title">{heading}</h1>
+            <h1 className="reference-title text-[1.5rem] font-bold mb-1">{heading}</h1>
             <p className="text-muted-foreground mb-0">{blurb}</p>
           </div>
           <Input
             type="search"
-            className="reference-search"
+            className="reference-search w-85 max-w-full"
             placeholder={`Search all ${protocols?.length ?? ''}: name, port, what it does…`}
             aria-label="Search protocols"
             value={q}
@@ -192,7 +197,7 @@ export function ProtocolReferencePage() {
           </p>
         ) : (
           <>
-            <div className="reference-grid">
+            <div className="reference-grid grid [grid-template-columns:repeat(auto-fill,_minmax(300px,_1fr))] gap-3.5 mb-4">
               {pageCards.map(p => {
                 const use = seen.get(p.name);
                 return (
@@ -202,17 +207,22 @@ export function ProtocolReferencePage() {
                     className={`reference-card${selected?.name === p.name ? ' on' : ''}`}
                     onClick={() => update({ protocol: p.name })}
                   >
-                    <span className="reference-card-top">
-                      <span className="reference-card-title">{p.title}</span>
+                    <span className="reference-card-top flex items-start gap-2">
+                      <span className="reference-card-title font-semibold text-[0.95rem]">
+                        {p.title}
+                      </span>
                       {use && (
-                        <span className="reference-seen" data-testid="protocol-seen">
+                        <span
+                          className="reference-seen ml-auto flex-none text-[0.7rem] font-semibold py-0.5 px-2 rounded-[10px] bg-(--tp-info-subtle) text-(--tp-info-emphasis)"
+                          data-testid="protocol-seen"
+                        >
                           Seen in {use.captures} capture{use.captures === 1 ? '' : 's'}
                         </span>
                       )}
                     </span>
                     <span className="reference-card-code">{p.name}</span>
                     <span className="reference-card-desc">{p.description}</span>
-                    <span className="reference-card-evidence">
+                    <span className="reference-card-evidence flex flex-wrap gap-1 mt-2.5">
                       {p.detection.map(d => (
                         <span
                           key={d.type + d.label}
@@ -318,7 +328,10 @@ export function ProtocolDetail({
               Loading…
             </p>
           ) : (
-            <div className="reference-captures mb-4" data-testid="protocol-captures">
+            <div
+              className="reference-captures border border-(--tp-border) rounded-[10px] overflow-hidden text-[0.85rem] mb-4"
+              data-testid="protocol-captures"
+            >
               {captures.slice(0, 8).map(c => (
                 <Link
                   key={c.fileId + c.appName}

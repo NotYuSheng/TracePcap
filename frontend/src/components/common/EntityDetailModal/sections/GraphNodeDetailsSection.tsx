@@ -126,7 +126,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
         <div className="node-stat">
           <div className="node-stat-value">{formatBytes(node.data.totalBytes)}</div>
           <div className="node-stat-label">in total</div>
-          <div className="node-stat-sub">
+          <div className="node-stat-sub text-[11px] text-(--tp-text-muted)">
             {formatBytes(node.data.bytesSent)} out · {formatBytes(node.data.bytesReceived)} in
           </div>
         </div>
@@ -166,7 +166,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
               <tr>
                 <th scope="col">Peer</th>
                 <th scope="col">App</th>
-                <th scope="col" className="node-peers-traffic">
+                <th scope="col" className="node-peers-traffic w-[38%]">
                   Traffic
                 </th>
                 <th scope="col" className="text-right">
@@ -195,14 +195,19 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
                   </td>
                   <td className="text-muted-foreground">{Array.from(info.apps).join(', ')}</td>
                   <td>
-                    <div className="node-peer-bar-row">
-                      <div className="node-peer-bar" aria-hidden="true">
+                    <div className="node-peer-bar-row flex items-center gap-2">
+                      <div
+                        className="node-peer-bar flex-1 h-1.5 rounded-[3px] bg-(--tp-border)"
+                        aria-hidden="true"
+                      >
                         <div
-                          className="node-peer-bar-fill"
+                          className="node-peer-bar-fill h-1.5 rounded-[3px] bg-[#5925dc]"
                           style={{ width: `${Math.max(2, (info.bytes / maxBytes) * 100)}%` }}
                         />
                       </div>
-                      <span className="node-peer-bytes">{formatBytes(info.bytes)}</span>
+                      <span className="node-peer-bytes w-18 text-right tabular-nums text-(--tp-text-muted)">
+                        {formatBytes(info.bytes)}
+                      </span>
                     </div>
                   </td>
                   <td className="text-right text-muted-foreground">{formatNumber(info.packets)}</td>

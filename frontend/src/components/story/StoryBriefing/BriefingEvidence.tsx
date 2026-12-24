@@ -129,7 +129,10 @@ function FindingRow({ finding, note }: { finding: Finding; note?: string }) {
         <span className="briefing-row-where">{where(finding)}</span>
       </button>
       {open && (
-        <div id={id} className="briefing-row-detail">
+        <div
+          id={id}
+          className="briefing-row-detail -mt-0.5 mr-0 mb-2 ml-5 text-[0.8rem] leading-[1.5] text-(--tp-text-muted)"
+        >
           <p className="mb-1">{finding.summary}</p>
           {metrics.length > 0 && (
             <div className="briefing-row-metrics">
@@ -231,7 +234,7 @@ export function EveryFinding({
             reset();
           }}
         />
-        <div className="briefing-chips" role="group" aria-label="Severity">
+        <div className="briefing-chips flex flex-wrap gap-1.5" role="group" aria-label="Severity">
           <button
             type="button"
             className={`briefing-chip${severity === null ? ' on' : ''}`}
@@ -274,7 +277,9 @@ export function EveryFinding({
         )}
       </div>
       {matches.length === 0 ? (
-        <p className="briefing-quiet">No findings match.</p>
+        <p className="briefing-quiet my-1.5 mx-0 text-[0.82rem] text-(--tp-text-muted)">
+          No findings match.
+        </p>
       ) : (
         <ul className="briefing-rows">
           {matches.slice(0, limit).map(f => (
@@ -370,7 +375,7 @@ export function TrafficStrip({
     <div className="briefing-strip-wrap">
       <div
         ref={stripRef}
-        className="briefing-strip"
+        className="briefing-strip relative flex items-end gap-[1px] h-18 pt-3.5 border-b border-b-(--tp-border)"
         role="img"
         aria-label={`Packets over time, ${eventClock(start, true)} to ${eventClock(end, true)}, at most ${formatNumber(peak)} per ${formatSpan(step)}`}
       >
@@ -409,7 +414,7 @@ export function TrafficStrip({
           >
             {full ? 'Hide the full chart' : 'Show the full chart, by protocol'}
           </button>
-          {full && <div className="briefing-chart">{chart}</div>}
+          {full && <div className="briefing-chart mt-2.5">{chart}</div>}
         </>
       )}
     </div>
@@ -437,7 +442,9 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
       <div className="briefing-makeup-col">
         <span className="briefing-eyebrow">Outside networks</span>
         {asns.length === 0 ? (
-          <p className="briefing-quiet">No traffic left the network.</p>
+          <p className="briefing-quiet my-1.5 mx-0 text-[0.82rem] text-(--tp-text-muted)">
+            No traffic left the network.
+          </p>
         ) : (
           <ul className="briefing-rows">
             {(allAsns ? asns : asns.slice(0, ASNS_SHOWN)).map((a, i) => (
@@ -622,7 +629,11 @@ export function Tested({
   const base = useId();
   return (
     <>
-      {stopped && STOPPED[stopped] && <p className="briefing-stopped">{STOPPED[stopped]}</p>}
+      {stopped && STOPPED[stopped] && (
+        <p className="briefing-stopped mt-2.5 mx-0 mb-0 py-2 px-3 rounded-[8px] bg-(--tp-bg-subtle) text-[0.8rem] text-(--tp-text)">
+          {STOPPED[stopped]}
+        </p>
+      )}
       {hypotheses.length > 0 && (
         <ul className="briefing-hyps">
           {hypotheses.map((h, i) => {
@@ -667,16 +678,26 @@ export function Tested({
             {showSteps ? 'Hide the lookups' : `See each of the ${plural(steps.length, 'lookup')}`}
           </button>
           {showSteps && (
-            <ol id={`${base}-steps`} className="briefing-steps">
+            <ol
+              id={`${base}-steps`}
+              className="briefing-steps list-none mt-2 mx-0 mb-0 pt-0 pr-0 pb-0 pl-3 [border-left:2px_solid_var(--tp-primary-subtle,_#ede9fe)]"
+            >
               {steps.map((s, i) => (
-                <li key={i} className="briefing-step">
+                <li
+                  key={i}
+                  className="briefing-step grid [grid-template-columns:22px_minmax(0,_1fr)] gap-2 py-[5px] px-0 text-[0.82rem] leading-[1.5] text-(--tp-text)"
+                >
                   <span className="briefing-step-n">{i + 1}</span>
                   <span>
                     <b>{s.label}</b> <span className="briefing-mono">{stepArgs(s)}</span>
                     {s.status === 'FAILED' && (
                       <span className="briefing-tag briefing-tag-critical ml-1">failed</span>
                     )}
-                    {s.summary && <span className="briefing-step-summary">{s.summary}</span>}
+                    {s.summary && (
+                      <span className="briefing-step-summary block text-(--tp-text-muted)">
+                        {s.summary}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}

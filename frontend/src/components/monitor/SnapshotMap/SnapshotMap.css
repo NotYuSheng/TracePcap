@@ -5,15 +5,6 @@
   overflow: hidden;
 }
 
-.snapshot-map-loading {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--tp-text-muted, #525a68);
-  font-size: 0.85rem;
-}
-
 .snapshot-map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -103,8 +94,4 @@
 
 .snapshot-map-ghosts [data-slot='check'] > span {
   font-size: inherit;
-}
-
-.snapshot-map-gone-mac {
-  color: var(--tp-text-muted, #525a68);
 }

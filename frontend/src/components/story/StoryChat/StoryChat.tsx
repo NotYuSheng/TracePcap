@@ -203,7 +203,10 @@ export const StoryChat = ({
               {m.text}
             </div>
           ) : (
-            <div key={i} className="chat-msg chat-msg-ai">
+            <div
+              key={i}
+              className="chat-msg chat-msg-ai max-w-[96%] bg-(--tp-surface-muted) border border-(--tp-border) rounded-[12px] py-[9px] px-3"
+            >
               {m.turn && (
                 <ChatSteps steps={m.turn.steps} running={false} elapsedMs={m.turn.elapsedMs} />
               )}
@@ -212,16 +215,20 @@ export const StoryChat = ({
                 <FilterCard key={f.expression} fileId={fileId} filter={f} />
               ))}
               {m.turn && !m.turn.toolsOffered && (
-                <div className="chat-msg-note">
+                <div className="chat-msg-note mt-1.5 text-[0.75rem] text-(--tp-text-muted)">
                   Answered without tools: the LLM server didn’t take them.
                 </div>
               )}
-              {m.turn?.modelNote && <div className="chat-msg-note">{m.turn.modelNote}</div>}
+              {m.turn?.modelNote && (
+                <div className="chat-msg-note mt-1.5 text-[0.75rem] text-(--tp-text-muted)">
+                  {m.turn.modelNote}
+                </div>
+              )}
             </div>
           )
         )}
         {busy && (
-          <div className="chat-msg chat-msg-ai">
+          <div className="chat-msg chat-msg-ai max-w-[96%] bg-(--tp-surface-muted) border border-(--tp-border) rounded-[12px] py-[9px] px-3">
             {working && working.steps.length > 0 ? (
               <ChatSteps steps={working.steps} running elapsedMs={working.elapsedMs} />
             ) : (

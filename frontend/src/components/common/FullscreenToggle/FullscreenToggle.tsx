@@ -42,7 +42,7 @@ export function FullscreenToggle({
           <Button
             variant="link"
             size="sm"
-            className={`p-0 text-muted-foreground${hint ? ' fullscreen-toggle-pulse' : ''}`}
+            className={`p-0 text-muted-foreground${hint ? ' fullscreen-toggle-pulse rounded-[6px] [animation:fullscreen-toggle-pulse_1.2s_ease-out_3]' : ''}`}
             onClick={() => {
               setHint(false);
               onToggle();

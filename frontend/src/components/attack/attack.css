@@ -28,33 +28,6 @@
   outline-offset: 2px;
 }
 
-.attack-tile-id {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  opacity: 0.85;
-}
-
-.attack-tile-name {
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.attack-tile-status {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.attack-tile-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: auto;
-}
-
 .attack-chip {
   font-family: var(--font-mono);
   font-size: 0.68rem;
@@ -104,23 +77,6 @@
 .attack-tile.is-selected {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
-}
-
-.attack-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 0.75rem;
-  color: #525a68;
-}
-
-.attack-legend-swatch {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
-  margin-right: 6px;
-  vertical-align: -2px;
 }
 
 .attack-source {
@@ -179,11 +135,6 @@
   gap: 6px;
 }
 
-.attack-flow-rail {
-  display: flex;
-  align-items: center;
-}
-
 .attack-flow-dot {
   width: 14px;
   height: 14px;
@@ -196,20 +147,6 @@
 .attack-flow-dot.is-ANSWERED {
   border-color: #166534;
   background: #166534;
-}
-
-.attack-flow-line {
-  flex: 1 1 auto;
-  height: 2px;
-  background: #d1d5db;
-}
-
-.attack-flow-body {
-  padding-right: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 0.8rem;
 }
 
 .attack-status {
@@ -302,9 +239,7 @@
   border-color: transparent;
   color: #fff;
 }
-[data-theme='dark'] .attack-legend {
-  color: var(--muted-foreground);
-}
+
 [data-theme='dark'] .attack-source.src-RULE {
   background: rgb(59 130 246 / 0.2);
   color: #93c5fd;
@@ -328,9 +263,7 @@
 [data-theme='dark'] .attack-flow-dot {
   background: var(--card);
 }
-[data-theme='dark'] .attack-flow-line {
-  background: var(--border);
-}
+
 [data-theme='dark'] .attack-status.is-OPEN {
   background: rgb(180 83 9 / 0.22);
   color: #fcd34d;

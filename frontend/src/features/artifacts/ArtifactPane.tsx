@@ -41,11 +41,15 @@ export function ArtifactPane({
 }: Props) {
   return (
     <section className="artifacts-pane" aria-labelledby={`${id}-title`}>
-      <header className="artifacts-pane-head">
-        <div className="artifacts-pane-title-row">
+      <header className="artifacts-pane-head py-3 px-4 border-b border-b-(--tp-border)">
+        <div className="artifacts-pane-title-row flex items-center flex-wrap gap-y-1.5 gap-x-2.5 mb-0.5">
           <h3 id={`${id}-title`} className="artifacts-pane-title">
             <Icon name={icon} aria-hidden="true" /> {title}
-            {count != null && <span className="artifacts-pane-count">{formatNumber(count)}</span>}
+            {count != null && (
+              <span className="artifacts-pane-count py-0 px-2 rounded-[10px] bg-(--tp-border) text-(--tp-text-muted) text-[0.78rem] font-semibold tabular-nums">
+                {formatNumber(count)}
+              </span>
+            )}
           </h3>
           <SourceTag
             id={`${id}-measured`}
@@ -56,7 +60,7 @@ export function ArtifactPane({
             {measured}
           </SourceTag>
         </div>
-        <p className="artifacts-pane-blurb">{blurb}</p>
+        <p className="artifacts-pane-blurb m-0 text-[0.8rem] text-(--tp-text-muted)">{blurb}</p>
       </header>
       {children}
     </section>

@@ -88,31 +88,6 @@
   outline: 3px solid #c4b5fd;
   outline-offset: 2px;
 }
-.home-drop-icon {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: 12px;
-  background: #5925dc;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-}
-.home-drop-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.home-drop-title {
-  font-size: 1rem;
-  font-weight: 700;
-}
-.home-drop-hint {
-  font-size: 0.78rem;
-  color: #5b4a86;
-}
 
 /* The files on their way, one row each. */
 .upload-queue {
@@ -120,14 +95,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.upload-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+
 .upload-row {
   display: flex;
   flex-direction: column;
@@ -173,23 +141,7 @@
 .upload-row-bad .upload-row-meta {
   color: #991b1b;
 }
-.upload-row-link {
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.upload-row-dot {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border-radius: 50%;
-  background: #16a34a;
-}
-.upload-row-bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--tp-border, #eceef3);
-  overflow: hidden;
-}
+
 .upload-row-fill {
   height: 6px;
   border-radius: 3px;
@@ -248,13 +200,7 @@
   flex: none;
   margin-top: 2px;
 }
-.home-retention {
-  margin: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--tp-border, #eceef3);
-  font-size: 0.82rem;
-  color: var(--tp-text-muted, #4b5563);
-}
+
 /* "Delete after 12 hours": the retention line as an option, on its own row under the stages. */
 .home-retention-option {
   padding-top: 14px;
@@ -281,29 +227,7 @@
 .home-activity {
   padding: 4px 20px;
 }
-.home-events {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.home-event {
-  line-height: 1.45;
-  display: flex;
-  gap: 14px;
-  padding: 12px 0;
-  font-size: 0.9rem;
-  border-bottom: 1px solid var(--tp-border, #eceef3);
-}
-.home-event:last-child {
-  border-bottom: 0;
-}
-.home-dot {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  margin-top: 6px;
-  border-radius: 50%;
-}
+
 .home-dot-done {
   background: #16a34a;
 }
@@ -318,21 +242,6 @@
 }
 .home-dot-change {
   background: #5925dc;
-}
-.home-event-body {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.home-event-meta {
-  margin-top: 2px;
-  font-size: 0.78rem;
-  color: var(--tp-text-muted, #4b5563);
-}
-.home-event-when {
-  flex: none;
-  font-size: 0.78rem;
-  color: var(--tp-text-muted, #6b7280);
 }
 
 /* First run: no captures yet. */
@@ -358,9 +267,7 @@
   font-size: 1rem;
   color: var(--tp-text-muted, #4b5563);
 }
-.home-start-wide {
-  position: static;
-}
+
 .home-steps {
   list-style: none;
   margin: 0;
@@ -374,24 +281,6 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-}
-.home-step-n {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 50%;
-  background: #ede9fe;
-  color: #3b1891;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.82rem;
-}
-
-[data-theme='dark'] .home-step-n {
-  background: rgba(155, 125, 255, 0.2);
-  color: #c9b8ff;
 }
 
 @media (max-width: 991.98px) {
@@ -429,7 +318,4 @@
 }
 [data-theme='dark'] .home-drop:hover {
   background: rgba(124, 77, 255, 0.22);
-}
-[data-theme='dark'] .home-drop-hint {
-  color: #c4b5fd;
 }

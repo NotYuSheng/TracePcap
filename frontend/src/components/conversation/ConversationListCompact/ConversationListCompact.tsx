@@ -9,7 +9,7 @@ function endpoint(ip: string, port?: number) {
   return (
     <>
       {ip}
-      {port ? <span className="ccl-port">:{port}</span> : null}
+      {port ? <span className="ccl-port text-(--tp-text-muted)">:{port}</span> : null}
     </>
   );
 }
@@ -48,19 +48,19 @@ export function ConversationListCompact({
                 {endpoint(c.endpoints[0].ip, c.endpoints[0].port)} →{' '}
                 {endpoint(c.endpoints[1].ip, c.endpoints[1].port)}
               </span>
-              <span className="ccl-meta">
+              <span className="ccl-meta flex items-center gap-2 text-[0.75rem] text-(--tp-text-muted)">
                 <span
-                  className="ccl-app"
+                  className="ccl-app py-[1px] px-2 rounded-[10px] text-[0.7rem] font-semibold"
                   style={{ backgroundColor: color, color: getTextColor(color) }}
                 >
                   {app}
                 </span>
                 {flagged && (
-                  <span className="ccl-flag">
+                  <span className="ccl-flag text-[#b45309] font-medium dark:text-[#fcd34d]">
                     <FlagIcon aria-hidden="true" /> flagged
                   </span>
                 )}
-                <span className="ccl-size">
+                <span className="ccl-size ml-auto tabular-nums">
                   {formatBytes(c.totalBytes)} · {formatClock(c.startTime)}
                 </span>
               </span>

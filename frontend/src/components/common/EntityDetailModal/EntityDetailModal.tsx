@@ -297,9 +297,13 @@ export function EntityDetailModal({
                   }
                 }}
               />
-              <section className="node-detail">
-                <div className="node-detail-tabs">
-                  <div role="tablist" aria-label="Host details" className="node-detail-tablist">
+              <section className="node-detail flex-1 min-w-0 flex flex-col">
+                <div className="node-detail-tabs flex items-center gap-3 pt-0 pr-4 pb-0 pl-6 border-b border-b-(--tp-border)">
+                  <div
+                    role="tablist"
+                    aria-label="Host details"
+                    className="node-detail-tablist flex-1 flex flex-wrap gap-1"
+                  >
                     {tabs.map(t => (
                       <button
                         key={t.id}
@@ -334,7 +338,10 @@ export function EntityDetailModal({
                     <X className="size-4" aria-hidden="true" />
                   </button>
                 </div>
-                <div className="node-detail-body" role="tabpanel">
+                <div
+                  className="node-detail-body flex-1 overflow-y-auto py-5.5 px-6"
+                  role="tabpanel"
+                >
                   {activeTab === 'details' && (
                     <>
                       {changeHighlight && (

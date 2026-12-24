@@ -1647,7 +1647,9 @@ export const NetworkGraph = memo(function NetworkGraph({
       {/* ── Hidden neighbor tooltip ──────────────────────────────────────── */}
       {tooltipPos && hiddenNeighbors.length > 0 && (
         <div className="nf-hidden-tooltip" style={{ left: tooltipPos.x, top: tooltipPos.y }}>
-          <div className="nf-hidden-tooltip-title">Hidden neighbors ({hiddenNeighbors.length})</div>
+          <div className="nf-hidden-tooltip-title font-semibold text-[rgba(201,_209,_217,_0.55)] mb-1 uppercase text-[10px] tracking-[0.05em]">
+            Hidden neighbors ({hiddenNeighbors.length})
+          </div>
           <ul className="nf-hidden-tooltip-list">
             {hiddenNeighbors.slice(0, 10).map(n => (
               <li key={n.id}>
@@ -1656,7 +1658,9 @@ export const NetworkGraph = memo(function NetworkGraph({
               </li>
             ))}
             {hiddenNeighbors.length > 10 && (
-              <li className="nf-hidden-tooltip-more">+{hiddenNeighbors.length - 10} more</li>
+              <li className="nf-hidden-tooltip-more text-[rgba(201,_209,_217,_0.5)]! [font-family:inherit]! italic">
+                +{hiddenNeighbors.length - 10} more
+              </li>
             )}
           </ul>
         </div>

@@ -121,7 +121,9 @@ export function TrafficCard({
   return (
     <Card className={`mb-4 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
       <CardContent className="pb-0">
-        {!compact && <h2 className="traffic-title">Traffic</h2>}
+        {!compact && (
+          <h2 className="traffic-title mt-0 mx-0 mb-2.5 text-[1rem] font-bold">Traffic</h2>
+        )}
         <div className="traffic-totals">
           <div>
             {/* Addresses, not devices: the map's boxes count devices (one router on three
@@ -172,11 +174,11 @@ export function TrafficCard({
       </CardContent>
 
       {view === 'pairs' && (
-        <div className="traffic-panel" role="tabpanel">
+        <div className="traffic-panel pt-3.5 px-4 pb-4" role="tabpanel">
           {pairs.length === 0 ? (
             <p className="text-muted-foreground text-sm mb-0">No connections shown.</p>
           ) : (
-            <ol className="traffic-pairs">
+            <ol className="traffic-pairs list-none m-0 p-0">
               {pairs.map(p => {
                 const on = selectedPair?.source === p.source && selectedPair?.target === p.target;
                 return (
@@ -192,11 +194,15 @@ export function TrafficCard({
                       <span className="traffic-pair-hosts">
                         {labels.get(p.source) ?? p.source} ↔ {labels.get(p.target) ?? p.target}
                       </span>
-                      <span className="traffic-pair-apps">{p.apps.join(', ')}</span>
+                      <span className="traffic-pair-apps text-(--tp-text-muted) wrap-anywhere">
+                        {p.apps.join(', ')}
+                      </span>
                       <span className="traffic-bar" aria-hidden="true">
                         <span style={{ width: `${Math.max(2, (p.bytes / max) * 100)}%` }} />
                       </span>
-                      <span className="traffic-pair-bytes">{formatBytes(p.bytes)}</span>
+                      <span className="traffic-pair-bytes text-right tabular-nums text-(--tp-text-muted)">
+                        {formatBytes(p.bytes)}
+                      </span>
                     </button>
                   </li>
                 );
@@ -210,7 +216,7 @@ export function TrafficCard({
       )}
 
       {view === 'matrix' && !fullscreen && (
-        <div className="traffic-panel tp-heatmap-body" role="tabpanel">
+        <div className="traffic-panel pt-3.5 px-4 pb-4 tp-heatmap-body" role="tabpanel">
           {heatmap}
         </div>
       )}

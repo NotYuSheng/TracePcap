@@ -485,7 +485,10 @@ export const ConversationPage = () => {
               <option value="dstIp:asc">Destination address</option>
             </NativeSelect>
           </div>
-          <div className="conv-list-scroll" style={{ opacity: loading ? 0.4 : 1 }}>
+          <div
+            className="conv-list-scroll overflow-y-auto flex-1 min-h-0 [transition:opacity_0.15s]"
+            style={{ opacity: loading ? 0.4 : 1 }}
+          >
             {loading && conversations.length === 0 && (
               <LoadingSpinner size="medium" message="Loading conversations..." />
             )}
@@ -501,7 +504,7 @@ export const ConversationPage = () => {
             />
           </div>
           {totalPages > 1 && (
-            <div className="conv-list-foot">
+            <div className="conv-list-foot border-t border-t-(--tp-border) py-1.5 px-2.5 text-[0.8rem]">
               <Pagination
                 currentPage={filters.page}
                 totalPages={totalPages}
@@ -517,7 +520,7 @@ export const ConversationPage = () => {
         <section className="conv-pane" aria-label="Conversation detail">
           {selectedConversation ? (
             <>
-              <div className="conv-pane-head">
+              <div className="conv-pane-head flex items-center flex-wrap gap-y-2 gap-x-3 py-3 px-4 border-b border-b-(--tp-border)">
                 <h2 className="conv-pane-title">{modalTitle}</h2>
                 <div className="conv-pane-actions">
                   <Button
@@ -565,7 +568,7 @@ export const ConversationPage = () => {
                   )}
                 </div>
               </div>
-              <div className="conv-pane-body">
+              <div className="conv-pane-body p-4">
                 {detailLoading ? (
                   <LoadingSpinner size="medium" message="Loading conversation..." />
                 ) : (

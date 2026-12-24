@@ -195,7 +195,9 @@ export function ArtifactTable<Row>({
             : `${formatNumber(total)} ${total === 1 ? noun[0] : noun[1]}${searching ? ' match' : ''}`}
         </span>
       </div>
-      {error && <p className="text-sm text-destructive artifacts-error mb-0">{error}</p>}
+      {error && (
+        <p className="text-sm text-destructive artifacts-error pt-2.5 px-4 pb-0 mb-0">{error}</p>
+      )}
       {loading && rows.length === 0 ? (
         <div className="artifacts-empty">
           <Spinner size="sm" /> Loading…

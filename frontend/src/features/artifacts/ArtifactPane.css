@@ -8,17 +8,7 @@
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
   overflow: hidden;
 }
-.artifacts-pane-head {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--tp-border, #eceef3);
-}
-.artifacts-pane-title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-bottom: 2px;
-}
+
 .artifacts-pane-title {
   display: flex;
   align-items: center;
@@ -32,20 +22,6 @@
 }
 [data-theme='dark'] .artifacts-pane-title > svg {
   color: #c9b8ff;
-}
-.artifacts-pane-count {
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--tp-border, #eef0f4);
-  color: var(--tp-text-muted, #525a68);
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.artifacts-pane-blurb {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--tp-text-muted, #525a68);
 }
 
 /* The search strip under the heading. */
@@ -65,9 +41,6 @@
 /* Alerts and errors between the toolbar and the table. */
 .artifacts-notes {
   padding: 12px 16px 0;
-}
-.artifacts-error {
-  padding: 10px 16px 0;
 }
 
 /* The table runs edge to edge: no inset around the headers or the rows; the outer cells line up

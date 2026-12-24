@@ -99,13 +99,16 @@ export const HomePage = () => {
         </div>
         <StartPanel
           {...panel}
-          className="home-card home-start home-start-wide"
+          className="home-card home-start home-start-wide [position:static]"
           label="Analyse a capture"
         />
         <ol className="home-steps">
           {STEPS.map((s, i) => (
             <li key={s.title}>
-              <span className="home-step-n" aria-hidden="true">
+              <span
+                className="home-step-n w-7 h-7 flex-none rounded-full bg-[#ede9fe] text-[#3b1891] flex items-center justify-center font-bold text-[0.82rem] dark:bg-[rgba(155,_125,_255,_0.2)] dark:text-[#c9b8ff]"
+                aria-hidden="true"
+              >
                 {i + 1}
               </span>
               <span>

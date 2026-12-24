@@ -115,7 +115,7 @@ export function AiWorkChip() {
         </button>
       </PopoverTrigger>
       <PopoverContent id="ai-work-popover" align="end" className="ai-work-popover w-auto p-3">
-        <div className="ai-work-head">
+        <div className="ai-work-head flex items-baseline gap-2 text-[0.82rem] mb-1.5">
           <strong>AI work</strong>
           <span className="text-muted-foreground">the model answers one thing at a time</span>
         </div>
@@ -128,7 +128,7 @@ export function AiWorkChip() {
                   className={`ai-work-dot${j.status === 'RUNNING' ? ' is-running' : ''}`}
                   aria-hidden="true"
                 />
-                <div className="ai-work-what">
+                <div className="ai-work-what flex-1 min-w-0">
                   <div>
                     <strong>{KIND_LABEL[j.kind] ?? j.kind}</strong> · {j.subjectName ?? 'unnamed'}
                   </div>
@@ -148,7 +148,7 @@ export function AiWorkChip() {
             );
           })}
         </ul>
-        <div className="ai-work-foot text-muted-foreground text-sm">
+        <div className="ai-work-foot border-t border-t-(--tp-border) pt-1.5 text-muted-foreground text-sm">
           Cancel a waiting one from the page you asked on.
         </div>
       </PopoverContent>

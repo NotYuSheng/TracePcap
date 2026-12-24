@@ -87,7 +87,10 @@ function UploadRow({ u }: { u: UploadEntry }) {
         <div className="upload-row-name">{u.fileName}</div>
         <div className="upload-row-meta">Already analysed. Nothing was uploaded again.</div>
         {u.duplicateOfFileId && (
-          <Link to={`/analysis/${u.duplicateOfFileId}`} className="upload-row-link">
+          <Link
+            to={`/analysis/${u.duplicateOfFileId}`}
+            className="upload-row-link text-[0.78rem] font-semibold"
+          >
             Open that analysis
           </Link>
         )}
@@ -102,7 +105,7 @@ function UploadRow({ u }: { u: UploadEntry }) {
           {u.error ? `Couldn’t upload: ${u.error}` : 'Analysis failed. Open it to see why.'}
         </div>
         {to && !u.error && (
-          <Link to={to} className="upload-row-link">
+          <Link to={to} className="upload-row-link text-[0.78rem] font-semibold">
             See why
           </Link>
         )}
@@ -112,7 +115,10 @@ function UploadRow({ u }: { u: UploadEntry }) {
   if (analysis?.kind === 'ready') {
     return (
       <li className="upload-row upload-row-ok">
-        <span className="upload-row-dot" aria-hidden="true" />
+        <span
+          className="upload-row-dot w-2.5 h-2.5 flex-none rounded-full bg-[#16a34a]"
+          aria-hidden="true"
+        />
         <div className="grow min-w-0">
           <div className="upload-row-name">{u.fileName}</div>
           <div className="upload-row-meta upload-row-meta-ok">
@@ -138,7 +144,7 @@ function UploadRow({ u }: { u: UploadEntry }) {
         </span>
       </div>
       <div
-        className="upload-row-bar"
+        className="upload-row-bar h-1.5 rounded-[3px] bg-(--tp-border) overflow-hidden"
         role="progressbar"
         aria-label={`${uploading ? 'Upload' : 'Analysis'} progress for ${u.fileName}`}
         aria-valuenow={Math.round(pct)}
@@ -180,7 +186,7 @@ export function UploadQueue({
   const busy = uploads.some(u => u.isUploading);
   return (
     <div className="upload-queue">
-      <ol className="upload-rows" aria-label="Uploads">
+      <ol className="upload-rows list-none m-0 p-0 flex flex-col gap-2" aria-label="Uploads">
         {uploads.map(u => (
           <UploadRow key={u.id} u={u} />
         ))}

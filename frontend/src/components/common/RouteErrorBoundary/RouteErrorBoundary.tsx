@@ -52,13 +52,19 @@ export const RouteErrorBoundary = () => {
   return (
     <div className="mx-auto w-full max-w-screen-xl px-3 route-error-boundary">
       <Alert variant="danger" role="alert">
-        <div className="route-error-icon">
+        <div className="route-error-icon text-[2rem] text-(--tracepcap-danger)">
           <OctagonAlertIcon aria-hidden="true" />
         </div>
-        <div className="route-error-content">
-          <h5 className="route-error-title">{title}</h5>
-          <p className="route-error-text">{message}</p>
-          {detail && import.meta.env.DEV && <pre className="route-error-detail">{detail}</pre>}
+        <div className="route-error-content flex-1">
+          <h5 className="route-error-title text-[1.1rem] font-semibold mb-2 text-[#842029] dark:text-[#f8d7da]">
+            {title}
+          </h5>
+          <p className="route-error-text mb-4 text-[#58151c] dark:text-[#f1aeb5]">{message}</p>
+          {detail && import.meta.env.DEV && (
+            <pre className="route-error-detail bg-[rgba(0,_0,_0,_0.05)] rounded-[4px] py-2 px-3 text-[0.8rem] whitespace-pre-wrap [word-break:break-word] mb-4 dark:bg-[rgba(255,_255,_255,_0.08)]">
+              {detail}
+            </pre>
+          )}
           <div className="route-error-actions">
             <Button variant="destructive" size="sm" onClick={() => window.location.reload()}>
               <RotateCwIcon aria-hidden="true" /> Reload page

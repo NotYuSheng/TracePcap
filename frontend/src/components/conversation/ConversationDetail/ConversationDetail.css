@@ -110,29 +110,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.cd-host-hostname {
-  font-size: 0.74rem;
-  color: #0ea5e9;
-  margin-top: -4px;
-}
 
-.cd-identity {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--tp-border);
-}
-.cd-identity-ico {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 0.85rem;
-}
 .cd-identity-who {
   display: flex;
   flex-direction: column;
@@ -145,24 +123,7 @@
 .cd-identity-who small {
   font-size: 0.68rem;
 }
-.cd-contested {
-  color: #d97706;
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-.cd-conf-pill {
-  position: absolute;
-  top: 12px;
-  left: 13px;
-  font-size: 0.62rem;
-  padding: 1px 6px;
-  border-radius: 20px;
-  background: var(--tp-bg-subtle);
-  color: var(--tp-text-muted);
-  border: 1px solid var(--tp-border);
-  white-space: nowrap;
-}
+
 .cd-host-open {
   position: absolute;
   right: 12px;
@@ -178,46 +139,6 @@
   opacity: 1;
 }
 
-.cd-connector {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 130px;
-  padding: 4px 2px;
-}
-.cd-conn-arrow {
-  font-size: 1.2rem;
-  color: var(--primary);
-  line-height: 1;
-}
-.cd-conn-stats {
-  font-size: 0.68rem;
-  color: var(--tp-text-muted);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.cd-sec-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: rgba(220, 38, 38, 0.09);
-  border: 1px solid rgba(220, 38, 38, 0.32);
-  margin-bottom: 16px;
-}
-.cd-sec-lead {
-  font-weight: 600;
-  font-size: 0.8rem;
-  color: #dc2626;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
 .cd-chip {
   font-size: 0.7rem;
   padding: 2px 8px;
@@ -225,11 +146,6 @@
   white-space: nowrap;
 }
 
-.cd-groups {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
 @media (max-width: 700px) {
   .cd-groups {
     grid-template-columns: 1fr;
@@ -255,11 +171,7 @@ details.cd-group > summary {
 details.cd-group > summary::-webkit-details-marker {
   display: none;
 }
-.cd-group-note {
-  font-size: 0.66rem;
-  color: var(--tp-text-muted);
-  font-weight: 400;
-}
+
 .cd-group-chev {
   margin-left: auto;
   color: var(--tp-text-muted);
@@ -267,9 +179,6 @@ details.cd-group > summary::-webkit-details-marker {
 }
 details.cd-group[open] > summary .cd-group-chev {
   transform: rotate(90deg);
-}
-.cd-group-body {
-  padding: 0 13px 12px;
 }
 
 .cd-kv {
@@ -295,13 +204,7 @@ details.cd-group[open] > summary .cd-group-chev {
   background: var(--tp-surface, #fff);
   overflow: hidden;
 }
-.cd-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--tp-border, #eceef3);
-}
+
 .cd-tab {
   height: 42px;
   padding: 0 12px;
@@ -319,23 +222,7 @@ details.cd-group[open] > summary .cd-group-chev {
 [data-theme='dark'] .cd-tab.active {
   color: #c9b8ff;
 }
-.cd-tab-count {
-  margin-left: 4px;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: var(--tp-bg-subtle, #eef0f5);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-.cd-tabs-hint {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--tp-text-muted, #525a68);
-}
-.cd-packets-scroll {
-  max-height: 500px;
-  overflow-y: auto;
-}
+
 .cd-packets-table {
   width: 100%;
   border-collapse: collapse;
@@ -367,10 +254,7 @@ details.cd-group[open] > summary .cd-group-chev {
 .cd-packet-open td {
   background: rgba(89, 37, 220, 0.05);
 }
-.cd-packet-n {
-  width: 36px;
-  color: var(--tp-text-muted, #525a68);
-}
+
 .cd-dir-out,
 .cd-dir-in {
   width: 24px;
@@ -394,28 +278,4 @@ details.cd-group[open] > summary .cd-group-chev {
   width: 70px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.cd-packet-info {
-  color: var(--tp-text, #374151);
-  overflow-wrap: anywhere;
-}
-.cd-packet-tag {
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.68rem;
-  font-weight: 600;
-}
-.cd-packet-hex {
-  padding: 8px 10px !important;
-  background: var(--tp-bg-subtle, #f7f8fb);
-}
-.cd-packets-foot {
-  padding: 6px 10px;
-  border-top: 1px solid var(--tp-border, #eceef3);
-}
-.cd-session {
-  padding: 12px 16px;
 }

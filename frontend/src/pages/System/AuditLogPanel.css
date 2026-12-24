@@ -9,11 +9,7 @@
   flex: 1 1 240px;
   max-width: 420px;
 }
-.audit-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+
 .audit-chip {
   height: 30px;
   padding: 0 12px;
@@ -37,18 +33,13 @@
   gap: 16px;
   align-items: start;
 }
-.audit-layout-open {
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
-}
+
 @media (max-width: 900px) {
   .audit-layout-open {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.audit-table-wrap {
-  min-width: 0;
-  overflow-x: auto;
-}
+
 .audit-table tbody tr.audit-row-on td {
   background: rgba(89, 37, 220, 0.07);
 }
@@ -70,15 +61,7 @@
 .audit-row-button:hover {
   color: #5925dc;
 }
-.audit-kind {
-  flex: none;
-  padding: 1px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  background: #f1f2f4;
-  color: #374151;
-}
+
 .audit-kind-rule {
   background: #ffedd5;
   color: #9a3412;
@@ -117,28 +100,14 @@
   flex: 1;
   min-width: 0;
 }
-.audit-details-kind {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #5925dc;
-}
+
 .audit-details-title {
   margin: 4px 0 0;
   font-size: 16px;
   line-height: 22px;
   overflow-wrap: anywhere;
 }
-.audit-details-close {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--tp-border, #d8dce5);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-}
+
 .audit-details-facts {
   display: grid;
   grid-template-columns: 70px minmax(0, 1fr);
@@ -154,27 +123,7 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.audit-details-section {
-  font-size: 13px;
-  font-weight: 600;
-}
-.audit-details-changes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.audit-change-card {
-  padding: 10px 12px;
-  border: 1px solid var(--tp-border, #eceef3);
-  border-radius: 10px;
-  font-size: 13px;
-}
-.audit-change-field {
-  font-weight: 500;
-  color: var(--tp-text-muted, #4b5563);
-  margin-bottom: 4px;
-  overflow-wrap: anywhere;
-}
+
 .audit-change-values {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
@@ -199,20 +148,4 @@
 }
 [data-theme='dark'] .audit-new-text {
   color: #86efac;
-}
-.audit-raw {
-  max-height: 260px;
-  overflow: auto;
-  margin: 0;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--tp-bg-subtle, #f7f8fb);
-  font-size: 12px;
-}
-.audit-target {
-  overflow-wrap: anywhere;
-}
-[data-theme='dark'] .audit-kind {
-  background: #2a2f40;
-  color: #e2e8f0;
 }

@@ -37,14 +37,16 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
     <aside ref={ref} className="audit-details" aria-labelledby="audit-details-title">
       <div className="audit-details-head">
         <div>
-          <div className="audit-details-kind">{describeAction(entry.action)}</div>
+          <div className="audit-details-kind text-[11px] font-bold tracking-[0.04em] uppercase text-[#5925dc]">
+            {describeAction(entry.action)}
+          </div>
           <h3 id="audit-details-title" className="audit-details-title">
             {summarize(entry)}
           </h3>
         </div>
         <button
           type="button"
-          className="audit-details-close"
+          className="audit-details-close flex-none w-7.5 h-7.5 border border-(--tp-border) rounded-[8px] bg-transparent text-inherit"
           onClick={onClose}
           aria-label="Close the details"
         >
@@ -62,19 +64,26 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           {entry.targetId && (
             <>
               {' · '}
-              <span className="font-mono audit-target">{entry.targetId}</span>
+              <span className="font-mono audit-target wrap-anywhere">{entry.targetId}</span>
             </>
           )}
         </dd>
       </dl>
-      <div className="audit-details-section">{whole ?? 'What changed'}</div>
+      <div className="audit-details-section text-[13px] font-semibold">
+        {whole ?? 'What changed'}
+      </div>
       {changes.length === 0 ? (
         <p className="text-muted-foreground text-sm mb-0">No field changed.</p>
       ) : (
-        <div className="audit-details-changes">
+        <div className="audit-details-changes flex flex-col gap-2">
           {changes.map(c => (
-            <div key={c.field} className="audit-change-card">
-              <div className="audit-change-field">{c.field}</div>
+            <div
+              key={c.field}
+              className="audit-change-card py-2.5 px-3 border border-(--tp-border) rounded-[10px] text-[13px]"
+            >
+              <div className="audit-change-field font-medium text-(--tp-text-muted) mb-1 wrap-anywhere">
+                {c.field}
+              </div>
               {c.kind === 'changed' ? (
                 <div className="audit-change-values">
                   <span className="audit-change-label">Before</span>
@@ -114,7 +123,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
         {raw ? 'Hide the raw record' : 'Show the raw record'}
       </Button>
       {raw && (
-        <pre className="audit-raw">
+        <pre className="audit-raw max-h-65 overflow-auto m-0 p-2.5 rounded-[8px] bg-(--tp-bg-subtle) text-[12px]">
           {JSON.stringify(
             { action: entry.action, before: entry.before, after: entry.after },
             null,
@@ -192,7 +201,7 @@ export function AuditLogPanel() {
           onChange={e => setSearch(e.target.value)}
           className="h-8 text-sm"
         />
-        <div className="audit-chips" role="group" aria-label="Show">
+        <div className="audit-chips flex flex-wrap gap-1.5" role="group" aria-label="Show">
           {[
             { key: null as string | null, label: 'All' },
             ...AUDIT_KINDS.map(k => ({ key: k.key as string | null, label: k.label })),
@@ -227,8 +236,10 @@ export function AuditLogPanel() {
         </p>
       )}
       {result && result.total > 0 && (
-        <div className={`audit-layout${entry ? ' audit-layout-open' : ''}`}>
-          <div className="audit-table-wrap">
+        <div
+          className={`audit-layout${entry ? ' audit-layout-open [grid-template-columns:minmax(0,_1fr)_minmax(320px,_420px)]' : ''}`}
+        >
+          <div className="audit-table-wrap min-w-0 overflow-x-auto">
             <table className="data-table data-table-sm text-sm align-middle audit-table mb-0">
               <thead>
                 <tr>
@@ -253,7 +264,7 @@ export function AuditLogPanel() {
                         onClick={() => setSelected(s => (s === e.id ? null : e.id))}
                       >
                         <span
-                          className={`audit-kind audit-kind-${kindOf(e.targetType).toLowerCase()}`}
+                          className={`audit-kind flex-none py-[1px] px-2 rounded-[10px] text-[11px] font-semibold bg-[#f1f2f4] text-[#374151] dark:bg-[#2a2f40] dark:text-[#e2e8f0] audit-kind-${kindOf(e.targetType).toLowerCase()}`}
                         >
                           {kindOf(e.targetType)}
                         </span>
