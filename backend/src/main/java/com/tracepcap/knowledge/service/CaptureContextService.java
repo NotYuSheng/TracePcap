@@ -274,7 +274,7 @@ public class CaptureContextService {
     if (m.twoEnded()) return List.of();
     double focalShare = m.share(m.focalConversations());
     if (focalShare >= FOCAL_SHARE) {
-      String centred = m.focal() + " is in " + pct(focalShare) + " of conversations";
+      String centred = m.focal() + " is in " + Humanize.percent(focalShare) + " of conversations";
       long known = m.focalOpened() + m.focalAnswered();
       if (known == 0) {
         out.add(new Candidate(Vantage.CLIENT.label(), 40,
@@ -311,14 +311,14 @@ public class CaptureContextService {
     String hosts = Humanize.plural(m.internalHosts(), "internal host");
     if (ii >= LAN_SHARE) {
       out.add(new Candidate(Vantage.LAN.label(), 70,
-          List.of(hosts, pct(ii) + " of conversations are between internal hosts")));
+          List.of(hosts, Humanize.percent(ii) + " of conversations are between internal hosts")));
       if (ie >= LAN_SHARE) {
         out.add(new Candidate(Vantage.UPLINK.label(), 30,
-            List.of(pct(ie) + " of conversations reach outside")));
+            List.of(Humanize.percent(ie) + " of conversations reach outside")));
       }
     } else if (ie >= UPLINK_SHARE) {
       out.add(new Candidate(Vantage.UPLINK.label(), 65, List.of(hosts,
-          pct(ie) + " of conversations reach outside, only " + pct(ii) + " stay inside")));
+          Humanize.percent(ie) + " of conversations reach outside, only " + Humanize.percent(ii) + " stay inside")));
       out.add(new Candidate(Vantage.LAN.label(), 20, List.of(hosts)));
     }
     return out;
@@ -436,7 +436,4 @@ public class CaptureContextService {
     return new TimeSpan(start, end, durationMs, label);
   }
 
-  private static String pct(double share) {
-    return Math.round(100 * share) + "%";
-  }
 }

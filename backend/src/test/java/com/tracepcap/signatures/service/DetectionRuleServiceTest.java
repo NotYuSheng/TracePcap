@@ -128,6 +128,20 @@ class DetectionRuleServiceTest {
     verify(audit, times(3)).record(anyString(), eq("detection-rule"), anyString(), any(), any());
   }
 
+  /** A network rule can't name an ATT&CK tactic: it would be saved and never shown (#1481). */
+  @Test
+  void aNetworkRuleRefusesAnAttackTactic() {
+    DetectionRuleEntity e = entity("c2", 4444);
+    e.setScope(DetectionRuleEntity.Scope.NETWORK);
+    e.setNetworkId(java.util.UUID.randomUUID());
+    when(repo.findById(e.getId())).thenReturn(Optional.of(e));
+    var r = req("c2", 4444);
+    r.setAttackTacticId("TA0011");
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.update(e.getId(), r))
+        .isInstanceOf(com.tracepcap.common.exception.FieldValidationException.class);
+    verify(repo, never()).saveAndFlush(any());
+  }
+
   private static DetectionRuleEntity entity(String name, int port) {
     DetectionRuleEntity e = new DetectionRuleEntity();
     e.setId(java.util.UUID.randomUUID());

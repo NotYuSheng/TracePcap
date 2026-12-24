@@ -98,6 +98,9 @@ export interface Conversation {
   /** Bytes from srcIp to dstIp and back (#1260); absent for conversations analysed before then. */
   bytesSrcToDst?: number | null;
   bytesDstToSrc?: number | null;
+  /** Packets each way (#427); absent for conversations analysed before then. */
+  packetsSrcToDst?: number | null;
+  packetsDstToSrc?: number | null;
   /** Each Suricata alert as it fired (#1265), oldest first; absent for captures analysed before. */
   idsAlerts?: IdsAlert[];
   /**
@@ -433,6 +436,8 @@ export interface NarrativeSection {
   keyFacts?: string[] | null;
   /** How serious what it describes is, when the model said. */
   severity?: 'normal' | 'suspicious' | 'critical' | null;
+  /** The ATT&CK ids it describes, only ones the capture's tags gave the writer (#1479); absent on older stories. */
+  attack?: string[] | null;
   relatedData: {
     packets?: string[];
     conversations?: string[];
@@ -522,6 +527,23 @@ export interface IdsAlert {
   httpHost?: string;
   httpUrl?: string;
   httpStatus?: number;
+  /** Its ATT&CK tags (#1477): the rule's own, else its class's tactic. Empty when the rule says nothing. */
+  attack?: AttackTag[];
+}
+
+/**
+ * One MITRE ATT&CK tag (#1477) and who put it on: RULE (the IDS rule's own metadata), CHECK (one of
+ * TracePcap's checks) or RULE_CLASS (the rule's class, which gives a tactic and never a technique).
+ */
+export interface AttackTag {
+  tacticId: string;
+  tacticName: string;
+  /** Null for a tactic-only tag. */
+  techniqueId: string | null;
+  techniqueName: string | null;
+  source: 'RULE' | 'CHECK' | 'RULE_CLASS' | 'ANALYST' | 'DETECTION_RULE';
+  /** What it was tagged from: the check, the rule's class, or "rule metadata". */
+  basis: string | null;
 }
 
 export interface HostClassification {
@@ -530,7 +552,7 @@ export interface HostClassification {
   manufacturer?: string;
   /** Passively-discovered hostname for the host (DHCP/mDNS/NBNS/reverse DNS). */
   hostname?: string;
-  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | lldp | cdp | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: HostnameSource;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
@@ -570,6 +592,25 @@ export interface HostIdentity {
   candidates?: { label: string; source: string; score: number; reasons?: string[] }[] | null;
 }
 
+/** A passive OS guess from a host's TCP handshakes (#1487). */
+export interface OsGuess {
+  ip: string;
+  /** REQUEST: from its SYNs, as a client. RESPONSE: its SYN-ACKs, as a server. */
+  side: 'REQUEST' | 'RESPONSE';
+  name: string;
+  flavor: string | null;
+  /** win, unix, other, or ! for a tool (Nmap's SYN scan). */
+  osClass: string | null;
+  generic: boolean;
+  /** tracepcap (current systems) or p0f (older). */
+  source: string;
+  confidence: number;
+  fuzzy: boolean;
+  signature: string | null;
+  matched: string | null;
+  packets: number;
+}
+
 /**
  * The full explainable classification for one host (#556 follow-up): the adjudicated verdict plus
  * the measured evidence axes, fetchable from just fileId+ip so every host-inspection surface renders
@@ -588,6 +629,8 @@ export interface HostIdentityEvidence {
   ttl?: number | null;
   /** Every TTL seen from this IP, lowest first (#918). */
   ttls?: number[] | null;
+  /** Passive OS guesses from its TCP SYNs / SYN-ACKs (#1487), the most confident first. */
+  osGuesses?: OsGuess[] | null;
   /** VIRTUAL_FAILOVER for a router failover pair's virtual address (#918). */
   addressKind?: string | null;
   /** Why this may be more than one machine (#918); absent when nothing conflicts. */
@@ -614,7 +657,7 @@ export interface HostIdentityEvidence {
 
 /** How a host's name was discovered from passive traffic. */
 export type HostnameSource =
-  | 'reverse_dns' | 'mdns' | 'llmnr' | 'nbns' | 'ntlm' | 'dhcp' | 'manual' | 'tls_cert' | 'sni';
+  | 'reverse_dns' | 'mdns' | 'lldp' | 'cdp' | 'llmnr' | 'nbns' | 'ntlm' | 'dhcp' | 'manual' | 'tls_cert' | 'sni';
 
 // Filter Generator Types
 export interface FilterGenerationRequest {
@@ -710,6 +753,8 @@ export interface InvestigationReport {
   context?: CaptureContext | null;
   /** Hosts read against the honeypot signatures; absent from older backends. */
   honeypots?: Honeypots | null;
+  /** Each host's part in an attack, by ATT&CK tactic, in time order (#1478); absent from older backends. */
+  attackFlow?: import('@/features/attack/types').AttackFlow | null;
 }
 
 /** One thing that points at a honeypot: a signature matched, a behaviour, or analyst evidence. */
@@ -823,6 +868,24 @@ export interface CategoryStatus {
   unchecked: boolean;
   reason: string | null;
   leads: CategoryLead[];
+  /** The ATT&CK techniques the capture shows for this tactic (#1477); empty off the activity axis. */
+  techniques?: TechniqueEvidence[];
+  /** Tags an analyst dismissed on this capture, with why and who (#1481). */
+  dismissed?: { tacticId: string; techniqueId: string | null; reason: string | null; actor: string | null }[];
+}
+
+/** One technique (or tactic-only tag) on a capture, and how much evidence stands behind it. */
+export interface TechniqueEvidence {
+  tacticId: string;
+  techniqueId: string | null;
+  techniqueName: string | null;
+  source: AttackTag['source'];
+  basis: string | null;
+  /** The answers or alerts behind it. */
+  count: number;
+  evidence: string;
+  /** For alert tags, the rules that fired, most first. */
+  signatures: string[];
 }
 
 /** A candidate a check tested and ruled out (#1294): what it was, the rule, and why it fell short. */

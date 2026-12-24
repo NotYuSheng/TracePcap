@@ -30,29 +30,60 @@ route interception, so they do not require a (un)reachable LLM.
 
 ## Hero recording
 
-`hero.spec.ts` drives the short GIF at the top of the README
-(`sample-files/TracePcap-Hero.gif`): ~24 seconds on the network diagram, the most
-striking view, so it gets screen time first. It uses `sample-files/office_showcase.pcap`
+`hero.spec.ts` drives the GIF at the top of the README (`sample-files/TracePcap-Hero.gif`):
+~50 seconds that open on the network diagram, the most striking view, then pass quickly over
+the other screens that matter. It uses `sample-files/office_showcase.pcap`
 (`python3 sample-files/gen_small_office.py --showcase`: the small office plus one address two
 devices held in turn, a laptop that moved address, a client nobody answered, and a telnet
-login to a camera). The capture is uploaded once, kept, then reused by name. It needs
-**no LLM** and works on any stack:
+login to a camera), uploaded once, kept, then reused while its name and size match (a regenerated showcase is
+uploaded fresh), and the walkthrough's monitored
+network (`demo-fixture.ts`, the eight weekly captures).
 
 ```bash
-DEMO_SPEC=hero DEMO_WIDTH=1280 DEMO_FPS=7 DEMO_COLORS=128 DEMO_LOSSY=80 DEMO_START=0.5 \
+DEMO_SPEC=hero DEMO_WIDTH=960 DEMO_FPS=4 DEMO_COLORS=96 DEMO_START=0.4 DEMO_LOSSY=60 \
   scripts/record-demo.sh sample-files/TracePcap-Hero.gif
 ```
 
-It opens the map full screen (the load is fast-forwarded and `DEMO_START` skips the
-last sliver of spinner, since the first frame is what many sites show as the
-preview) and plays the capture through. Then it zooms onto 10.20.20.51, the address two
-phones held in turn, opens the second one, and filters the map to the `unsafe protocol`
-flag, which leaves the telnet login framed. A drawn pointer follows the mouse, since
-headless video doesn't show one.
+`DEMO_LOSSY=60` needs gifsicle (`sudo apt install gifsicle`); it takes the take from 12 MB to
+6.4 MB with no visible damage to text.
 
-These settings keep the recording's native 1280px and give ~8MB; GitHub won't render a
-README image over 10MB, so check the printed size after any change. `DEMO_LOSSY` needs
-`gifsicle`; without it the same clip is well over 10MB.
+What it shows, in order:
+
+- **The map**, full screen (the load is fast-forwarded and `DEMO_START` skips the frame before
+  full screen, since the first frame is what many sites show as the preview): the capture played
+  through, a zoom onto 10.20.20.51 (the address two phones held in turn), the second phone
+  opened, and the map filtered to the `unsafe protocol` flag, which leaves the telnet login framed.
+- **Overview**, then **Conversations** filtered to Flagged with one opened.
+- **Artifacts**: the files the capture carried, then Credentials with one cleartext login
+  revealed (the showcase's FTP/NAS/scan-to-email logins), then the websites visited.
+- **Story**, paged through top to bottom, then **the chat**: `HERO_QUESTION` (who logged in to
+  the camera over telnet, and a Wireshark filter) answered with its tools listed under the answer.
+- **MITRE ATT&CK** on `HERO_ATTACK_CAPTURE` (default `hp-sub.pcap`): the tactics, an answered one
+  opened, and the attack flow. The synthetic captures tag no technique, so their page is nearly
+  empty; `hp-sub.pcap` is a honeypot capture that isn't committed. Without it on the stack the
+  beat falls back to the showcase's own page.
+- **Monitor**: the networks, Office Audit's latest changes, then back through the captures a
+  week at a time with "Earlier capture".
+
+A drawn pointer follows the mouse, since headless video doesn't show one.
+
+**The LLM.** Setup writes the capture's story if it has none (minutes on a local model) and
+analyses the eight weekly captures if they aren't there; later takes reuse both. The chat runs
+on camera, so the model must be reachable when recording; its wait (about a minute) is
+fast-forwarded at 40x.
+
+**Viewport.** The hero is filmed at 1600x900 (`HERO_SIZE` in `playwright.config.ts`) and scaled
+to 960px. At 1280x720 the host drawer, up to 1040px wide, covered 80% of the frame and read as a
+zoomed-in view; text is still legible after the scale-down.
+
+**Pace.** Keep it snappy: about a second on a screen, a second and a half at most, and a fast
+pointer. A viewer scrolling a README gives the GIF a few seconds.
+
+**Size.** GitHub won't render a README image over 10MB; these settings give ~9.8MB, with no room
+left. The motion is the cost (the map's playback, the story's scroll, the Monitor map redrawn for
+each week), around 0.25MB a second against almost nothing for a page that holds still. 4fps is
+what fits; 5fps at 960px is ~11MB, and below 960px the text blurs. The lossy pass
+(`DEMO_LOSSY`) saved little on this clip. Check the printed size after any change.
 
 ## Demo recording
 

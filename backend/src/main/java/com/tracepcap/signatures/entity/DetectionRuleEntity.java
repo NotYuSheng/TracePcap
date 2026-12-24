@@ -86,6 +86,14 @@ public class DetectionRuleEntity {
   @Column(name = "device_type_weight")
   private Integer deviceTypeWeight;
 
+  /** The MITRE ATT&CK tactic its matches show (#1481), e.g. TA0011; null for none. */
+  @Column(name = "attack_tactic_id", length = 8)
+  private String attackTacticId;
+
+  /** The technique, under that tactic, e.g. T1071; null for the tactic alone. */
+  @Column(name = "attack_technique_id", length = 12)
+  private String attackTechniqueId;
+
   /** The rule this one was promoted from (#925 phase 3), if any. */
   @Column(name = "promoted_from")
   private UUID promotedFrom;

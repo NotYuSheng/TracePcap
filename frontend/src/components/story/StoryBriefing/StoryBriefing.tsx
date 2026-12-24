@@ -24,6 +24,7 @@ import {
   TrafficMakeup,
   TrafficStrip,
 } from './BriefingEvidence';
+import { PartAttack, StoryAttackLine } from './PartAttack';
 import './StoryBriefing.css';
 
 type Severity = 'critical' | 'suspicious' | 'normal';
@@ -223,6 +224,8 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
                 )}
               </div>
             )}
+            <StoryAttackLine fileId={story.fileId} categories={categories} />
+            {summary && <PartAttack ids={summary.attack} fileId={story.fileId} categories={categories} />}
             {summary && <div className="briefing-body">{renderNarrative(summary.content)}</div>}
           </div>
           {summary && <Margin section={summary} onAsk={ask('the summary')} />}
@@ -266,6 +269,7 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
             <div className="briefing-text">
               <h2 className="briefing-h">{s.title}</h2>
               {s.lede && <p className="briefing-lede">{s.lede}</p>}
+              <PartAttack ids={s.attack} fileId={story.fileId} categories={categories} />
               <div className="briefing-body">{renderNarrative(s.content)}</div>
               {own && own.length > 0 && <PartFindings findings={own} />}
             </div>
@@ -382,7 +386,7 @@ export function StoryBriefing({ story, categories, head, checks, traffic = NO_TR
       });
     }
     return out;
-  }, [story, hypotheses, findings, coverage, checks, traffic, trafficChart, onAsk]);
+  }, [story, hypotheses, findings, coverage, checks, traffic, trafficChart, onAsk, categories]);
 
   // The outline marks the part being read: the first one under the header.
   const [active, setActive] = useState(parts[0]?.id);

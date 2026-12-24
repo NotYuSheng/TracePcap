@@ -1,5 +1,15 @@
 /** 'id' is for paging through everything in a stable order, not a column a user sorts by. */
-export type SortField = 'srcIp' | 'dstIp' | 'packets' | 'bytes' | 'duration' | 'startTime' | 'id' | '';
+export type SortField =
+  | 'srcIp'
+  | 'dstIp'
+  | 'packets'
+  | 'bytes'
+  | 'bytesSrcToDst'
+  | 'bytesDstToSrc'
+  | 'duration'
+  | 'startTime'
+  | 'id'
+  | '';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -53,10 +63,66 @@ export interface ConversationFilters {
   outcomes?: string[];
   /** Only conversations whose packets arrived in IP fragments (#345). */
   fragmented?: boolean;
+  /** ATT&CK tactic or technique ids (#1480): conversations whose IDS alerts carry any of them. */
+  attack?: string[];
   sortBy: SortField;
   sortDir: SortDir;
   page: number;
   pageSize: number;
+}
+
+/**
+ * What a network device on a host announced about itself over LLDP or CDP (#1459). Mirrors
+ * LinkAnnouncementResponse. Reported by the device; nothing checks it.
+ */
+/** An ATT&CK tactic or technique this capture's IDS alerts are tagged with (#1480). */
+export interface AttackOption {
+  id: string;
+  name: string | null;
+  kind: 'TACTIC' | 'TECHNIQUE';
+  tacticId: string;
+  /** IDS alerts that carry it. */
+  alerts: number;
+  /** Conversations your detection rules tagged with it matched (#1481). */
+  ruleMatches?: number;
+}
+
+/** What a device advertised over one discovery protocol (#1458, #343, #1460). */
+export interface ServiceAnnouncement {
+  protocol: 'mDNS' | 'SSDP' | 'WS-Discovery' | string;
+  /** Printer, Camera, Media device, Smart home, Phone or tablet, Computer, File sharing, Router; or null. */
+  kind: string | null;
+  model: string | null;
+  name: string | null;
+  services: string[];
+  /** Its TXT keys, SSDP headers (server, location, usn) or ONVIF scopes. */
+  details: Record<string, string>;
+  seen: number;
+}
+
+export interface LinkAnnouncement {
+  protocol: 'LLDP' | 'CDP' | 'STP' | string;
+  /** management-address: the device gave this address. mac: this address's traffic came from the MAC that sent it. */
+  matchedBy?: 'management-address' | 'mac' | string | null;
+  mac: string;
+  systemName?: string | null;
+  /** LLDP's system description: often the model and software in one line. */
+  description?: string | null;
+  /** CDP's platform: the model. */
+  platform?: string | null;
+  /** CDP's software version. */
+  software?: string | null;
+  portId?: string | null;
+  portDescription?: string | null;
+  managementAddresses: string[];
+  nativeVlan?: number | null;
+  /** router, bridge, access-point, phone, repeater, cable-modem, station-only */
+  capabilities: string[];
+  firstSeen?: string | number[] | null;
+  lastSeen?: string | number[] | null;
+  seenCount: number;
+  /** For STP (#1463): the root bridge its BPDUs name, priority/extension/MAC. */
+  stpRoot?: string | null;
 }
 
 /** One Windows account seen on a host (#812). Mirrors WindowsLogonResponse. */

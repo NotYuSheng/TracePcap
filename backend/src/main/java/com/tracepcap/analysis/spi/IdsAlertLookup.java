@@ -77,4 +77,68 @@ public interface IdsAlertLookup {
 
   /** A capture's alerts, oldest first. */
   List<IdsAlertFacts> forFile(UUID fileId);
+
+  /** A stored alert label's shape: {@code "<signature> (sid:<id> sev:<n>)"} (SuricataService). */
+  java.util.regex.Pattern LABEL_SID = java.util.regex.Pattern.compile("\\(sid:(\\d+)");
+
+  /** The sid in a conversation's stored alert label; null when it has none. */
+  static Long sidOf(String label) {
+    if (label == null) return null;
+    java.util.regex.Matcher m = LABEL_SID.matcher(label);
+    return m.find() ? Long.parseLong(m.group(1)) : null;
+  }
+
+  /** How many alerts one rule fired in a capture, with the class they logged. */
+  record SignatureCount(long sid, String signature, String category, long count) {}
+
+  /** One alerted flow's endpoints. */
+  record AlertEndpoints(String srcIp, Integer srcPort, String dstIp, Integer dstPort) {}
+
+  /** One rule's alerts between one pair of hosts, and when they fired (#1478). */
+  record PairCount(
+      long sid, String signature, String category, String srcIp, String dstIp,
+      LocalDateTime first, LocalDateTime last, long count) {}
+
+  /**
+   * A capture's alerts counted per rule and host pair: each rule's busiest {@code perRule} pairs,
+   * so a noisy rule can't crowd out a quiet one, then the busiest {@code total} of those.
+   */
+  default List<PairCount> countsByPair(UUID fileId, int perRule, int total) {
+    Map<List<Object>, PairCount> acc = new java.util.LinkedHashMap<>();
+    for (IdsAlertFacts a : forFile(fileId)) {
+      List<Object> k = java.util.Arrays.asList(a.sid(), a.signature(), a.category(), a.srcIp(), a.dstIp());
+      PairCount p = acc.get(k);
+      LocalDateTime t = a.time();
+      acc.put(k, p == null
+          ? new PairCount(a.sid(), a.signature(), a.category(), a.srcIp(), a.dstIp(), t, t, 1)
+          : new PairCount(p.sid(), p.signature(), p.category(), p.srcIp(), p.dstIp(),
+              t != null && (p.first() == null || t.isBefore(p.first())) ? t : p.first(),
+              t != null && (p.last() == null || t.isAfter(p.last())) ? t : p.last(), p.count() + 1));
+    }
+    Map<Long, List<PairCount>> byRule = new java.util.LinkedHashMap<>();
+    acc.values().forEach(p -> byRule.computeIfAbsent(p.sid(), k -> new java.util.ArrayList<>()).add(p));
+    return byRule.values().stream()
+        .flatMap(l -> l.stream().sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(perRule))
+        .sorted(java.util.Comparator.comparingLong(PairCount::count).reversed()).limit(total).toList();
+  }
+
+  /** A capture's alerts counted per rule (#1477), without loading every record. */
+  default List<SignatureCount> countsBySignature(UUID fileId) {
+    java.util.Map<List<Object>, long[]> acc = new java.util.LinkedHashMap<>();
+    for (IdsAlertFacts a : forFile(fileId)) {
+      acc.computeIfAbsent(java.util.Arrays.asList(a.sid(), a.signature(), a.category()), k -> new long[1])[0]++;
+    }
+    List<SignatureCount> out = new java.util.ArrayList<>();
+    acc.forEach((k, n) -> out.add(new SignatureCount((Long) k.get(0), (String) k.get(1), (String) k.get(2), n[0])));
+    return out;
+  }
+
+  /** The distinct endpoints of a capture's alerts that involve any of {@code ips}. */
+  default List<AlertEndpoints> endpointsInvolving(UUID fileId, java.util.Collection<String> ips) {
+    if (ips.isEmpty()) return List.of();
+    return forFile(fileId).stream()
+        .filter(a -> ips.contains(a.srcIp()) || ips.contains(a.dstIp()))
+        .map(a -> new AlertEndpoints(a.srcIp(), a.srcPort(), a.dstIp(), a.dstPort()))
+        .distinct().toList();
+  }
 }

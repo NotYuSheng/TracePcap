@@ -9,7 +9,7 @@
 #   - ffmpeg on PATH:             sudo apt install ffmpeg
 #
 # Usage: scripts/record-demo.sh [output.gif|output.mp4]
-#        DEMO_SPEC=hero scripts/record-demo.sh sample-files/TracePcap-Hero.gif   (the short hero)
+#        DEMO_SPEC=hero scripts/record-demo.sh sample-files/TracePcap-Hero.gif   (the hero: the map, then the main screens; settings in frontend/e2e/README.md)
 #
 # An output ending in .mp4 writes the video instead (the YouTube demo the README's GIFs link to):
 # the recording's native 1280x720 at 25 fps, H.264, no sound, and each fast-forwarded wait captioned
@@ -104,7 +104,7 @@ else
   echo "==> Recording walkthrough (Playwright)"
   # Clear stale videos so the newest-file pick below can't grab a previous run's.
   rm -rf "$VIDEO_DIR"
-  # DEMO_SPEC=hero records the short network-diagram GIF instead of the full walkthrough.
+  # DEMO_SPEC=hero records the hero GIF (the map, then the main screens) instead of the full walkthrough.
   if [ "${DEMO_SPEC:-demo}" = "hero" ]; then
     (cd "$REPO_ROOT/frontend" && npm run demo:hero)
   else

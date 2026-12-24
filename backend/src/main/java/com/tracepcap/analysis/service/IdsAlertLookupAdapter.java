@@ -59,6 +59,37 @@ class IdsAlertLookupAdapter implements IdsAlertLookup {
         .toList();
   }
 
+  @Override
+  public List<SignatureCount> countsBySignature(UUID fileId) {
+    return repository.countBySignature(fileId).stream()
+        .map(r -> new SignatureCount(((Number) r[0]).longValue(), (String) r[1], (String) r[2],
+            ((Number) r[3]).longValue()))
+        .toList();
+  }
+
+  @Override
+  public List<PairCount> countsByPair(UUID fileId, int perRule, int total) {
+    return repository.countByPair(fileId, perRule, total).stream()
+        .map(r -> new PairCount(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3],
+            (String) r[4], time(r[5]), time(r[6]), ((Number) r[7]).longValue()))
+        .toList();
+  }
+
+  /** A native query's timestamp, whichever type the driver hands back. */
+  private static java.time.LocalDateTime time(Object v) {
+    if (v instanceof java.time.LocalDateTime t) return t;
+    if (v instanceof java.sql.Timestamp t) return t.toLocalDateTime();
+    return null;
+  }
+
+  @Override
+  public List<AlertEndpoints> endpointsInvolving(UUID fileId, java.util.Collection<String> ips) {
+    if (ips.isEmpty()) return List.of();
+    return com.tracepcap.common.db.InBatches.of(ips, b -> repository.endpointsInvolving(fileId, b)).stream()
+        .map(r -> new AlertEndpoints((String) r[0], (Integer) r[1], (String) r[2], (Integer) r[3]))
+        .distinct().toList();
+  }
+
   static IdsAlertFacts facts(IdsAlertEntity e) {
     return new IdsAlertFacts(
         e.getConversationId(), e.getAlertTime(), e.getSrcIp(), e.getSrcPort(), e.getDstIp(),

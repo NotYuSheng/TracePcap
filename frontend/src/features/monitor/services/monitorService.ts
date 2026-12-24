@@ -1,3 +1,4 @@
+import { saveBlob } from '@/utils/saveBlob';
 import { apiClient } from '@/services/api/client';
 import { MONITOR_ENDPOINTS } from '@/services/api/endpoints';
 import type {
@@ -9,6 +10,14 @@ import type {
   BaselineEntryType,
   SubnetOverrideInput,
 } from '../types/monitor.types';
+
+/** A network made from a bundle (#482): rows imported by kind, and anything left out with why. */
+export interface NetworkBundleImport {
+  networkId: string;
+  name: string;
+  imported: Record<string, number>;
+  skipped: string[];
+}
 
 export const monitorService = {
   // ── Networks ────────────────────────────────────────────────────────────────
@@ -28,13 +37,24 @@ export const monitorService = {
   updateNetworkSettings: (id: string, settings: NetworkSettings): Promise<NetworkSettings> =>
     apiClient.put<NetworkSettings>(MONITOR_ENDPOINTS.NETWORK_SETTINGS(id), settings).then(r => r.data),
 
-  updateNetwork: (id: string, name: string, description: string): Promise<Network> =>
+  updateNetwork: (id: string, name: string, description: string, editVersion?: number): Promise<Network> =>
     apiClient
-      .patch<Network>(MONITOR_ENDPOINTS.NETWORK(id), { name, description })
+      .patch<Network>(MONITOR_ENDPOINTS.NETWORK(id), { name, description, editVersion })
       .then(r => r.data),
 
   deleteNetwork: (id: string): Promise<void> =>
     apiClient.delete(MONITOR_ENDPOINTS.NETWORK(id)).then(() => undefined),
+
+  /** The network as a bundle another deployment can import (#482), saved as a file. */
+  exportNetwork: async (id: string, name: string): Promise<void> => {
+    const { data } = await apiClient.get(MONITOR_ENDPOINTS.NETWORK_BUNDLE(id));
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    saveBlob(blob, `${name.replace(/[^A-Za-z0-9._-]+/g, '-')}.tracepcap-network.json`);
+  },
+
+  /** Makes a new network from a bundle; nothing existing changes. */
+  importNetwork: (bundle: unknown): Promise<NetworkBundleImport> =>
+    apiClient.post<NetworkBundleImport>(MONITOR_ENDPOINTS.NETWORK_IMPORTS, bundle).then(r => r.data),
 
   // ── Snapshots ───────────────────────────────────────────────────────────────
 
@@ -80,7 +100,7 @@ export const monitorService = {
   patchChange: (
     networkId: string,
     eventId: string,
-    patch: { reviewed?: boolean; notes?: string | null },
+    patch: { reviewed?: boolean; notes?: string | null; editVersion?: number },
   ): Promise<ChangeEvent> =>
     apiClient
       .patch<ChangeEvent>(MONITOR_ENDPOINTS.CHANGE(networkId, eventId), patch)

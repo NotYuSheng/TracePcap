@@ -58,6 +58,8 @@ public class ConversationQueryService {
   private final FileRepository fileRepository;
   private final GeoIpService geoIpService;
   private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogonLookup;
+  /** The active ruleset's metadata, for each alert's ATT&CK tags (#1477). */
+  private final com.tracepcap.analysis.spi.IdsRuleMetadata idsRuleMetadata;
   private final com.tracepcap.analysis.spi.NetworkRuleOverlay networkRuleOverlay;
   private final StorageService storageService;
   private final com.tracepcap.analysis.spi.IdsAlertLookup idsAlertLookup;
@@ -511,6 +513,8 @@ public class ConversationQueryService {
         .dstMac(conv.flow().dstMac())
         .connectionOutcome(conv.flow().connectionOutcome())
         .bytesSrcToDst(conv.flow().bytesSrcToDst())
+        .packetsSrcToDst(conv.flow().packetsSrcToDst())
+        .packetsDstToSrc(conv.flow().packetsDstToSrc())
         .bytesDstToSrc(conv.flow().bytesDstToSrc())
         .initiatorPort(conv.flow().initiatorPort())
         .protocol(conv.flow().protocol())
@@ -606,6 +610,8 @@ public class ConversationQueryService {
         .dstMac(conversation.flow().dstMac())
         .connectionOutcome(conversation.flow().connectionOutcome())
         .bytesSrcToDst(conversation.flow().bytesSrcToDst())
+        .packetsSrcToDst(conversation.flow().packetsSrcToDst())
+        .packetsDstToSrc(conversation.flow().packetsDstToSrc())
         .bytesDstToSrc(conversation.flow().bytesDstToSrc())
         .initiatorPort(conversation.flow().initiatorPort())
         .protocol(conversation.flow().protocol())
@@ -659,6 +665,7 @@ public class ConversationQueryService {
                     .httpUrl(a.httpUrl())
                     .httpUserAgent(a.httpUserAgent())
                     .httpStatus(a.httpStatus())
+                    .attack(attackFor(a.sid(), a.category()))
                     .build())
                 .toList())
         .httpUserAgents(conversation.findings().httpUserAgents())
@@ -696,5 +703,8 @@ public class ConversationQueryService {
         .build();
   }
 
-  /** Converts a nullable String array to an immutable list; returns empty list for null. */
+  /** An alert's ATT&CK tags: the rule's own, else its class's tactic (#1477). */
+  private List<com.tracepcap.common.attack.AttackTag> attackFor(long sid, String category) {
+    return idsRuleMetadata.attackFor(sid, category);
+  }
 }

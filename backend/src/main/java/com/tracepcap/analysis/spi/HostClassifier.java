@@ -61,6 +61,7 @@ public interface HostClassifier {
    * @param hostnames adjudicated hostname per IP
    * @param serviceRolesByIp service-log roles per IP (dns, web, api, tls...)
    * @param windowsIdentityClaimsByIp Kerberos / LDAP sign-in claims per IP (#809)
+   * @param announcedVotes what network devices said they are over LLDP/CDP, by IP (#1459)
    */
   record ClassificationRequest(
       FileEntity file,
@@ -71,7 +72,23 @@ public interface HostClassifier {
       Map<String, HostnameResolverService.ResolvedHostname> hostnames,
       Map<String, Set<String>> serviceRolesByIp,
       Map<String, List<WindowsIdentityResolverService.Claim>> windowsIdentityClaimsByIp,
-      Map<String, Board> boardsOut) {
+      Map<String, Board> boardsOut,
+      Map<String, List<ClassificationHint>> announcedVotes) {
+
+    /** Without LLDP/CDP votes (#1459). */
+    public ClassificationRequest(
+        FileEntity file,
+        List<PcapParserService.ConversationInfo> conversations,
+        Map<String, Integer> hostTtls,
+        Map<String, String> hostMacs,
+        Map<String, List<ClassificationHint>> ruleHints,
+        Map<String, HostnameResolverService.ResolvedHostname> hostnames,
+        Map<String, Set<String>> serviceRolesByIp,
+        Map<String, List<WindowsIdentityResolverService.Claim>> windowsIdentityClaimsByIp,
+        Map<String, Board> boardsOut) {
+      this(file, conversations, hostTtls, hostMacs, ruleHints, hostnames, serviceRolesByIp,
+          windowsIdentityClaimsByIp, boardsOut, null);
+    }
 
     /** Without a board sink: the boards (#925) aren't kept. */
     public ClassificationRequest(
@@ -99,6 +116,7 @@ public interface HostClassifier {
       serviceRolesByIp = serviceRolesByIp == null ? Map.of() : serviceRolesByIp;
       windowsIdentityClaimsByIp =
           windowsIdentityClaimsByIp == null ? Map.of() : windowsIdentityClaimsByIp;
+      announcedVotes = announcedVotes == null ? Map.of() : announcedVotes;
     }
 
     /** A request with only the conversations set, the rest empty. Tests start here. */

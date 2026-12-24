@@ -5,6 +5,7 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { DEFAULT_NETWORK_SETTINGS, describeRule } from '@/features/monitor/utils/presence';
+import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { usePermission } from '@/features/me/useMe';
 
 interface NetworkSettingsModalProps {
@@ -21,10 +22,17 @@ const MAX_THRESHOLD = 3650;
  * Per-network settings (#468, #488). Today that's the inactivity rule: how long a device, IP or
  * protocol can go unseen before the drift panels call it "no longer seen" instead of "quiet".
  */
+/** Settings show megabytes; the API keeps bytes. */
+const BYTES_PER_MB = 1_048_576;
+
 export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkSettingsModalProps) => {
   const current = initial ?? DEFAULT_NETWORK_SETTINGS;
   const [mode, setMode] = useState<NetworkSettings['inactivityMode']>(current.inactivityMode);
   const [threshold, setThreshold] = useState(String(current.inactivityThreshold));
+  const [ratio, setRatio] = useState(String(current.volumeSpikeRatio ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio));
+  const [minMb, setMinMb] = useState(
+    String((current.volumeSpikeMinBytes ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes!) / BYTES_PER_MB),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Who may change this is configurable (#915). Everything stays visible, greyed out with the reason.
@@ -35,15 +43,31 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
     if (show) {
       setMode(current.inactivityMode);
       setThreshold(String(current.inactivityThreshold));
+      setRatio(String(current.volumeSpikeRatio ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio));
+      setMinMb(String((current.volumeSpikeMinBytes ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes!) / BYTES_PER_MB));
       setError(null);
     }
-  }, [show, current.inactivityMode, current.inactivityThreshold]);
+  }, [show, current.inactivityMode, current.inactivityThreshold, current.volumeSpikeRatio, current.volumeSpikeMinBytes]);
 
   const n = Number(threshold);
-  const valid = Number.isInteger(n) && n >= 1 && n <= MAX_THRESHOLD;
-  const draft: NetworkSettings = { inactivityMode: mode, inactivityThreshold: valid ? n : 1 };
+  const thresholdValid = Number.isInteger(n) && n >= 1 && n <= MAX_THRESHOLD;
+  const ratioN = Number(ratio);
+  const ratioValid = Number.isFinite(ratioN) && ratioN >= 1.5 && ratioN <= 1000;
+  const minMbN = Number(minMb);
+  const minValid = Number.isFinite(minMbN) && minMbN >= 0;
+  const valid = thresholdValid && ratioValid && minValid;
+  const draft: NetworkSettings = {
+    inactivityMode: mode,
+    inactivityThreshold: thresholdValid ? n : 1,
+    volumeSpikeRatio: ratioValid ? ratioN : DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio,
+    volumeSpikeMinBytes: minValid ? Math.round(minMbN * BYTES_PER_MB) : DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes,
+    editVersion: current.editVersion,
+  };
   const isDefault =
-    mode === DEFAULT_NETWORK_SETTINGS.inactivityMode && n === DEFAULT_NETWORK_SETTINGS.inactivityThreshold;
+    mode === DEFAULT_NETWORK_SETTINGS.inactivityMode &&
+    n === DEFAULT_NETWORK_SETTINGS.inactivityThreshold &&
+    ratioN === DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio &&
+    Math.round(minMbN * BYTES_PER_MB) === DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,9 +80,10 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
     } catch (err) {
       const apiMsg = (err as { response?: { status?: number; data?: { message?: string } } })?.response;
       setError(
-        apiMsg?.status === 403 && apiMsg.data?.message
-          ? apiMsg.data.message
-          : 'Failed to save settings. Please try again.'
+        staleEditMessage(err) ??
+          (apiMsg?.status === 403 && apiMsg.data?.message
+            ? apiMsg.data.message
+            : 'Failed to save settings. Please try again.')
       );
     } finally {
       setSaving(false);
@@ -80,6 +105,8 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
             onClick={() => {
               setMode(DEFAULT_NETWORK_SETTINGS.inactivityMode);
               setThreshold(String(DEFAULT_NETWORK_SETTINGS.inactivityThreshold));
+              setRatio(String(DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio));
+              setMinMb(String(DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes! / BYTES_PER_MB));
             }}
             disabled={locked || isDefault}
           >
@@ -139,7 +166,7 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
             step={1}
             value={threshold}
             onChange={e => setThreshold(e.target.value)}
-            isInvalid={!valid}
+            isInvalid={!thresholdValid}
             disabled={locked}
           />
           <Form.Control.Feedback type="invalid">
@@ -147,10 +174,56 @@ export const NetworkSettingsModal = ({ show, onHide, initial, onSave }: NetworkS
           </Form.Control.Feedback>
         </Form.Group>
 
-        {valid && (
+        {thresholdValid && (
           <p className="small mb-0" data-testid="rule-preview">
             Something is <strong>{describeRule(draft)}</strong>.
             {isDefault && ' This is the default, and how the panels have always behaved.'}
+          </p>
+        )}
+
+        <h6 className="mt-4 mb-1">When is a host's traffic a spike?</h6>
+        <p className="small text-muted">
+          A host inside the network is compared with its usual: the median of what it moved in its
+          earlier captures (it needs two). A large upload is a warning, worth checking for
+          exfiltration; a large download, a note.
+        </p>
+        <div className="d-flex gap-3 flex-wrap">
+          <Form.Group className="mb-3">
+            <Form.Label htmlFor="volume-spike-ratio">Times its usual</Form.Label>
+            <Form.Control
+              id="volume-spike-ratio"
+              type="number"
+              min={1.5}
+              max={1000}
+              step={0.5}
+              value={ratio}
+              onChange={e => setRatio(e.target.value)}
+              isInvalid={!ratioValid}
+              disabled={locked}
+              style={{ width: 140 }}
+            />
+            <Form.Control.Feedback type="invalid">From 1.5 to 1000.</Form.Control.Feedback>
+          </Form.Group>
+          <Form.Group className="mb-3">
+            <Form.Label htmlFor="volume-spike-min">And at least (MB)</Form.Label>
+            <Form.Control
+              id="volume-spike-min"
+              type="number"
+              min={0}
+              step={0.5}
+              value={minMb}
+              onChange={e => setMinMb(e.target.value)}
+              isInvalid={!minValid}
+              disabled={locked}
+              style={{ width: 140 }}
+            />
+            <Form.Control.Feedback type="invalid">Zero or more.</Form.Control.Feedback>
+          </Form.Group>
+        </div>
+        {ratioValid && minValid && (
+          <p className="small mb-0" data-testid="spike-preview">
+            A host that moves <strong>{ratioN}× its usual</strong>, and at least{' '}
+            <strong>{minMbN} MB</strong>, is a spike. Changing this re-checks every capture.
           </p>
         )}
       </form>

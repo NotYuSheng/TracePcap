@@ -29,7 +29,7 @@
 
 <div align="center">
 
-[![TracePcap network diagram: an office capture's devices grouped by network and played back over time, two phones that held the same address in turn, one phone's identity card, and the map filtered down to a flagged telnet login to a camera](https://raw.githubusercontent.com/NotYuSheng/TracePcap/main/sample-files/TracePcap-Hero.gif)](https://www.youtube.com/watch?v=9SYQsxG4QjI)
+[![TracePcap tour: an office capture's network diagram played back over time, two phones that held the same address in turn, one phone's identity card, and the map filtered down to a flagged telnet login to a camera; then the Overview, the flagged conversations, the Artifacts with a cleartext login revealed, the story paged through, the chat answering with its tools, the MITRE ATT&CK tactics and attack flow, and a network monitored over eight weekly captures, stepped back a week at a time](https://raw.githubusercontent.com/NotYuSheng/TracePcap/main/sample-files/TracePcap-Hero.gif)](https://www.youtube.com/watch?v=9SYQsxG4QjI)
 
 **[Watch the demo on YouTube](https://www.youtube.com/watch?v=9SYQsxG4QjI)** (1 min 22 s)
 
@@ -225,3 +225,7 @@ TracePcap is licensed under the [GNU Affero General Public License v3.0](LICENSE
 If you run a modified TracePcap as a service, AGPL section 13 requires you to offer the people using it your modified source.
 
 Everything published before the switch was MIT, and those copies stay MIT. That covers every tag up to v0.5.0 and `main` up to `v0.5.0-92-g641a904f` (commit `641a904f`).
+
+### Third-party data
+
+- **p0f's OS fingerprint database** (`backend/src/main/resources/osfp/p0f.fp`), Copyright (C) 2012 Michal Zalewski, is distributed unmodified under the GNU LGPL 2.1 ([`LICENSE-p0f.txt`](backend/src/main/resources/osfp/LICENSE-p0f.txt)). It applies only to that file.

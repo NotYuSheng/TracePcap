@@ -8,6 +8,7 @@ import java.util.Set;
 import com.tracepcap.analysis.spi.ConversationLookup;
 import com.tracepcap.common.exception.InvalidFileException;
 import com.tracepcap.common.exception.ResourceNotFoundException;
+import com.tracepcap.common.exception.StaleEditException;
 import com.tracepcap.file.entity.FileEntity;
 import com.tracepcap.file.entity.FileEntity.FileStatus;
 import com.tracepcap.file.repository.FileRepository;
@@ -16,6 +17,7 @@ import com.tracepcap.monitor.dto.NetworkSnapshotDto;
 import com.tracepcap.monitor.dto.PatchSnapshotRequest;
 import com.tracepcap.monitor.dto.SnapshotSubnetOverrideDto;
 import com.tracepcap.monitor.dto.SubnetOverrideInput;
+import com.tracepcap.monitor.entity.NetworkChangeEventEntity.ChangeType;
 import com.tracepcap.monitor.entity.NetworkEntity;
 import com.tracepcap.monitor.entity.NetworkSnapshotEntity;
 import com.tracepcap.monitor.entity.SnapshotSubnetOverrideEntity;
@@ -147,7 +149,7 @@ public class SnapshotService {
 
       if (newOrder + 1 < ordered.size()) {
         NetworkSnapshotEntity successor = ordered.get(newOrder + 1);
-        changeEventRepository.deleteByToSnapshotId(successor.getId());
+        changeEventRepository.deleteByToSnapshotIdAndChangeTypeNot(successor.getId(), ChangeType.ATTACK_TECHNIQUE_NEW);
         try {
           changeDetectionService.detectChanges(snapshot, successor);
         } catch (Exception e) {
@@ -164,14 +166,18 @@ public class SnapshotService {
     // Detection rules (#925): the network's rules get checked on the new capture.
     events.publishEvent(
         new com.tracepcap.monitor.event.SnapshotMembershipChangedEvent(networkId, fileId, true));
+    // ATT&CK techniques new to the network (#1482): recorded and reconciled after commit.
+    events.publishEvent(new com.tracepcap.monitor.event.SnapshotChainChangedEvent(networkId));
     return toDto(snapshot, changeCount, criticalCount,
         securitySignalCount(snapshot), overrides);
   }
 
   public NetworkSnapshotDto patchSnapshot(UUID networkId, UUID snapshotId, PatchSnapshotRequest req) {
-    NetworkSnapshotEntity snapshot = snapshotRepository.findById(snapshotId)
+    NetworkSnapshotEntity snapshot = snapshotRepository.findForEdit(snapshotId)
         .filter(s -> s.getNetwork().getId().equals(networkId))
         .orElseThrow(() -> new ResourceNotFoundException("Snapshot not found: " + snapshotId));
+    StaleEditException.check(snapshot.getEditVersion(), req.getEditVersion(), "capture's details");
+    snapshot.setEditVersion(snapshot.getEditVersion() + 1);
     if (req.getContext() != null) snapshot.setContext(req.getContext());
     if (req.getNotes() != null) snapshot.setNotes(req.getNotes());
     snapshot = snapshotRepository.save(snapshot);
@@ -187,7 +193,7 @@ public class SnapshotService {
       }
       // Subnet classification changed — recompute only the transitions involving this
       // snapshot (prev->snapshot and snapshot->successor) rather than the full chain.
-      changeEventRepository.deleteByToSnapshotId(snapshotId);
+      changeEventRepository.deleteByToSnapshotIdAndChangeTypeNot(snapshotId, ChangeType.ATTACK_TECHNIQUE_NEW);
       List<NetworkSnapshotEntity> ordered =
           snapshotRepository.findByNetworkIdOrderBySnapshotOrderAsc(networkId);
       int idx = -1;
@@ -203,7 +209,7 @@ public class SnapshotService {
       }
       if (idx >= 0 && idx + 1 < ordered.size()) {
         NetworkSnapshotEntity successor = ordered.get(idx + 1);
-        changeEventRepository.deleteByToSnapshotId(successor.getId());
+        changeEventRepository.deleteByToSnapshotIdAndChangeTypeNot(successor.getId(), ChangeType.ATTACK_TECHNIQUE_NEW);
         try {
           changeDetectionService.detectChanges(snapshot, successor);
         } catch (Exception e) {
@@ -247,6 +253,7 @@ public class SnapshotService {
     }
     reorderSnapshots(networkId);
     rerunChangeDetectionChain(networkId);
+    events.publishEvent(new com.tracepcap.monitor.event.SnapshotChainChangedEvent(networkId));
   }
 
   /**
@@ -264,6 +271,7 @@ public class SnapshotService {
     for (UUID networkId : networks) {
       reorderSnapshots(networkId);
       rerunChangeDetectionChain(networkId);
+      events.publishEvent(new com.tracepcap.monitor.event.SnapshotChainChangedEvent(networkId));
       log.info("Repaired snapshot order and change history for network {} after a file delete", networkId);
     }
     return networks;
@@ -284,7 +292,7 @@ public class SnapshotService {
   }
 
   private void rerunChangeDetectionChain(UUID networkId) {
-    changeEventRepository.deleteByNetworkId(networkId);
+    changeEventRepository.deleteByNetworkIdAndChangeTypeNot(networkId, ChangeType.ATTACK_TECHNIQUE_NEW);
 
     List<NetworkSnapshotEntity> ordered =
         snapshotRepository.findByNetworkIdOrderBySnapshotOrderAsc(networkId);
@@ -374,6 +382,7 @@ public class SnapshotService {
       long securitySignalCount, List<SnapshotSubnetOverrideDto> overrides, boolean hasInsights) {
     return NetworkSnapshotDto.builder()
         .id(s.getId())
+        .editVersion(s.getEditVersion())
         .networkId(s.getNetwork().getId())
         .fileId(s.getFile().getId())
         .fileName(s.getFile().getFileName())

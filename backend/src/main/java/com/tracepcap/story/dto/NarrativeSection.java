@@ -26,6 +26,12 @@ public class NarrativeSection {
   /** How serious what the section describes is; null when the model didn't say. */
   private StoryTimelineEvent.EventType severity;
 
+  /**
+   * The MITRE ATT&CK ids the section describes (#1479): tactic ids ({@code TA0011}) and technique
+   * ids ({@code T1571}), only ones the capture's tags gave the writer; null on older stories.
+   */
+  private List<String> attack;
+
   public enum SectionType {
     summary,
     detail,

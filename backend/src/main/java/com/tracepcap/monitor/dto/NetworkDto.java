@@ -8,6 +8,9 @@ import lombok.Data;
 @Data
 @Builder
 public class NetworkDto {
+  /** Bumped by each person's save; send it back when saving to be told of a conflicting edit (#444). */
+  private long editVersion;
+
   private UUID id;
   private String name;
   private String description;

@@ -27,8 +27,9 @@ import org.springframework.stereotype.Component;
  * installer) a host fetched from outside the network over a real transfer. Answer keys list these
  * with their hashes ("Downloaded DLL file SHA256 hash: …"), and they are the payloads an analyst
  * exports and checks. A file carved from raw bytes is never one: those are guesses, often false.
- * Operating-system update servers are left out; everything else is listed for review, with no
- * claim that the file is malicious.
+ * Operating-system update servers are left out; everything else is listed for review. The finding
+ * itself claims nothing about the bytes — unless a scan flagged the file's hash as known malware, in
+ * which case it is raised as CRITICAL (whatever its type or server) and the verdict is named.
  */
 @Component
 public class DownloadContributor implements KnowledgeContributor {
@@ -108,9 +109,12 @@ public class DownloadContributor implements KnowledgeContributor {
             .collect(Collectors.toMap(ConversationFacts::id, Function.identity(), (a, b) -> a));
 
     for (ExtractedFileFacts f : all) {
-      if (f.skipped() || !f.realTransfer() || f.sha256() == null) continue;
+      // HTTP only: an SMB, email or TFTP file may be an upload or a sent message (#1483).
+      if (f.skipped() || !f.httpDownload() || f.sha256() == null) continue;
       boolean riskyType = f.mimeType() != null && RISKY_TYPE.matcher(f.mimeType()).find();
-      if (!riskyType && !riskyName(f)) continue;
+      // A scan that flagged the bytes as known malware is authoritative: list it whatever its type
+      // or name (a plain document can carry a known-malware hash), and never as an OS update.
+      if (!riskyType && !riskyName(f) && !f.malicious()) continue;
       ConversationFacts conv = f.conversationId() == null ? null : convs.get(f.conversationId());
       if (conv == null) continue;
       String src = conv.flow().srcIp();
@@ -120,7 +124,10 @@ public class DownloadContributor implements KnowledgeContributor {
       String external = local.isLocal(src) ? dst : src;
       String serverName = urlHost(f.sourceUrl());
       if (serverName == null && conv.tls() != null) serverName = conv.tls().hostname();
-      if (serverName != null && OS_UPDATE_HOST.matcher(serverName.trim()).find()) continue;
+      // A known-malware hash overrides the OS-update allowlist — a signed update host doesn't serve it.
+      if (!f.malicious() && serverName != null && OS_UPDATE_HOST.matcher(serverName.trim()).find()) {
+        continue;
+      }
 
       Map<String, Object> attrs = new LinkedHashMap<>();
       attrs.put("host", host);
@@ -133,11 +140,26 @@ public class DownloadContributor implements KnowledgeContributor {
       attrs.put("sha256", f.sha256().toLowerCase(Locale.ROOT));
       if (conv.flow().startTime() != null) attrs.put("at", TrafficContributor.utc(conv.flow().startTime()));
 
+      String from = serverName != null ? serverName : external;
+      String summary;
+      Severity severity;
+      if (f.malicious()) {
+        attrs.put("scanVerdict", f.scanVerdict());
+        if (f.scanDetail() != null && !f.scanDetail().isBlank()) attrs.put("scanDetail", f.scanDetail());
+        summary =
+            host + " downloaded known malware " + f.filename() + " from " + from
+                + (f.scanDetail() != null && !f.scanDetail().isBlank() ? " (" + f.scanDetail() + ")" : "");
+        severity = Severity.CRITICAL;
+      } else {
+        summary = host + " downloaded " + f.filename() + " from " + from;
+        severity = Severity.MEDIUM;
+      }
+
       board.addFinding(
           new Finding(
               DOWNLOAD,
-              host + " downloaded " + f.filename() + " from " + (serverName != null ? serverName : external),
-              Severity.MEDIUM,
+              summary,
+              severity,
               Grade.MEASURED,
               name(),
               List.of(EntityRef.host(host), EntityRef.external(external)),

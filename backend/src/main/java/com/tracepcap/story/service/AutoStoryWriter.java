@@ -38,10 +38,33 @@ public class AutoStoryWriter {
         fileRepository.findByStatusAndStoryStatusIn(
             FileEntity.FileStatus.COMPLETED, List.of(FileEntity.STORY_QUEUED, FileEntity.STORY_WRITING));
     for (FileEntity f : unfinished) {
+      // Still extracting: its story is queued when the analysis is announced, after that.
+      if (FileEntity.EXTRACTION_RUNNING.equals(f.getExtractionStatus())) continue;
+      // Waiting or being written on another instance (#1391): that one finishes it.
+      if (jobs.list(JOB_KIND, f.getId()).stream()
+          .anyMatch(j -> "WAITING".equals(j.getStatus()) || "RUNNING".equals(j.getStatus()))) {
+        continue;
+      }
       fileRepository.updateStoryStatus(f.getId(), FileEntity.STORY_QUEUED, null);
       write(f.getId());
     }
     if (!unfinished.isEmpty()) log.info("Queued {} background stories again after a restart", unfinished.size());
+  }
+
+  /**
+   * A story whose instance stopped (#1391): its job lapses from the shared list within minutes,
+   * and its capture is still QUEUED or WRITING. Queued again here, on one instance.
+   */
+  @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 300_000, initialDelay = 300_000)
+  public void resumeOrphaned() {
+    if (clusterLock != null) clusterLock.runAlone("orphaned-stories", this::resumeAfterRestart);
+  }
+
+  private com.tracepcap.common.db.ClusterLock clusterLock;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setClusterLock(com.tracepcap.common.db.ClusterLock clusterLock) {
+    this.clusterLock = clusterLock;
   }
 
   public void write(UUID fileId) {

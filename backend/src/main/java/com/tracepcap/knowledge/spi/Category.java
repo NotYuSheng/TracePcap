@@ -1,5 +1,7 @@
 package com.tracepcap.knowledge.spi;
 
+import com.tracepcap.common.attack.AttackMatrix;
+
 /**
  * One thing an investigation can have something to say about (the investigation framework, see
  * docs/architecture/investigation-framework.rst). The set is fixed, so a category no check covers
@@ -28,28 +30,28 @@ public enum Category {
 
   // Activities: the ATT&CK tactics, in the matrix's order.
   RECONNAISSANCE(
-      Axis.ACTIVITY, "reconnaissance", "Reconnaissance", "TA0043", Visibility.WIRE, null),
-  RESOURCE_DEVELOPMENT(Axis.ACTIVITY, "resource-development", "Resource Development", "TA0042",
+      Axis.ACTIVITY, "reconnaissance", "Reconnaissance", AttackMatrix.RECONNAISSANCE, Visibility.WIRE, null),
+  RESOURCE_DEVELOPMENT(Axis.ACTIVITY, "resource-development", "Resource Development", AttackMatrix.RESOURCE_DEVELOPMENT,
       Visibility.NEVER, "an attacker's preparation happens before and away from this network"),
   INITIAL_ACCESS(
-      Axis.ACTIVITY, "initial-access", "Initial Access", "TA0001", Visibility.WIRE, null),
-  EXECUTION(Axis.ACTIVITY, "execution", "Execution", "TA0002", Visibility.PARTLY, null),
-  PERSISTENCE(Axis.ACTIVITY, "persistence", "Persistence", "TA0003", Visibility.RARELY,
+      Axis.ACTIVITY, "initial-access", "Initial Access", AttackMatrix.INITIAL_ACCESS, Visibility.WIRE, null),
+  EXECUTION(Axis.ACTIVITY, "execution", "Execution", AttackMatrix.EXECUTION, Visibility.PARTLY, null),
+  PERSISTENCE(Axis.ACTIVITY, "persistence", "Persistence", AttackMatrix.PERSISTENCE, Visibility.RARELY,
       "happens on the host, and rarely shows on the wire"),
-  PRIVILEGE_ESCALATION(Axis.ACTIVITY, "privilege-escalation", "Privilege Escalation", "TA0004",
+  PRIVILEGE_ESCALATION(Axis.ACTIVITY, "privilege-escalation", "Privilege Escalation", AttackMatrix.PRIVILEGE_ESCALATION,
       Visibility.RARELY, "happens on the host, and rarely shows on the wire"),
   DEFENSE_EVASION(
-      Axis.ACTIVITY, "defense-evasion", "Defense Evasion", "TA0005", Visibility.WIRE, null),
+      Axis.ACTIVITY, "defense-evasion", "Defense Evasion", AttackMatrix.DEFENSE_EVASION, Visibility.WIRE, null),
   CREDENTIAL_ACCESS(
-      Axis.ACTIVITY, "credential-access", "Credential Access", "TA0006", Visibility.WIRE, null),
-  DISCOVERY(Axis.ACTIVITY, "discovery", "Discovery", "TA0007", Visibility.WIRE, null),
+      Axis.ACTIVITY, "credential-access", "Credential Access", AttackMatrix.CREDENTIAL_ACCESS, Visibility.WIRE, null),
+  DISCOVERY(Axis.ACTIVITY, "discovery", "Discovery", AttackMatrix.DISCOVERY, Visibility.WIRE, null),
   LATERAL_MOVEMENT(
-      Axis.ACTIVITY, "lateral-movement", "Lateral Movement", "TA0008", Visibility.WIRE, null),
-  COLLECTION(Axis.ACTIVITY, "collection", "Collection", "TA0009", Visibility.PARTLY, null),
-  COMMAND_AND_CONTROL(Axis.ACTIVITY, "command-and-control", "Command and Control", "TA0011",
+      Axis.ACTIVITY, "lateral-movement", "Lateral Movement", AttackMatrix.LATERAL_MOVEMENT, Visibility.WIRE, null),
+  COLLECTION(Axis.ACTIVITY, "collection", "Collection", AttackMatrix.COLLECTION, Visibility.PARTLY, null),
+  COMMAND_AND_CONTROL(Axis.ACTIVITY, "command-and-control", "Command and Control", AttackMatrix.COMMAND_AND_CONTROL,
       Visibility.WIRE, null),
-  EXFILTRATION(Axis.ACTIVITY, "exfiltration", "Exfiltration", "TA0010", Visibility.WIRE, null),
-  IMPACT(Axis.ACTIVITY, "impact", "Impact", "TA0040", Visibility.PARTLY, null);
+  EXFILTRATION(Axis.ACTIVITY, "exfiltration", "Exfiltration", AttackMatrix.EXFILTRATION, Visibility.WIRE, null),
+  IMPACT(Axis.ACTIVITY, "impact", "Impact", AttackMatrix.IMPACT, Visibility.PARTLY, null);
 
   /** Which of the framework's three axes a category sits on. */
   public enum Axis {

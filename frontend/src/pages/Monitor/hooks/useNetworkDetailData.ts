@@ -184,7 +184,9 @@ export function useNetworkDetailData(networkId: string | undefined) {
   const handlePatchChange = async (eventId: string, patch: { reviewed?: boolean; notes?: string | null }) => {
     if (!networkId) return;
     try {
-      const updated = await monitorService.patchChange(networkId, eventId, patch);
+      // Notes are prose someone wrote: send the version they loaded, so a stale save is refused (#444).
+      const editVersion = 'notes' in patch ? changeEvents.find(e => e.id === eventId)?.editVersion : undefined;
+      const updated = await monitorService.patchChange(networkId, eventId, { ...patch, editVersion });
       setChangeEvents(prev => prev.map(e => e.id === updated.id ? updated : e));
     } catch (err) {
       console.error('Failed to patch change event:', err);

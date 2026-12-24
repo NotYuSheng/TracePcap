@@ -61,6 +61,11 @@ public final class Humanize {
     return n + " " + noun + (n == 1 ? "" : "s");
   }
 
+  /** A share from 0 to 1 as people read it: "37%". */
+  public static String percent(double share) {
+    return Math.round(100 * share) + "%";
+  }
+
   /** "5.2", and "5" rather than "5.0", as JavaScript prints a rounded number. */
   private static String oneDecimal(double v) {
     double r = Math.round(v * 10) / 10.0;

@@ -69,6 +69,7 @@ public class AiJobService {
   @PreDestroy
   void stop() {
     worker.shutdownNow();
+    if (renewer != null) renewer.shutdownNow();
   }
 
   /** Someone asked for it. */
@@ -108,6 +109,7 @@ public class AiJobService {
     job.result = result;
     job.status = "DONE";
     jobs.put(job.id, job);
+    publish(job);
     return toDto(job, true);
   }
 
@@ -120,14 +122,26 @@ public class AiJobService {
         return toDto(j, true);
       }
     }
+    for (AiJobDto d : elsewhere()) {
+      if (active(d) && d.getKind().equals(kind) && Objects.equals(d.getSubjectId(), subjectId)
+          && Objects.equals(d.getSubjectKey(), subjectKey)) {
+        return d; // waiting or running on another instance: one answer, not two
+      }
+    }
     Job job = new Job(UUID.randomUUID(), kind, subjectId, subjectKey, subjectName, trigger, actor.username(), now());
     jobs.put(job.id, job);
+    publish(job);
     job.future = worker.submit(() -> run(job, work));
     log.info("AI job {} queued: {} for {} {} ({})", job.id, kind, subjectId, subjectKey, trigger);
     return toDto(job, true);
   }
 
   public AiJobDto get(UUID id) {
+    Job local = jobs.get(id);
+    if (local == null && shared != null) {
+      var there = shared.get(SHARED_KIND, id.toString(), AiJobDto.class);
+      if (there.isPresent()) return there.get();
+    }
     return toDto(find(id), true);
   }
 
@@ -145,7 +159,19 @@ public class AiJobService {
         .filter(j -> subjectKey == null || subjectKey.equals(j.subjectKey))
         .sorted(Comparator.comparing((Job j) -> !j.active()).thenComparing(j -> j.createdAt))
         .map(j -> toDto(j, false))
-        .toList();
+        .collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), mine -> {
+          List<AiJobDto> all = new ArrayList<>(mine);
+          for (AiJobDto d : elsewhere()) {
+            if ((kind == null || d.getKind().equals(kind)) && (subjectId == null || subjectId.equals(d.getSubjectId()))
+                && (subjectKey == null || subjectKey.equals(d.getSubjectKey()))) {
+              all.add(d.toBuilder().result(null).build());
+            }
+          }
+          if (all.size() == mine.size()) return mine;
+          all.sort(Comparator.comparing((AiJobDto d) -> !active(d)).thenComparing(AiJobDto::getCreatedAt,
+              Comparator.nullsLast(Comparator.naturalOrder())));
+          return List.copyOf(all);
+        }));
   }
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -153,11 +179,93 @@ public class AiJobService {
     this.cancelGate = cancelGate;
   }
 
+  // ── Across instances (#1391) ─────────────────────────────────────────────────────────────────
+  // Each instance runs the jobs it was asked for, but every job is written through to the shared
+  // state so a listing or a poll on any instance sees it, and the model runs one job at a time
+  // across them all, under a database lock. Absent in tests: one instance, as before.
+
+  static final String SHARED_KIND = "ai-job";
+  static final String CANCEL_KIND = "ai-job-cancel";
+  static final String MODEL_LOCK = "ai-model";
+
+  private com.tracepcap.common.db.SharedState shared;
+  private com.tracepcap.common.db.ClusterLock modelLock;
+
+  /**
+   * How long a waiting or running job's shared copy lasts unless this instance renews it: if the
+   * instance dies, its jobs drop out of every listing within this, rather than blocking asking
+   * again for the same subject until they'd have expired.
+   */
+  static final Duration ACTIVE_TTL = Duration.ofMinutes(3);
+  private static final Duration RENEW_EVERY = Duration.ofMinutes(1);
+  private java.util.concurrent.ScheduledExecutorService renewer;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setShared(com.tracepcap.common.db.SharedState shared) {
+    this.shared = shared;
+    renewer = Executors.newSingleThreadScheduledExecutor(r -> {
+      Thread t = new Thread(r, "ai-job-renew");
+      t.setDaemon(true);
+      return t;
+    });
+    renewer.scheduleAtFixedRate(this::renewActive, RENEW_EVERY.toSeconds(), RENEW_EVERY.toSeconds(),
+        java.util.concurrent.TimeUnit.SECONDS);
+  }
+
+  private void renewActive() {
+    try {
+      for (Job j : jobs.values()) {
+        if (j.active()) publish(j);
+      }
+    } catch (RuntimeException e) {
+      log.warn("Couldn't renew shared AI jobs: {}", e.getMessage());
+    }
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setModelLock(com.tracepcap.common.db.ClusterLock modelLock) {
+    this.modelLock = modelLock;
+  }
+
+  private void publish(Job job) {
+    if (shared != null) {
+      shared.put(SHARED_KIND, job.id.toString(), toDto(job, true), job.active() ? ACTIVE_TTL : KEEP);
+    }
+  }
+
+  /** Jobs other instances hold, as they last wrote them. */
+  private List<AiJobDto> elsewhere() {
+    if (shared == null) return List.of();
+    return shared.list(SHARED_KIND, AiJobDto.class).stream().filter(d -> !jobs.containsKey(d.getId())).toList();
+  }
+
+  private static boolean active(AiJobDto d) {
+    return "WAITING".equals(d.getStatus()) || "RUNNING".equals(d.getStatus());
+  }
+
   /**
    * Takes a waiting job out of line. A running one can't be stopped: the model is already
    * answering, and its answer is saved like any other.
    */
   public synchronized AiJobDto cancel(UUID id) {
+    if (!jobs.containsKey(id) && shared != null) {
+      AiJobDto there = shared.get(SHARED_KIND, id.toString(), AiJobDto.class)
+          .orElseThrow(() -> new ResourceNotFoundException("No such AI job (finished ones are kept 30 minutes): " + id));
+      boolean mayCancelOthers = cancelGate != null ? cancelGate.mayCancelOthers() : actor.isAdmin();
+      if (!mayCancelOthers && !actor.username().equals(there.getRequestedBy())) {
+        throw new ForbiddenException(
+            "Only whoever asked for this, or someone whose role may cancel others' AI work, can cancel it.");
+      }
+      if (!"WAITING".equals(there.getStatus())) {
+        throw new IllegalArgumentException("RUNNING".equals(there.getStatus())
+            ? "It's already running, so it can't be cancelled; it finishes on its own."
+            : "It has already finished.");
+      }
+      // The instance holding it checks this before it runs the job.
+      shared.put(CANCEL_KIND, id.toString(), Boolean.TRUE, KEEP);
+      log.info("AI job {} on another instance: cancel requested", id);
+      return there.toBuilder().status("CANCELLED").finishedAt(now()).build();
+    }
     Job job = find(id);
     boolean mayCancelOthers = cancelGate != null ? cancelGate.mayCancelOthers() : actor.isAdmin();
     if (!mayCancelOthers && !job.requestedBy.equals(actor.username())) {
@@ -173,16 +281,43 @@ public class AiJobService {
     job.future.cancel(false);
     job.status = "CANCELLED";
     job.finishedAt = now();
+    publish(job);
     log.info("AI job {} cancelled", id);
     return toDto(job, true);
   }
 
   private void run(Job job, Callable<?> work) {
+    if (modelLock == null) {
+      runNow(job, work);
+      return;
+    }
+    // One model job at a time across instances: it waits here, still WAITING, for its turn.
+    try {
+      modelLock.runExclusively(MODEL_LOCK, () -> {
+        runNow(job, work);
+        return null;
+      });
+    } catch (Exception e) {
+      // No lock (the database is away): run anyway, as one instance would.
+      log.warn("AI job {}: couldn't take the model lock ({}); running without it", job.id, e.getMessage());
+      runNow(job, work);
+    }
+  }
+
+  private void runNow(Job job, Callable<?> work) {
     synchronized (this) {
       if (!"WAITING".equals(job.status)) return;
+      if (cancelledElsewhere(job)) {
+        job.status = "CANCELLED";
+        job.finishedAt = now();
+        publish(job);
+        log.info("AI job {} cancelled from another instance", job.id);
+        return;
+      }
       job.status = "RUNNING";
       job.startedAt = now();
     }
+    publish(job);
     try {
       job.result = work.call();
       job.status = "DONE";
@@ -195,6 +330,11 @@ public class AiJobService {
       job.finishedAt = now();
       log.warn("AI job {} failed: {} for {}: {}", job.id, job.kind, job.subjectId, e.getMessage());
     }
+    publish(job);
+  }
+
+  private boolean cancelledElsewhere(Job job) {
+    return shared != null && shared.get(CANCEL_KIND, job.id.toString(), Boolean.class).orElse(false);
   }
 
   private static AiJobDto.AiJobError errorOf(Exception e) {

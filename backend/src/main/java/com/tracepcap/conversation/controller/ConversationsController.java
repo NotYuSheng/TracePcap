@@ -1,5 +1,7 @@
 package com.tracepcap.conversation.controller;
-import com.tracepcap.governance.AuditedAccess;
+
+import com.tracepcap.conversation.service.ConversationActivityDto;
+import com.tracepcap.conversation.service.ConversationFilterQuery;import com.tracepcap.governance.AuditedAccess;
 
 import com.tracepcap.governance.PermissionService;
 import com.tracepcap.governance.PermissionAction;
@@ -19,7 +21,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,9 @@ public class ConversationsController {
   private final PermissionService permissionService;
 
   private final ConversationQueryService conversationQueryService;
+  private final com.tracepcap.conversation.service.AttackConversationFilter attackFilter;
+  private final ConversationFilterQuery filterQuery;
+  private final com.tracepcap.conversation.service.ConversationActivityService activityService;
   private final SessionReconstructionService sessionReconstructionService;
 
 
@@ -84,6 +88,13 @@ public class ConversationsController {
       @Parameter(description = "Comma-separated list of Suricata IDS alerts to include")
           @RequestParam(required = false)
           String suricataAlerts,
+      @Parameter(
+              description =
+                  "Comma-separated MITRE ATT&CK tactic or technique ids (#1480): conversations whose"
+                      + " IDS alerts are tagged with any of them. A parent technique takes its"
+                      + " sub-techniques")
+          @RequestParam(required = false)
+          String attack,
       @Parameter(
               description =
                   "Filter conversations whose payload contains this pattern (ASCII or hex, e.g."
@@ -162,6 +173,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
 
     log.info(
         "GET /api/conversations/{} - page:{}, pageSize:{}, ip:{}, port:{}, protocols:{}, l7Protocols:{}, apps:{}, categories:{}, hasRisks:{}, fileTypes:{}, riskTypes:{}, sortBy:{} {}",
@@ -229,6 +241,13 @@ public class ConversationsController {
     return ResponseEntity.ok(conversationQueryService.getDistinctCustomSignatures(fileId, networkId));
   }
 
+  @GetMapping("/{fileId}/attack-options")
+  @Operation(summary = "The ATT&CK tactics and techniques this capture's IDS alerts are tagged with (#1480)")
+  public ResponseEntity<List<com.tracepcap.conversation.service.AttackConversationFilter.Option>> getAttackOptions(
+      @PathVariable UUID fileId) {
+    return ResponseEntity.ok(attackFilter.options(fileId));
+  }
+
   /** Returns the distinct Suricata IDS alert strings present for this file. */
   @GetMapping("/{fileId}/suricata-alerts")
   @Operation(summary = "List distinct Suricata IDS alerts for a file")
@@ -287,6 +306,7 @@ public class ConversationsController {
       @RequestParam(required = false) String riskTypes,
       @RequestParam(required = false) String customSignatures,
       @RequestParam(required = false) String suricataAlerts,
+      @RequestParam(required = false) String attack,
       @RequestParam(required = false) String payloadContains,
       @RequestParam(required = false) String sortBy,
       @RequestParam(required = false) String sortDir,
@@ -328,6 +348,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
     List<ConversationResponse> rows = conversationQueryService.getConversationsForExport(fileId, params);
 
     response.setContentType("text/csv");
@@ -381,6 +402,7 @@ public class ConversationsController {
       @RequestParam(required = false) String riskTypes,
       @RequestParam(required = false) String customSignatures,
       @RequestParam(required = false) String suricataAlerts,
+      @RequestParam(required = false) String attack,
       @RequestParam(required = false) String payloadContains,
       @RequestParam(required = false) String sortBy,
       @RequestParam(required = false) String sortDir,
@@ -418,6 +440,7 @@ public class ConversationsController {
             dstIp,
             outcomes,
             fragmented);
+    params = withAttack(params, fileId, attack);
 
     String filename = conversationQueryService.getBulkPcapFilename(fileId);
     response.setContentType("application/vnd.tcpdump.pcap");
@@ -429,6 +452,14 @@ public class ConversationsController {
   }
 
   /** Reconstruct the full TCP/UDP session for a conversation and decode the application payload. */
+  /** One conversation's traffic over its own time (#430): bytes each way per bucket. */
+  @GetMapping("/detail/{conversationId}/activity")
+  @Operation(summary = "A conversation's traffic over its own time, bucketed, bytes each way")
+  public ConversationActivityDto getConversationActivity(
+      @PathVariable UUID conversationId, @RequestParam(defaultValue = "60") int buckets) {
+    return activityService.activity(conversationId, buckets);
+  }
+
   @GetMapping("/detail/{conversationId}/session")
   @Operation(summary = "Reconstruct TCP/UDP session with application-layer payload decoding")
   public ResponseEntity<SessionResponse> getSession(@PathVariable UUID conversationId) {
@@ -464,58 +495,19 @@ public class ConversationsController {
     }
   }
 
-  /** Shared helper — builds a {@link ConversationFilterParams} from raw request parameters. */
-  private static ConversationFilterParams buildFilterParams(
-      String ip,
-      Integer port,
-      String protocols,
-      String l7Protocols,
-      String apps,
-      String categories,
-      Boolean hasRisks,
-      String fileTypes,
-      String riskTypes,
-      String customSignatures,
-      String suricataAlerts,
-      String payloadContains,
-      String sortBy,
-      String sortDir,
-      String search,
-      String deviceTypes,
-      String countries,
-      String srcIp,
-      String dstIp,
-      String outcomes,
-      Boolean fragmented) {
-    String resolvedIp = (ip != null) ? ip : search;
-    return ConversationFilterParams.builder()
-        .ip(resolvedIp)
-        .port(port)
-        .protocols(splitComma(protocols))
-        .l7Protocols(splitComma(l7Protocols))
-        .apps(splitComma(apps))
-        .categories(splitComma(categories))
-        .hasRisks(hasRisks)
-        .fileTypes(splitComma(fileTypes))
-        .riskTypes(splitComma(riskTypes))
-        .customSignatures(splitComma(customSignatures))
-        .suricataAlerts(splitComma(suricataAlerts))
-        .payloadContains(payloadContains)
-        .deviceTypes(splitComma(deviceTypes))
-        .countries(splitComma(countries))
-        // Blank is "no filter", not "match the empty address".
-        .srcIp(srcIp == null || srcIp.isBlank() ? null : srcIp.trim())
-        .dstIp(dstIp == null || dstIp.isBlank() ? null : dstIp.trim())
-        .outcomes(splitComma(outcomes).stream().map(o -> o.toUpperCase(java.util.Locale.ROOT)).toList())
-        .fragmented(fragmented)
-        .sortBy(sortBy)
-        .sortDir(sortDir)
-        .build();
+  private ConversationFilterParams withAttack(ConversationFilterParams params, UUID fileId, String attack) {
+    return filterQuery.withAttack(params, fileId, attack);
   }
 
-  private static List<String> splitComma(String value) {
-    if (value == null || value.isBlank()) return List.of();
-    return Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+  /** The filters from raw request parameters: {@link ConversationFilterQuery#build}. */
+  private static ConversationFilterParams buildFilterParams(
+      String ip, Integer port, String protocols, String l7Protocols, String apps, String categories, Boolean hasRisks,
+      String fileTypes, String riskTypes, String customSignatures, String suricataAlerts, String payloadContains,
+      String sortBy, String sortDir, String search, String deviceTypes, String countries, String srcIp, String dstIp,
+      String outcomes, Boolean fragmented) {
+    return ConversationFilterQuery.build(ip, port, protocols, l7Protocols, apps, categories, hasRisks, fileTypes,
+        riskTypes, customSignatures, suricataAlerts, payloadContains, sortBy, sortDir, search, deviceTypes, countries,
+        srcIp, dstIp, outcomes, fragmented);
   }
 
   /**

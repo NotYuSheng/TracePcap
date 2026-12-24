@@ -13,7 +13,7 @@ import com.tracepcap.story.dto.StoryAggregates.BeaconCandidate;
 import com.tracepcap.story.dto.StoryAggregates.Coverage;
 import com.tracepcap.story.dto.StoryAggregates.ProtocolRiskEntry;
 import com.tracepcap.story.dto.StoryAggregates.TlsAnomalySummary;
-import com.tracepcap.story.service.detector.BeaconAnalysis;
+import com.tracepcap.knowledge.contributor.BeaconAnalysis;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;

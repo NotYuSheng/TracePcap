@@ -18,7 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class FileUploadEventListener {
 
-  private final AsyncAnalysisService asyncAnalysisService;
+  private final com.tracepcap.analysis.queue.AnalysisDispatcher analysisDispatcher;
 
   /** Triggered AFTER the upload transaction commits successfully */
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -26,7 +26,7 @@ public class FileUploadEventListener {
     log.info(
         "File upload transaction committed, triggering async analysis for file: {}",
         event.getFileId());
-    asyncAnalysisService.analyzeFileAsync(event.getFileId());
+    analysisDispatcher.dispatch(event.getFileId());
     log.info("Async analysis task submitted for file: {}", event.getFileId());
   }
 }

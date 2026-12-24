@@ -18,7 +18,14 @@ import type {
   IdsAlert,
   ProtocolAnomaly,
 } from '@/types';
-import type { ConversationFacetCounts, ConversationFilters, WindowsLogon } from '../types';
+import type {
+  ConversationFacetCounts,
+  ConversationFilters,
+  LinkAnnouncement,
+  ServiceAnnouncement,
+  AttackOption,
+  WindowsLogon,
+} from '../types';
 
 // Backend response types
 interface ConversationApiResponse {
@@ -62,6 +69,8 @@ interface ConversationApiResponse {
   totalBytes: number;
   bytesSrcToDst?: number | null;
   bytesDstToSrc?: number | null;
+  packetsSrcToDst?: number | null;
+  packetsDstToSrc?: number | null;
   idsAlerts?: Array<Omit<IdsAlert, 'time'> & { time?: string | number[] | null }> | null;
   idsAlertCount?: number | null;
   anomalies?: Array<Omit<ProtocolAnomaly, 'time'> & { time?: string | number[] | null }> | null;
@@ -164,6 +173,8 @@ function transformConversation(
     bytesSrcToDst: apiData.bytesSrcToDst ?? null,
     idsAlertCount: apiData.idsAlertCount ?? null,
     bytesDstToSrc: apiData.bytesDstToSrc ?? null,
+    packetsSrcToDst: apiData.packetsSrcToDst ?? null,
+    packetsDstToSrc: apiData.packetsDstToSrc ?? null,
     anomalies: (apiData.anomalies ?? []).map((a) => ({
       ...a,
       time: a.time != null ? parseDateTime(a.time) : undefined,
@@ -308,6 +319,7 @@ export const conversationService = {
     if (filters.customSignatures.length > 0)
       params.customSignatures = filters.customSignatures.join(',');
     if (filters.suricataAlerts.length > 0) params.suricataAlerts = filters.suricataAlerts.join(',');
+    if (filters.attack?.length) params.attack = filters.attack.join(',');
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.deviceTypes = filters.deviceTypes.join(',');
     if (filters.countries && filters.countries.length > 0)
@@ -355,6 +367,7 @@ export const conversationService = {
       params.set('customSignatures', filters.customSignatures.join(','));
     if (filters.suricataAlerts.length > 0)
       params.set('suricataAlerts', filters.suricataAlerts.join(','));
+    if (filters.attack?.length) params.set('attack', filters.attack.join(','));
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.set('deviceTypes', filters.deviceTypes.join(','));
     if (filters.countries && filters.countries.length > 0)
@@ -374,9 +387,10 @@ export const conversationService = {
   },
 
   /**
-   * Build a URL for the PCAP export endpoint with the current filters.
+   * The current filters as the PCAP export's query string (no "?"), empty when nothing is
+   * filtered. An anonymised export stores it to cut the capture the same way (#1485).
    */
-  getPcapExportUrl: (fileId: string, filters: ConversationFilters): string => {
+  getFilterQuery: (filters: ConversationFilters): string => {
     const params = new URLSearchParams();
     if (filters.ip) params.set('ip', filters.ip);
     if (filters.srcIp) params.set('srcIp', filters.srcIp);
@@ -396,13 +410,21 @@ export const conversationService = {
       params.set('customSignatures', filters.customSignatures.join(','));
     if (filters.suricataAlerts.length > 0)
       params.set('suricataAlerts', filters.suricataAlerts.join(','));
+    if (filters.attack?.length) params.set('attack', filters.attack.join(','));
     if (filters.deviceTypes && filters.deviceTypes.length > 0)
       params.set('deviceTypes', filters.deviceTypes.join(','));
     if (filters.countries && filters.countries.length > 0)
       params.set('countries', filters.countries.join(','));
     if (filters.sortBy) params.set('sortBy', filters.sortBy);
     if (filters.sortBy) params.set('sortDir', filters.sortDir);
-    const qs = params.toString();
+    return params.toString();
+  },
+
+  /**
+   * Build a URL for the PCAP export endpoint with the current filters.
+   */
+  getPcapExportUrl: (fileId: string, filters: ConversationFilters): string => {
+    const qs = conversationService.getFilterQuery(filters);
     return directApiUrl(`${API_ENDPOINTS.CONVERSATIONS_PCAP_EXPORT(fileId)}${qs ? '?' + qs : ''}`);
   },
 
@@ -421,6 +443,12 @@ export const conversationService = {
   /**
    * Returns distinct Suricata IDS alert strings present in this file's conversations.
    */
+  /** The ATT&CK tactics and techniques this capture's IDS alerts carry (#1480). */
+  getAttackOptions: async (fileId: string): Promise<AttackOption[]> => {
+    const response = await apiClient.get<AttackOption[]>(`/conversations/${fileId}/attack-options`);
+    return response.data;
+  },
+
   getSuricataAlerts: async (fileId: string): Promise<string[]> => {
     const response = await apiClient.get<string[]>(`/conversations/${fileId}/suricata-alerts`);
     return response.data;
@@ -488,6 +516,18 @@ export const conversationService = {
   /** Every Windows account seen on one host, oldest first: its login timeline (#812). */
   getWindowsLogons: async (fileId: string, ip: string): Promise<WindowsLogon[]> => {
     const response = await apiClient.get<WindowsLogon[]>(API_ENDPOINTS.WINDOWS_LOGONS(fileId, ip));
+    return response.data;
+  },
+
+  /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
+  getServiceAnnouncements: async (fileId: string, ip: string): Promise<ServiceAnnouncement[]> => {
+    const response = await apiClient.get<ServiceAnnouncement[]>(API_ENDPOINTS.SERVICE_ANNOUNCEMENTS(fileId, ip));
+    return response.data;
+  },
+
+  /** What a network device on one host announced about itself over LLDP/CDP (#1459). */
+  getLinkAnnouncements: async (fileId: string, ip: string): Promise<LinkAnnouncement[]> => {
+    const response = await apiClient.get<LinkAnnouncement[]>(API_ENDPOINTS.LINK_ANNOUNCEMENTS(fileId, ip));
     return response.data;
   },
 

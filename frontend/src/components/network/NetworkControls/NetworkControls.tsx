@@ -3,10 +3,9 @@ import { useState, useEffect, useRef, type ReactNode } from 'react';
 import {
   PROTOCOL_COLORS,
   PROTOCOL_LABELS,
-  NODE_TYPE_COLORS,
   DEFAULT_EDGE_COLOR,
 } from '@/features/network/constants';
-import { DEVICE_TYPES, deviceTypeLabel, deviceTypeColor } from '@/utils/deviceType';
+import { DEVICE_TYPES, deviceTypeLabel, deviceTypeColor, deviceTypeIcon } from '@/utils/deviceType';
 import {
   getAppColor,
   getL7ProtocolColor,
@@ -919,32 +918,29 @@ export function NetworkControls({
               </div>
               <div className="modal-body">
                 <p className="text-muted small mb-3">
-                  Each node's colour is determined by the first rule that matches, in order of
-                  priority:
+                  A node's colour and icon are its <strong>Identity</strong>: what the host is, as
+                  decided from all its evidence, or as you set it. The same identity looks the same in
+                  the graph, its legend, the host details and the filters.
                 </p>
-                <ol className="ps-3" style={{ lineHeight: '2' }}>
+                <ul className="ps-3" style={{ lineHeight: '2' }}>
                   <li>
-                    <Badge className="me-2" style={{ backgroundColor: NODE_TYPE_COLORS['dns-server'], color: '#fff' }}>DNS</Badge>
-                    <Badge className="me-2" style={{ backgroundColor: NODE_TYPE_COLORS['web-server'], color: '#fff' }}>Web</Badge>
-                    <Badge className="me-2" style={{ backgroundColor: NODE_TYPE_COLORS['router'], color: '#fff' }}>Router</Badge>
-                    <strong>Specific server role</strong> — the node's dominant inbound port identifies it as a known server type (DNS, web, SSH, FTP, mail, DHCP, NTP, database, router). Each type has a fixed colour.
+                    {(['ROUTER', 'LAPTOP_DESKTOP', 'MOBILE', 'IOT', 'WEB_SERVER', 'DNS_SERVER'] as const).map(dt => (
+                      <Badge key={dt} className="me-2" style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}>
+                        <i className={`bi ${deviceTypeIcon(dt)} me-1`} aria-hidden="true" />
+                        {deviceTypeLabel(dt)}
+                      </Badge>
+                    ))}
                   </li>
                   <li>
-                    <Badge className="me-2" style={{ backgroundColor: deviceTypeColor('MOBILE'), color: '#fff' }}>Mobile</Badge>
-                    <Badge className="me-2" style={{ backgroundColor: deviceTypeColor('IOT'), color: '#fff' }}>IoT</Badge>
-                    <strong>Device classification</strong> — inferred from MAC OUI vendor lookup, TTL fingerprinting, and observed nDPI application profiles. Overrides generic node type when a non-unknown device type is detected.
+                    <strong>Services</strong>: a small badge on the node's rim shows a service it was
+                    seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop; to
+                    change what a host is, open it and override its Identity.
                   </li>
                   <li>
-                    <Badge className="me-2" style={{ backgroundColor: NODE_TYPE_COLORS['client'], color: '#fff' }}>Client</Badge>
-                    <strong>Generic node type</strong> — nodes that only initiate outbound connections with no dominant inbound port are classified as clients and shown in blue.
+                    <strong>A dashed amber ring</strong> means the evidence pointed more than one way,
+                    so the identity is a best guess.
                   </li>
-                  <li>
-                    <Badge className="me-2" style={{ backgroundColor: '#2ecc71', color: '#fff' }}>Server</Badge>
-                    <Badge className="me-2" style={{ backgroundColor: '#9b59b6', color: '#fff' }}>Both</Badge>
-                    <Badge bg="secondary" className="me-2">Other</Badge>
-                    <strong>Traffic role fallback</strong> — if no type can be determined, nodes are coloured by their observed role: green if they only receive connections (server), purple if they both send and receive (both), grey otherwise.
-                  </li>
-                </ol>
+                </ul>
               </div>
             </div>
           </div>

@@ -54,6 +54,12 @@ public class HostIdentityEvidenceDto {
   Integer ttl;
   /** Every TTL seen from this IP, lowest first (#918). */
   java.util.List<Integer> ttls;
+  /**
+   * Its passive OS guesses from its TCP SYNs and SYN-ACKs (#1487), the most confident first: one
+   * per side it was seen on. Never null, may be empty. The human's answer is the {@code host-os}
+   * override.
+   */
+  List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osGuesses;
   /** VIRTUAL_FAILOVER for a router failover pair's virtual address (#918); else null. */
   String addressKind;
   /** Why this may be more than one machine (#918); null when nothing conflicts. */

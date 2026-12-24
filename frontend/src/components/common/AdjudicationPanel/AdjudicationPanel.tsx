@@ -45,6 +45,13 @@ interface Props {
    * these options plus "Other…" (free text); when omitted they stay free-text. (#499)
    */
   labelOptions?: string[];
+  /** Where the machine verdict came from, for its badge; defaults to classification. */
+  basisNote?: string;
+  /**
+   * Whether analysts can append evidence. False for a question nothing re-adjudicates from evidence
+   * (host-os, #1487): evidence filed there would be stored and change nothing.
+   */
+  allowEvidence?: boolean;
 }
 
 /** A label input that is a dropdown of known options + "Other…" free-text, or plain text if none. */
@@ -102,7 +109,10 @@ function LabelField({
  * by `question`, so the same component serves host-identity today and any future adjudicated
  * question with no changes.
  */
-export function AdjudicationPanel({ fileId, question, entityKey, title, verdict, onChanged, labelOptions }: Props) {
+export function AdjudicationPanel({
+  fileId, question, entityKey, title, verdict, onChanged, labelOptions,
+  basisNote = 'Adjudicated from classification', allowEvidence = true,
+}: Props) {
   const [override, setOverride] = useState<AdjudicationOverride | null>(null);
   // Roles (#915): without Override an answer, the answer and its evidence stay visible, read-only.
   const canOverride = usePermission('OVERRIDE_ANSWERS');
@@ -296,8 +306,8 @@ export function AdjudicationPanel({ fileId, question, entityKey, title, verdict,
                     : verdict.basis === 'HUMAN'
                       ? 'Confirmed by an analyst'
                       : verdict.confidence != null
-                        ? `Adjudicated from classification (confidence ${verdict.confidence}%)`
-                        : 'Adjudicated from classification'
+                        ? `${basisNote} (confidence ${verdict.confidence}%)`
+                        : basisNote
               }
             >
               {(override || verdict.basis === 'HUMAN') ? '✓ ' : ''}
@@ -458,6 +468,7 @@ export function AdjudicationPanel({ fileId, question, entityKey, title, verdict,
           )}
 
           {/* Evidence trail + add */}
+          {allowEvidence && (
           <div>
             <div className="d-flex align-items-center justify-content-between">
               <span className="text-muted" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
@@ -516,6 +527,7 @@ export function AdjudicationPanel({ fileId, question, entityKey, title, verdict,
             )}
 
           </div>
+          )}
 
           {/* Add-evidence popup — shared by Identity and every per-axis panel (#499). */}
           <SideDrawer

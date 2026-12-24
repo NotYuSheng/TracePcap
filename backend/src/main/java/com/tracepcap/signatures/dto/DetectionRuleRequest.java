@@ -57,6 +57,15 @@ public class DetectionRuleRequest {
   @jakarta.validation.constraints.Max(100)
   private Integer deviceTypeWeight;
 
+  /**
+   * The MITRE ATT&CK tactic its matches show (#1481), e.g. {@code TA0011}: they then tag that tactic
+   * on the ATT&CK tab and in the conversation filter. Optional.
+   */
+  private String attackTacticId;
+
+  /** The technique under that tactic, e.g. {@code T1071}; needs the tactic. Optional. */
+  private String attackTechniqueId;
+
   /** All optional; a rule fires when every field given matches. */
   @Data
   @Builder

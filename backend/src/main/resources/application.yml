@@ -1,4 +1,15 @@
 spring:
+  mvc:
+    async:
+      # Streamed downloads (a network bundle with its captures, extracted files) run as async
+      # requests; the servlet container's 30 s default would cut a large one off mid-stream (#482).
+      request-timeout: 2h
+  # Only used with tracepcap.queue.mode=rabbitmq (#1391).
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:tracepcap}
+    password: ${RABBITMQ_PASSWORD:}
   application:
     name: tracepcap
   profiles:
@@ -113,10 +124,24 @@ management:
   endpoint:
     health:
       show-details: when-authorized
-  metrics:
-    export:
-      prometheus:
+      # /actuator/health/liveness and /readiness (#377), for Docker and Kubernetes probes. Readiness
+      # includes the database: an instance that can't reach it shouldn't be sent requests.
+      probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  health:
+    # The broker is optional (local queue by default); its listeners reconnect by themselves.
+    rabbit:
+      enabled: false
+  metrics:
+    tags:
+      application: tracepcap
 
 # Logging Configuration
 logging:
@@ -127,7 +152,8 @@ logging:
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    # The level and the logger, so log tools can tell an ERROR from a message that says "error" (#483).
+    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%logger{0}] - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
 # OpenAPI/Swagger Configuration
@@ -186,6 +212,11 @@ llm:
 
 # Application-specific Configuration
 tracepcap:
+  # Where analyses wait for a worker (#1391). `local`: this instance's own thread pool (async,
+  # below), the default and all a single instance needs. `rabbitmq`: a durable queue every
+  # instance consumes, so several share the work and a job an instance dies holding goes to another.
+  queue:
+    mode: ${QUEUE_MODE:local}
   # The story's investigation agent (#622): it tests hypotheses with the capture chat's tools
   # before the narrative is written. Caps enforced server-side; on a local 7B model each round is
   # a model call, so keep them small.
@@ -273,6 +304,34 @@ tracepcap:
     # True (the default) resolves geo from the bundled MMDB only: no ipinfo.io connectivity probe,
     # no lookups, no runtime egress. False opts in to ipinfo.io (adds ASN/org) when reachable.
     force-offline: ${GEO_FORCE_OFFLINE:true}
+  scan:
+    # A local file of known-malware SHA-256 hashes (e.g. a MalwareBazaar export), checked against
+    # every extracted file. Offline: loaded once at startup, never fetched. Empty = the check is off.
+    malware-hashlist-path: ${MALWARE_HASHLIST_PATH:}
+    clamav:
+      # Scan each extracted file with a ClamAV daemon. Off by default — clamd ships a ~300 MB
+      # signature database, so it runs as the separate, opt-in `clamav` compose service. When on but
+      # clamd is unreachable, files are stored unscanned (fail-open), never blocked.
+      enabled: ${FILE_SCAN_CLAMAV_ENABLED:false}
+      host: ${FILE_SCAN_CLAMAV_HOST:clamav}
+      port: ${FILE_SCAN_CLAMAV_PORT:3310}
+      timeout-ms: ${FILE_SCAN_CLAMAV_TIMEOUT_MS:30000}
+    yara:
+      # Operator-supplied YARA rules: a .yar/.yara file or a folder of them (searched recursively),
+      # e.g. under the config volume at /app/config/yara. Each file is test-compiled at startup and a
+      # broken one is left out. A match flags the file malicious. Empty (the default) = the scan is off.
+      rules-path: ${YARA_RULES_PATH:}
+      timeout-seconds: ${YARA_TIMEOUT_SECONDS:30}
+    virustotal:
+      # Opt-in, hash-only VirusTotal lookup: the one scanner that reaches the internet, so it's off
+      # unless both the flag and an API key are set. Sends a file's SHA-256 only, never its bytes.
+      enabled: ${FILE_SCAN_VIRUSTOTAL_ENABLED:false}
+      api-key: ${VIRUSTOTAL_API_KEY:}
+      # Engines that must flag a file before it counts as malicious.
+      min-detections: ${VIRUSTOTAL_MIN_DETECTIONS:3}
+      # The free API's limits; raise them for a premium key.
+      requests-per-minute: ${VIRUSTOTAL_REQUESTS_PER_MINUTE:4}
+      requests-per-day: ${VIRUSTOTAL_REQUESTS_PER_DAY:500}
   intelligence:
     max-clusters: ${INTELLIGENCE_MAX_CLUSTERS:60}   # Max cluster nodes returned per groupBy request
     max-edges: ${INTELLIGENCE_MAX_EDGES:200}         # Max edges returned per groupBy request

@@ -12,8 +12,18 @@ import java.util.UUID;
  */
 public interface DetectionRuleCatalog {
 
-  /** A rule as a reader sees it. {@code scope} is "global", "capture", or the network's name. */
-  record RuleSummary(String name, String severity, String description, String scope) {}
+  /**
+   * A rule as a reader sees it. {@code scope} is "global", "capture", or the network's name. The
+   * ATT&CK tactic and technique its matches show (#1481), null when it names none.
+   */
+  record RuleSummary(
+      String name, String severity, String description, String scope,
+      String attackTacticId, String attackTechniqueId) {
+
+    public RuleSummary(String name, String severity, String description, String scope) {
+      this(name, severity, description, scope, null, null);
+    }
+  }
 
   /** Rule name → summary, for the rules in effect on {@code fileId} viewed in {@code networkId} (may be null). */
   Map<String, RuleSummary> rulesInEffect(UUID fileId, UUID networkId);

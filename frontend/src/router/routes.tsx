@@ -7,8 +7,10 @@ import { AnalysisPage } from '@pages/Analysis';
 import { AnalysisOverview } from '@pages/Analysis/AnalysisOverview';
 import { ConversationPage } from '@pages/Conversation';
 import { StoryPage } from '@pages/Story';
+import { AttackPage } from '@pages/Attack/AttackPage';
+import { ArtifactsPage } from '@pages/Artifacts';
+import { HuntPage } from '@pages/Hunt';
 import { NetworkDiagramPage } from '@pages/NetworkDiagram';
-import { ExtractedFilesPage } from '@pages/ExtractedFiles';
 import { ComparePage } from '@pages/Compare/ComparePage';
 import { FileTabPage } from '@pages/Analysis/FileTabPage';
 import { NotFoundPage } from '@pages/NotFound';
@@ -55,6 +57,12 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorBoundary />,
           },
           {
+            // The ATT&CK tab (#1478): every tactic, its techniques, each host's flow.
+            path: 'attack',
+            element: <AttackPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
             // The Filter Generator is folded into Story's chat (#1161): it writes a filter and checks
             // it on the capture. Old links land on Story.
             path: 'filter-generator',
@@ -72,9 +80,21 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: 'extracted-files',
-            element: <ExtractedFilesPage />,
+            // Everything the capture revealed (#1528); Files is its first section.
+            path: 'artifacts/:section?',
+            element: <ArtifactsPage />,
             errorElement: <RouteErrorBoundary />,
+          },
+          {
+            // Group, count and pivot over the capture's facts (#1491).
+            path: 'hunt',
+            element: <HuntPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            // The Files tab moved into Artifacts (#1528). Old links and bookmarks land there.
+            path: 'extracted-files',
+            element: <Navigate to="../artifacts/files" replace />,
           },
           {
             // The Cluster tab is folded into the Overview ("Where the traffic goes" and the flows

@@ -33,7 +33,7 @@ export interface NodeData {
   /** True when this node is identified by a MAC address (pure L2 device with no IP). */
   isL2?: boolean;
   hostname?: string;
-  /** How `hostname` was discovered: dhcp | mdns | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
+  /** How `hostname` was discovered: dhcp | mdns | lldp | cdp | llmnr | nbns | ntlm | reverse_dns | tls_cert | sni | manual. */
   hostnameSource?: string;
   /** Windows sign-in username observed from this host (Kerberos AS-REQ / LDAP); person-level (#809). */
   loggedInUser?: string;
@@ -99,6 +99,12 @@ export interface NodeData {
   ghostFlags?: string[];
   /** Other addresses this device used in the capture (#same MAC): where it moved to or from. */
   moves?: { ip: string; direction: 'to' | 'from'; at: number; hostname?: string; evidence: string }[];
+  /**
+   * Set on a node standing for a device drawn once (#648, "One node per device"): the other
+   * addresses it used in the capture, and the nodes it stands in for.
+   */
+  deviceAddresses?: string[];
+  deviceMemberIds?: string[];
   /**
    * Set when this node is one of several devices that held the same address (#918 slice 2): the
    * node stands for that device's stretch only, and `ip` is the shared address. `of` is how many

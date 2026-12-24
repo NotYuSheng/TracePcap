@@ -1,0 +1,17 @@
+/* "from tshark ⓘ": where a section's numbers come from, beside its heading (SourceTag). */
+.tp-source-tag {
+  border: 1px solid var(--tp-border, #d8dce5);
+  background: var(--tp-bg-subtle, #f7f8fb);
+  color: var(--tp-text-muted, #4b5563);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.tp-source-tag:hover {
+  border-color: #5925dc;
+  color: #3b1891;
+}
+[data-theme='dark'] .tp-source-tag:hover {
+  color: #c9b8ff;
+}

@@ -86,6 +86,9 @@ public class ConversationResponse {
    * Bytes sent from {@code srcIp} to {@code dstIp} and back (#1260); null for conversations
    * analysed before they were measured. Together they make up {@code totalBytes}.
    */
+  /** Packets sent by the source and by the destination (#427); null on captures analysed before. */
+  private Long packetsSrcToDst;
+  private Long packetsDstToSrc;
   private Long bytesSrcToDst;
 
   private Long bytesDstToSrc;

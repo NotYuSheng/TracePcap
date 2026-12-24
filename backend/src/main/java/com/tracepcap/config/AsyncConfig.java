@@ -83,4 +83,54 @@ public class AsyncConfig {
   static int connectionsNeeded(int analysisConcurrency) {
     return analysisConcurrency * CONNECTIONS_PER_ANALYSIS + REQUEST_RESERVE;
   }
+
+  /**
+   * Reads Monitor snapshots' ATT&CK techniques (#1482): one thread, so captures are investigated one
+   * at a time beside the analyses. When it is full the work is dropped, never run on the caller: a
+   * request must not wait on an investigation, and the next look at the network starts it again.
+   */
+  @Bean(name = "attackTechniqueExecutor")
+  public Executor attackTechniqueExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(200);
+    executor.setThreadNamePrefix("attack-techniques-");
+    executor.setRejectedExecutionHandler((r, pool) ->
+        log.warn("ATT&CK technique queue full; dropped a refresh, the next look at the network retries it"));
+    executor.initialize();
+    return executor;
+  }
+
+  /**
+   * Reconciles Monitor networks' new-artifact events (#1536): one thread, one network at a time,
+   * beside the analyses. Full, it drops the work: the next change to the network, or the next
+   * restart, reconciles it again.
+   */
+  @Bean(name = "artifactEventExecutor")
+  public Executor artifactEventExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(200);
+    executor.setThreadNamePrefix("artifact-events-");
+    executor.setRejectedExecutionHandler((r, pool) ->
+        log.warn("Artifact event queue full; dropped a reconcile, the next change to the network retries it"));
+    executor.initialize();
+    return executor;
+  }
+
+  /**
+   * Anonymised exports (#1485): each rewrites a whole capture, so one at a time; a few may wait.
+   */
+  @Bean(name = "anonymiseExecutor")
+  public Executor anonymiseExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(1);
+    executor.setMaxPoolSize(1);
+    executor.setQueueCapacity(20);
+    executor.setThreadNamePrefix("anonymise-");
+    executor.initialize();
+    return executor;
+  }
 }

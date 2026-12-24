@@ -7,7 +7,8 @@ import lombok.Value;
 
 /** One piece of AI work: waiting for the model, running, or finished in the last 30 minutes. */
 @Value
-@Builder
+@Builder(toBuilder = true)
+@lombok.extern.jackson.Jacksonized
 public class AiJobDto {
   UUID id;
   /** What it is, e.g. {@code STORY} or {@code INSIGHTS}. */
@@ -38,6 +39,7 @@ public class AiJobDto {
 
   @Value
   @Builder
+  @lombok.extern.jackson.Jacksonized
   public static class AiJobError {
     String message;
     /** e.g. {@code CONTEXT_LENGTH_EXCEEDED}, {@code LLM_TIMEOUT}, {@code LLM_UNREACHABLE}. */

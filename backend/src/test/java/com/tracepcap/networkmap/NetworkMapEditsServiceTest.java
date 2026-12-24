@@ -33,7 +33,8 @@ class NetworkMapEditsServiceTest {
   private final PermissionService permissions = mock(PermissionService.class);
   private final AuditLogService audit = mock(AuditLogService.class);
   private final CurrentActor actor = mock(CurrentActor.class);
-  private final NetworkMapEditsService service = new NetworkMapEditsService(repo, files, permissions, audit, actor);
+  private final org.springframework.jdbc.core.JdbcTemplate jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+  private final NetworkMapEditsService service = new NetworkMapEditsService(repo, files, permissions, audit, actor, jdbc);
 
   @BeforeEach
   void setUp() {
@@ -59,6 +60,25 @@ class NetworkMapEditsServiceTest {
     verify(audit).record(eq("network-map.edit"), eq("network-map"), eq(fileId.toString()), isNull(), eq(edits));
     assertThat(r.updatedBy()).isEqualTo("alice");
     assertThat(r.edits()).isEqualTo(edits);
+  }
+
+  @Test
+  void save_keepsTheDevicesItKnew_butAuditsOnlyTheArrangement() {
+    when(repo.findById(fileId)).thenReturn(Optional.empty());
+    var placements = Map.of("10.0.0.5", "type:other:10.0.0.0/24:Servers");
+    var edits = new NetworkMapEdits(placements, java.util.List.of(), Map.of(), Map.of(),
+        java.util.List.of("10.0.0.5", "10.0.0.6"));
+    var r = service.save(fileId, edits);
+    assertThat(r.edits().known()).containsExactly("10.0.0.5", "10.0.0.6");
+    verify(audit).record(eq("network-map.edit"), eq("network-map"), eq(fileId.toString()), isNull(),
+        eq(new NetworkMapEdits(placements, java.util.List.of(), Map.of(), Map.of())));
+  }
+
+  @Test
+  void knowingDevices_isNotAnArrangement() {
+    var knownOnly = new NetworkMapEdits(Map.of(), null, null, null, java.util.List.of("10.0.0.5"));
+    assertThat(knownOnly.arranged()).isFalse();
+    assertThat(new NetworkMapEdits(Map.of("a", "b"), null, null, null).arranged()).isTrue();
   }
 
   @Test
@@ -90,6 +110,7 @@ class NetworkMapEditsServiceTest {
     assertThat(e.groups()).isEmpty();
     assertThat(e.names()).isEmpty();
     assertThat(e.notes()).isEmpty();
+    assertThat(e.known()).isEmpty();
   }
 
   @Test

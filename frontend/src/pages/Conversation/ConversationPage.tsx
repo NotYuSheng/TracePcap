@@ -4,7 +4,7 @@ import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import type { AnalysisData, Conversation, HostClassification } from '@/types';
-import type { ConversationFacetCounts, SortField } from '@/features/conversation/types';
+import type { AttackOption, ConversationFacetCounts, SortField } from '@/features/conversation/types';
 import { useConversationFilters } from '@/features/conversation/hooks/useConversationFilters';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import { clusterApi } from '@/features/cluster/services/clusterApi';
@@ -17,6 +17,7 @@ import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import { Pagination } from '@components/common/Pagination';
 import { formatIpPort } from '@/utils/formatters';
+import { AnonymisedExportDrawer } from '@components/conversation/AnonymisedExportDrawer/AnonymisedExportDrawer';
 
 /** Produces a consistent export filename: tracepcap_<base>[_<ipSuffix>]_<timestamp>.<ext> */
 function makeExportFilename(base: string, ext: string, ipSuffix?: string): string {
@@ -38,6 +39,7 @@ export const ConversationPage = () => {
   const exportPackets = usePermission('EXPORT_PACKETS');
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [showAnonymised, setShowAnonymised] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export const ConversationPage = () => {
   const [riskTypeOptions, setRiskTypeOptions] = useState<string[]>([]);
   const [customSignatureOptions, setCustomSignatureOptions] = useState<string[]>([]);
   const [suricataAlertOptions, setSuricataAlertOptions] = useState<string[]>([]);
+  const [attackOptions, setAttackOptions] = useState<AttackOption[]>([]);
   const [countryOptions, setCountryOptions] = useState<string[]>([]);
   const [facetCounts, setFacetCounts] = useState<ConversationFacetCounts | null>(null);
   const [signatureSeverities, setSignatureSeverities] = useState<Record<string, string>>({});
@@ -73,6 +76,11 @@ export const ConversationPage = () => {
         console.error(err);
         setSuricataAlertOptions([]);
       });
+    setAttackOptions([]);
+    conversationService
+      .getAttackOptions(fileId)
+      .then(setAttackOptions)
+      .catch(() => setAttackOptions([]));
     conversationService
       .getSignatureRules(fileId, filters.networkId)
       .then(rules => {
@@ -384,6 +392,14 @@ export const ConversationPage = () => {
                     <i className="bi bi-download me-1"></i>
                     Export PCAP
                   </a>
+                  <Button
+                    size="sm"
+                    variant="outline-secondary"
+                    onClick={() => setShowAnonymised(true)}
+                  >
+                    <i className="bi bi-incognito me-1" aria-hidden="true"></i>
+                    Anonymised…
+                  </Button>
                 </>
               ) : (
                 <>
@@ -413,6 +429,7 @@ export const ConversationPage = () => {
             riskTypes={riskTypeOptions}
             customSignatureOptions={customSignatureOptions}
             suricataAlertOptions={suricataAlertOptions}
+            attackOptions={attackOptions}
             signatureSeverities={signatureSeverities}
             signatureScopes={signatureScopes}
             countryOptions={countryOptions}
@@ -443,6 +460,9 @@ export const ConversationPage = () => {
                 <option value=":asc">In capture order</option>
                 <option value="startTime:desc">Newest first</option>
                 <option value="bytes:desc">Most bytes</option>
+                {/* Which way (#427): a big upload is possible exfiltration, a big download isn't. */}
+                <option value="bytesSrcToDst:desc">Most sent by the source</option>
+                <option value="bytesDstToSrc:desc">Most sent by the destination</option>
                 <option value="packets:desc">Most packets</option>
                 <option value="duration:desc">Longest</option>
                 <option value="srcIp:asc">Source address</option>
@@ -549,6 +569,13 @@ export const ConversationPage = () => {
           onClose={() => setTracerConversationId(null)}
         />
       )}
+      <AnonymisedExportDrawer
+        fileId={fileId}
+        show={showAnonymised}
+        onHide={() => setShowAnonymised(false)}
+        filterQuery={conversationService.getFilterQuery({ ...filters, sortBy: '', sortDir: 'asc' })}
+        shownCount={totalItems}
+      />
     </div>
   );
 };

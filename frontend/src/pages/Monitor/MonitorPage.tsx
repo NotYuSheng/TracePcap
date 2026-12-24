@@ -10,11 +10,14 @@ import { Alert } from '@components/common/Alert';
 import { monitorService } from '@/features/monitor/services/monitorService';
 import type { Network } from '@/features/monitor/types/monitor.types';
 import { apiClient } from '@/services/api/client';
-import { API_ENDPOINTS } from '@/services/api/endpoints';
+import { API_ENDPOINTS, MONITOR_ENDPOINTS } from '@/services/api/endpoints';
+import { directApiUrl } from '@/services/api/directUrl';
 import { markTone, matchesFilter, networkStatus, type NetworkFilter } from './networkStatus';
 import './MonitorPage.css';
 import { CreateNetworkModal } from '@/components/monitor/CreateNetworkModal/CreateNetworkModal';
 import { EditNetworkModal } from '@/components/monitor/EditNetworkModal/EditNetworkModal';
+import { ImportNetworkDrawer } from '@/components/monitor/ImportNetworkDrawer/ImportNetworkDrawer';
+import { describeImport } from '@/components/monitor/ImportNetworkDrawer/describeImport';
 
 const POLL_MS = 30_000;
 
@@ -30,9 +33,12 @@ export const MonitorPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [imported, setImported] = useState<{ id: string; text: string } | null>(null);
   const create = usePermission('NETWORK_CREATE');
   const rename = usePermission('NETWORK_SETTINGS');
   const remove = usePermission('NETWORK_DELETE');
+  const exportPackets = usePermission('EXPORT_PACKETS');
   const addCaptures = usePermission('NETWORK_CAPTURES');
   const [editNetwork, setEditNetwork] = useState<Network | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -95,7 +101,7 @@ export const MonitorPage = () => {
 
   const handleUpdate = async (name: string, description: string) => {
     if (!editNetwork) return;
-    const updated = await monitorService.updateNetwork(editNetwork.id, name, description);
+    const updated = await monitorService.updateNetwork(editNetwork.id, name, description, editNetwork.editVersion);
     setNetworks(prev => prev.map(n => (n.id === updated.id ? updated : n)));
     setEditNetwork(null);
   };
@@ -128,6 +134,15 @@ export const MonitorPage = () => {
           </p>
         </div>
         <div className="d-flex align-items-center">
+          <Button
+            type="button"
+            variant="outline-secondary"
+            className="me-2"
+            onClick={() => setShowImport(true)}
+            disabled={!create.allowed}
+          >
+            <i className="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Import
+          </Button>
           <Button type="button" variant="primary" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
             <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>New network
           </Button>
@@ -140,6 +155,24 @@ export const MonitorPage = () => {
           {error}
         </Alert>
       )}
+      {imported && (
+        <Alert variant="success" dismissible onClose={() => setImported(null)}>
+          {imported.text} <Link to={`/monitor/${imported.id}`}>Open it</Link>
+        </Alert>
+      )}
+      <ImportNetworkDrawer
+        show={showImport}
+        onHide={() => setShowImport(false)}
+        onImported={result => {
+          setShowImport(false);
+          const skipped = result.skipped.length ? ` Left out: ${result.skipped.join('; ')}.` : '';
+          setImported({
+            id: result.networkId,
+            text: `Imported “${result.name}” with ${describeImport(result)}.${skipped}`,
+          });
+          loadNetworks();
+        }}
+      />
 
       {loading ? (
         <div className="text-center py-5">
@@ -296,6 +329,26 @@ export const MonitorPage = () => {
                             <Dropdown.Menu popperConfig={{ strategy: 'fixed' }} renderOnMount>
                               <Dropdown.Item onClick={() => setEditNetwork(n)} disabled={!rename.allowed}>
                                 Rename
+                              </Dropdown.Item>
+                              <Dropdown.Item
+                                onClick={() =>
+                                  monitorService
+                                    .exportNetwork(n.id, n.name)
+                                    .catch(() => setError(`“${n.name}” couldn't be exported.`))
+                                }
+                              >
+                                Export bundle
+                                <span className="d-block small text-muted">To import on another TracePcap</span>
+                              </Dropdown.Item>
+                              <Dropdown.Item
+                                href={directApiUrl(MONITOR_ENDPOINTS.NETWORK_BUNDLE_ARCHIVE(n.id))}
+                                download
+                                disabled={!exportPackets.allowed}
+                              >
+                                Export with captures
+                                <span className="d-block small text-muted">
+                                  {exportPackets.allowed ? 'A .tar with every capture in it' : "Your roles can't export packets"}
+                                </span>
                               </Dropdown.Item>
                               <Dropdown.Item
                                 className={remove.allowed ? 'text-danger' : undefined}

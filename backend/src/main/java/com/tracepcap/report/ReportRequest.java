@@ -21,6 +21,8 @@ public class ReportRequest {
     MAP,
     /** The Story tab's narrative and findings, when written. */
     STORY,
+    /** Each MITRE ATT&CK tactic's status and its techniques, with where each tag came from (#1480). */
+    ATTACK,
     /** Where the traffic goes, flows between organisations, protocols and apps. */
     TRAFFIC,
     /** The busiest conversations and the internet hosts. */
@@ -28,7 +30,12 @@ public class ReportRequest {
     /** Files carved from the capture, when extraction ran. */
     EXTRACTED_FILES,
     /** Every flagged conversation, and how each device was classified. */
-    APPENDIX
+    APPENDIX,
+    /**
+     * Captured web pages and emails as they were shown, as text (#1490). Never in the briefing or the
+     * full report by default: it needs its own permission, and asking for it is audited.
+     */
+    RENDERED
   }
 
   /** The briefing: for someone who won't open TracePcap. */

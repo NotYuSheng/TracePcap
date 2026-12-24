@@ -14,8 +14,10 @@ import com.tracepcap.extraction.spi.ExtractedFileLookup.ExtractedFileFacts;
 import com.tracepcap.knowledge.question.DownloadsQuestion;
 import com.tracepcap.knowledge.spi.Answer;
 import com.tracepcap.knowledge.spi.CaseKnowledgeBuilder;
+import com.tracepcap.knowledge.spi.Finding;
 import com.tracepcap.knowledge.spi.Grade;
 import com.tracepcap.knowledge.spi.KnowledgeContext;
+import com.tracepcap.knowledge.spi.Severity;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -37,7 +39,7 @@ class DownloadContributorTest {
   }
 
   @SuppressWarnings("unchecked")
-  private static List<Answer> run(List<ConversationFacts> convs, List<ExtractedFileFacts> files) {
+  private static CaseKnowledgeBuilder board(List<ConversationFacts> convs, List<ExtractedFileFacts> files) {
     ConversationLookup conversations = mock(ConversationLookup.class);
     when(conversations.conversationFacts(FILE)).thenReturn(convs);
     ExtractedFileLookup lookup = mock(ExtractedFileLookup.class);
@@ -46,7 +48,11 @@ class DownloadContributorTest {
     when(provider.getIfAvailable()).thenReturn(lookup);
     CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
     new DownloadContributor(provider).contribute(KnowledgeContext.of(FILE, conversations, null, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
-    return new DownloadsQuestion().answer(board.build());
+    return board;
+  }
+
+  private static List<Answer> run(List<ConversationFacts> convs, List<ExtractedFileFacts> files) {
+    return new DownloadsQuestion().answer(board(convs, files).build());
   }
 
   @Test
@@ -147,6 +153,59 @@ class DownloadContributorTest {
                 List.of(new ExtractedFileFacts(c, "ho", "application/gzip", 27_000L, "aa", "tshark_http", false,
                     "http://know.mom-nower.com/0l6yonrds/we/ho"))))
         .isEmpty();
+  }
+
+  private static List<Finding> downloads(CaseKnowledgeBuilder board) {
+    return board.build().findingsOfCategory(DownloadContributor.DOWNLOAD);
+  }
+
+  @Test
+  void aKnownMalwareHash_isRaisedAsCriticalAndNamed() {
+    UUID c = UUID.randomUUID();
+    List<Finding> f =
+        downloads(
+            board(
+                List.of(conv(c, "10.8.15.133", "72.5.43.29", null)),
+                List.of(new ExtractedFileFacts(c, "invoice.exe", "application/x-msdownload", 159_232L,
+                    "b7aec5f7", "tshark_http", false, "http://72.5.43.29/invoice.exe",
+                    "malicious", "Known malware: Win.Trojan.WarmCookie"))));
+    assertThat(f).singleElement().satisfies(x -> {
+      assertThat(x.severity()).isEqualTo(Severity.CRITICAL);
+      assertThat(x.summary()).contains("downloaded known malware").contains("Win.Trojan.WarmCookie");
+      assertThat(x.attributes()).containsEntry("scanVerdict", "malicious")
+          .containsEntry("scanDetail", "Known malware: Win.Trojan.WarmCookie");
+    });
+  }
+
+  @Test
+  void aMaliciousHash_overridesTheTypeNameAndUpdateServerFilters() {
+    // A plain document from a Windows-update host: normally not a download at all, but a known-malware
+    // hash is authoritative and must still be raised.
+    UUID c = UUID.randomUUID();
+    List<Finding> f =
+        downloads(
+            board(
+                List.of(conv(c, "10.8.15.133", "199.232.214.172", "au.download.windowsupdate.com")),
+                List.of(new ExtractedFileFacts(c, "report.pdf", "application/pdf", 40_000L, "deadbeef",
+                    "tshark_http", false, "http://au.download.windowsupdate.com/report.pdf",
+                    "malicious", "Known-malware hash"))));
+    assertThat(f).singleElement()
+        .satisfies(x -> assertThat(x.severity()).isEqualTo(Severity.CRITICAL));
+  }
+
+  @Test
+  void aCleanVerdict_staysMedium() {
+    UUID c = UUID.randomUUID();
+    List<Finding> f =
+        downloads(
+            board(
+                List.of(conv(c, "10.8.15.133", "72.5.43.29", null)),
+                List.of(new ExtractedFileFacts(c, "tool.exe", "application/x-msdownload", 159_232L,
+                    "aa", "tshark_http", false, "http://72.5.43.29/tool.exe", "clean", null))));
+    assertThat(f).singleElement().satisfies(x -> {
+      assertThat(x.severity()).isEqualTo(Severity.MEDIUM);
+      assertThat(x.summary()).doesNotContain("known malware");
+    });
   }
 
   @Test

@@ -164,6 +164,17 @@ RULES.append({
     "dirs": ["frontend/src"],
 })
 
+RULES.append({
+    "name": "an ATT&CK tactic id written out",
+    "why": "the 14 tactics and an alert's tags have one owner, so the categories, the alerts and the"
+    " checks can't disagree about which id is which tactic (#1477)",
+    "owner": "backend common/attack/AttackMatrix (its constants; knowledge.spi.Category uses them)",
+    "pattern": re.compile(r"""["']TA00\d\d["']"""),
+    "owners": {"backend/src/main/java/com/tracepcap/common/attack/AttackMatrix.java"},
+    "exempt": set(),
+    "dirs": ["backend/src/main/java"],
+})
+
 SCAN_DIRS = ["backend/src/main/java", "frontend/src"]
 SCAN_SUFFIXES = {".java", ".ts", ".tsx"}
 

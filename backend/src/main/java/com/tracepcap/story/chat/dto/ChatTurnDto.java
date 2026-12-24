@@ -11,6 +11,7 @@ import lombok.Value;
  */
 @Value
 @Builder
+@lombok.extern.jackson.Jacksonized
 public class ChatTurnDto {
   UUID id;
   String status;
@@ -47,6 +48,7 @@ public class ChatTurnDto {
   }
 
   @Value
+  @lombok.AllArgsConstructor(onConstructor_ = @com.fasterxml.jackson.annotation.JsonCreator)
   public static class FilterDto {
     String expression;
     Integer matches;
