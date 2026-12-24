@@ -102,12 +102,12 @@ describe('Pagination', () => {
 
 describe('pageWindow', () => {
   it('lists every page when there are few', async () => {
-    const { pageWindow } = await import('../Pagination');
+    const { pageWindow } = await import('../pageWindow');
     expect(pageWindow(2, 5, 5)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('keeps the first and last pages around a window, with gaps', async () => {
-    const { pageWindow } = await import('../Pagination');
+    const { pageWindow } = await import('../pageWindow');
     expect(pageWindow(10, 20, 5)).toEqual([1, 'gap', 8, 9, 10, 11, 12, 'gap', 20]);
     expect(pageWindow(1, 20, 3)).toEqual([1, 2, 3, 4, 'gap', 20]);
     expect(pageWindow(20, 20, 3)).toEqual([1, 'gap', 17, 18, 19, 20]);

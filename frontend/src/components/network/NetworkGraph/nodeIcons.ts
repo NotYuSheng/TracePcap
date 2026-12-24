@@ -28,7 +28,7 @@ import {
   Workflow,
   type IconNode,
 } from 'lucide';
-import { iconFor } from '@components/common/Icon/Icon';
+import { iconFor } from '@components/common/Icon/icons';
 import { deviceTypeIcon } from '@/utils/deviceType';
 import { serviceRoleIcon } from '@/utils/serviceRoles';
 

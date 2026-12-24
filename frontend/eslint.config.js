@@ -31,6 +31,12 @@ export default defineConfig([
     },
   },
   {
+    // shadcn/ui's generated files export their variant helpers (buttonVariants…) next to the
+    // component; that is the library's design, and the CLI regenerates these files.
+    files: ['src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: contractRuleExemptions,
     rules: { 'no-restricted-syntax': 'off' },
   },
