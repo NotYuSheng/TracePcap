@@ -17,7 +17,7 @@ export function ChatSteps({ steps, running, elapsedMs }: { steps: ChatStep[]; ru
         onClick={() => setOpen(o => !o)}
         disabled={running}
       >
-        <i className={`bi ${shown ? 'bi-chevron-down' : 'bi-chevron-right'} me-1`} aria-hidden="true" />
+        <i className={`bi ${shown ? 'bi-chevron-down' : 'bi-chevron-right'} mr-1`} aria-hidden="true" />
         {running ? 'Looking things up…' : `Used ${steps.length} ${steps.length === 1 ? 'tool' : 'tools'} · ${secs} s`}
       </button>
       {shown && (
@@ -35,7 +35,7 @@ export function ChatSteps({ steps, running, elapsedMs }: { steps: ChatStep[]; ru
               </span>
               <span>
                 <b>{s.label}</b> <span className="chat-step-args">{stepArgs(s)}</span>
-                {s.summary && <span className="d-block text-muted">{s.summary}</span>}
+                {s.summary && <span className="block text-muted-foreground">{s.summary}</span>}
               </span>
             </li>
           ))}

@@ -30,12 +30,12 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
   rowTone: row => (row.resolvable ? undefined : 'danger'),
 
   columns: [
-    { header: 'Domain', slot: 'title', cell: row => <span className="font-monospace">{row.queryName}</span> },
+    { header: 'Domain', slot: 'title', cell: row => <span className="font-mono">{row.queryName}</span> },
     { header: 'Type', cell: row => row.queryType ?? '—' },
     {
       header: 'Response',
       cell: row => (
-        <span className={row.resolvable ? 'text-success' : 'text-danger fw-semibold'}>
+        <span className={row.resolvable ? 'text-success' : 'text-destructive font-semibold'}>
           {row.responseCode ?? '—'}
         </span>
       ),
@@ -46,7 +46,7 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
         row.resolvedIps.length > 0 ? (
           <IpList ips={row.resolvedIps} />
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted-foreground">—</span>
         ),
     },
     { header: 'Count', slot: 'aside', cell: row => `×${row.queryCount.toLocaleString()}` },
@@ -60,10 +60,10 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
             title="View this DNS response packet"
             onClick={() => ctx.openPacket(row.frame!)}
           >
-            #{row.frame}<i className="bi bi-box-arrow-up-right ms-1" aria-hidden="true" />
+            #{row.frame}<i className="bi bi-box-arrow-up-right ml-1" aria-hidden="true" />
           </button>
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted-foreground">—</span>
         ),
     },
   ],

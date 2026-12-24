@@ -62,7 +62,7 @@ function AboutButton() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About what devices announce"
       >
@@ -75,8 +75,8 @@ function AboutButton() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="col-4 fw-normal text-muted">{label}</dt>
-      <dd className="col-8 mb-1 text-break">{children}</dd>
+      <dt className="col-span-4 font-normal text-muted-foreground">{label}</dt>
+      <dd className="col-span-8 mb-1 break-words">{children}</dd>
     </>
   );
 }
@@ -93,19 +93,19 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
     )
     .slice(0, MAX_DETAILS);
   return (
-    <div className="mb-3" data-testid="service-announcement">
-      <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+    <div className="mb-4" data-testid="service-announcement">
+      <div className="flex items-center gap-2 mb-1 flex-wrap">
         <Badge variant="secondary">{a.protocol}</Badge>
         {a.kind && (
-          <Badge variant="light" className="border fw-normal">
+          <Badge variant="light" className="border font-normal">
             {a.kind}
           </Badge>
         )}
-        {a.name && <strong className="text-break">{a.name}</strong>}
+        {a.name && <strong className="break-words">{a.name}</strong>}
       </div>
       {a.protocol === 'SNMP' && (a.details?.community || a.details?.['set-requests']) && (
-        <p className="small text-warning-emphasis mb-1" data-testid="snmp-warning">
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+        <p className="text-sm text-amber-700 dark:text-amber-300 mb-1" data-testid="snmp-warning">
+          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
           {[
             a.details?.['set-requests'] ? 'Something wrote to it over SNMP' : null,
             a.details?.community ? 'its community string travels in clear text (v1/v2c)' : null,
@@ -115,7 +115,7 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
           .
         </p>
       )}
-      <dl className="row small mb-0">
+      <dl className="grid grid-cols-12 gap-x-6 text-sm mb-0">
         {a.model && (
           <Row
             label={
@@ -136,7 +136,7 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
             }
           >
             {a.services.map(s => (
-              <code key={s} className="me-2">
+              <code key={s} className="mr-2">
                 {s}
               </code>
             ))}
@@ -183,8 +183,8 @@ export function ServiceAnnouncementSection({ fileId, ip }: Props) {
   const items = read?.ip === ip && read.fileId === fileId ? read.items : [];
   if (items.length === 0) return null;
   return (
-    <div className="mb-4" data-testid="host-service-announcements">
-      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
+    <div className="mb-6" data-testid="host-service-announcements">
+      <h6 className="border-b pb-1 mb-2 flex items-center">
         What it advertises
         <AboutButton />
       </h6>

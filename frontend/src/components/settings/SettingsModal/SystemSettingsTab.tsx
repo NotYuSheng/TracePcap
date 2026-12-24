@@ -53,37 +53,37 @@ function SettingRow({
   const [open, setOpen] = useState(false);
   const detailId = `setting-detail-${setting.key}`;
   return (
-    <li className="border-bottom py-1">
+    <li className="border-b py-1">
       <button
         type="button"
-        className="btn btn-link text-start text-decoration-none w-100 p-1 d-flex justify-content-between gap-3"
+        className="btn btn-link text-left no-underline w-full p-1 flex justify-between gap-4"
         style={{ opacity: setting.editable ? 1 : 0.6, color: 'inherit' }}
         aria-expanded={open}
         aria-controls={detailId}
         onClick={() => setOpen(o => !o)}
       >
         <span>
-          {!setting.editable && <i className="bi bi-lock me-1 text-muted" aria-hidden="true"></i>}
+          {!setting.editable && <i className="bi bi-lock mr-1 text-muted-foreground" aria-hidden="true"></i>}
           {setting.label}
           {setting.overridden && (
-            <span className="badge bg-info-subtle text-info-emphasis ms-2">changed in the app</span>
+            <span className="badge bg-sky-500/10 text-sky-700 dark:text-sky-300 ml-2">changed in the app</span>
           )}
         </span>
-        <span className="font-monospace small text-truncate" style={{ maxWidth: '45%' }}>
+        <span className="font-mono text-sm truncate" style={{ maxWidth: '45%' }}>
           {shownValue(setting)}
         </span>
       </button>
       {open && (
-        <div id={detailId} className="small ps-4 pe-2 pb-2">
+        <div id={detailId} className="text-sm pl-6 pr-2 pb-2">
           {setting.lockedReason && (
             <p className="mb-1">
               <strong>Why you can't change it here:</strong> {setting.lockedReason}
             </p>
           )}
-          {setting.description && <p className="text-muted mb-1">{setting.description}</p>}
+          {setting.description && <p className="text-muted-foreground mb-1">{setting.description}</p>}
           {setting.inAppEditable && (
             <p className="mb-1">
-              The deployment sets <span className="font-monospace">{setting.deployValue}</span>
+              The deployment sets <span className="font-mono">{setting.deployValue}</span>
               {setting.overridden ? '; the value above was changed in the app.' : '.'}
               {setting.takesEffect && <> Takes effect: {setting.takesEffect}</>}
             </p>
@@ -93,12 +93,12 @@ function SettingRow({
               Change…
             </Button>
           )}
-          <div className="text-muted">
-            <span className="font-monospace">{setting.key}</span>
+          <div className="text-muted-foreground">
+            <span className="font-mono">{setting.key}</span>
             {setting.defaultValue && (
               <>
                 {' '}
-                · default <span className="font-monospace">{setting.defaultValue}</span>
+                · default <span className="font-mono">{setting.defaultValue}</span>
               </>
             )}
           </div>
@@ -148,11 +148,11 @@ export function SystemSettingsTab() {
     );
   }, [settings, search]);
 
-  if (error) return <p className="text-danger small">Couldn't load the system settings.</p>;
+  if (error) return <p className="text-destructive text-sm">Couldn't load the system settings.</p>;
   if (!settings) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -160,15 +160,15 @@ export function SystemSettingsTab() {
 
   return (
     <div>
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         These apply to everyone using this install. Most are set when TracePcap is deployed;
         retention, detection thresholds and the LLM connection can also be changed here, if you have
         permission. Click any setting to see more.
       </p>
-      <SuricataRulesetNote className="mb-3" />
+      <SuricataRulesetNote className="mb-4" />
       <Input
         type="search"
-        className="h-8 text-sm mb-3"
+        className="h-8 text-sm mb-4"
         placeholder="Search settings…"
         aria-label="Search settings"
         value={search}
@@ -178,14 +178,14 @@ export function SystemSettingsTab() {
         const rows = filtered.filter(s => s.group === g.key);
         if (rows.length === 0) return null;
         return (
-          <section key={g.key} className="mb-3">
+          <section key={g.key} className="mb-4">
             <h6 className="mb-0">{g.title}</h6>
-            <p className="small text-muted mb-1">{g.blurb}</p>
+            <p className="text-sm text-muted-foreground mb-1">{g.blurb}</p>
             {g.key === 'LLM' && (
-              <div className="mb-2 d-flex flex-wrap gap-2 align-items-start">
+              <div className="mb-2 flex flex-wrap gap-2 items-start">
                 {canConnect && (
                   <Button size="sm" onClick={() => setConnecting(true)}>
-                    <i className="bi bi-hdd-network me-1" aria-hidden="true" />
+                    <i className="bi bi-hdd-network mr-1" aria-hidden="true" />
                     Change connection…
                   </Button>
                 )}
@@ -210,7 +210,7 @@ export function SystemSettingsTab() {
           </section>
         );
       })}
-      {filtered.length === 0 && <p className="small text-muted">No settings match "{search}".</p>}
+      {filtered.length === 0 && <p className="text-sm text-muted-foreground">No settings match "{search}".</p>}
       {connecting && (
         <LlmConnectionDrawer
           settings={settings}

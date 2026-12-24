@@ -66,14 +66,14 @@ export function SubnetDetailModal({
       onHide={onClose}
       title={
         <>
-          <i className="bi bi-diagram-2 me-2" />
-          <span className="font-monospace">{subnet.cidr}</span>
+          <i className="bi bi-diagram-2 mr-2" />
+          <span className="font-mono">{subnet.cidr}</span>
           {subnet.source === 'AUTO' ? (
-            <Badge variant="info" className="ms-2" style={{ fontSize: '0.6rem' }}>
+            <Badge variant="info" className="ml-2" style={{ fontSize: '0.6rem' }}>
               Detected
             </Badge>
           ) : (
-            <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.6rem' }}>
+            <Badge variant="secondary" className="ml-2" style={{ fontSize: '0.6rem' }}>
               Manual
             </Badge>
           )}
@@ -84,17 +84,17 @@ export function SubnetDetailModal({
     >
       {/* ── Overlap warning (possible two networks sharing this CIDR) ──── */}
       {overlap && (
-        <Alert variant="danger" className="p-2 mb-3 small">
-          <div className="d-flex align-items-start gap-2">
-            <i className="bi bi-diagram-3-fill mt-1 flex-shrink-0" />
+        <Alert variant="danger" className="p-2 mb-4 text-sm">
+          <div className="flex items-start gap-2">
+            <i className="bi bi-diagram-3-fill mt-1 shrink-0" />
             <div>
               <strong>Possible overlapping networks.</strong> In snapshot{' '}
               <strong>{overlap.snapshotOrder + 1}</strong> ({overlap.snapshotFileName}),{' '}
-              <code className="font-monospace">{overlap.conflictingIp}</code> is claimed by{' '}
+              <code className="font-mono">{overlap.conflictingIp}</code> is claimed by{' '}
               <strong>{overlap.macs.length}</strong> different MACs — which usually means two
               separate L2 networks are reusing this range. Labels and composition for this subnet
               may be blending both.
-              <ul className="mb-0 mt-1 ps-3 font-monospace">
+              <ul className="mb-0 mt-1 pl-4 font-mono">
                 {overlap.macs.map(m => (
                   <li key={m}>{m}</li>
                 ))}
@@ -106,21 +106,21 @@ export function SubnetDetailModal({
 
       {/* ── Present-day label (read-only) ─────────────────────────────── */}
       <div className="mb-2">
-        <h6 className="border-bottom pb-1 mb-2">
+        <h6 className="border-b pb-1 mb-2">
           Label{' '}
-          <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>
+          <span className="text-muted-foreground font-normal" style={{ fontSize: '0.75rem' }}>
             · present-day (latest snapshot)
           </span>
         </h6>
         {staleSince && (
-          <Alert variant="warning" className="p-2 mb-2 small">
-            <div className="d-flex align-items-start gap-2">
-              <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" />
+          <Alert variant="warning" className="p-2 mb-2 text-sm">
+            <div className="flex items-start gap-2">
+              <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
               <div>
                 <strong>This label may be stale.</strong> The subnet's composition has drifted since
                 it was labelled.
                 {staleFields.length > 0 && (
-                  <ul className="mb-0 mt-1 ps-3">
+                  <ul className="mb-0 mt-1 pl-4">
                     {staleFields.slice(0, 6).map((f, i) => (
                       <li key={i}>{f}</li>
                     ))}
@@ -140,12 +140,12 @@ export function SubnetDetailModal({
               >
                 {dismissing ? (
                   <>
-                    <Spinner size="sm" className="me-1" />
+                    <Spinner size="sm" className="mr-1" />
                     Dismissing…
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-check-lg me-1" />
+                    <i className="bi bi-check-lg mr-1" />
                     Dismiss — label is still correct
                   </>
                 )}
@@ -154,19 +154,19 @@ export function SubnetDetailModal({
           </Alert>
         )}
         {presentDayLabel ? (
-          <div className="p-2 rounded small bg-light">
-            <div className="fw-semibold">
+          <div className="p-2 rounded text-sm bg-muted">
+            <div className="font-semibold">
               {presentDayLabel}
               {staleSince && (
-                <Badge variant="warning" className="ms-2" style={{ fontSize: '0.6rem' }}>
-                  <i className="bi bi-exclamation-triangle me-1" />
+                <Badge variant="warning" className="ml-2" style={{ fontSize: '0.6rem' }}>
+                  <i className="bi bi-exclamation-triangle mr-1" />
                   Stale
                 </Badge>
               )}
             </div>
           </div>
         ) : (
-          <p className="text-muted small fst-italic mb-0">
+          <p className="text-muted-foreground text-sm italic mb-0">
             No label assigned. Set one per snapshot in the history below.
           </p>
         )}

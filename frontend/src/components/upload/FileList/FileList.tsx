@@ -391,7 +391,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         />
       </div>
       <div className="captures-filters">
-        <div role="group" aria-label="Show" className="d-flex flex-wrap gap-2">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
           {(Object.keys(FILTER_LABELS) as CaptureFilter[]).map(k => (
             <button
               key={k}
@@ -424,7 +424,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
       {keepError && (
         <Alert
           variant="warning"
-          className="py-2 small"
+          className="py-2 text-sm"
           onClose={() => setKeepError(null)}
           dismissible
         >
@@ -433,12 +433,12 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
       )}
 
       {loading ? (
-        <div className="text-center text-muted py-4">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-center text-muted-foreground py-6">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Loading captures…
         </div>
       ) : files.length === 0 ? (
-        <p className="text-center text-muted py-4 mb-0">
+        <p className="text-center text-muted-foreground py-6 mb-0">
           {query || filter !== 'all'
             ? 'No captures match.'
             : 'No captures yet. Drop one in the panel to start.'}
@@ -461,7 +461,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                   Status
                 </th>
                 <th scope="col">
-                  <span className="visually-hidden">Actions</span>
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
@@ -523,7 +523,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                           className={
                             file.uploadedBy && file.uploadedBy !== SYSTEM_ACTOR
                               ? undefined
-                              : 'text-muted'
+                              : 'text-muted-foreground'
                           }
                         >
                           {' · '}
@@ -559,7 +559,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         <div className="captures-meta">deleted in {expiresIn(expiry - now)}</div>
                       )}
                     </td>
-                    <td className="text-end text-nowrap">
+                    <td className="text-right whitespace-nowrap">
                       {/* The capture's name opens it; a button here only when there's something else to do. */}
                       {status.key === 'expiring' && keep.allowed && (
                         <Button
@@ -642,7 +642,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                           >
                             Delete
                             {!canDelete(file) && (
-                              <span className="d-block small text-muted">
+                              <span className="block text-sm text-muted-foreground">
                                 {file.uploadedBy && file.uploadedBy !== me?.username
                                   ? `Uploaded by ${file.uploadedBy}: your roles can't delete it`
                                   : "Your roles can't delete it"}
@@ -699,7 +699,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             Delete {selectedCount}
           </Button>
           {selectedCount < 2 && (
-            <span className="small opacity-75">Pick two or more to compare or merge.</span>
+            <span className="text-sm opacity-75">Pick two or more to compare or merge.</span>
           )}
           <button type="button" className="captures-clear" onClick={() => setSelected(new Map())}>
             Clear
@@ -781,7 +781,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
               Cancel
             </Button>
             <Button type="button" onClick={doMerge} disabled={merging || !mergeName.trim()}>
-              {merging && <Spinner animation="border" size="sm" className="me-2" />}
+              {merging && <Spinner animation="border" size="sm" className="mr-2" />}
               Merge and analyse
             </Button>
           </>
@@ -792,7 +792,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             {mergeError}
           </Alert>
         )}
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           The packets of all of them go into one new capture, which is then analysed. The originals
           stay as they are. To look at them side by side instead, use Compare.
         </p>

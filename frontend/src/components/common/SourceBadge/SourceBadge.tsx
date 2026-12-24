@@ -32,7 +32,7 @@ export const SourceBadge = ({ source, info }: SourceBadgeProps) => {
       placement="top"
       overlay={
         <div id={popoverId} style={{ maxWidth: 280 }} className="popover-card">
-          <div className="popover-card-body small">{entry.tooltip}</div>
+          <div className="popover-card-body text-sm">{entry.tooltip}</div>
         </div>
       }
     >

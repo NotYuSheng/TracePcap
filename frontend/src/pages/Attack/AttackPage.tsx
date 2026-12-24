@@ -26,7 +26,7 @@ function AboutSources() {
       docsAnchor="att-ck-techniques"
     >
       <p className="mb-2">Each technique says where its tag came from:</p>
-      <ul className="mb-2 ps-3">
+      <ul className="mb-2 pl-4">
         <li>
           <b>Rule author</b>: the IDS rule&apos;s own ATT&amp;CK metadata.
         </li>
@@ -47,7 +47,7 @@ function AboutSources() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About ATT&CK tags"
       >
@@ -120,8 +120,8 @@ function AttackView({ fileId }: { fileId?: string }) {
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!tactics) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Reading the capture…
       </div>
     );
@@ -137,10 +137,10 @@ function AttackView({ fileId }: { fileId?: string }) {
   const summary = summarise(tactics);
 
   return (
-    <div className="d-flex flex-column gap-4" data-testid="attack-page">
+    <div className="flex flex-col gap-6" data-testid="attack-page">
       <div>
-        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-          <h2 className="h4 mb-0 d-flex align-items-center">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
+          <h2 className="h4 mb-0 flex items-center">
             MITRE ATT&amp;CK
             <AboutSources />
           </h2>
@@ -148,22 +148,22 @@ function AttackView({ fileId }: { fileId?: string }) {
             variant="outline"
             type="button"
             size="sm"
-            className="ms-auto"
+            className="ml-auto"
             disabled={exporting}
             onClick={exportLayer}
           >
-            <i className="bi bi-download me-1" aria-hidden="true" />
+            <i className="bi bi-download mr-1" aria-hidden="true" />
             Navigator layer
           </Button>
         </div>
-        {exportError && <p className="small text-danger mb-1">{exportError}</p>}
-        <p className="text-muted small mb-0">
+        {exportError && <p className="text-sm text-destructive mb-1">{exportError}</p>}
+        <p className="text-muted-foreground text-sm mb-0">
           What this capture shows of an attack, tactic by tactic: {summary}. Every technique says
           where its tag came from.
         </p>
       </div>
 
-      <section className="d-flex flex-column gap-3" aria-labelledby="attack-tactics-h">
+      <section className="flex flex-col gap-4" aria-labelledby="attack-tactics-h">
         <h3 id="attack-tactics-h" className="h6 mb-0">
           Tactics
         </h3>
@@ -178,24 +178,24 @@ function AttackView({ fileId }: { fileId?: string }) {
         </div>
       </section>
 
-      <section className="d-flex flex-column gap-3" aria-labelledby="attack-flow-h">
+      <section className="flex flex-col gap-4" aria-labelledby="attack-flow-h">
         <h3 id="attack-flow-h" className="h6 mb-0">
           Attack flow
         </h3>
-        <p className="small text-muted mb-0">
+        <p className="text-sm text-muted-foreground mb-0">
           The tactics one host took part in, earliest first, from its IDS alerts and the checks that
           name it.
         </p>
         {flows ? (
           <AttackFlowTimeline flows={flows} host={host} onHost={setHost} tactics={tactics} />
         ) : (
-          <p className="small text-muted mb-0" data-testid="attack-flow-missing">
+          <p className="text-sm text-muted-foreground mb-0" data-testid="attack-flow-missing">
             Couldn&apos;t read the attack flow for this capture.
           </p>
         )}
       </section>
 
-      <p className="small text-muted mb-0">
+      <p className="text-sm text-muted-foreground mb-0">
         The story tells what happened; this tab lists it by tactic. See the{' '}
         <Link to={`/analysis/${fileId}/story`}>Story</Link>.
       </p>

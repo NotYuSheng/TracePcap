@@ -385,26 +385,26 @@ export const ComparePage = () => {
             justifyContent: 'center',
           }}
         >
-          <Card className="shadow-lg p-4 text-center" style={{ minWidth: 320 }}>
-            <Spinner animation="border" className="text-primary mb-3" />
+          <Card className="shadow-lg p-6 text-center" style={{ minWidth: 320 }}>
+            <Spinner animation="border" className="text-primary mb-4" />
             <h6 className="mb-1">Generating Report</h6>
-            <p className="text-muted small mb-0">{reportStep}</p>
-            <p className="text-muted small mt-1">This may take up to 60 seconds.</p>
+            <p className="text-muted-foreground text-sm mb-0">{reportStep}</p>
+            <p className="text-muted-foreground text-sm mt-1">This may take up to 60 seconds.</p>
           </Card>
         </div>
       )}
 
       {/* Back link + header */}
-      <div className="d-flex align-items-center gap-3 mb-3">
-        <Link to="/" className="text-muted text-decoration-none small">
-          <i className="bi bi-arrow-left me-1" />
+      <div className="flex items-center gap-4 mb-4">
+        <Link to="/" className="text-muted-foreground no-underline text-sm">
+          <i className="bi bi-arrow-left mr-1" />
           Back
         </Link>
-        <h4 className="mb-0 flex-grow-1">
-          <i className="bi bi-diagram-3 me-2" />
+        <h4 className="mb-0 grow">
+          <i className="bi bi-diagram-3 mr-2" />
           Compare Topology
         </h4>
-        <div className="d-flex flex-column align-items-end gap-1">
+        <div className="flex flex-col items-end gap-1">
           <Button
             variant="outline"
             size="sm"
@@ -413,23 +413,23 @@ export const ComparePage = () => {
           >
             {reportLoading ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Generating report…
               </>
             ) : (
               <>
-                <i className="bi bi-file-earmark-pdf me-2"></i>
+                <i className="bi bi-file-earmark-pdf mr-2"></i>
                 Download Report
               </>
             )}
           </Button>
           <PermissionLock action="DOWNLOAD_REPORT" />
-          {reportError && <small className="text-danger">{reportError}</small>}
+          {reportError && <small className="text-destructive">{reportError}</small>}
         </div>
       </div>
 
       {/* File labels row */}
-      <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
         {labels.map((label, i) => (
           <span key={label}>
             <Badge
@@ -438,21 +438,21 @@ export const ComparePage = () => {
                 backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
               }}
             >
-              <i className="bi bi-file-earmark-binary me-1" />
+              <i className="bi bi-file-earmark-binary mr-1" />
               {label}
             </Badge>
-            {i < labels.length - 1 && <span className="text-muted small ms-2">vs</span>}
+            {i < labels.length - 1 && <span className="text-muted-foreground text-sm ml-2">vs</span>}
           </span>
         ))}
       </div>
 
       {/* Per-file stats — one column per file, wraps naturally */}
-      <Card className="mb-3">
+      <Card className="mb-4">
         <CardHeader>
           <strong>Comparison Overview</strong>
         </CardHeader>
-        <CardContent className="py-2 px-3">
-          <div className="d-flex flex-wrap gap-3">
+        <CardContent className="py-2 px-4">
+          <div className="flex flex-wrap gap-4">
             {perFileStats.map(({ label, stats }, i) => (
               <div key={label} style={{ minWidth: 200 }}>
                 <div className="mb-2">
@@ -465,7 +465,7 @@ export const ComparePage = () => {
                     {label}
                   </Badge>
                 </div>
-                <div className="d-flex gap-2 flex-wrap">
+                <div className="flex gap-2 flex-wrap">
                   {[
                     { name: 'Nodes', value: stats.totalNodes.toLocaleString() },
                     { name: 'Connections', value: stats.totalEdges.toLocaleString() },
@@ -489,7 +489,7 @@ export const ComparePage = () => {
               </div>
             ))}
           </div>
-          <div className="mt-2 text-muted small">
+          <div className="mt-2 text-muted-foreground text-sm">
             {filteredNodes.length} nodes · {filteredEdges.length} connections shown
           </div>
         </CardContent>
@@ -504,9 +504,9 @@ export const ComparePage = () => {
             setCustomInput('');
           };
           return (
-            <Alert variant="info" className="mb-3">
-              <div className="d-flex align-items-start gap-2 flex-wrap">
-                <div className="flex-grow-1">
+            <Alert variant="info" className="mb-4">
+              <div className="flex items-start gap-2 flex-wrap">
+                <div className="grow">
                   <div>
                     {hiddenNodes > 0 ? (
                       <>
@@ -521,8 +521,8 @@ export const ComparePage = () => {
                       </>
                     )}
                   </div>
-                  <div className="d-flex align-items-center gap-2 mt-2 flex-wrap">
-                    <span className="text-muted small fw-semibold me-1">Show:</span>
+                  <div className="flex items-center gap-2 mt-2 flex-wrap">
+                    <span className="text-muted-foreground text-sm font-semibold mr-1">Show:</span>
                     {presets.map(p => (
                       <Button
                         key={p}
@@ -542,7 +542,7 @@ export const ComparePage = () => {
                     >
                       All {totalNodes}
                     </Button>
-                    <span className="text-muted small ms-2 me-1">or</span>
+                    <span className="text-muted-foreground text-sm ml-2 mr-1">or</span>
                     <div className="input-group input-group-sm" style={{ width: 120 }}>
                       <Input
                         type="number"
@@ -564,7 +564,7 @@ export const ComparePage = () => {
         })()}
 
       {/* Filters */}
-      <div className="mb-3">
+      <div className="mb-4">
         <NetworkControls
           activeLegendProtocols={activeLegendProtocols}
           onLegendProtocolClick={toggleLegendProtocol}
@@ -615,8 +615,8 @@ export const ComparePage = () => {
       </div>
 
       {/* Source toggle pills */}
-      <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
-        <span className="small text-muted">Show:</span>
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <span className="text-sm text-muted-foreground">Show:</span>
         {labels.map((label, i) => {
           const color = SOURCE_COLORS[i % SOURCE_COLORS.length];
           const hidden = hiddenSources.has(label);
@@ -632,22 +632,22 @@ export const ComparePage = () => {
               onClick={() => toggleSource(label)}
               title={hidden ? `Show ${label}` : `Hide ${label}`}
             >
-              <i className={`bi ${hidden ? 'bi-eye-slash' : 'bi-eye'} me-1`} />
+              <i className={`bi ${hidden ? 'bi-eye-slash' : 'bi-eye'} mr-1`} />
               {label}
             </Button>
           );
         })}
-        <span className="small text-muted ms-3">
-          <i className="bi bi-layers-fill me-1" />
+        <span className="text-sm text-muted-foreground ml-4">
+          <i className="bi bi-layers-fill mr-1" />
           Layered badge = present in multiple files
         </span>
       </div>
 
       {/* Graph */}
-      <div className="row">
-        <div className="col-12">
+      <div className="grid grid-cols-12 gap-x-6">
+        <div className="col-span-12">
           <Card ref={graphCardRef}>
-            <CardHeader className="d-flex justify-content-between align-items-center">
+            <CardHeader className="flex justify-between items-center">
               <strong>Topology Diagram</strong>
               <FullscreenToggle
                 isFullscreen={isFullscreen}

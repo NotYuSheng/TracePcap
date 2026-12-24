@@ -128,9 +128,9 @@ export function HostOccupancySection({
   };
 
   return (
-    <div className="mb-4" data-testid="host-occupancy">
-      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
-        <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
+    <div className="mb-6" data-testid="host-occupancy">
+      <h6 className="border-b pb-1 mb-2 flex items-center">
+        <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
           {multiple
             ? `Devices on this address (${data.occupancies.length})`
             : 'Devices on this address'}
@@ -138,7 +138,7 @@ export function HostOccupancySection({
         <button
           type="button"
           aria-label="How devices on an address are worked out"
-          className="btn btn-link p-0 ms-1 text-muted"
+          className="btn btn-link p-0 ml-1 text-muted-foreground"
           style={{ fontSize: '0.8rem', lineHeight: 1 }}
           onClick={() => setInfoOpen(true)}
         >
@@ -158,7 +158,7 @@ export function HostOccupancySection({
                 <strong>{o.network ? `On ${o.network}` : range(o)}</strong>
                 {focusIdx === o.idx && (
                   <span
-                    className="badge bg-primary-subtle text-primary-emphasis ms-2"
+                    className="badge bg-primary/10 text-primary ml-2"
                     data-testid="occupancy-this-node"
                   >
                     {focusLabel}
@@ -167,7 +167,7 @@ export function HostOccupancySection({
                 {onSelect && focusIdx !== o.idx && (
                   <button
                     type="button"
-                    className="btn btn-link p-0 ms-2 align-baseline"
+                    className="btn btn-link p-0 ml-2 align-baseline"
                     style={{ fontSize: '0.75rem' }}
                     onClick={() => onSelect(o, deviceKey(ip, o))}
                   >
@@ -177,30 +177,30 @@ export function HostOccupancySection({
               </div>
               {verdictLine(o) && (
                 <div data-testid="occupancy-verdict">
-                  <i className="bi bi-cpu me-1 text-muted" aria-hidden="true" />
+                  <i className="bi bi-cpu mr-1 text-muted-foreground" aria-hidden="true" />
                   {verdictLine(o)}
                 </div>
               )}
               <div>
                 {o.mac ? (
-                  <span className="font-monospace">{o.mac}</span>
+                  <span className="font-mono">{o.mac}</span>
                 ) : (
-                  <span className="text-muted">MAC unknown</span>
+                  <span className="text-muted-foreground">MAC unknown</span>
                 )}
                 {o.hostname && <> · {o.hostname}</>}
                 {' · '}
                 {o.conversations} conversation{o.conversations === 1 ? '' : 's'}
               </div>
               {o.startEvidence && (
-                <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                <div className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
                   {o.startSource === 'manual' && (
-                    <i className="bi bi-person me-1" aria-hidden="true" />
+                    <i className="bi bi-person mr-1" aria-hidden="true" />
                   )}
                   {o.startEvidence}
                   {o.automatic && data.canEdit && (
                     <button
                       type="button"
-                      className="btn btn-link p-0 ms-2 align-baseline"
+                      className="btn btn-link p-0 ml-2 align-baseline"
                       style={{ fontSize: '0.72rem' }}
                       onClick={() => {
                         setActionError(null);
@@ -216,7 +216,7 @@ export function HostOccupancySection({
           ))}
         </ol>
       ) : (
-        <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
+        <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
           {data.networks && data.networks.length > 1 ? (
             <>
               A different machine on each of {data.networks.length} networks that share this range:{' '}
@@ -239,13 +239,13 @@ export function HostOccupancySection({
           data-testid="occupancy-decisions"
         >
           {data.decisions.map(d => (
-            <li key={d.id} className="text-muted">
+            <li key={d.id} className="text-muted-foreground">
               {d.action === 'split' ? 'Split' : 'Merged'} at {fmt(d.at)}
               {d.actor && <> by {d.actor}</>}: {d.reason}
               {data.canEdit && (
                 <button
                   type="button"
-                  className="btn btn-link p-0 ms-2 align-baseline"
+                  className="btn btn-link p-0 ml-2 align-baseline"
                   style={{ fontSize: '0.72rem' }}
                   onClick={() => undo(d.id)}
                 >
@@ -258,7 +258,7 @@ export function HostOccupancySection({
       )}
 
       {actionError && (
-        <Alert variant="danger" className="py-1 small mb-2">
+        <Alert variant="danger" className="py-1 text-sm mb-2">
           {actionError}
         </Alert>
       )}
@@ -273,12 +273,12 @@ export function HostOccupancySection({
             setSplitOpen(true);
           }}
         >
-          <i className="bi bi-scissors me-1" aria-hidden="true" />
+          <i className="bi bi-scissors mr-1" aria-hidden="true" />
           Split by time…
         </Button>
       )}
       {!data.canEdit && data.editReason && (
-        <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+        <div className="text-muted-foreground mt-1" style={{ fontSize: '0.7rem' }}>
           {data.editReason}
         </div>
       )}
@@ -410,8 +410,8 @@ function SplitModal({
           From the time you pick, this address is treated as a different device. Labels, roles and
           evidence already on the device stay with the part before that time.
         </p>
-        <div className="mb-3">
-          <Label className="small text-muted mb-1">Where</Label>
+        <div className="mb-4">
+          <Label className="text-sm text-muted-foreground mb-1">Where</Label>
           {data.suggestions.map(s => (
             <Check
               key={s.key}
@@ -422,7 +422,7 @@ function SplitModal({
               onChange={() => setChoice(s.key)}
               label={
                 <>
-                  {fmt(s.at)} <span className="text-muted">· {s.description}</span>
+                  {fmt(s.at)} <span className="text-muted-foreground">· {s.description}</span>
                 </>
               }
             />
@@ -447,13 +447,13 @@ function SplitModal({
               onChange={e => setCustom(e.target.value)}
             />
           )}
-          <p className="mt-1 block text-xs text-muted-foreground text-muted">
+          <p className="mt-1 block text-xs text-muted-foreground text-muted-foreground">
             Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}
             .
           </p>
         </div>
         <div>
-          <Label htmlFor="split-reason" className="small text-muted mb-1">
+          <Label htmlFor="split-reason" className="text-sm text-muted-foreground mb-1">
             Why (kept with the split)
           </Label>
           <Textarea
@@ -466,7 +466,7 @@ function SplitModal({
           />
         </div>
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}
@@ -531,7 +531,7 @@ function MergeModal({
           Labels, roles and evidence on the later device move to the joined one. If it already has
           its own, the later device's are kept aside. Undoing the merge moves them back.
         </p>
-        <Label htmlFor="merge-reason" className="small text-muted mb-1">
+        <Label htmlFor="merge-reason" className="text-sm text-muted-foreground mb-1">
           Why (kept with the merge)
         </Label>
         <Textarea
@@ -543,7 +543,7 @@ function MergeModal({
           placeholder="e.g. the same phone, rotating its private MAC"
         />
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}

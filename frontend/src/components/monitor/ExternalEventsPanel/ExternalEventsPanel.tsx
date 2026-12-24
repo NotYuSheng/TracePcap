@@ -120,14 +120,14 @@ export const ExternalEventsPanel = ({
   return (
     <div>
       {events.length === 0 && !showForm && (
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           No external events recorded. Add real-world events (maintenance windows, incidents, policy
           changes, etc.) to give the AI context when generating insights.
         </p>
       )}
 
       {events.length > 0 && (
-        <div className="table-responsive mb-3">
+        <div className="table-responsive mb-4">
           <table className="table table-sm mb-0">
             <thead>
               <tr>
@@ -139,17 +139,17 @@ export const ExternalEventsPanel = ({
             <tbody>
               {visibleEvents.map(ev => (
                 <tr key={ev.id}>
-                  <td className="text-nowrap small text-muted">{formatDateTime(ev.eventTime)}</td>
+                  <td className="whitespace-nowrap text-sm text-muted-foreground">{formatDateTime(ev.eventTime)}</td>
                   <td>
-                    <div className="small fw-semibold">{ev.title}</div>
+                    <div className="text-sm font-semibold">{ev.title}</div>
                     {ev.description && (
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                      <div className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
                         {ev.description}
                       </div>
                     )}
                   </td>
                   <td>
-                    <div className="d-flex gap-1 justify-content-end">
+                    <div className="flex gap-1 justify-end">
                       <Button
                         variant="outline"
                         size="sm"
@@ -193,21 +193,21 @@ export const ExternalEventsPanel = ({
       )}
 
       {showForm ? (
-        <form onSubmit={handleSubmit} className="border rounded p-3 bg-light">
+        <form onSubmit={handleSubmit} className="border rounded p-4 bg-muted">
           {error && (
-            <Alert variant="danger" className="py-2 small">
+            <Alert variant="danger" className="py-2 text-sm">
               {error}
             </Alert>
           )}
-          <p className="text-muted small mb-3">
+          <p className="text-muted-foreground text-sm mb-4">
             Record a real-world event that could explain a change in the network's behaviour (e.g.
             an audit notice, a policy rollout, a maintenance window, or an incident). The AI uses
             these to correlate observed traffic shifts with known activity.
           </p>
-          <div className="row g-2">
-            <div className="col-sm-4">
-              <Label className="small fw-semibold">
-                Date &amp; Time <span className="text-danger">*</span>
+          <div className="grid grid-cols-12 gap-2">
+            <div className="col-span-12 sm:col-span-4">
+              <Label className="text-sm font-semibold">
+                Date &amp; Time <span className="text-destructive">*</span>
               </Label>
               <Input
                 type="datetime-local"
@@ -217,15 +217,15 @@ export const ExternalEventsPanel = ({
                 className="h-8 text-sm"
               />
               <p
-                className="mt-1 block text-xs text-muted-foreground text-muted"
+                className="mt-1 block text-xs text-muted-foreground text-muted-foreground"
                 style={{ fontSize: '0.7rem' }}
               >
                 When the event actually happened (not when you logged it).
               </p>
             </div>
-            <div className="col-sm-8">
-              <Label className="small fw-semibold">
-                Title <span className="text-danger">*</span>
+            <div className="col-span-12 sm:col-span-8">
+              <Label className="text-sm font-semibold">
+                Title <span className="text-destructive">*</span>
               </Label>
               <Input
                 type="text"
@@ -236,14 +236,14 @@ export const ExternalEventsPanel = ({
                 className="h-8 text-sm"
               />
               <p
-                className="mt-1 block text-xs text-muted-foreground text-muted"
+                className="mt-1 block text-xs text-muted-foreground text-muted-foreground"
                 style={{ fontSize: '0.7rem' }}
               >
                 A short, scannable summary of what happened.
               </p>
             </div>
-            <div className="col-12">
-              <Label className="small fw-semibold">Description (optional)</Label>
+            <div className="col-span-12">
+              <Label className="text-sm font-semibold">Description (optional)</Label>
               <Textarea
                 rows={2}
                 placeholder="Additional context — who/what was affected, expected impact, follow-up actions…"
@@ -252,9 +252,9 @@ export const ExternalEventsPanel = ({
               />
             </div>
           </div>
-          <div className="d-flex gap-2 mt-3">
+          <div className="flex gap-2 mt-4">
             <Button size="sm" type="submit" disabled={saving || !title.trim() || !eventTime}>
-              {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+              {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
               {editingId ? 'Save Changes' : 'Add Event'}
             </Button>
             <Button variant="secondary" size="sm" onClick={resetForm} disabled={saving}>
@@ -264,7 +264,7 @@ export const ExternalEventsPanel = ({
         </form>
       ) : (
         <Button variant="outline" size="sm" onClick={openAddForm}>
-          <i className="bi bi-plus-lg me-1" />
+          <i className="bi bi-plus-lg mr-1" />
           Add Event
         </Button>
       )}

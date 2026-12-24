@@ -199,7 +199,7 @@ export function RuleEditorModal({
       footer={
         <>
           {rule && (
-            <span className="small text-muted me-auto">
+            <span className="text-sm text-muted-foreground mr-auto">
               Version {rule.version} · last changed by {rule.updatedBy}
             </span>
           )}
@@ -214,7 +214,7 @@ export function RuleEditorModal({
           >
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -231,7 +231,7 @@ export function RuleEditorModal({
               {error}
             </Alert>
           )}
-          <p className="small text-muted">
+          <p className="text-sm text-muted-foreground">
             {scope === 'NETWORK'
               ? "A network rule flags matching conversations in this network's captures, shown when you view them in this network. It's checked on each capture that joins; for captures already here, re-apply."
               : captureScope
@@ -285,7 +285,7 @@ export function RuleEditorModal({
           <Check
             type="switch"
             id="rule-enabled"
-            className="mb-3"
+            className="mb-4"
             label="Enabled"
             checked={draft.enabled}
             onChange={e => update({ enabled: e.target.checked })}
@@ -294,14 +294,14 @@ export function RuleEditorModal({
 
           <h6 className="mb-1">Match</h6>
           {err('match') && (
-            <div className="text-danger small mb-1" data-testid="rule-match-error">
+            <div className="text-destructive text-sm mb-1" data-testid="rule-match-error">
               {err('match')}
             </div>
           )}
           <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mb-3">
             {MATCH_FIELDS.map(f => (
               <div key={f.key} className="md:col-span-6">
-                <Label htmlFor={`rule-match-${f.key}`} className="small mb-0">
+                <Label htmlFor={`rule-match-${f.key}`} className="text-sm mb-0">
                   {f.label}
                 </Label>
                 <Input
@@ -322,7 +322,7 @@ export function RuleEditorModal({
           </div>
 
           <h6 className="mb-1">Payload</h6>
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             Look inside the packets' payloads: bytes or text they contain, or a regular expression.
           </p>
           {draft.payloadContains.map((p, i) => {
@@ -330,7 +330,7 @@ export function RuleEditorModal({
             const key = `payloadContains[${i}]`;
             const msg = err(`${key}.hex`) ?? err(key);
             return (
-              <div key={`pc-${i}`} className="flex flex-wrap gap-2 mb-1 align-items-start">
+              <div key={`pc-${i}`} className="flex flex-wrap gap-2 mb-1 items-start">
                 <div className="basis-1/4 shrink-0">
                   <NativeSelect
                     size="sm"
@@ -351,7 +351,7 @@ export function RuleEditorModal({
                 <div className="min-w-0 flex-1">
                   <Input
                     aria-label={`Payload pattern ${i + 1}`}
-                    className={cn('h-8 text-sm', isHex ? 'font-monospace' : undefined)}
+                    className={cn('h-8 text-sm', isHex ? 'font-mono' : undefined)}
                     value={(p.hex ?? p.ascii ?? '') as string}
                     onChange={e => {
                       const next = [...draft.payloadContains];
@@ -385,11 +385,11 @@ export function RuleEditorModal({
           {draft.payloadRegex.map((p, i) => {
             const key = `payloadRegex[${i}].pattern`;
             return (
-              <div key={`re-${i}`} className="flex flex-wrap gap-2 mb-1 align-items-start">
-                <div className="basis-1/4 shrink-0 small pt-1">Matches regex</div>
+              <div key={`re-${i}`} className="flex flex-wrap gap-2 mb-1 items-start">
+                <div className="basis-1/4 shrink-0 text-sm pt-1">Matches regex</div>
                 <div className="min-w-0 flex-1">
                   <Input
-                    className="h-8 text-sm font-monospace"
+                    className="h-8 text-sm font-mono"
                     aria-label={`Regex ${i + 1}`}
                     value={p.pattern}
                     onChange={e => {
@@ -403,7 +403,7 @@ export function RuleEditorModal({
                   <p className="field-feedback mt-1 text-sm text-destructive">{err(key)}</p>
                   <Check
                     id={`rule-regex-ci-${i}`}
-                    className="small"
+                    className="text-sm"
                     label="Ignore case"
                     checked={p.caseInsensitive}
                     onChange={e => {
@@ -433,7 +433,7 @@ export function RuleEditorModal({
               </div>
             );
           })}
-          <div className="d-flex gap-2 mt-1 mb-2">
+          <div className="flex gap-2 mt-1 mb-2">
             <Button
               variant="outline"
               size="sm"
@@ -442,7 +442,7 @@ export function RuleEditorModal({
               }
               disabled={saving || readOnly}
             >
-              <i className="bi bi-plus me-1" aria-hidden="true" />
+              <i className="bi bi-plus mr-1" aria-hidden="true" />
               Bytes or text
             </Button>
             <Button
@@ -458,14 +458,14 @@ export function RuleEditorModal({
               }
               disabled={saving || readOnly}
             >
-              <i className="bi bi-plus me-1" aria-hidden="true" />
+              <i className="bi bi-plus mr-1" aria-hidden="true" />
               Regex
             </Button>
           </div>
           {payloadCount > 1 && (
             <Check
               id="rule-match-all"
-              className="small"
+              className="text-sm"
               label="Require every payload pattern (otherwise any one is enough)"
               checked={draft.matchAll}
               onChange={e => update({ matchAll: e.target.checked })}
@@ -481,14 +481,14 @@ export function RuleEditorModal({
             />
           )}
 
-          <h6 className="mb-1 mt-3">Classification hint</h6>
-          <p className="small text-muted mb-2">
+          <h6 className="mb-1 mt-4">Classification hint</h6>
+          <p className="text-sm text-muted-foreground mb-2">
             Optional: hosts this rule matches are probably a certain kind of device. It's a weighted
             vote in device classification, shown in the host's evidence, not an override: other
             signals add 5 to 35 each, and a label you set on a host still wins. The vote goes to the
             host that matched the rule's IP or CIDR, else the one on its port, else both ends.
           </p>
-          <p className="small text-muted mb-2" data-testid="rule-hint-timing">
+          <p className="text-sm text-muted-foreground mb-2" data-testid="rule-hint-timing">
             Global and capture rules vote (a network rule's hint doesn't). After a change,
             <strong> Re-apply</strong> re-scores captures already analysed: an automatic device type
             can change, and is listed in Re-apply's result; an analyst's label is never changed, but
@@ -496,7 +496,7 @@ export function RuleEditorModal({
           </p>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mb-2">
             <div className="md:col-span-8">
-              <Label htmlFor="rule-device-type" className="small mb-0">
+              <Label htmlFor="rule-device-type" className="text-sm mb-0">
                 Device type
               </Label>
               <Input
@@ -525,7 +525,7 @@ export function RuleEditorModal({
               </datalist>
             </div>
             <div className="md:col-span-4">
-              <Label htmlFor="rule-device-weight" className="small mb-0">
+              <Label htmlFor="rule-device-weight" className="text-sm mb-0">
                 Weight
               </Label>
               <Input
@@ -554,15 +554,15 @@ export function RuleEditorModal({
           {/* ATT&CK (#1481): what its matches show, on the ATT&CK tab and in the conversation filter. */}
           {!isNetworkRule && (
             <>
-              <Label className="small fw-semibold mb-0 mt-3">MITRE ATT&amp;CK</Label>
-              <p className="small text-muted mb-2">
+              <Label className="text-sm font-semibold mb-0 mt-4">MITRE ATT&amp;CK</Label>
+              <p className="text-sm text-muted-foreground mb-2">
                 The tactic, and optionally the technique, a match shows. Its matches then tag that
                 tactic on the ATT&amp;CK tab, as <em>Detection rule</em>, and the conversation
                 filter finds them.
               </p>
               <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mb-2">
                 <div className="md:col-span-7">
-                  <Label htmlFor="rule-attack-tactic" className="small mb-0">
+                  <Label htmlFor="rule-attack-tactic" className="text-sm mb-0">
                     Tactic
                   </Label>
                   <NativeSelect
@@ -593,7 +593,7 @@ export function RuleEditorModal({
                   </p>
                 </div>
                 <div className="md:col-span-5">
-                  <Label htmlFor="rule-attack-technique" className="small mb-0">
+                  <Label htmlFor="rule-attack-technique" className="text-sm mb-0">
                     Technique
                   </Label>
                   <Input

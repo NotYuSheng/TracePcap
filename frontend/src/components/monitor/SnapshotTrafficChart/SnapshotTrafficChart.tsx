@@ -89,13 +89,13 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
   const snapLabel = payload[0]?.payload?.snapLabel;
   return (
     <Card className="shadow-sm" style={{ minWidth: 200 }}>
-      <CardContent className="p-2 small">
+      <CardContent className="p-2 text-sm">
         {snapLabel && (
-          <p className="mb-0 text-muted" style={{ fontSize: '0.7rem' }}>
+          <p className="mb-0 text-muted-foreground" style={{ fontSize: '0.7rem' }}>
             {snapLabel}
           </p>
         )}
-        <p className="mb-1 fw-semibold">{label}</p>
+        <p className="mb-1 font-semibold">{label}</p>
         <div className="mb-1">
           <strong>Total {viewMode === 'packets' ? 'Packets' : 'Bytes'}:</strong>{' '}
           {viewMode === 'packets' ? formatNumber(total) : formatBytes(total)}
@@ -103,7 +103,7 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
         {payload.length > 1 && (
           <ul className="list-unstyled mb-0 mt-1">
             {[...payload].reverse().map(e => (
-              <li key={e.name} className="d-flex justify-content-between gap-3">
+              <li key={e.name} className="flex justify-between gap-4">
                 <span style={{ color: e.color }}>{e.name}</span>
                 <span>
                   {viewMode === 'packets' ? formatNumber(e.value ?? 0) : formatBytes(e.value ?? 0)}
@@ -212,13 +212,13 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <span className="text-muted small">
+      <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
+        <span className="text-muted-foreground text-sm">
           Traffic bins across {sorted.length} snapshots — vertical lines mark snapshot boundaries
         </span>
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <div className="d-flex align-items-center gap-1">
-            <label className="text-muted small mb-0">Granularity:</label>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1">
+            <label className="text-muted-foreground text-sm mb-0">Granularity:</label>
             <NativeSelect
               size="sm"
               style={{ width: 'auto' }}
@@ -254,8 +254,8 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
       </div>
 
       {loading ? (
-        <div className="d-flex align-items-center justify-content-center py-5 text-muted">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Loading traffic data…
         </div>
       ) : (

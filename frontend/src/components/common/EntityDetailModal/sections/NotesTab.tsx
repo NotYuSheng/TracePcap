@@ -36,10 +36,10 @@ export function NotesTab({
   const labels = usePermission('LABEL_HOSTS');
   return (
     <div>
-      <p className="text-muted small mb-2">
+      <p className="text-muted-foreground text-sm mb-2">
         Notes are saved globally for this {entityLabel} and persist across all captures.
       </p>
-      <Label htmlFor="entity-note-textarea" className="visually-hidden">
+      <Label htmlFor="entity-note-textarea" className="sr-only">
         Notes for {displayName}
       </Label>
       <Textarea
@@ -52,11 +52,11 @@ export function NotesTab({
         onChange={e => setNoteText(e.target.value)}
       />
       {savedNote && (
-        <p className="text-muted" style={{ fontSize: '0.7rem' }}>
+        <p className="text-muted-foreground" style={{ fontSize: '0.7rem' }}>
           Last updated: {formatDateTime(savedNote.updatedAt)}
         </p>
       )}
-      <div className="d-flex gap-2">
+      <div className="flex gap-2">
         <Button
           size="sm"
           onClick={onSave}
@@ -64,17 +64,17 @@ export function NotesTab({
         >
           {noteSaving ? (
             <>
-              <Spinner size="sm" className="me-1" />
+              <Spinner size="sm" className="mr-1" />
               Saving…
             </>
           ) : (
             <>
-              <i className="bi bi-floppy me-1" />
+              <i className="bi bi-floppy mr-1" />
               Save Note
             </>
           )}
         </Button>
-        <PermissionLock action="LABEL_HOSTS" className="align-self-center" />
+        <PermissionLock action="LABEL_HOSTS" className="self-center" />
         {savedNote && (
           <Button
             variant="outline"
@@ -87,7 +87,7 @@ export function NotesTab({
               <Spinner size="sm" />
             ) : (
               <>
-                <i className="bi bi-trash me-1" />
+                <i className="bi bi-trash mr-1" />
                 Delete
               </>
             )}

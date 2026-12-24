@@ -108,7 +108,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
             the groups it talks to.
           </p>
         </SourceTag>
-        <div className="inline-flex items-center gap-1 ms-auto" aria-label="Group by" role="group">
+        <div className="inline-flex items-center gap-1 ml-auto" aria-label="Group by" role="group">
           {(Object.keys(VIEW_LABEL) as View[]).map(v => (
             <Button
               key={v}
@@ -127,7 +127,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
           <Spinner animation="border" size="sm" /> Loading…
         </div>
       ) : groups.length === 0 ? (
-        <p className="small text-muted mb-0">No hosts to group.</p>
+        <p className="text-sm text-muted-foreground mb-0">No hosts to group.</p>
       ) : view === 'map' ? (
         <div className="ov-where-map">
           <CountryMapView
@@ -140,7 +140,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
         </div>
       ) : (
         <>
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             {total.toLocaleString()} {noun}, sized by traffic.
           </p>
           <svg
@@ -200,7 +200,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
               );
             })}
           </svg>
-          <div className="ov-legend small text-muted">
+          <div className="ov-legend text-sm text-muted-foreground">
             <span>
               <i className="ov-tile-internal" /> your networks
             </span>
@@ -296,7 +296,7 @@ function GroupDrawer({
       >
         {group && (
           <div className="ov-group">
-            <p className="small text-muted mb-3">{groupMeta(group)}</p>
+            <p className="text-sm text-muted-foreground mb-4">{groupMeta(group)}</p>
             <div className="ov-group-stats">
               <div>
                 <b>{group.hostCount.toLocaleString()}</b>
@@ -332,7 +332,7 @@ function GroupDrawer({
                 <tr>
                   <th scope="col">Address</th>
                   <th scope="col">Traffic</th>
-                  <th scope="col" className="text-end">
+                  <th scope="col" className="text-right">
                     Conv.
                   </th>
                 </tr>
@@ -343,12 +343,12 @@ function GroupDrawer({
                     <td>
                       <button
                         type="button"
-                        className="btn btn-link p-0 font-monospace ov-group-ip"
+                        className="btn btn-link p-0 font-mono ov-group-ip"
                         onClick={() => setHost(m.ip)}
                       >
                         {m.ip}
                       </button>
-                      {m.risks > 0 && <span className="badge bg-danger ms-1">{m.risks}</span>}
+                      {m.risks > 0 && <span className="badge bg-destructive ml-1">{m.risks}</span>}
                     </td>
                     <td>
                       <span className="ov-bar" aria-hidden="true">
@@ -356,12 +356,12 @@ function GroupDrawer({
                       </span>
                       <span className="ov-group-num">{formatBytes(m.bytes)}</span>
                     </td>
-                    <td className="text-end">{m.conversations.toLocaleString()}</td>
+                    <td className="text-right">{m.conversations.toLocaleString()}</td>
                   </tr>
                 ))}
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="text-muted small">
+                    <td colSpan={3} className="text-muted-foreground text-sm">
                       No address matches “{query}”.
                     </td>
                   </tr>
@@ -376,7 +376,7 @@ function GroupDrawer({
 
             <h3 className="ov-group-h">Talks to</h3>
             {peers.length === 0 ? (
-              <p className="small text-muted">No traffic with the other groups.</p>
+              <p className="text-sm text-muted-foreground">No traffic with the other groups.</p>
             ) : (
               <ul className="ov-group-peers">
                 {peers.slice(0, 8).map(p => (
@@ -394,7 +394,7 @@ function GroupDrawer({
               </ul>
             )}
             {peers.length > 8 && (
-              <p className="small text-muted mb-0">and {peers.length - 8} more groups</p>
+              <p className="text-sm text-muted-foreground mb-0">and {peers.length - 8} more groups</p>
             )}
           </div>
         )}

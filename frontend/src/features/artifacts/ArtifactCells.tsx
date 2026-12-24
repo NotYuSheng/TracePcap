@@ -15,21 +15,21 @@ export function Addresses({
   total?: number;
   fileId: string;
 }) {
-  if (ips.length === 0) return <span className="text-muted">—</span>;
+  if (ips.length === 0) return <span className="text-muted-foreground">—</span>;
   const more = (total ?? ips.length) - ips.length;
   return (
-    <span className="d-inline-flex flex-wrap gap-1">
+    <span className="inline-flex flex-wrap gap-1">
       {ips.map(ip => (
         <Link
           key={ip}
           to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(ip)}`}
-          className="font-monospace artifact-ip"
+          className="font-mono artifact-ip"
           title={`Conversations of ${ip}`}
         >
           {ip}
         </Link>
       ))}
-      {more > 0 && <span className="text-muted">+{formatNumber(more)}</span>}
+      {more > 0 && <span className="text-muted-foreground">+{formatNumber(more)}</span>}
     </span>
   );
 }
@@ -37,7 +37,7 @@ export function Addresses({
 /** For a hash: how to crack it (its hashcat mode) and that it's salted. */
 export function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
   return (
-    <span className="d-inline-flex flex-wrap gap-1">
+    <span className="inline-flex flex-wrap gap-1">
       {row.hashcatMode != null && <Badge variant="info">hashcat {row.hashcatMode}</Badge>}
       {row.salted && <Badge variant="light">Salted</Badge>}
     </span>
@@ -62,11 +62,11 @@ export function OutcomeBadge({ outcome }: { outcome?: string }) {
 
 /** A time as its date over its clock, each on one line, so the column stays narrow. */
 export function When({ at }: { at?: string }) {
-  if (!at) return <span className="text-muted">—</span>;
+  if (!at) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="text-nowrap" title={formatDateTime(at)}>
+    <span className="whitespace-nowrap" title={formatDateTime(at)}>
       {formatDate(at)}
-      <span className="d-block small text-muted">{formatClock(at, { zone: true })}</span>
+      <span className="block text-sm text-muted-foreground">{formatClock(at, { zone: true })}</span>
     </span>
   );
 }

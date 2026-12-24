@@ -378,16 +378,16 @@ export const ConversationPage = () => {
 
   return (
     <div className="conversation-page">
-      <div className="row mb-3">
-        <div className="col-12">
-          <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="grid grid-cols-12 gap-x-6 mb-4">
+        <div className="col-span-12">
+          <div className="flex justify-between items-center mb-4">
             <h4 className="mb-0">
               Network Conversations
-              <span className="text-muted fs-6 fw-normal ms-2">
+              <span className="text-muted-foreground text-base font-normal ml-2">
                 ({totalItems.toLocaleString()})
               </span>
             </h4>
-            <div className="d-flex gap-2 align-items-center">
+            <div className="flex gap-2 items-center">
               {exportPackets.allowed ? (
                 <>
                   <a
@@ -397,7 +397,7 @@ export const ConversationPage = () => {
                     role="button"
                     aria-label="Export the filtered conversations as CSV"
                   >
-                    <i className="bi bi-download me-1"></i>
+                    <i className="bi bi-download mr-1"></i>
                     Export CSV
                   </a>
                   <a
@@ -407,22 +407,22 @@ export const ConversationPage = () => {
                     role="button"
                     aria-label="Export the filtered conversations as PCAP"
                   >
-                    <i className="bi bi-download me-1"></i>
+                    <i className="bi bi-download mr-1"></i>
                     Export PCAP
                   </a>
                   <Button variant="outline" size="sm" onClick={() => setShowAnonymised(true)}>
-                    <i className="bi bi-incognito me-1" aria-hidden="true"></i>
+                    <i className="bi bi-incognito mr-1" aria-hidden="true"></i>
                     Anonymised…
                   </Button>
                 </>
               ) : (
                 <>
                   <Button variant="outline" size="sm" disabled>
-                    <i className="bi bi-download me-1"></i>
+                    <i className="bi bi-download mr-1"></i>
                     Export CSV
                   </Button>
                   <Button variant="outline" size="sm" disabled>
-                    <i className="bi bi-download me-1"></i>
+                    <i className="bi bi-download mr-1"></i>
                     Export PCAP
                   </Button>
                   <PermissionLock action="EXPORT_PACKETS" />
@@ -458,7 +458,7 @@ export const ConversationPage = () => {
       <div className="conv-split">
         <section className="conv-list-card" aria-label="Conversation list">
           <div className="conv-list-head">
-            <Label htmlFor="conv-sort" className="mb-0 small text-muted">
+            <Label htmlFor="conv-sort" className="mb-0 text-sm text-muted-foreground">
               Sort
             </Label>
             <NativeSelect
@@ -488,7 +488,7 @@ export const ConversationPage = () => {
               <LoadingSpinner size="medium" message="Loading conversations..." />
             )}
             {!loading && conversations.length === 0 && (
-              <p className="text-muted small p-3 mb-0">No conversations match these filters.</p>
+              <p className="text-muted-foreground text-sm p-4 mb-0">No conversations match these filters.</p>
             )}
             <ConversationListCompact
               conversations={conversations}
@@ -520,25 +520,25 @@ export const ConversationPage = () => {
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="ms-2"
+                    className="ml-2"
                     onClick={() =>
                       selectedConversation && setTracerConversationId(selectedConversation.id)
                     }
                     title="Step through packets with AI explanations"
                   >
-                    <i className="bi bi-play-circle me-1"></i>Trace
+                    <i className="bi bi-play-circle mr-1"></i>Trace
                   </Button>
                   <Button
                     variant="outline"
                     type="button"
                     size="sm"
-                    className="ms-2"
+                    className="ml-2"
                     onClick={() =>
                       selectedConversation && exportConversationCsv(selectedConversation)
                     }
                     title="Export this conversation as CSV"
                   >
-                    <i className="bi bi-download me-1"></i>CSV
+                    <i className="bi bi-download mr-1"></i>CSV
                   </Button>
                   {selectedConversation && (
                     <a
@@ -550,10 +550,10 @@ export const ConversationPage = () => {
                         'pcap',
                         `${selectedConversation.endpoints[0].ip.replace(/[^a-zA-Z0-9.]/g, '_')}-${selectedConversation.endpoints[1].ip.replace(/[^a-zA-Z0-9.]/g, '_')}`
                       )}
-                      className="btn btn-sm btn-outline-secondary ms-2"
+                      className="btn btn-sm btn-outline-secondary ml-2"
                       title="Export this conversation as PCAP"
                     >
-                      <i className="bi bi-download me-1"></i>PCAP
+                      <i className="bi bi-download mr-1"></i>PCAP
                     </a>
                   )}
                 </div>
@@ -577,7 +577,7 @@ export const ConversationPage = () => {
               </div>
             </>
           ) : (
-            <p className="text-muted small p-4 mb-0">
+            <p className="text-muted-foreground text-sm p-6 mb-0">
               Pick a conversation on the left to see it here.
             </p>
           )}

@@ -78,37 +78,37 @@ export function SubnetSnapshotHistory({
     overrides[snapshotId] ?? { label: null, inherited: false };
 
   return (
-    <div className="mt-3">
-      <h6 className="text-muted fw-semibold mb-2">
-        <i className="bi bi-clock-history me-1" />
+    <div className="mt-4">
+      <h6 className="text-muted-foreground font-semibold mb-2">
+        <i className="bi bi-clock-history mr-1" />
         Snapshot History
       </h6>
       {loading && (
-        <div className="text-muted small py-2">
-          <Spinner size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-2">
+          <Spinner size="sm" className="mr-2" />
           Loading…
         </div>
       )}
       {!loading && error && (
-        <p className="text-danger small mb-0">
-          <i className="bi bi-exclamation-triangle me-1" />
+        <p className="text-destructive text-sm mb-0">
+          <i className="bi bi-exclamation-triangle mr-1" />
           Failed to load snapshot history.
         </p>
       )}
       {!loading && !error && rows.length === 0 && (
-        <p className="text-muted small fst-italic mb-0">Not seen in any snapshots.</p>
+        <p className="text-muted-foreground text-sm italic mb-0">Not seen in any snapshots.</p>
       )}
       {!loading && rows.length > 0 && (
         <div className="rounded border overflow-hidden">
           <Table className="mb-0">
             <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
               <TableRow>
-                <TableHead className="text-muted fw-normal">#</TableHead>
-                <TableHead className="text-muted fw-normal">Snapshot</TableHead>
-                <TableHead className="text-muted fw-normal">Members</TableHead>
-                <TableHead className="text-muted fw-normal">Device Types</TableHead>
-                <TableHead className="text-muted fw-normal">Protocols</TableHead>
-                <TableHead className="text-muted fw-normal">Label</TableHead>
+                <TableHead className="text-muted-foreground font-normal">#</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Snapshot</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Members</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Device Types</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Protocols</TableHead>
+                <TableHead className="text-muted-foreground font-normal">Label</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,10 +118,10 @@ export function SubnetSnapshotHistory({
                 return (
                   <TableRow key={r.snapshotId}>
                     <TableCell>
-                      <small className="text-muted">{r.snapshotOrder + 1}</small>
+                      <small className="text-muted-foreground">{r.snapshotOrder + 1}</small>
                     </TableCell>
                     <TableCell>
-                      <small className="text-muted text-break" style={{ fontSize: '0.72rem' }}>
+                      <small className="text-muted-foreground break-words" style={{ fontSize: '0.72rem' }}>
                         {r.fileName}
                       </small>
                     </TableCell>
@@ -130,9 +130,9 @@ export function SubnetSnapshotHistory({
                     </TableCell>
                     <TableCell>
                       {r.deviceTypes.length === 0 ? (
-                        <small className="text-muted">—</small>
+                        <small className="text-muted-foreground">—</small>
                       ) : (
-                        <div className="d-flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1">
                           {r.deviceTypes.map((d, i) => (
                             <Badge
                               key={`dt-${d}-${i}`}
@@ -146,9 +146,9 @@ export function SubnetSnapshotHistory({
                     </TableCell>
                     <TableCell>
                       {r.protocols.length === 0 ? (
-                        <small className="text-muted">—</small>
+                        <small className="text-muted-foreground">—</small>
                       ) : (
-                        <div className="d-flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1">
                           {r.protocols.map((p, i) => (
                             <Badge
                               key={`p-${p}-${i}`}
@@ -161,11 +161,11 @@ export function SubnetSnapshotHistory({
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="d-flex align-items-center gap-1">
+                      <div className="flex items-center gap-1">
                         {ov.label ? (
                           <small>{ov.label}</small>
                         ) : (
-                          <small className="text-muted fst-italic">—</small>
+                          <small className="text-muted-foreground italic">—</small>
                         )}
                         {ov.label && ov.inherited && (
                           <Badge
@@ -181,7 +181,7 @@ export function SubnetSnapshotHistory({
                           <Button
                             variant="link"
                             size="sm"
-                            className="p-0 ms-1 text-muted"
+                            className="p-0 ml-1 text-muted-foreground"
                             style={{ fontSize: '0.75rem', lineHeight: 1 }}
                             title="Edit this subnet's label for this snapshot"
                             onClick={() => setEditSnap(snap)}

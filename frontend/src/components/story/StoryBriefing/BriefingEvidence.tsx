@@ -120,7 +120,7 @@ function FindingRow({ finding, note }: { finding: Finding; note?: string }) {
       >
         <Dot severity={finding.severity} />
         <span className="briefing-row-what">
-          <span className="visually-hidden">{FINDING_LABEL[finding.severity]}: </span>
+          <span className="sr-only">{FINDING_LABEL[finding.severity]}: </span>
           {finding.title}
           {note && <span className="briefing-row-note"> · {note}</span>}
         </span>
@@ -672,7 +672,7 @@ export function Tested({
                   <span>
                     <b>{s.label}</b> <span className="briefing-mono">{stepArgs(s)}</span>
                     {s.status === 'FAILED' && (
-                      <span className="briefing-tag briefing-tag-critical ms-1">failed</span>
+                      <span className="briefing-tag briefing-tag-critical ml-1">failed</span>
                     )}
                     {s.summary && <span className="briefing-step-summary">{s.summary}</span>}
                   </span>

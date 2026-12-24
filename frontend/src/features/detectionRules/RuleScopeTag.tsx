@@ -9,7 +9,7 @@ export function RuleScopeTag({ scope }: { scope?: string }) {
   const label = !scope ? null : scope.startsWith('NETWORK:') ? scope.slice(8) : (LABEL[scope] ?? scope.toLowerCase());
   if (!label) return null;
   return (
-    <span className="ms-1" style={{ opacity: 0.75, fontWeight: 400, fontSize: '0.85em' }}>
+    <span className="ml-1" style={{ opacity: 0.75, fontWeight: 400, fontSize: '0.85em' }}>
       · {label}
     </span>
   );

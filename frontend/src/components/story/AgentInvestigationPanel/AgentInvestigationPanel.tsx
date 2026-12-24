@@ -67,7 +67,7 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About the investigation"
       >
@@ -87,34 +87,34 @@ export function AgentInvestigationPanel({
   const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
   return (
     <Card data-testid="agent-investigation">
-      <CardHeader className="d-flex align-items-center justify-content-between">
-        <h6 className="mb-0 d-flex align-items-center">
-          <i className="bi bi-search me-2" aria-hidden="true"></i>
+      <CardHeader className="flex items-center justify-between">
+        <h6 className="mb-0 flex items-center">
+          <i className="bi bi-search mr-2" aria-hidden="true"></i>
           LLM investigation
           <AgentInfo about={about} />
         </h6>
-        <div className="d-flex gap-2">
+        <div className="flex gap-2">
           <Badge variant="secondary">{plural(hypotheses.length, 'hypothesis', 'hypotheses')}</Badge>
           <Badge variant="primary">{plural(steps.length, 'lookup')}</Badge>
         </div>
       </CardHeader>
       <CardContent>
-        {stopped && STOPPED[stopped] && <p className="small text-muted mb-3">{STOPPED[stopped]}</p>}
+        {stopped && STOPPED[stopped] && <p className="text-sm text-muted-foreground mb-4">{STOPPED[stopped]}</p>}
         {hypotheses.length > 0 && (
-          <ul className="list-unstyled mb-3">
+          <ul className="list-unstyled mb-4">
             {hypotheses.map((h, i) => {
               const s = STATUS[h.status] ?? STATUS.OPEN;
               return (
                 <li key={i} className="mb-2">
-                  <Badge variant={s.bg} className="me-2">
-                    <i className={`bi ${s.icon} me-1`} aria-hidden="true" />
+                  <Badge variant={s.bg} className="mr-2">
+                    <i className={`bi ${s.icon} mr-1`} aria-hidden="true" />
                     {s.label}
                   </Badge>
-                  <span className="text-muted small me-2">
+                  <span className="text-muted-foreground text-sm mr-2">
                     {h.confidence.toLowerCase()} confidence
                   </span>
                   <span>{h.hypothesis}</span>
-                  {h.evidence && <div className="small text-muted ms-1 mt-1">{h.evidence}</div>}
+                  {h.evidence && <div className="text-sm text-muted-foreground ml-1 mt-1">{h.evidence}</div>}
                 </li>
               );
             })}

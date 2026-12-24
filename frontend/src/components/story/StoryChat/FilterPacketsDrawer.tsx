@@ -39,25 +39,25 @@ export function FilterPacketsDrawer({ fileId, filter, onHide }: { fileId: string
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <SideDrawer show onHide={onHide} title="Matching packets" titleId="chat-filter-packets" className="side-drawer-wide">
-      <code className="chat-filter-expr d-block mb-2">{filter}</code>
-      <p className="text-muted small">{total.toLocaleString()} packets match.</p>
-      {error && <p className="text-danger small">{error}</p>}
+      <code className="chat-filter-expr block mb-2">{filter}</code>
+      <p className="text-muted-foreground text-sm">{total.toLocaleString()} packets match.</p>
+      {error && <p className="text-destructive text-sm">{error}</p>}
       {loading ? (
-        <div className="text-muted small"><Spinner animation="border" size="sm" className="me-2" />Reading packets…</div>
+        <div className="text-muted-foreground text-sm"><Spinner animation="border" size="sm" className="mr-2" />Reading packets…</div>
       ) : (
         <div className="table-responsive">
-        <table className="table table-sm small chat-packets-table">
+        <table className="table table-sm text-sm chat-packets-table">
           <thead>
-            <tr><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th className="text-end">Size</th></tr>
+            <tr><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th className="text-right">Size</th></tr>
           </thead>
           <tbody>
             {packets.map(p => (
               <tr key={p.id}>
-                <td className="font-monospace">{formatClock(p.timestamp, { ms: true })}</td>
-                <td className="font-monospace">{p.source?.ip}{p.source?.port ? `:${p.source.port}` : ''}</td>
-                <td className="font-monospace">{p.destination?.ip}{p.destination?.port ? `:${p.destination.port}` : ''}</td>
+                <td className="font-mono">{formatClock(p.timestamp, { ms: true })}</td>
+                <td className="font-mono">{p.source?.ip}{p.source?.port ? `:${p.source.port}` : ''}</td>
+                <td className="font-mono">{p.destination?.ip}{p.destination?.port ? `:${p.destination.port}` : ''}</td>
                 <td>{p.protocol?.name}</td>
-                <td className="text-end">{formatBytes(p.size ?? 0)}</td>
+                <td className="text-right">{formatBytes(p.size ?? 0)}</td>
               </tr>
             ))}
           </tbody>

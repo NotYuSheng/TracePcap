@@ -1419,8 +1419,8 @@ export const NetworkGraph = memo(function NetworkGraph({
       {nodes.length === 0 && (
         <div className="network-graph-empty" style={{ position: 'absolute', inset: 0 }}>
           <i className="bi bi-diagram-3" style={{ fontSize: '4rem', opacity: 0.3 }} />
-          <h5 className="mt-3 text-muted">No Network Data Available</h5>
-          <p className="text-muted">
+          <h5 className="mt-4 text-muted-foreground">No Network Data Available</h5>
+          <p className="text-muted-foreground">
             {activeFilterCount > 0
               ? 'No nodes match the current filters.'
               : 'Upload a pcap file to visualize network topology'}
@@ -1490,7 +1490,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       {/* ── Layout spinner ───────────────────────────────────────────────── */}
       {layouting && (
         <div className="ng-layouting">
-          <Spinner animation="border" size="sm" className="text-secondary me-2" />
+          <Spinner animation="border" size="sm" className="text-muted-foreground mr-2" />
           Computing layout…
         </div>
       )}

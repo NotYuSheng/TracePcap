@@ -55,7 +55,7 @@ function InvestigationSummaryInfoPopover() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About Investigation Summary"
       >
@@ -113,7 +113,7 @@ function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; i
     </InfoPopover>
   );
   return (
-    <span className="d-inline-flex align-items-center gap-1" data-testid="conclusion-chip">
+    <span className="inline-flex items-center gap-1" data-testid="conclusion-chip">
       <span
         style={{
           fontSize: 9,
@@ -132,7 +132,7 @@ function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; i
         <Button
           variant="link"
           type="button"
-          className="p-0 text-muted"
+          className="p-0 text-muted-foreground"
           style={{ lineHeight: 1 }}
           aria-label={`About ${meta.title}`}
         >
@@ -176,11 +176,11 @@ export function HowWeGotHere({
       <Button
         variant="link"
         type="button"
-        className="p-0 small text-decoration-none"
+        className="p-0 text-sm no-underline"
         style={{ fontSize: '0.72rem' }}
         onClick={() => setShow(true)}
       >
-        <i className="bi bi-signpost-split me-1" aria-hidden="true" />
+        <i className="bi bi-signpost-split mr-1" aria-hidden="true" />
         How we got here
       </Button>
       <DerivationModal
@@ -206,20 +206,20 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
       <Button
         variant="link"
         type="button"
-        className="p-0 small text-decoration-none"
+        className="p-0 text-sm no-underline"
         style={{ fontSize: '0.75rem' }}
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
         <i
-          className={`bi ${open ? 'bi-chevron-down' : 'bi-chevron-right'} me-1`}
+          className={`bi ${open ? 'bi-chevron-down' : 'bi-chevron-right'} mr-1`}
           aria-hidden="true"
         />
         Considered and ruled out ({items.length})
       </Button>
       {open && (
         <ul
-          className="list-unstyled mb-0 mt-1 d-flex flex-column gap-2"
+          className="list-unstyled mb-0 mt-1 flex flex-col gap-2"
           data-testid="considered-list"
         >
           {items.map((c, i) => (
@@ -229,20 +229,20 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
               style={{ fontSize: '0.78rem', overflowWrap: 'anywhere' }}
             >
               <div>
-                <span className="text-muted me-1">
+                <span className="text-muted-foreground mr-1">
                   {QUESTION_META[c.question]?.label ?? c.question}:
                 </span>
                 <strong>{c.candidate}</strong> — {c.reason}
               </div>
               {c.rule && (
-                <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+                <div className="text-muted-foreground mt-1" style={{ fontSize: '0.72rem' }}>
                   <strong>Rule:</strong> {c.rule}
                 </div>
               )}
               {fileId && c.conversations.length > 0 && (
                 <Link
                   to={`/analysis/${fileId}/conversations?highlight=${encodeURIComponent(c.conversations[0])}`}
-                  className="small text-decoration-none"
+                  className="text-sm no-underline"
                   style={{ fontSize: '0.72rem' }}
                 >
                   Conversation <i className="bi bi-arrow-right-short" aria-hidden="true" />
@@ -266,7 +266,7 @@ function Basis({ lines }: { lines: string[] }) {
   const hidden = lines.length - BASIS_SHOWN;
   return (
     <ul
-      className="mb-0 mt-1 ps-3 text-muted"
+      className="mb-0 mt-1 pl-4 text-muted-foreground"
       style={{ fontSize: '0.72rem', overflowWrap: 'anywhere' }}
     >
       {shown.map((b, j) => (
@@ -276,7 +276,7 @@ function Basis({ lines }: { lines: string[] }) {
         <li className="list-unstyled">
           <button
             type="button"
-            className="btn btn-link btn-sm p-0 text-decoration-none"
+            className="btn btn-link btn-sm p-0 no-underline"
             style={{ fontSize: '0.72rem' }}
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
@@ -324,48 +324,48 @@ export const ConfirmedFindingsPanel = ({
   return (
     <Card>
       <CardContent>
-        <h5 className="mb-1 d-flex align-items-center">
-          <i className="bi bi-clipboard2-check me-2" aria-hidden="true" />
+        <h5 className="mb-1 flex items-center">
+          <i className="bi bi-clipboard2-check mr-2" aria-hidden="true" />
           Investigation Summary
           <InvestigationSummaryInfoPopover />
         </h5>
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           Deterministic answers to the standard questions, drawn from the evidence — each labelled
           with how directly it is known (measured, reported, or inferred), not asserted as certain.
         </p>
 
         {loading ? (
-          <div className="text-muted small d-flex align-items-center gap-2 py-2">
+          <div className="text-muted-foreground text-sm flex items-center gap-2 py-2">
             <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
             Deriving answers…
           </div>
         ) : answers.length === 0 ? (
-          <div className="text-center text-muted py-4">
+          <div className="text-center text-muted-foreground py-6">
             <i
-              className="bi bi-clipboard-x d-block mb-2"
+              className="bi bi-clipboard-x block mb-2"
               style={{ fontSize: '1.6rem' }}
               aria-hidden="true"
             />
-            <div className="small">
+            <div className="text-sm">
               No deterministic answers for this capture — nothing matched the standard questions
               (victim, C2, malware, signed-in user). The narrative below still summarises the
               traffic.
             </div>
           </div>
         ) : (
-          <div className="d-flex flex-column gap-2">
+          <div className="flex flex-col gap-2">
             {answers.map((a, i) => {
               const meta = QUESTION_META[a.question] ?? { label: a.question, icon: 'bi-dot' };
               const grade = GRADE_STYLE[a.grade] ?? { bg: '#6c757d', label: a.grade, tip: '' };
               return (
                 <div
                   key={`${a.question}-${i}`}
-                  className="border rounded p-2 d-flex align-items-start gap-2"
+                  className="border rounded p-2 flex items-start gap-2"
                 >
-                  <i className={`bi ${meta.icon} text-muted mt-1`} aria-hidden="true" />
-                  <div className="flex-grow-1 min-w-0">
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <span className="fw-semibold" style={{ fontSize: '0.8rem' }}>
+                  <i className={`bi ${meta.icon} text-muted-foreground mt-1`} aria-hidden="true" />
+                  <div className="grow min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold" style={{ fontSize: '0.8rem' }}>
                         {meta.label}
                       </span>
                       {/* Grade meaning is explained once in the header info popover — no native
@@ -393,12 +393,12 @@ export const ConfirmedFindingsPanel = ({
                           id={String(i)}
                         />
                       )}
-                      <span className="ms-auto d-inline-flex align-items-center gap-2">
+                      <span className="ml-auto inline-flex items-center gap-2">
                         <HowWeGotHere answer={a} label={meta.label} fileId={fileId} />
                         {fileId && answerAddress(a) && (
                           <Link
                             to={`/analysis/${fileId}/conversations?ip=${encodeURIComponent(answerAddress(a)!)}`}
-                            className="small text-decoration-none"
+                            className="text-sm no-underline"
                             style={{ fontSize: '0.72rem' }}
                           >
                             Conversations{' '}
@@ -417,7 +417,7 @@ export const ConfirmedFindingsPanel = ({
               );
             })}
             {unknowns.length > 0 && (
-              <div className="text-muted small d-flex align-items-start gap-2 px-1 pt-1">
+              <div className="text-muted-foreground text-sm flex items-start gap-2 px-1 pt-1">
                 <i className="bi bi-question-circle mt-1" aria-hidden="true" />
                 <span>
                   Not established for this capture:{' '}

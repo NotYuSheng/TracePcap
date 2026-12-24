@@ -205,7 +205,7 @@ export function CountryMapView({
           <Button
             variant="ghost"
             size="sm"
-            className="border d-flex align-items-center gap-1"
+            className="border flex items-center gap-1"
             style={{ fontSize: 12 }}
             onClick={exitDrillDown}
           >
@@ -213,7 +213,7 @@ export function CountryMapView({
             World
           </Button>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--tp-text, #212529)' }}>
-            <i className="bi bi-geo-alt me-1" />
+            <i className="bi bi-geo-alt mr-1" />
             {clusterById.get(drilledCountryId!)?.label ?? drilledCC}
           </span>
           {cityLoading && (
@@ -440,12 +440,12 @@ export function CountryMapView({
                 >
                   <div style={{ fontWeight: 600, marginBottom: 2 }}>
                     <i
-                      className={`bi ${c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'} me-1 text-secondary`}
+                      className={`bi ${c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'} mr-1 text-muted-foreground`}
                       style={{ fontSize: 10 }}
                     />
                     {c.label}
                   </div>
-                  <div className="text-muted" style={{ fontSize: 10 }}>
+                  <div className="text-muted-foreground" style={{ fontSize: 10 }}>
                     {c.hostCount.toLocaleString()} hosts · {formatBytes(c.totalBytes)}
                   </div>
                 </div>

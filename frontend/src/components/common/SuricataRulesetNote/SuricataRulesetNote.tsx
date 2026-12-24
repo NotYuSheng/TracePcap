@@ -18,26 +18,26 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
   if (!s) return null;
   const date = s.rulesetDate ? formatCalendarDate(s.rulesetDate) : null;
   return (
-    <div className={`small text-muted ${className ?? ''}`} data-testid="suricata-ruleset">
-      <i className="bi bi-shield-check me-1" aria-hidden="true" />
+    <div className={`text-sm text-muted-foreground ${className ?? ''}`} data-testid="suricata-ruleset">
+      <i className="bi bi-shield-check mr-1" aria-hidden="true" />
       Suricata rules: Emerging Threats{s.source === 'imported' ? ', imported' : ''}
       {date ? `, from ${date}` : ''}
       {s.ageDays != null ? ` (${age(s.ageDays)})` : ''}.
       {s.stale && (
-        <Badge variant="warning" className="ms-1" data-testid="suricata-ruleset-stale">
+        <Badge variant="warning" className="ml-1" data-testid="suricata-ruleset-stale">
           Older than {s.staleAfterDays} days: recent threats may be missed
         </Badge>
       )}
       {s.loadedRuleCount === 0 && (
-        <span className="d-block text-danger mt-1" data-testid="suricata-no-rules">
-          <i className="bi bi-exclamation-octagon me-1" aria-hidden="true" />
+        <span className="block text-destructive mt-1" data-testid="suricata-no-rules">
+          <i className="bi bi-exclamation-octagon mr-1" aria-hidden="true" />
           Suricata loaded no rules on its last run, so captures get no IDS alerts. A clean result
           here doesn&apos;t mean the traffic is clean: check the backend log.
         </span>
       )}
       {s.importError && (
-        <span className="d-block text-warning-emphasis mt-1" data-testid="suricata-import-error">
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />A newer ruleset in the
+        <span className="block text-amber-700 dark:text-amber-300 mt-1" data-testid="suricata-import-error">
+          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />A newer ruleset in the
           import folder wasn't used: {s.importError}.
         </span>
       )}

@@ -33,9 +33,9 @@ export function HoneypotRoleSection({ fileId, ip }: Props) {
   const honeypots = current?.honeypots ?? null;
   const host = honeypots?.hosts.find(h => h.host === ip) ?? null;
   return (
-    <div className="mb-4" data-testid="host-honeypot-role">
-      {failed && <p className="text-muted small fst-italic mb-0">Couldn&apos;t read this host&apos;s honeypot role.</p>}
-      {!failed && !host && <p className="text-muted small mb-0">Reading its banners and certificates…</p>}
+    <div className="mb-6" data-testid="host-honeypot-role">
+      {failed && <p className="text-muted-foreground text-sm italic mb-0">Couldn&apos;t read this host&apos;s honeypot role.</p>}
+      {!failed && !host && <p className="text-muted-foreground text-sm mb-0">Reading its banners and certificates…</p>}
       {!failed && host && honeypots && (
         <HoneypotHostBody
           fileId={fileId}

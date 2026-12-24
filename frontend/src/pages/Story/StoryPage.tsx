@@ -268,7 +268,7 @@ export const StoryPage = () => {
           <CardContent>
             <span className="story-pill story-pill-writing">Queued</span>
             <h1 className="story-start-title">The story is waiting its turn</h1>
-            <p className="text-muted">
+            <p className="text-muted-foreground">
               {job.trigger === 'UPLOAD' ? 'It was asked for when this capture was uploaded. ' : ''}
               The model writes one thing at a time and this is {placeInLine(job.position)}. You can
               leave this page; it shows here when it is ready.
@@ -293,10 +293,10 @@ export const StoryPage = () => {
   if (contextError && !story) {
     const remaining = contextError.contextLength - contextError.promptTokens;
     return (
-      <div className="py-4">
-        <Alert variant="danger" className="mb-3">
+      <div className="py-6">
+        <Alert variant="danger" className="mb-4">
           <Alert.Heading>
-            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+            <i className="bi bi-exclamation-triangle-fill mr-2"></i>
             Prompt Too Large for Model
           </Alert.Heading>
           <p className="mb-0">
@@ -306,19 +306,19 @@ export const StoryPage = () => {
             <strong>{remaining.toLocaleString()}</strong> for the response.
           </p>
         </Alert>
-        <p className="text-muted small mb-2">
+        <p className="text-muted-foreground text-sm mb-2">
           Edit the prompt below to reduce its size (e.g. remove findings or aggregates sections),
           then retry:
         </p>
         <Textarea
-          className="font-monospace mb-3"
+          className="font-mono mb-4"
           rows={20}
           value={editablePrompt}
           onChange={e => setEditablePrompt(e.target.value)}
         />
-        <div className="d-flex gap-2">
+        <div className="flex gap-2">
           <Button onClick={() => handleGenerateStory(editablePrompt)} disabled={generating}>
-            <i className="bi bi-arrow-repeat me-2"></i>
+            <i className="bi bi-arrow-repeat mr-2"></i>
             Retry with edited prompt
           </Button>
           <Button
@@ -361,7 +361,7 @@ export const StoryPage = () => {
                 ? 'The story is waiting its turn'
                 : 'The story is being written'}
             </h1>
-            <p className="text-muted mb-0">
+            <p className="text-muted-foreground mb-0">
               It was asked for when this capture was uploaded and is written in the background, one
               capture at a time. You can leave this page; it shows here when it is ready.
             </p>
@@ -392,7 +392,7 @@ export const StoryPage = () => {
         <div className="story-start">
           {summary}
           {background?.status === 'FAILED' && (
-            <Alert variant="warning" className="mb-3">
+            <Alert variant="warning" className="mb-4">
               The story asked for at upload couldn&apos;t be written
               {background.error ? <>: {background.error.replace(/\.?\s*$/, '')}</> : ''}. Try again
               below.
@@ -402,7 +402,7 @@ export const StoryPage = () => {
             <CardContent>
               <span className="story-pill">No story yet</span>
               <h1 className="story-start-title">Have the LLM write this capture's story</h1>
-              <p className="text-muted">
+              <p className="text-muted-foreground">
                 It reads the findings TracePcap measured (not raw packets) and tells you what
                 happened, in order, with what to look at next. A few minutes on a local model.{' '}
                 <Button
@@ -414,11 +414,11 @@ export const StoryPage = () => {
                 </Button>
               </p>
               {settings}
-              <Button className="mt-3" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
-                <i className="bi bi-stars me-2" aria-hidden="true"></i>
+              <Button className="mt-4" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
+                <i className="bi bi-stars mr-2" aria-hidden="true"></i>
                 Write the story
               </Button>
-              <PermissionLock action="ASK_AI" className="ms-2 mt-3" />
+              <PermissionLock action="ASK_AI" className="ml-2 mt-4" />
             </CardContent>
           </Card>
           {howItWorks}
@@ -437,7 +437,7 @@ export const StoryPage = () => {
             Story · written {written(story.generatedAt)}
             {lookups > 0 && <> · {plural(lookups, 'lookup')}</>}
           </div>
-          <small className="text-muted" data-testid="story-rules-scope">
+          <small className="text-muted-foreground" data-testid="story-rules-scope">
             {story.networkId ? (
               <>
                 Uses the shared detection rules and{' '}
@@ -461,7 +461,7 @@ export const StoryPage = () => {
           disabled={generating || !ai.allowed}
         >
           <i
-            className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} me-1`}
+            className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} mr-1`}
             aria-hidden="true"
           ></i>
           {generating ? 'Writing…' : 'Regenerate…'}
@@ -469,8 +469,8 @@ export const StoryPage = () => {
         <PermissionLock action="ASK_AI" />
       </div>
       {error && (
-        <Alert variant="danger" className="py-2 mb-3">
-          <i className="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+        <Alert variant="danger" className="py-2 mb-4">
+          <i className="bi bi-exclamation-triangle-fill mr-2" aria-hidden="true"></i>
           {error}
         </Alert>
       )}
@@ -520,7 +520,7 @@ export const StoryPage = () => {
           </>
         }
       >
-        <p className="text-muted small mb-0">
+        <p className="text-muted-foreground text-sm mb-0">
           The LLM writes the story again from the current findings. Tell it anything it can't see,
           or lower the limits if the last attempt ran out of context.
         </p>

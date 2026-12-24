@@ -49,7 +49,7 @@ function AnnotationRow({
 
   if (editing) {
     return (
-      <div className="border rounded p-2 mb-2 bg-light">
+      <div className="border rounded p-2 mb-2 bg-muted">
         <textarea
           className="form-control form-control-sm mb-2"
           rows={3}
@@ -57,9 +57,9 @@ function AnnotationRow({
           onChange={e => setDraft(e.target.value)}
           autoFocus
         />
-        <div className="d-flex gap-2">
+        <div className="flex gap-2">
           <Button size="sm" onClick={handleSave} disabled={saving || !draft.trim()}>
-            {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+            {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
             Save
           </Button>
           <Button
@@ -79,17 +79,17 @@ function AnnotationRow({
   }
 
   return (
-    <div className="d-flex justify-content-between align-items-start border rounded p-2 mb-2 bg-light">
+    <div className="flex justify-between items-start border rounded p-2 mb-2 bg-muted">
       <div style={{ flex: 1 }}>
-        <div className="small" style={{ whiteSpace: 'pre-wrap' }}>
+        <div className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>
           {annotation.body}
         </div>
-        <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
+        <div className="text-muted-foreground mt-1" style={{ fontSize: '0.7rem' }}>
           {formatDateTime(annotation.createdAt)}
           {annotation.updatedAt !== annotation.createdAt && ' (edited)'}
         </div>
       </div>
-      <div className="d-flex gap-1 ms-2 flex-shrink-0">
+      <div className="flex gap-1 ml-2 shrink-0">
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           <i className="bi bi-pencil" />
         </Button>
@@ -145,14 +145,14 @@ export const NetworkAnnotationsPanel = ({
   return (
     <div>
       {annotations.length === 0 && (
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           No annotations yet. Add analyst notes — they will be fed to the AI as context when
           generating insights.
         </p>
       )}
 
       {annotations.length > 0 && (
-        <div className="mb-3">
+        <div className="mb-4">
           {visibleAnnotations.map(a => (
             <AnnotationRow key={a.id} annotation={a} onUpdate={onUpdate} onDelete={onDelete} />
           ))}
@@ -171,7 +171,7 @@ export const NetworkAnnotationsPanel = ({
 
       <form onSubmit={handleAdd}>
         {error && (
-          <Alert variant="danger" className="py-2 small">
+          <Alert variant="danger" className="py-2 text-sm">
             {error}
           </Alert>
         )}
@@ -183,7 +183,7 @@ export const NetworkAnnotationsPanel = ({
           onChange={e => setBody(e.target.value)}
         />
         <Button variant="outline" size="sm" type="submit" disabled={saving || !body.trim()}>
-          {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+          {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
           Add Annotation
         </Button>
       </form>

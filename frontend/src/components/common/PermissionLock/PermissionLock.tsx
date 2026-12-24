@@ -35,7 +35,7 @@ export function PermissionLock({ action, className }: PermissionLockProps) {
         variant="link"
         type="button"
         size="sm"
-        className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`}
+        className={`permission-lock text-muted-foreground p-0 ${className ?? 'ms-1'}`}
         aria-label={`Why can't I? ${label}`}
         data-testid={`permission-lock-${action}`}
       >

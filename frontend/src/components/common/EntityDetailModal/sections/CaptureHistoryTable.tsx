@@ -42,24 +42,24 @@ export function CaptureHistoryTable({
   }, [page, totalPages]);
 
   return (
-    <div className="mt-4">
-      <h6 className="text-muted fw-semibold mb-2">
-        <i className="bi bi-clock-history me-1" />
+    <div className="mt-6">
+      <h6 className="text-muted-foreground font-semibold mb-2">
+        <i className="bi bi-clock-history mr-1" />
         Capture History
       </h6>
       {historyLoading && (
-        <div className="text-muted small py-2">
-          <Spinner size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-2">
+          <Spinner size="sm" className="mr-2" />
           Loading…
         </div>
       )}
       {historyError && (
-        <Alert variant="warning" className="py-2 small">
+        <Alert variant="warning" className="py-2 text-sm">
           {historyError}
         </Alert>
       )}
       {!historyLoading && !historyError && history.length === 0 && (
-        <p className="text-muted small fst-italic">Not seen in any uploaded files.</p>
+        <p className="text-muted-foreground text-sm italic">Not seen in any uploaded files.</p>
       )}
       {!historyLoading && !historyError && history.length > 0 && (
         <>
@@ -67,10 +67,10 @@ export function CaptureHistoryTable({
             <Table className="mb-0">
               <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
                 <TableRow>
-                  <TableHead className="text-muted fw-normal">File</TableHead>
-                  <TableHead className="text-muted fw-normal">Capture Start</TableHead>
-                  <TableHead className="text-end text-muted fw-normal">Packets</TableHead>
-                  <TableHead className="text-end text-muted fw-normal">Bytes</TableHead>
+                  <TableHead className="text-muted-foreground font-normal">File</TableHead>
+                  <TableHead className="text-muted-foreground font-normal">Capture Start</TableHead>
+                  <TableHead className="text-right text-muted-foreground font-normal">Packets</TableHead>
+                  <TableHead className="text-right text-muted-foreground font-normal">Bytes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -93,14 +93,14 @@ export function CaptureHistoryTable({
                     }}
                     title="Open in analysis"
                   >
-                    <TableCell className="small">{entry.fileName}</TableCell>
-                    <TableCell className="small text-muted">
+                    <TableCell className="text-sm">{entry.fileName}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
                       {entry.startTime ? formatDateTime(entry.startTime) : '—'}
                     </TableCell>
-                    <TableCell className="text-end small text-muted">
+                    <TableCell className="text-right text-sm text-muted-foreground">
                       {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}
                     </TableCell>
-                    <TableCell className="text-end small text-muted">
+                    <TableCell className="text-right text-sm text-muted-foreground">
                       {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
                     </TableCell>
                   </TableRow>

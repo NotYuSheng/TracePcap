@@ -168,9 +168,9 @@ export const StoryChat = ({
   return (
     <Card className="story-chat-panel">
       <div className="story-chat-header">
-        <div className="flex-grow-1">
+        <div className="grow">
           <h2 className="story-chat-title">Ask about this capture</h2>
-          <div className="text-muted small">
+          <div className="text-muted-foreground text-sm">
             {hasStory
               ? 'Answers come from the findings, the story and the tools.'
               : 'Answers come from the findings and the tools; the story adds more once written.'}
@@ -191,7 +191,7 @@ export const StoryChat = ({
 
       <div ref={scrollRef} className="story-chat-messages" aria-live="polite">
         {messages.length === 0 && !busy && (
-          <p className="text-muted small mb-0">
+          <p className="text-muted-foreground text-sm mb-0">
             Ask anything about this capture: a host, a time, why something was flagged, or a
             Wireshark filter for something you want to see.
           </p>
@@ -224,11 +224,11 @@ export const StoryChat = ({
             {working && working.steps.length > 0 ? (
               <ChatSteps steps={working.steps} running elapsedMs={working.elapsedMs} />
             ) : (
-              <div className="text-muted small">
+              <div className="text-muted-foreground text-sm">
                 <Spinner
                   animation="border"
                   size="sm"
-                  className="me-2"
+                  className="mr-2"
                   style={{ width: '0.7rem', height: '0.7rem' }}
                 />
                 Thinking…{working ? ` ${Math.round(working.elapsedMs / 1000)} s` : ''}
@@ -240,7 +240,7 @@ export const StoryChat = ({
 
       <div className="story-chat-foot">
         {error && (
-          <Alert variant="danger" className="small py-2 mb-2">
+          <Alert variant="danger" className="text-sm py-2 mb-2">
             {error}
           </Alert>
         )}
@@ -279,13 +279,13 @@ export const StoryChat = ({
           />
           <Button
             size="sm"
-            className="flex-shrink-0"
+            className="shrink-0"
             onClick={() => void submit()}
             disabled={busy || !input.trim() || !ai.allowed}
           >
             {busy ? <Spinner animation="border" size="sm" /> : 'Ask'}
           </Button>
-          <PermissionLock action="ASK_AI" className="align-self-center" />
+          <PermissionLock action="ASK_AI" className="self-center" />
         </div>
       </div>
     </Card>

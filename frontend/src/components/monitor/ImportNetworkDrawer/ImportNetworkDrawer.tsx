@@ -83,7 +83,7 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
       }
     >
       <form id="import-network-form" onSubmit={submit}>
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Choose a bundle exported from a network on another TracePcap (
           <strong>Export bundle</strong> in the network's ··· menu). It comes in as a new network
           with its settings, baseline, subnet labels, address ranges, organisation rules, detection
@@ -104,12 +104,12 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
           />
         </div>
         {step && (
-          <p className="small mt-3 mb-0" role="status">
+          <p className="text-sm mt-4 mb-0" role="status">
             {step}
           </p>
         )}
         {error && (
-          <Alert variant="danger" className="mt-3 mb-0">
+          <Alert variant="danger" className="mt-4 mb-0">
             {error}
           </Alert>
         )}

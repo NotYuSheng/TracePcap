@@ -14,18 +14,18 @@ export function AttackOverviewCard({ fileId, categories }: { fileId: string; cat
     <section className="ov-card" aria-labelledby="ov-attack" data-testid="attack-overview-card">
       <div className="ov-head">
         <h2 id="ov-attack">MITRE ATT&amp;CK</h2>
-        <Link to={`/analysis/${fileId}/attack`} className="small ms-auto">Open the ATT&amp;CK tab</Link>
+        <Link to={`/analysis/${fileId}/attack`} className="text-sm ml-auto">Open the ATT&amp;CK tab</Link>
       </div>
-      <p className="small text-muted mb-2">{summary}</p>
+      <p className="text-sm text-muted-foreground mb-2">{summary}</p>
       <TacticMiniStrip tactics={tactics} />
       {answered.length > 0 && (
-        <ul className="list-unstyled small mt-2 mb-0 d-flex flex-column gap-1">
+        <ul className="list-unstyled text-sm mt-2 mb-0 flex flex-col gap-1">
           {answered.map(c => {
             const ids = [...new Set((c.techniques ?? []).map(t => t.techniqueId).filter(Boolean))];
             return (
               <li key={c.key}>
                 <b>{c.label}</b>
-                {ids.length > 0 && <span className="text-muted"> · <code>{ids.join(' · ')}</code></span>}
+                {ids.length > 0 && <span className="text-muted-foreground"> · <code>{ids.join(' · ')}</code></span>}
               </li>
             );
           })}

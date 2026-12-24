@@ -888,9 +888,9 @@ export const NetworkDiagramView = ({
     <div className="network-diagram-page">
       {/* Page title */}
       {showTitle && (
-        <div className="mb-3">
+        <div className="mb-4">
           <h4 className="mb-0">
-            <i className="bi bi-diagram-3 me-2"></i>
+            <i className="bi bi-diagram-3 mr-2"></i>
             Network Topology Diagram
           </h4>
         </div>
@@ -898,8 +898,8 @@ export const NetworkDiagramView = ({
 
       {CONVERSATION_LIMIT_ENABLED &&
         (stats.isLimited ? (
-          <Alert variant="warning" className="mb-3">
-            <i className="bi bi-exclamation-triangle me-2"></i>
+          <Alert variant="warning" className="mb-4">
+            <i className="bi bi-exclamation-triangle mr-2"></i>
             <strong>Performance limit active:</strong> Showing top{' '}
             {stats.displayedConversations?.toLocaleString()} of{' '}
             {stats.totalConversations?.toLocaleString()} conversations by packet count. Set{' '}
@@ -974,18 +974,18 @@ export const NetworkDiagramView = ({
       )}
 
       {/* Row 2: Graph full width */}
-      <div className="row">
-        <div className="col-12">
+      <div className="grid grid-cols-12 gap-x-6">
+        <div className="col-span-12">
           <Card className={isFullscreen ? 'nd-css-fullscreen' : ''} ref={graphCardRef}>
-            <CardHeader className="d-flex justify-content-between align-items-center">
+            <CardHeader className="flex justify-between items-center">
               <strong>Topology Diagram</strong>
-              <div className="d-flex align-items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-4 flex-wrap">
                 {/* Colour is a single channel — transport, application, and volume are offered as
                     alternatives rather than layered, and the active one is always accompanied by
                     its legend. Transport = base protocol (TCP/UDP/ICMP); Application = deepest
                     identified protocol (HTTPS, DNS, QUIC…). */}
-                <div className="d-flex align-items-center gap-2">
-                  <Label className="mb-0 text-muted small">Edges</Label>
+                <div className="flex items-center gap-2">
+                  <Label className="mb-0 text-muted-foreground text-sm">Edges</Label>
                   <NativeSelect
                     size="sm"
                     aria-label="Edges"
@@ -1000,8 +1000,8 @@ export const NetworkDiagramView = ({
                   </NativeSelect>
                 </div>
                 {layoutType === 'grouped' && edgeColorMode !== 'hidden' && (
-                  <div className="d-flex align-items-center gap-2">
-                    <Label className="mb-0 text-muted small" htmlFor="edge-routing">
+                  <div className="flex items-center gap-2">
+                    <Label className="mb-0 text-muted-foreground text-sm" htmlFor="edge-routing">
                       Route
                     </Label>
                     <NativeSelect
@@ -1036,16 +1036,16 @@ export const NetworkDiagramView = ({
                   <Button
                     variant="link"
                     size="sm"
-                    className="p-0 text-muted"
+                    className="p-0 text-muted-foreground"
                     onClick={() => setGroupsDialog({})}
                   >
-                    <i className="bi bi-collection me-1" aria-hidden="true" />
+                    <i className="bi bi-collection mr-1" aria-hidden="true" />
                     Groups
                   </Button>
                 )}
                 {layoutType === 'grouped' && mapHistory.length > 0 && (
-                  <Button variant="link" size="sm" className="p-0 text-muted" onClick={undoMapEdit}>
-                    <i className="bi bi-arrow-90deg-left me-1" aria-hidden="true" />
+                  <Button variant="link" size="sm" className="p-0 text-muted-foreground" onClick={undoMapEdit}>
+                    <i className="bi bi-arrow-90deg-left mr-1" aria-hidden="true" />
                     Undo move
                   </Button>
                 )}
@@ -1053,7 +1053,7 @@ export const NetworkDiagramView = ({
                   <Button
                     variant="link"
                     size="sm"
-                    className="p-0 text-muted"
+                    className="p-0 text-muted-foreground"
                     onClick={() => setConfirmMapReset(true)}
                   >
                     Reset map
@@ -1062,7 +1062,7 @@ export const NetworkDiagramView = ({
                 <Button
                   variant="link"
                   size="sm"
-                  className="p-0 text-muted"
+                  className="p-0 text-muted-foreground"
                   onClick={downloadMap}
                   disabled={filteredNodes.length === 0}
                   title="Download the network map as a draw.io diagram"
@@ -1073,7 +1073,7 @@ export const NetworkDiagramView = ({
                 <Button
                   variant="link"
                   size="sm"
-                  className="p-0 text-muted"
+                  className="p-0 text-muted-foreground"
                   onClick={() => setShowLabelModal(true)}
                   title="Customize node labels"
                 >
@@ -1098,15 +1098,15 @@ export const NetworkDiagramView = ({
               </Alert>
             )}
             {mapCarriedFrom && layoutType === 'grouped' && (
-              <Alert variant="info" className="m-2 mb-0 small">
+              <Alert variant="info" className="m-2 mb-0 text-sm">
                 This map is arranged as in snapshot {mapCarriedFrom.snapshot} (
                 {mapCarriedFrom.fileName}); devices new since then are grouped automatically. Your
                 first change saves the arrangement for this capture.
               </Alert>
             )}
             {newDevices.length > 0 && layoutType === 'grouped' && (
-              <Alert variant="info" className="m-2 mb-0 small" data-testid="map-new-devices">
-                <div className="d-flex flex-wrap align-items-center gap-2">
+              <Alert variant="info" className="m-2 mb-0 text-sm" data-testid="map-new-devices">
+                <div className="flex flex-wrap items-center gap-2">
                   <span>
                     {plural(newDevices.length, 'device')} {newDevices.length === 1 ? 'is' : 'are'}{' '}
                     new since this map was arranged, placed in{' '}
@@ -1125,7 +1125,7 @@ export const NetworkDiagramView = ({
                     </Button>
                   ))}
                   {newDevices.length > NEW_DEVICES_SHOWN && (
-                    <span className="text-muted">
+                    <span className="text-muted-foreground">
                       and {newDevices.length - NEW_DEVICES_SHOWN} more
                     </span>
                   )}
@@ -1133,7 +1133,7 @@ export const NetworkDiagramView = ({
                     <Button
                       variant="link"
                       size="sm"
-                      className="p-0 ms-auto"
+                      className="p-0 ml-auto"
                       onClick={() => editMap(mapEdits)}
                     >
                       Mark as placed
@@ -1156,10 +1156,10 @@ export const NetworkDiagramView = ({
             )}
             {movedDevices > 0 && (
               <div
-                className="d-flex align-items-center gap-3 px-2 pt-2 small"
+                className="flex items-center gap-4 px-2 pt-2 text-sm"
                 data-testid="one-node-per-device"
               >
-                <span className="text-muted">
+                <span className="text-muted-foreground">
                   {plural(movedDevices, 'device')} moved address during this capture
                   {oneNodePerDevice
                     ? ': each is drawn once, on its last address.'
@@ -1257,7 +1257,7 @@ export const NetworkDiagramView = ({
                   setSelectedNode(null);
                 }}
               >
-                <i className="bi bi-bullseye me-2" aria-hidden="true" />
+                <i className="bi bi-bullseye mr-2" aria-hidden="true" />
                 Focus on this host
               </Button>
               {focus?.kind === 'hops' && !focus.ids.includes(selectedNode.id) && (
@@ -1268,7 +1268,7 @@ export const NetworkDiagramView = ({
                     setSelectedNode(null);
                   }}
                 >
-                  <i className="bi bi-arrows-angle-expand me-2" aria-hidden="true" />
+                  <i className="bi bi-arrows-angle-expand mr-2" aria-hidden="true" />
                   Expand its neighbours
                 </Button>
               )}
@@ -1282,7 +1282,7 @@ export const NetworkDiagramView = ({
                       setSelectedNode(null);
                     }}
                   >
-                    <i className="bi bi-signpost-split me-2" aria-hidden="true" />
+                    <i className="bi bi-signpost-split mr-2" aria-hidden="true" />
                     Route from the focus to here
                   </Button>
                 )}
@@ -1417,12 +1417,12 @@ export const NetworkDiagramView = ({
             <DialogTitle>How node significance is determined</DialogTitle>
           </DialogHeader>
           <div>
-            <p className="text-muted small mb-3">
+            <p className="text-muted-foreground text-sm mb-4">
               When a PCAP has more nodes than the current display limit, TracePcap ranks every host
               by a significance score and shows only the top-ranked ones. The score is a weighted
               sum of three signals:
             </p>
-            <table className="table table-sm table-bordered mb-3">
+            <table className="table table-sm table-bordered mb-4">
               <thead>
                 <tr>
                   <th>Signal</th>
@@ -1433,14 +1433,14 @@ export const NetworkDiagramView = ({
               <tbody>
                 <tr>
                   <td>
-                    <i className="bi bi-graph-up me-1 text-primary"></i>Traffic volume
+                    <i className="bi bi-graph-up mr-1 text-primary"></i>Traffic volume
                   </td>
                   <td>50%</td>
                   <td>Bytes transferred relative to the busiest node in the capture</td>
                 </tr>
                 <tr>
                   <td>
-                    <i className="bi bi-shield-exclamation me-1 text-danger"></i>Risk signals
+                    <i className="bi bi-shield-exclamation mr-1 text-destructive"></i>Risk signals
                   </td>
                   <td>30%</td>
                   <td>
@@ -1451,7 +1451,7 @@ export const NetworkDiagramView = ({
                 </tr>
                 <tr>
                   <td>
-                    <i className="bi bi-diagram-2 me-1 text-success"></i>Connectivity
+                    <i className="bi bi-diagram-2 mr-1 text-success"></i>Connectivity
                   </td>
                   <td>20%</td>
                   <td>Number of distinct peers relative to the most-connected node</td>

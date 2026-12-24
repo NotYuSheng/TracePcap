@@ -69,7 +69,7 @@ export function MixBar({
               </td>
               <td>{r.packets.toLocaleString()}</td>
               <td>{formatBytes(r.bytes)}</td>
-              <td className="fw-semibold">{r.percentage.toFixed(1)}%</td>
+              <td className="font-semibold">{r.percentage.toFixed(1)}%</td>
             </tr>
           ))}
         </tbody>

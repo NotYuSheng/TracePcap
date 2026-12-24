@@ -42,7 +42,7 @@ function InvestigationInfo() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About Investigation"
       >
@@ -54,7 +54,7 @@ function InvestigationInfo() {
 
 const confidenceBadge: Record<string, string> = {
   HIGH: 'bg-danger',
-  MEDIUM: 'bg-warning text-dark',
+  MEDIUM: 'bg-warning text-foreground',
   LOW: 'bg-secondary',
 };
 
@@ -67,15 +67,15 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
     <div className="border rounded mb-2">
       <Button
         variant="link"
-        className="w-100 text-start text-decoration-none p-3 d-flex align-items-center justify-content-between"
+        className="w-full text-left no-underline p-4 flex items-center justify-between"
         onClick={() => setExpanded(e => !e)}
         type="button"
       >
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <Badge variant="secondary" className="font-monospace">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="secondary" className="font-mono">
             {step.query.id}
           </Badge>
-          <span className="fw-semibold small">{step.query.label}</span>
+          <span className="font-semibold text-sm">{step.query.label}</span>
           {step.hypothesis && (
             <span
               className={`badge ${confidenceBadge[step.hypothesis.confidence] ?? 'bg-secondary'}`}
@@ -84,7 +84,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
             </span>
           )}
         </div>
-        <div className="d-flex align-items-center gap-2 text-muted small flex-shrink-0 ms-2">
+        <div className="flex items-center gap-2 text-muted-foreground text-sm shrink-0 ml-2">
           <span>
             {step.conversationCount} conversation{step.conversationCount !== 1 ? 's' : ''}
           </span>
@@ -93,15 +93,15 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
       </Button>
 
       {expanded && (
-        <div className="px-3 pb-3">
+        <div className="px-4 pb-4">
           {step.hypothesis && (
-            <p className="text-muted small mb-2 fst-italic">
-              <i className="bi bi-lightbulb me-1"></i>
+            <p className="text-muted-foreground text-sm mb-2 italic">
+              <i className="bi bi-lightbulb mr-1"></i>
               {step.hypothesis.hypothesis}
             </p>
           )}
 
-          {!hasResults && <p className="text-muted small mb-0">No matching conversations found.</p>}
+          {!hasResults && <p className="text-muted-foreground text-sm mb-0">No matching conversations found.</p>}
 
           {hasResults && (
             <>
@@ -122,13 +122,13 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                   <tbody>
                     {step.conversations.map((conv, i) => (
                       <tr key={i}>
-                        <td className="font-monospace">{conv.srcIp}</td>
-                        <td className="font-monospace">{conv.dstIp}</td>
+                        <td className="font-mono">{conv.srcIp}</td>
+                        <td className="font-mono">{conv.dstIp}</td>
                         <td>{conv.dstPort}</td>
                         <td>{conv.protocol}</td>
                         <td>{conv.appName ?? '-'}</td>
                         <td>{conv.totalBytes != null ? formatBytes(conv.totalBytes) : '-'}</td>
-                        <td className="text-muted">
+                        <td className="text-muted-foreground">
                           {conv.startTime ? formatClock(conv.startTime) : '-'}
                         </td>
                         <td>
@@ -137,14 +137,14 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                               <Badge
                                 key={r}
                                 variant="danger"
-                                className="me-1"
+                                className="mr-1"
                                 style={{ fontSize: '0.65rem' }}
                               >
                                 {r}
                               </Badge>
                             ))
                           ) : (
-                            <span className="text-muted">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </td>
                       </tr>
@@ -153,7 +153,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                 </table>
               </div>
               {step.conversationCount > step.conversations.length && (
-                <p className="text-muted small mt-1 mb-0">
+                <p className="text-muted-foreground text-sm mt-1 mb-0">
                   Showing top {step.conversations.length} of{' '}
                   {step.conversationCount.toLocaleString()} total matches.
                 </p>
@@ -172,13 +172,13 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
 
   return (
     <Card>
-      <CardHeader className="d-flex align-items-center justify-content-between">
-        <h6 className="mb-0 d-flex align-items-center">
-          <i className="bi bi-search me-2"></i>
+      <CardHeader className="flex items-center justify-between">
+        <h6 className="mb-0 flex items-center">
+          <i className="bi bi-search mr-2"></i>
           LLM Investigation
           <InvestigationInfo />
         </h6>
-        <div className="d-flex gap-2">
+        <div className="flex gap-2">
           <Badge variant="primary">
             {steps.length} quer{steps.length !== 1 ? 'ies' : 'y'}
           </Badge>
@@ -189,7 +189,7 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           The LLM analysed the findings and timeline, then issued {steps.length} targeted quer
           {steps.length !== 1 ? 'ies' : 'y'} to retrieve real conversation evidence before writing
           the narrative.

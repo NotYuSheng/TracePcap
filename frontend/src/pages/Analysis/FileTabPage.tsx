@@ -81,8 +81,8 @@ export function FileTabPage() {
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!versions) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -124,12 +124,12 @@ export function FileTabPage() {
   return (
     <div data-testid="file-tab">
       {/* This capture's own detection rules (#925 phase 3), beside the rules picker and the report. */}
-      <div className="mb-4">
+      <div className="mb-6">
         <CaptureRulesCard fileId={fileId!} onChanged={() => outlet?.refreshSummary?.()} />
       </div>
       <RetentionCard fileId={fileId!} />
       {current.version && (
-        <Alert variant="info" className="py-2 small">
+        <Alert variant="info" className="py-2 text-sm">
           This is a re-analysis
           {original ? (
             <>
@@ -152,24 +152,24 @@ export function FileTabPage() {
         </Alert>
       )}
 
-      <Card className="mb-4">
+      <Card className="mb-6">
         <CardContent>
-          <div className="d-flex align-items-start mb-2">
-            <h5 className="mb-0 me-auto">How this capture was analysed</h5>
+          <div className="flex items-start mb-2">
+            <h5 className="mb-0 mr-auto">How this capture was analysed</h5>
             <Button
               size="sm"
               onClick={openModal}
               disabled={current.status !== 'completed' && current.status !== 'failed'}
             >
-              <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />
+              <i className="bi bi-arrow-repeat mr-1" aria-hidden="true" />
               Re-analyse with other options
             </Button>
           </div>
-          <ul className="list-unstyled mb-0 small">
+          <ul className="list-unstyled mb-0 text-sm">
             {OPTIONS.map(o => (
               <li key={o.key} className="py-1">
                 <i
-                  className={`bi ${current[o.key] ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'} me-2`}
+                  className={`bi ${current[o.key] ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'} mr-2`}
                   aria-hidden="true"
                 />
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
@@ -178,12 +178,12 @@ export function FileTabPage() {
             {!current.enableNdpi && (
               // Analysed before nDPI always ran (ADR 0001); a re-analysis adds it.
               <li className="py-1" data-testid="ndpi-skipped">
-                <i className="bi bi-dash-circle text-muted me-2" aria-hidden="true" />
+                <i className="bi bi-dash-circle text-muted-foreground mr-2" aria-hidden="true" />
                 Application detection (nDPI): <strong>off</strong>
               </li>
             )}
           </ul>
-          <p className="small text-muted mt-2 mb-0">
+          <p className="text-sm text-muted-foreground mt-2 mb-0">
             {current.fileName}
             {current.packetCount != null && <> · {current.packetCount.toLocaleString()} packets</>}
             {current.uploadedAt && <> · analysed {formatDateTime(current.uploadedAt)}</>}
@@ -195,7 +195,7 @@ export function FileTabPage() {
         <Card>
           <CardContent>
             <h5 className="mb-2">Versions</h5>
-            <table className="table table-sm small align-middle mb-0">
+            <table className="table table-sm text-sm align-middle mb-0">
               <thead>
                 <tr>
                   <th scope="col">Analysed</th>
@@ -209,7 +209,7 @@ export function FileTabPage() {
                   <tr key={v.fileId} className={v.fileId === fileId ? 'table-active' : undefined}>
                     <td>
                       {v.uploadedAt ? formatDateTime(v.uploadedAt) : '—'}
-                      <div className="text-muted">
+                      <div className="text-muted-foreground">
                         {v.version ? 'Re-analysis' : 'Original upload'}
                       </div>
                     </td>
@@ -220,9 +220,9 @@ export function FileTabPage() {
                       ].join(', ') || 'none'}
                     </td>
                     <td>{v.status}</td>
-                    <td className="text-end">
+                    <td className="text-right">
                       {v.fileId === fileId ? (
-                        <span className="text-muted">viewing</span>
+                        <span className="text-muted-foreground">viewing</span>
                       ) : (
                         <Button
                           variant="outline"
@@ -263,19 +263,19 @@ export function FileTabPage() {
           </>
         }
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           This makes a new version of the capture, analysed with these options. This analysis is
           kept, along with its labels and notes; the capture's own detection rules are copied to the
           new version.
         </p>
         {!current.enableNdpi && (
-          <p className="small text-muted" data-testid="ndpi-added-note">
+          <p className="text-sm text-muted-foreground" data-testid="ndpi-added-note">
             This capture was analysed without application detection. The new version adds it: nDPI
             and tshark enrichment now always run.
           </p>
         )}
         {submitError && (
-          <Alert variant="danger" className="py-2 small">
+          <Alert variant="danger" className="py-2 text-sm">
             {submitError}
           </Alert>
         )}
@@ -288,7 +288,7 @@ export function FileTabPage() {
             label={
               <>
                 {o.label}
-                <div className="small text-muted">{o.help}</div>
+                <div className="text-sm text-muted-foreground">{o.help}</div>
               </>
             }
             checked={opts[o.key]}

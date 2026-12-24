@@ -80,8 +80,8 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
   const src = ev.geoSource ? GEO_SOURCE_LABEL[ev.geoSource] : undefined;
 
   const heading = (
-    <h6 className="border-bottom pb-1 mb-2">
-      <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
+    <h6 className="border-b pb-1 mb-2">
+      <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
         Geolocation
       </span>
     </h6>
@@ -89,9 +89,9 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
 
   if (!hasGeo) {
     return (
-      <div className="mb-4">
+      <div className="mb-6">
         {heading}
-        <p className="text-muted fst-italic mb-0" style={{ fontSize: '0.78rem' }}>
+        <p className="text-muted-foreground italic mb-0" style={{ fontSize: '0.78rem' }}>
           {isPrivate
             ? 'Private IP — not geolocated. Internal addresses (RFC 1918) are not registered to any location.'
             : 'No geolocation on record for this address.'}
@@ -101,21 +101,21 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
   }
 
   return (
-    <div className="mb-4">
+    <div className="mb-6">
       {heading}
-      <dl className="row mb-0" style={{ fontSize: '0.8rem' }}>
-        <dt className="col-4 text-muted fw-normal">Country</dt>
-        <dd className="col-8 mb-1">
+      <dl className="grid grid-cols-12 gap-x-6 mb-0" style={{ fontSize: '0.8rem' }}>
+        <dt className="col-span-4 text-muted-foreground font-normal">Country</dt>
+        <dd className="col-span-8 mb-1">
           {ev.countryCode ? (
             <>
               {countryFlag(ev.countryCode)} {ev.country ?? ev.countryCode} ({ev.countryCode})
             </>
           ) : (
-            <span className="text-muted fst-italic">Unknown</span>
+            <span className="text-muted-foreground italic">Unknown</span>
           )}
           {src && (
             <span
-              className="badge ms-2 align-middle"
+              className="badge ml-2 align-middle"
               style={{
                 backgroundColor: ev.geoSource === 'ipinfo' ? '#198754' : '#6c757d',
                 fontSize: '0.65rem',
@@ -128,18 +128,18 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
         </dd>
         {ev.asn && (
           <>
-            <dt className="col-4 text-muted fw-normal">ASN</dt>
-            <dd className="col-8 mb-1 font-monospace">{ev.asn}</dd>
+            <dt className="col-span-4 text-muted-foreground font-normal">ASN</dt>
+            <dd className="col-span-8 mb-1 font-mono">{ev.asn}</dd>
           </>
         )}
         {ev.org && (
           <>
-            <dt className="col-4 text-muted fw-normal">Organisation</dt>
-            <dd className="col-8 mb-1">{ev.org}</dd>
+            <dt className="col-span-4 text-muted-foreground font-normal">Organisation</dt>
+            <dd className="col-span-8 mb-1">{ev.org}</dd>
           </>
         )}
       </dl>
-      <p className="text-muted fst-italic mt-1 mb-0" style={{ fontSize: '0.68rem' }}>
+      <p className="text-muted-foreground italic mt-1 mb-0" style={{ fontSize: '0.68rem' }}>
         Inferred from a geo database — the address range’s registration, not the device’s true
         location.
       </p>
@@ -321,14 +321,14 @@ export function HostIdentitySection({
 
   if (loading) {
     return (
-      <div className="mb-4 text-muted small d-flex align-items-center gap-2">
+      <div className="mb-6 text-muted-foreground text-sm flex items-center gap-2">
         <Spinner size="sm" /> Loading classification…
       </div>
     );
   }
   if (error || !evidence) {
     return (
-      <p className="mb-4 text-muted small fst-italic">{error ?? 'No classification available.'}</p>
+      <p className="mb-6 text-muted-foreground text-sm italic">{error ?? 'No classification available.'}</p>
     );
   }
 
@@ -363,8 +363,8 @@ export function HostIdentitySection({
     <>
       {reused && (
         <>
-          <Alert variant="info" className="py-2 small mb-2" data-testid="host-one-device">
-            <i className="bi bi-phone me-1" aria-hidden="true" />
+          <Alert variant="info" className="py-2 text-sm mb-2" data-testid="host-one-device">
+            <i className="bi bi-phone mr-1" aria-hidden="true" />
             More than one device used {ip} in this capture, in turn or on networks that share its
             range
             {fromGraphNode ? ', so the graph shows each one as its own node' : ''}. The identity,
@@ -395,15 +395,15 @@ export function HostIdentitySection({
       {/* What it serves (#499): badges beside the verdict, never a competing answer to "what is it". */}
       {orderedServiceRoles(evidence.serviceRoles).length > 0 && (
         <div
-          className="d-flex flex-wrap align-items-center gap-1 small mb-3"
+          className="flex flex-wrap items-center gap-1 text-sm mb-4"
           data-testid="host-services"
         >
-          <span className="text-muted me-1">Serves</span>
+          <span className="text-muted-foreground mr-1">Serves</span>
           {orderedServiceRoles(evidence.serviceRoles).map(role => (
-            <Badge key={role} variant="light" className="border fw-normal">
-              <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
+            <Badge key={role} variant="light" className="border font-normal">
+              <i className={`bi ${serviceRoleIcon(role)} mr-1`} aria-hidden="true" />
               {serviceRoleLabel(role)}
-              <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
+              <span className="sr-only">: {serviceRoleDetail(role)}</span>
             </Badge>
           ))}
         </div>
@@ -422,8 +422,8 @@ export function HostIdentitySection({
         onChanged={handleChanged}
       />
       {(evidence.osGuesses ?? []).some(g => g.osClass === '!') && (
-        <Alert variant="warning" className="py-2 small mb-3" data-testid="host-os-tool">
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+        <Alert variant="warning" className="py-2 text-sm mb-4" data-testid="host-os-tool">
+          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
           Its handshakes look like a tool, not an operating system:{' '}
           <strong>
             {(evidence.osGuesses ?? [])
@@ -437,14 +437,14 @@ export function HostIdentitySection({
 
       {/* What this "host" is (#918): a shared virtual address, or possibly more than one machine. */}
       {evidence.addressKind === 'VIRTUAL_FAILOVER' && (
-        <Alert variant="info" className="py-2 small mb-3" data-testid="host-virtual-address">
-          <i className="bi bi-diagram-2 me-1" aria-hidden="true" />
+        <Alert variant="info" className="py-2 text-sm mb-4" data-testid="host-virtual-address">
+          <i className="bi bi-diagram-2 mr-1" aria-hidden="true" />
           This is a router failover pair's shared virtual address, not a machine of its own.
         </Alert>
       )}
       {evidence.reclassified && (
-        <Alert variant="info" className="py-2 small mb-3" data-testid="host-reclassified">
-          <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
+        <Alert variant="info" className="py-2 text-sm mb-4" data-testid="host-reclassified">
+          <i className="bi bi-arrow-left-right mr-1" aria-hidden="true" />
           Device type changed by Re-apply on {formatDateTime(evidence.reclassified.at)}
           {evidence.reclassified.by && <> ({evidence.reclassified.by})</>}: it was{' '}
           <strong>{deviceTypeLabel(evidence.reclassified.from as DeviceType)}</strong>
@@ -455,8 +455,8 @@ export function HostIdentitySection({
         </Alert>
       )}
       {evidence.identityWarning && (
-        <Alert variant="warning" className="py-2 small mb-3" data-testid="host-identity-warning">
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+        <Alert variant="warning" className="py-2 text-sm mb-4" data-testid="host-identity-warning">
+          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
           {evidence.identityWarning}
           {evidence.ttls && evidence.ttls.length > 1 && (
             <> TTLs seen: {evidence.ttls.join(', ')}.</>
@@ -468,15 +468,15 @@ export function HostIdentitySection({
       {!reused && devices}
 
       {/* Evidence weighed — the independent measured signals behind the verdict. */}
-      <div className="mb-4">
-        <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
-          <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
+      <div className="mb-6">
+        <h6 className="border-b pb-1 mb-2 flex items-center">
+          <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
             Evidence weighed
           </span>
           <button
             type="button"
             aria-label="How Identity and this evidence relate"
-            className="btn btn-link p-0 ms-1 text-muted"
+            className="btn btn-link p-0 ml-1 text-muted-foreground"
             style={{ fontSize: '0.8rem', lineHeight: 1 }}
             onClick={e => {
               e.stopPropagation();
@@ -497,7 +497,7 @@ export function HostIdentitySection({
                 tabIndex={0}
                 aria-expanded={expanded}
                 title={`Inspect ${meta.label} — ${meta.caption}`}
-                className="d-flex align-items-start gap-2"
+                className="flex items-start gap-2"
                 style={{ fontSize: '0.8rem', cursor: 'pointer' }}
                 onClick={e => {
                   e.stopPropagation();
@@ -511,29 +511,29 @@ export function HostIdentitySection({
                   }
                 }}
               >
-                <span className="text-muted" style={{ minWidth: '100px' }}>
+                <span className="text-muted-foreground" style={{ minWidth: '100px' }}>
                   {meta.label}
                 </span>
                 {facts.length > 0 ? (
                   // Plain spans in a flex column, not a <ul>: this sits inside a role="button"
                   // element, where list semantics are an invalid content model and confuse the
                   // button's accessible-name computation. One fact per line, no list role.
-                  <span className="flex-grow-1 d-flex flex-column">
+                  <span className="grow flex flex-col">
                     {facts.map((fact, i) => (
                       <span key={i}>{fact}</span>
                     ))}
                   </span>
                 ) : (
-                  <span className="text-muted fst-italic flex-grow-1">Nothing observed</span>
+                  <span className="text-muted-foreground italic grow">Nothing observed</span>
                 )}
                 <i
-                  className={`bi text-muted ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`}
+                  className={`bi text-muted-foreground ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`}
                   aria-hidden="true"
                 />
               </div>
               {expanded && (
                 <div
-                  className="mt-2 ms-2 ps-2 border-start text-muted"
+                  className="mt-2 ml-2 pl-2 border-l text-muted-foreground"
                   style={{ fontSize: '0.72rem' }}
                 >
                   {meta.derivation}
@@ -549,7 +549,7 @@ export function HostIdentitySection({
           );
           return conflict ? (
             <div
-              className="d-flex align-items-start gap-1 mt-2 text-warning-emphasis"
+              className="flex items-start gap-1 mt-2 text-amber-700 dark:text-amber-300"
               style={{ fontSize: '0.72rem' }}
             >
               <i className="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true" />

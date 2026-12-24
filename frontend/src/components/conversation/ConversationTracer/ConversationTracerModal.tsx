@@ -25,7 +25,7 @@ function AiExplanationInfoPopover() {
   const popover = (
     <div id="info-ai-explanation" style={{ maxWidth: '320px' }} className="popover-card">
       <div className="popover-card-title">AI Explanation — How it works</div>
-      <div className="popover-card-body small">
+      <div className="popover-card-body text-sm">
         <p className="mb-2">
           For each packet the LLM receives: direction, protocol, size, tshark's dissector info
           string, and up to 64 bytes of payload decoded as ASCII (where readable).
@@ -46,7 +46,7 @@ function AiExplanationInfoPopover() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted"
+        className="p-0 text-muted-foreground"
         style={{ lineHeight: 1, flexShrink: 0 }}
         aria-label="About AI Explanation"
       >
@@ -410,14 +410,14 @@ export const ConversationTracerModal = ({
             }}
           >
             <div>
-              <div className="fw-semibold" style={{ fontSize: 14 }}>
+              <div className="font-semibold" style={{ fontSize: 14 }}>
                 Conversation Tracer
               </div>
               <div style={{ fontSize: 11, color: 'var(--tp-text-muted)', fontFamily: 'monospace' }}>
                 {title}
               </div>
               {tracer?.protocol && (
-                <Badge variant="secondary" className="ms-0 mt-1" style={{ fontSize: 10 }}>
+                <Badge variant="secondary" className="ml-0 mt-1" style={{ fontSize: 10 }}>
                   {tracer.protocol}
                   {tracer.appName ? ` / ${tracer.appName}` : ''}
                 </Badge>
@@ -427,14 +427,14 @@ export const ConversationTracerModal = ({
           </div>
 
           {loading && (
-            <div className="d-flex align-items-center justify-content-center p-5">
-              <Spinner animation="border" className="text-primary me-2" />
+            <div className="flex items-center justify-center p-12">
+              <Spinner animation="border" className="text-primary mr-2" />
               <span>Loading packets…</span>
             </div>
           )}
 
           {error && (
-            <Alert variant="danger" className="m-3">
+            <Alert variant="danger" className="m-4">
               {error}
             </Alert>
           )}
@@ -642,14 +642,14 @@ export const ConversationTracerModal = ({
                           }}
                         />
                       ) : (
-                        <span className="text-muted">Generating AI explanation…</span>
+                        <span className="text-muted-foreground">Generating AI explanation…</span>
                       )
                     ) : explainError ? (
                       <span style={{ color: 'var(--bs-danger)' }}>{explainError}</span>
                     ) : explanations.has(currentStep) ? (
                       <span>{explanations.get(currentStep)}</span>
                     ) : (
-                      <span className="text-muted">No explanation available for this packet.</span>
+                      <span className="text-muted-foreground">No explanation available for this packet.</span>
                     )}
                   </div>
                 </div>
@@ -721,7 +721,7 @@ export const ConversationTracerModal = ({
               {/* Packet list */}
               <div ref={listRef} style={{ overflowY: 'auto', flex: 1, maxHeight: 200 }}>
                 <table className="table table-sm table-hover mb-0" style={{ fontSize: 11 }}>
-                  <thead className="table-light sticky-top">
+                  <thead className="table-light sticky top-0">
                     <tr>
                       <th>#</th>
                       <th>Dir</th>
@@ -740,7 +740,7 @@ export const ConversationTracerModal = ({
                         style={{ cursor: 'pointer' }}
                         className={s.stepIndex === currentStep ? 'table-primary' : ''}
                       >
-                        <td className="text-muted">{s.stepIndex + 1}</td>
+                        <td className="text-muted-foreground">{s.stepIndex + 1}</td>
                         <td>
                           <span
                             style={{

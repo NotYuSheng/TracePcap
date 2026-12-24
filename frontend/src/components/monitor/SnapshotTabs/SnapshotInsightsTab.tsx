@@ -30,7 +30,7 @@ export function SnapshotInsightsTab({ networkId, snapshotId }: { networkId: stri
 
   if (result?.id !== snapshotId) {
     return (
-      <div className="text-center py-4">
+      <div className="text-center py-6">
         <Spinner animation="border" className="text-primary" />
       </div>
     );

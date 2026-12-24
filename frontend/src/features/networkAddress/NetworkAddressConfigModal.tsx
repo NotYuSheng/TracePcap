@@ -89,7 +89,7 @@ export function NetworkAddressConfigModal({
       wide
     >
       <div style={{ fontSize: '0.85rem' }}>
-        <p className="text-muted small">
+        <p className="text-muted-foreground text-sm">
           Each list starts from the shared default, which applies to every network. Entries you set
           here apply in this network only, to its existing snapshots too: override a default entry,
           hide it, or add one only this network has.
@@ -117,7 +117,7 @@ export function AddressTabs({
     <>
       {/* SGDS buttons as the tabs: plain nav-tabs inside a card body collapse to zero width in
           this theme and the panel covers them, so the lists couldn't be reached. */}
-      <div className="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Address lists">
+      <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Address lists">
         {KINDS.map(k => (
           <Button
             key={k.kind}
@@ -210,7 +210,7 @@ function AddressList({
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!entries) {
     return (
-      <div className="text-muted small d-flex align-items-center gap-2">
+      <div className="text-muted-foreground text-sm flex items-center gap-2">
         <Spinner size="sm" /> Loading…
       </div>
     );
@@ -218,8 +218,8 @@ function AddressList({
 
   return (
     <div data-testid={`address-list-${kind}`}>
-      <p className="text-muted small mb-2">{config.intro}</p>
-      <div className="d-flex gap-2 mb-2">
+      <p className="text-muted-foreground text-sm mb-2">{config.intro}</p>
+      <div className="flex gap-2 mb-2">
         <Input
           type="search"
           placeholder="Search CIDR or value"
@@ -232,25 +232,25 @@ function AddressList({
           size="sm"
           disabled={!allowed}
           onClick={() => setEditing({})}
-          className="text-nowrap"
+          className="whitespace-nowrap"
         >
-          <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+          <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
           {inNetwork ? 'Add for this network' : 'Add'}
         </Button>
       </div>
-      {!allowed && reason && <div className="text-muted small mb-2">{reason}</div>}
+      {!allowed && reason && <div className="text-muted-foreground text-sm mb-2">{reason}</div>}
       {actionError && (
-        <Alert variant="danger" className="py-1 small">
+        <Alert variant="danger" className="py-1 text-sm">
           {actionError}
         </Alert>
       )}
 
       {entries.length === 0 ? (
-        <p className="text-muted fst-italic small mb-0">
+        <p className="text-muted-foreground italic text-sm mb-0">
           {inNetwork ? 'Nothing here yet, in the default or this network.' : 'Nothing here yet.'}
         </p>
       ) : shown.length === 0 ? (
-        <p className="text-muted fst-italic small mb-0">No entries match “{search}”.</p>
+        <p className="text-muted-foreground italic text-sm mb-0">No entries match “{search}”.</p>
       ) : (
         <table className="table table-sm align-middle mb-0">
           <thead>
@@ -258,8 +258,8 @@ function AddressList({
               <th scope="col">CIDR</th>
               <th scope="col">{config.valueLabel}</th>
               {inNetwork && <th scope="col">From</th>}
-              <th scope="col" className="text-end">
-                <span className="visually-hidden">Actions</span>
+              <th scope="col" className="text-right">
+                <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
@@ -268,14 +268,14 @@ function AddressList({
               <tr
                 key={`${e.scope}-${e.id}`}
                 data-testid="address-row"
-                className={e.hidden ? 'text-muted' : undefined}
+                className={e.hidden ? 'text-muted-foreground' : undefined}
               >
-                <td className="font-monospace">{e.hidden ? <s>{e.cidr}</s> : e.cidr}</td>
+                <td className="font-mono">{e.hidden ? <s>{e.cidr}</s> : e.cidr}</td>
                 <td>
                   {e.hidden ? (
                     <s>{valueOf(e, kind)}</s>
                   ) : (
-                    valueOf(e, kind) || <span className="text-muted">—</span>
+                    valueOf(e, kind) || <span className="text-muted-foreground">—</span>
                   )}
                 </td>
                 {inNetwork && (
@@ -291,7 +291,7 @@ function AddressList({
                     )}
                   </td>
                 )}
-                <td className="text-end text-nowrap">
+                <td className="text-right whitespace-nowrap">
                   {!inNetwork ? (
                     <>
                       <Button
@@ -305,7 +305,7 @@ function AddressList({
                       <Button
                         variant="link"
                         size="sm"
-                        className="text-danger"
+                        className="text-destructive"
                         disabled={!allowed}
                         onClick={() => run(() => source.remove(kind, e), "Couldn't delete it.")}
                       >
@@ -455,7 +455,7 @@ function EntryModal({
             Cancel
           </Button>
           <Button type="submit" form="address-entry-form" disabled={busy || !valid}>
-            {busy && <Spinner animation="border" size="sm" className="me-1" />}
+            {busy && <Spinner animation="border" size="sm" className="mr-1" />}
             Save
           </Button>
         </>
@@ -463,18 +463,18 @@ function EntryModal({
     >
       <form id="address-entry-form" onSubmit={submit}>
         {overriding && (
-          <p className="text-muted small">
+          <p className="text-muted-foreground text-sm">
             The default says <strong>{valueOf(entry!, kind) || '—'}</strong>. What you set here
             applies in this network only; the default stays as it is everywhere else.
           </p>
         )}
-        <div className="mb-3">
-          <Label htmlFor="address-cidr" className="small text-muted mb-1">
+        <div className="mb-4">
+          <Label htmlFor="address-cidr" className="text-sm text-muted-foreground mb-1">
             CIDR or address
           </Label>
           <Input
             id="address-cidr"
-            className="font-monospace"
+            className="font-mono"
             value={cidr}
             disabled={!!entry}
             placeholder="e.g. 10.20.0.0/16"
@@ -483,7 +483,7 @@ function EntryModal({
         </div>
         {kind === 'custom-private-ranges' ? (
           <div>
-            <Label className="small text-muted mb-1">Treat as</Label>
+            <Label className="text-sm text-muted-foreground mb-1">Treat as</Label>
             <Check
               type="radio"
               id="address-internal"
@@ -503,7 +503,7 @@ function EntryModal({
           </div>
         ) : (
           <div>
-            <Label htmlFor="address-label" className="small text-muted mb-1">
+            <Label htmlFor="address-label" className="text-sm text-muted-foreground mb-1">
               {config.valueLabel}
             </Label>
             <Input
@@ -516,7 +516,7 @@ function EntryModal({
           </div>
         )}
         {error && (
-          <Alert variant="danger" className="py-1 small mt-3 mb-0">
+          <Alert variant="danger" className="py-1 text-sm mt-4 mb-0">
             {error}
           </Alert>
         )}

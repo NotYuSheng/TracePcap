@@ -61,14 +61,14 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           {entry.targetId && (
             <>
               {' · '}
-              <span className="font-monospace audit-target">{entry.targetId}</span>
+              <span className="font-mono audit-target">{entry.targetId}</span>
             </>
           )}
         </dd>
       </dl>
       <div className="audit-details-section">{whole ?? 'What changed'}</div>
       {changes.length === 0 ? (
-        <p className="text-muted small mb-0">No field changed.</p>
+        <p className="text-muted-foreground text-sm mb-0">No field changed.</p>
       ) : (
         <div className="audit-details-changes">
           {changes.map(c => (
@@ -106,7 +106,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
       <Button
         variant="outline"
         size="sm"
-        className="align-self-start"
+        className="self-start"
         onClick={() => setRaw(r => !r)}
         aria-expanded={raw}
       >
@@ -175,11 +175,11 @@ export function AuditLogPanel() {
 
   return (
     <div>
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         Every action anyone takes, with who took it: changes to settings, rules, maps and
         permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept
         too. Page views are not. With login off the actor is{' '}
-        <span className="font-monospace">system</span>, because there are no accounts. Select a row
+        <span className="font-mono">system</span>, because there are no accounts. Select a row
         for the details.
       </p>
       <div className="audit-toolbar">
@@ -209,26 +209,26 @@ export function AuditLogPanel() {
         </div>
       </div>
       {error && (
-        <p className="small text-muted" data-testid="audit-error">
-          <i className="bi bi-lock me-1" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground" data-testid="audit-error">
+          <i className="bi bi-lock mr-1" aria-hidden="true" />
           {error}
         </p>
       )}
       {!error && !result && (
-        <div className="text-muted small py-3">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-4">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Loading…
         </div>
       )}
       {result && result.total === 0 && (
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           {query || kind ? 'No entries match.' : 'No changes recorded yet.'}
         </p>
       )}
       {result && result.total > 0 && (
         <div className={`audit-layout${entry ? ' audit-layout-open' : ''}`}>
           <div className="audit-table-wrap">
-            <table className="table table-sm small align-middle audit-table mb-0">
+            <table className="table table-sm text-sm align-middle audit-table mb-0">
               <thead>
                 <tr>
                   <th scope="col">When</th>
@@ -243,7 +243,7 @@ export function AuditLogPanel() {
                     className={e.id === selected ? 'audit-row-on' : undefined}
                     aria-selected={e.id === selected}
                   >
-                    <td className="text-nowrap text-muted">{when(e.at)}</td>
+                    <td className="whitespace-nowrap text-muted-foreground">{when(e.at)}</td>
                     <td>{e.actor}</td>
                     <td>
                       <button

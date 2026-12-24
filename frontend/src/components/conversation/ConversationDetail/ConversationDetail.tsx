@@ -108,7 +108,7 @@ function GeoSourceBadge({ source }: { source?: string }) {
   return (
     <>
       <Badge
-        className="ms-2"
+        className="ml-2"
         style={{ backgroundColor: info.bg, color: '#fff', fontSize: '0.7em', cursor: 'pointer' }}
         onClick={handleClick}
       >
@@ -134,11 +134,11 @@ function GeoSourceBadge({ source }: { source?: string }) {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div className="fw-semibold mb-1" style={{ fontSize: 12 }}>
+            <div className="font-semibold mb-1" style={{ fontSize: 12 }}>
               {info.title}
             </div>
-            <div className="text-muted">{info.description}</div>
-            <div className="text-end mt-2">
+            <div className="text-muted-foreground">{info.description}</div>
+            <div className="text-right mt-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -162,7 +162,7 @@ function GeoInfoRows({ geo, label, ip }: { geo?: ConversationGeoInfo; label: str
       <>
         <dt>{label}</dt>
         <dd>
-          <span className="text-muted">Internal (private)</span>
+          <span className="text-muted-foreground">Internal (private)</span>
         </dd>
       </>
     );
@@ -172,9 +172,9 @@ function GeoInfoRows({ geo, label, ip }: { geo?: ConversationGeoInfo; label: str
       <dt>{label}</dt>
       <dd>
         {countryFlag(geo.countryCode)} {geo.country} ({geo.countryCode})
-        {geo.asn && <small className="text-muted ms-2">{geo.asn}</small>}
+        {geo.asn && <small className="text-muted-foreground ml-2">{geo.asn}</small>}
         <GeoSourceBadge source={geo.geoSource} />
-        {geo.org && <small className="text-muted d-block">{geo.org}</small>}
+        {geo.org && <small className="text-muted-foreground block">{geo.org}</small>}
       </dd>
     </>
   );
@@ -249,7 +249,7 @@ function HostFlowCard({
           </span>
           <span className="cd-identity-who">
             <strong>{label}</strong>
-            <small className="text-muted">
+            <small className="text-muted-foreground">
               {contested ? (
                 <span className="cd-contested">
                   <i className="bi bi-exclamation-triangle" aria-hidden="true" /> contested
@@ -301,7 +301,7 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
               {cert.keyBits ? ` ${cert.keyBits}-bit` : ''}
             </small>
             {cert.weakKey && (
-              <Badge variant="danger" className="ms-1">
+              <Badge variant="danger" className="ml-1">
                 Weak key
               </Badge>
             )}
@@ -314,7 +314,7 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
           <dd>
             <small>{cert.signatureAlgorithm}</small>
             {cert.weakSignature && (
-              <Badge variant="danger" className="ms-1">
+              <Badge variant="danger" className="ml-1">
                 SHA-1/MD5
               </Badge>
             )}
@@ -335,12 +335,12 @@ function TlsCertificateRows({ cert }: { cert: TlsCertificate }) {
         <>
           <dt>Names</dt>
           <dd data-testid="tls-cert-sans">
-            <small className="text-break">
+            <small className="break-words">
               {cert.sans.slice(0, MAX_SHOWN).join(', ')}
               {cert.sans.length > MAX_SHOWN && ` +${cert.sans.length - MAX_SHOWN} more`}
             </small>
             {cert.coversServerName === false && (
-              <Badge variant="danger" className="ms-1">
+              <Badge variant="danger" className="ml-1">
                 Doesn't cover the server name
               </Badge>
             )}
@@ -389,14 +389,14 @@ function RatingChip({ bg, children }: { bg?: string; children: React.ReactNode }
 function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: string }) {
   const groups = groupIdsAlerts(alerts);
   return (
-    <ul className="list-unstyled mb-0 d-flex flex-column gap-2" data-testid="ids-alerts">
+    <ul className="list-unstyled mb-0 flex flex-col gap-2" data-testid="ids-alerts">
       {groups.map((g, i) => {
         const a = g.first;
         const fromServer = a.srcIp != null && a.srcIp !== clientIp;
         return (
-          <li key={i} className="border-bottom pb-2">
-            <div className="d-flex align-items-start gap-2 flex-wrap">
-              <small className="fw-semibold text-break flex-grow-1" style={{ minWidth: 0 }}>
+          <li key={i} className="border-b pb-2">
+            <div className="flex items-start gap-2 flex-wrap">
+              <small className="font-semibold break-words grow" style={{ minWidth: 0 }}>
                 {a.signature}
               </small>
               {a.signatureSeverity && (
@@ -406,7 +406,7 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
               )}
               {a.confidence && <RatingChip>{a.confidence} confidence</RatingChip>}
             </div>
-            <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+            <div className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
               {a.category && <span>{a.category} · </span>}
               <span>{fromServer ? "on the server's reply" : "on the client's request"}</span>
               <span> · sid {a.sid}</span>
@@ -434,7 +434,7 @@ function IdsAlertRows({ alerts, clientIp }: { alerts: IdsAlert[]; clientIp: stri
                   {a.httpMethod ? `${a.httpMethod} ` : ''}
                   {a.httpUrl}
                 </code>
-                {a.httpStatus != null && <span className="text-muted"> → {a.httpStatus}</span>}
+                {a.httpStatus != null && <span className="text-muted-foreground"> → {a.httpStatus}</span>}
               </div>
             )}
           </li>
@@ -574,11 +574,11 @@ export const ConversationDetail = ({
 
   return (
     <div className="conversation-detail">
-      <Card className={bare ? 'mb-4 cd-bare' : 'mb-4'}>
+      <Card className={bare ? 'mb-6 cd-bare' : 'mb-6'}>
         <CardHeader
-          className={`d-flex align-items-center justify-content-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}
+          className={`flex items-center justify-between${bare && !(extractedCount && fileId) ? ' d-none' : ''}`}
         >
-          <h5 className={bare ? 'visually-hidden' : 'mb-0'}>Conversation Details</h5>
+          <h5 className={bare ? 'sr-only' : 'mb-0'}>Conversation Details</h5>
           {extractedCount != null && extractedCount > 0 && fileId && (
             <Button
               variant="outline"
@@ -586,7 +586,7 @@ export const ConversationDetail = ({
               onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               title="Files extracted from this conversation's stream"
             >
-              <i className="bi bi-file-earmark-arrow-down me-1"></i>
+              <i className="bi bi-file-earmark-arrow-down mr-1"></i>
               {extractedCount} extracted file{extractedCount !== 1 ? 's' : ''}
             </Button>
           )}
@@ -694,7 +694,7 @@ export const ConversationDetail = ({
                 </span>
               )}
               {(conversation.suricataAlerts?.length ?? 0) > 0 && (
-                <SuricataRulesetNote className="w-100 mt-1" />
+                <SuricataRulesetNote className="w-full mt-1" />
               )}
             </div>
           )}
@@ -717,7 +717,7 @@ export const ConversationDetail = ({
                       {conversation.packetsSrcToDst != null && (
                         <> in {plural(conversation.packetsSrcToDst, 'packet')}</>
                       )}{' '}
-                      <small className="text-muted">by {source.ip}</small>
+                      <small className="text-muted-foreground">by {source.ip}</small>
                     </dd>
                     <dt>Received</dt>
                     <dd data-testid="bytes-dst-to-src">
@@ -725,7 +725,7 @@ export const ConversationDetail = ({
                       {conversation.packetsDstToSrc != null && (
                         <> in {plural(conversation.packetsDstToSrc, 'packet')}</>
                       )}{' '}
-                      <small className="text-muted">from {destination.ip}</small>
+                      <small className="text-muted-foreground">from {destination.ip}</small>
                     </dd>
                   </>
                 )}
@@ -776,13 +776,13 @@ export const ConversationDetail = ({
                 note="malformed or one-sided traffic, not attacks"
               >
                 <ul
-                  className="list-unstyled mb-0 d-flex flex-column gap-1"
+                  className="list-unstyled mb-0 flex flex-col gap-1"
                   data-testid="protocol-anomalies"
                 >
                   {groupAnomalies(conversation.anomalies!).map((g, i) => (
                     <li key={i} style={{ fontSize: '0.8rem' }}>
                       {anomalyWords(g.first.event)}
-                      <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                      <span className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
                         {' '}
                         {[g.first.appProto, g.first.event, g.count > 1 ? `${g.count}×` : null]
                           .filter(Boolean)
@@ -811,10 +811,10 @@ export const ConversationDetail = ({
                 <dl className="cd-kv">
                   <dt>User-Agents</dt>
                   <dd>
-                    <ul className="mb-0 ps-3">
+                    <ul className="mb-0 pl-4">
                       {conversation.httpUserAgents!.map((ua, i) => (
                         <li key={i}>
-                          <small className="text-break">{ua}</small>
+                          <small className="break-words">{ua}</small>
                         </li>
                       ))}
                     </ul>
@@ -848,7 +848,7 @@ export const ConversationDetail = ({
                       <dd>
                         <small>{conversation.tlsVersion}</small>
                         {/^(SSL|TLS 1\.[01]$)/.test(conversation.tlsVersion) && (
-                          <Badge variant="warning" className="ms-1">
+                          <Badge variant="warning" className="ml-1">
                             Legacy
                           </Badge>
                         )}
@@ -886,13 +886,13 @@ export const ConversationDetail = ({
                         <small
                           className={
                             conversation.tlsNotAfter < Date.now()
-                              ? 'text-danger fw-semibold'
+                              ? 'text-destructive font-semibold'
                               : undefined
                           }
                         >
                           {formatTimestamp(conversation.tlsNotAfter)}
                           {conversation.tlsNotAfter < Date.now() && (
-                            <Badge variant="danger" className="ms-1">
+                            <Badge variant="danger" className="ml-1">
                               Expired
                             </Badge>
                           )}
@@ -907,7 +907,7 @@ export const ConversationDetail = ({
                     <>
                       <dt>JA3</dt>
                       <dd>
-                        <code className="small">{conversation.ja3Client}</code>
+                        <code className="text-sm">{conversation.ja3Client}</code>
                       </dd>
                     </>
                   )}
@@ -915,7 +915,7 @@ export const ConversationDetail = ({
                     <>
                       <dt>JA3S</dt>
                       <dd>
-                        <code className="small">{conversation.ja3Server}</code>
+                        <code className="text-sm">{conversation.ja3Server}</code>
                       </dd>
                     </>
                   )}
@@ -923,7 +923,7 @@ export const ConversationDetail = ({
                     <>
                       <dt>JA4</dt>
                       <dd>
-                        <code className="small">{conversation.ja4Client}</code>
+                        <code className="text-sm">{conversation.ja4Client}</code>
                       </dd>
                     </>
                   )}
@@ -967,10 +967,10 @@ export const ConversationDetail = ({
                   <tr>
                     <th scope="col">#</th>
                     <th scope="col">
-                      <span className="visually-hidden">Direction</span>
+                      <span className="sr-only">Direction</span>
                     </th>
                     <th scope="col">Time</th>
-                    <th scope="col" className="text-end">
+                    <th scope="col" className="text-right">
                       Length
                     </th>
                     <th scope="col">Info</th>
@@ -1013,7 +1013,7 @@ export const ConversationDetail = ({
                             <td className="cd-packet-time">
                               {formatClock(packet.timestamp, { ms: true })}
                             </td>
-                            <td className="text-end cd-packet-len">{packet.size} B</td>
+                            <td className="text-right cd-packet-len">{packet.size} B</td>
                             <td className="cd-packet-info">
                               {packet.info ?? packet.protocol.name}
                               {packet.detectedFileType && (
@@ -1033,7 +1033,7 @@ export const ConversationDetail = ({
                                     truncated={packet.payload.length >= 2048}
                                   />
                                 ) : (
-                                  <p className="text-muted small mb-0">
+                                  <p className="text-muted-foreground text-sm mb-0">
                                     No payload in this packet.
                                   </p>
                                 )}
@@ -1045,7 +1045,7 @@ export const ConversationDetail = ({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="text-center text-muted py-3">
+                      <td colSpan={5} className="text-center text-muted-foreground py-4">
                         No packet details available
                       </td>
                     </tr>

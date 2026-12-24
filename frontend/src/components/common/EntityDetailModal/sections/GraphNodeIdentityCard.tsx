@@ -127,24 +127,24 @@ export function GraphNodeIdentityCard({
           {orderedServiceRoles(d.serviceRoles).length > 0 && (
             // What it serves: badges, as on the node's rim; never a second answer to what it is.
             <div
-              className="d-flex flex-wrap align-items-center gap-1 mt-1 small"
+              className="flex flex-wrap items-center gap-1 mt-1 text-sm"
               data-testid="node-card-services"
             >
-              <span className="text-muted">Serves</span>
+              <span className="text-muted-foreground">Serves</span>
               {orderedServiceRoles(d.serviceRoles).map(role => (
-                <Badge key={role} variant="light" className="border fw-normal">
-                  <i className={`bi ${serviceRoleIcon(role)} me-1`} aria-hidden="true" />
+                <Badge key={role} variant="light" className="border font-normal">
+                  <i className={`bi ${serviceRoleIcon(role)} mr-1`} aria-hidden="true" />
                   {serviceRoleLabel(role)}
-                  <span className="visually-hidden">: {serviceRoleDetail(role)}</span>
+                  <span className="sr-only">: {serviceRoleDetail(role)}</span>
                 </Badge>
               ))}
             </div>
           )}
-          {badges && <div className="d-flex flex-wrap gap-1 mt-1">{badges}</div>}
+          {badges && <div className="flex flex-wrap gap-1 mt-1">{badges}</div>}
         </div>
         <button
           type="button"
-          className="btn-close ms-auto align-self-start d-lg-none"
+          className="btn-close ml-auto self-start lg:hidden"
           aria-label="Close (Esc)"
           onClick={onClose}
         />
@@ -154,13 +154,13 @@ export function GraphNodeIdentityCard({
         {!isL2 && (
           <>
             <dt>Address</dt>
-            <dd className="font-monospace">{d.ip}</dd>
+            <dd className="font-mono">{d.ip}</dd>
           </>
         )}
         {d.mac && (
           <>
             <dt>MAC</dt>
-            <dd className="font-monospace">{d.mac}</dd>
+            <dd className="font-mono">{d.mac}</dd>
           </>
         )}
         {d.manufacturer && (
@@ -187,11 +187,11 @@ export function GraphNodeIdentityCard({
             <>
               {/* "Looked up" for LDAP-only evidence: a lookup isn't proof of a sign-in (#812). */}
               <dt>{d.loggedInUserSource === 'ldap_dn' ? 'Looked up' : 'Signed in'}</dt>
-              <dd className="d-flex align-items-center gap-1 flex-wrap">
+              <dd className="flex items-center gap-1 flex-wrap">
                 <span>
                   {d.loggedInUser}
                   {d.loggedInUserRealName && (
-                    <span className="text-muted" data-testid="logged-in-user-real-name">
+                    <span className="text-muted-foreground" data-testid="logged-in-user-real-name">
                       {' '}
                       ({d.loggedInUserRealName})
                     </span>
@@ -213,7 +213,7 @@ export function GraphNodeIdentityCard({
       {!isL2 && !confirmed && (
         <div className="node-card-confirm" data-testid="node-confirm">
           <strong>Confirm what it is</strong>
-          <span className="text-muted">
+          <span className="text-muted-foreground">
             {candidates.length > 0
               ? candidates
                   .map(c => `${deviceTypeLabel(c.label as DeviceType)} ${Math.round(c.score)}`)
@@ -221,7 +221,7 @@ export function GraphNodeIdentityCard({
               : 'TracePcap has no strong guess yet.'}
             {d.identityContested ? '. The signals disagree.' : ''}
           </span>
-          <div className="d-flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1">
             {candidates.map(c => (
               <Button
                 variant="outline"
@@ -237,11 +237,11 @@ export function GraphNodeIdentityCard({
               {candidates.length > 0 ? 'Other…' : 'See the evidence'}
             </Button>
             {candidates.length > 0 && (
-              <PermissionLock action="OVERRIDE_ANSWERS" className="align-self-center" />
+              <PermissionLock action="OVERRIDE_ANSWERS" className="self-center" />
             )}
           </div>
           {error && (
-            <span className="text-danger">Couldn’t save that. Try again from Identity.</span>
+            <span className="text-destructive">Couldn’t save that. Try again from Identity.</span>
           )}
         </div>
       )}
@@ -251,7 +251,7 @@ export function GraphNodeIdentityCard({
       <div className="node-card-actions">
         {!isL2 && (
           <Button onClick={onShowConversations}>
-            <i className="bi bi-chat-dots me-2" aria-hidden="true" />
+            <i className="bi bi-chat-dots mr-2" aria-hidden="true" />
             Show its conversations
           </Button>
         )}

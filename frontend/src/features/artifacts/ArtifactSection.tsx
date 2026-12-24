@@ -188,20 +188,20 @@ export function ArtifactTable<Row>({
           />
         </div>
         {toolbarExtra}
-        <span className="small text-muted ms-auto" aria-live="polite">
+        <span className="text-sm text-muted-foreground ml-auto" aria-live="polite">
           {loading
             ? ''
             : `${formatNumber(total)} ${total === 1 ? noun[0] : noun[1]}${searching ? ' match' : ''}`}
         </span>
       </div>
-      {error && <p className="small text-danger artifacts-error mb-0">{error}</p>}
+      {error && <p className="text-sm text-destructive artifacts-error mb-0">{error}</p>}
       {loading && rows.length === 0 ? (
         <div className="artifacts-empty">
           <Spinner size="sm" /> Loading…
         </div>
       ) : !error && rows.length === 0 ? (
         <div className="artifacts-empty">
-          <i className="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
+          <i className="bi bi-inbox text-4xl block mb-2" aria-hidden="true"></i>
           {searching ? `Nothing matches “${debounced}”.` : emptyText}
         </div>
       ) : rows.length > 0 ? (
@@ -213,7 +213,7 @@ export function ArtifactTable<Row>({
             <thead>
               <tr>
                 {columns.map(c => (
-                  <th key={c.header} className={c.numeric ? 'text-end' : undefined} scope="col">
+                  <th key={c.header} className={c.numeric ? 'text-right' : undefined} scope="col">
                     {c.header}
                   </th>
                 ))}
@@ -223,7 +223,7 @@ export function ArtifactTable<Row>({
               {rows.map((row, i) => (
                 <tr key={rowKey ? rowKey(row) : i}>
                   {columns.map(c => (
-                    <td key={c.header} className={c.numeric ? 'text-end' : undefined}>
+                    <td key={c.header} className={c.numeric ? 'text-right' : undefined}>
                       {c.cell(row)}
                     </td>
                   ))}

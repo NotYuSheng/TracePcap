@@ -167,7 +167,7 @@ export function ProtocolReferencePage() {
         <div className="reference-head">
           <div>
             <h1 className="reference-title">{heading}</h1>
-            <p className="text-muted mb-0">{blurb}</p>
+            <p className="text-muted-foreground mb-0">{blurb}</p>
           </div>
           <Input
             type="search"
@@ -180,12 +180,12 @@ export function ProtocolReferencePage() {
         </div>
 
         {!protocols ? (
-          <div className="text-muted small py-3">
-            <Spinner animation="border" size="sm" className="me-2" />
+          <div className="text-muted-foreground text-sm py-4">
+            <Spinner animation="border" size="sm" className="mr-2" />
             Loading…
           </div>
         ) : shown.length === 0 ? (
-          <p className="text-muted mt-4">
+          <p className="text-muted-foreground mt-6">
             {category === SEEN && !q
               ? 'None of your captures has been analysed yet.'
               : 'No protocol matches.'}
@@ -287,7 +287,7 @@ export function ProtocolDetail({
 
   return (
     <div data-testid="protocol-detail">
-      <p className="reference-detail-code mb-3">
+      <p className="reference-detail-code mb-4">
         {protocol.name} · nDPI ID {protocol.id} ·{' '}
         {CATEGORY_LABELS[protocol.category] ?? protocol.category}
       </p>
@@ -296,10 +296,10 @@ export function ProtocolDetail({
       {protocol.detection.length > 0 && (
         <>
           <h3 className="reference-detail-heading">How nDPI recognises it</h3>
-          <ul className="list-unstyled mb-3">
+          <ul className="list-unstyled mb-4">
             {protocol.detection.map(d => (
               <li key={d.type + d.label} className="mb-1">
-                <span className={`reference-ev reference-ev-${d.type} me-2`}>
+                <span className={`reference-ev reference-ev-${d.type} mr-2`}>
                   {DETECTION_LABELS[d.type] ?? d.type}
                 </span>
                 {d.label}
@@ -308,35 +308,35 @@ export function ProtocolDetail({
           </ul>
         </>
       )}
-      {protocol.note && <p className="small text-muted">{protocol.note}</p>}
+      {protocol.note && <p className="text-sm text-muted-foreground">{protocol.note}</p>}
       {appKey && (
         <>
           <h3 className="reference-detail-heading">In your captures</h3>
           {captures == null ? (
-            <p className="small text-muted">
-              <Spinner animation="border" size="sm" className="me-2" />
+            <p className="text-sm text-muted-foreground">
+              <Spinner animation="border" size="sm" className="mr-2" />
               Loading…
             </p>
           ) : (
-            <div className="reference-captures mb-3" data-testid="protocol-captures">
+            <div className="reference-captures mb-4" data-testid="protocol-captures">
               {captures.slice(0, 8).map(c => (
                 <Link
                   key={c.fileId + c.appName}
                   to={`/analysis/${c.fileId}/conversations?apps=${encodeURIComponent(c.appName)}`}
                   className="reference-capture"
                 >
-                  <span className="text-truncate">{c.fileName}</span>
-                  <span className="text-muted ms-auto text-nowrap">
+                  <span className="truncate">{c.fileName}</span>
+                  <span className="text-muted-foreground ml-auto whitespace-nowrap">
                     {c.conversations} conversation{c.conversations === 1 ? '' : 's'} ›
                   </span>
                 </Link>
               ))}
               {captures.length > 8 && (
-                <div className="reference-capture text-muted">+ {captures.length - 8} more</div>
+                <div className="reference-capture text-muted-foreground">+ {captures.length - 8} more</div>
               )}
             </div>
           )}
-          <p className="small text-muted">
+          <p className="text-sm text-muted-foreground">
             Each opens that capture's conversations, filtered to it.
           </p>
         </>

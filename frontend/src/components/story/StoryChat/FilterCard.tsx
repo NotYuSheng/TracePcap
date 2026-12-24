@@ -21,8 +21,8 @@ export function FilterCard({ fileId, filter }: { fileId: string; filter: Checked
     <div className="chat-filter">
       <code className="chat-filter-expr">{filter.expression}</code>
       <div className="chat-filter-foot">
-        <span className="text-muted small">
-          <i className="bi bi-check-circle me-1" aria-hidden="true" />
+        <span className="text-muted-foreground text-sm">
+          <i className="bi bi-check-circle mr-1" aria-hidden="true" />
           Valid · {n.toLocaleString()} {n === 1 ? 'packet matches' : 'packets match'}
         </span>
         <Button variant="outline" size="sm" onClick={copy}>

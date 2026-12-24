@@ -152,7 +152,7 @@ export function AnonymisedExportDrawer({
           <Button type="submit" form="anonymised-export-form" disabled={saving}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Starting…
               </>
             ) : (
@@ -162,7 +162,7 @@ export function AnonymisedExportDrawer({
         </>
       }
     >
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         A copy of the whole capture to share outside: every address is replaced (addresses in one
         subnet stay in one subnet), every MAC replaced, and every payload cut after its headers.
         What each value became stays here, so you can trace back what the recipient refers to.
@@ -173,21 +173,21 @@ export function AnonymisedExportDrawer({
         </Alert>
       )}
       {newKey && (
-        <Alert variant="info" className="py-2 small" data-testid="anonymised-key">
-          <div className="fw-semibold mb-1">This export’s key, shown once</div>
-          <code className="d-block text-break mb-2">{newKey}</code>
+        <Alert variant="info" className="py-2 text-sm" data-testid="anonymised-key">
+          <div className="font-semibold mb-1">This export’s key, shown once</div>
+          <code className="block break-words mb-2">{newKey}</code>
           Give it again to anonymise another capture the same way, so the two line up.{' '}
           <Button variant="outline" size="sm" onClick={() => void copyKey()}>
-            <i className="bi bi-clipboard me-1" aria-hidden="true" />
+            <i className="bi bi-clipboard mr-1" aria-hidden="true" />
             {copied ? 'Copied' : 'Copy key'}
           </Button>
         </Alert>
       )}
 
-      <form id="anonymised-export-form" onSubmit={e => void submit(e)} className="mb-4">
+      <form id="anonymised-export-form" onSubmit={e => void submit(e)} className="mb-6">
         {filtered && (
-          <div className="mb-3" data-testid="anonymised-scope">
-            <div className="fw-semibold mb-1">Export</div>
+          <div className="mb-4" data-testid="anonymised-scope">
+            <div className="font-semibold mb-1">Export</div>
             <Check
               type="radio"
               id="anon-scope-shown"
@@ -208,11 +208,11 @@ export function AnonymisedExportDrawer({
               onChange={() => setWholeCapture(true)}
               label="The whole capture"
             />
-            {errors.filterQuery && <div className="small text-danger">{errors.filterQuery}</div>}
+            {errors.filterQuery && <div className="text-sm text-destructive">{errors.filterQuery}</div>}
           </div>
         )}
-        <div className="mb-3">
-          <div className="fw-semibold mb-1">Keep payloads for</div>
+        <div className="mb-4">
+          <div className="font-semibold mb-1">Keep payloads for</div>
           {PROTOCOLS.map(p => (
             <Check
               key={p.key}
@@ -222,32 +222,32 @@ export function AnonymisedExportDrawer({
               onChange={() => toggle(p.key)}
               label={
                 <>
-                  {p.label} <span className="small text-muted d-block">{p.note}</span>
+                  {p.label} <span className="text-sm text-muted-foreground block">{p.note}</span>
                 </>
               }
             />
           ))}
-          {errors.keepPayload && <div className="small text-danger">{errors.keepPayload}</div>}
-          <div className="small text-muted mt-1">Every other payload is cut after its headers.</div>
+          {errors.keepPayload && <div className="text-sm text-destructive">{errors.keepPayload}</div>}
+          <div className="text-sm text-muted-foreground mt-1">Every other payload is cut after its headers.</div>
         </div>
         <Check
           id="anon-keep-vendor"
           type="checkbox"
-          className="mb-3"
+          className="mb-4"
           checked={keepVendorPrefix}
           onChange={e => setKeepVendorPrefix(e.target.checked)}
           label={
             <>
               Keep MAC vendor prefixes{' '}
-              <span className="small text-muted d-block">
+              <span className="text-sm text-muted-foreground block">
                 The recipient sees each device’s maker (the first half of its MAC), not the device.
               </span>
             </>
           }
         />
         <div>
-          <Label htmlFor="anon-key" className="fw-semibold">
-            Reuse a key <span className="fw-normal text-muted">(optional)</span>
+          <Label htmlFor="anon-key" className="font-semibold">
+            Reuse a key <span className="font-normal text-muted-foreground">(optional)</span>
           </Label>
           <Input
             id="anon-key"
@@ -255,7 +255,7 @@ export function AnonymisedExportDrawer({
             onChange={e => setKey(e.target.value)}
             placeholder="64 hex characters, from an earlier export"
             aria-invalid={!!errors.key}
-            className="font-monospace"
+            className="font-mono"
           />
           <p className="field-feedback mt-1 text-sm text-destructive">{errors.key}</p>
         </div>
@@ -263,16 +263,16 @@ export function AnonymisedExportDrawer({
 
       <h3 className="h6">Exports of this capture</h3>
       {exports.length === 0 ? (
-        <p className="small text-muted">None yet.</p>
+        <p className="text-sm text-muted-foreground">None yet.</p>
       ) : (
         <ul className="list-unstyled" data-testid="anonymised-exports">
           {exports.map(e => (
-            <li key={e.id} className="border rounded p-2 mb-2 small">
-              <div className="d-flex align-items-center gap-2 flex-wrap">
+            <li key={e.id} className="border rounded p-2 mb-2 text-sm">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant={STATUS_VARIANT[e.status]}>{e.status.toLowerCase()}</Badge>
                 <span>{formatDateTime(e.createdAt)}</span>
-                {e.createdBy && <span className="text-muted">by {e.createdBy}</span>}
-                <span className="text-muted">
+                {e.createdBy && <span className="text-muted-foreground">by {e.createdBy}</span>}
+                <span className="text-muted-foreground">
                   · {e.filterQuery ? 'filtered conversations' : 'whole capture'},{' '}
                   {e.keepPayload.length
                     ? `kept ${e.keepPayload.map(k => k.toUpperCase()).join(', ')} payloads`
@@ -281,36 +281,36 @@ export function AnonymisedExportDrawer({
                 </span>
               </div>
               {e.status === 'DONE' && (
-                <div className="mt-1 text-muted">
+                <div className="mt-1 text-muted-foreground">
                   {formatNumber(e.packetCount ?? 0)} packets ·{' '}
                   {plural(e.addressCount ?? 0, 'address', 'addresses')} ·{' '}
                   {plural(e.macCount ?? 0, 'MAC')}
                   {e.nameCount ? ` · ${plural(e.nameCount, 'name label')}` : ''} replaced
                 </div>
               )}
-              {e.error && <div className="mt-1 text-danger">{e.error}</div>}
-              <div className="d-flex gap-2 mt-2">
+              {e.error && <div className="mt-1 text-destructive">{e.error}</div>}
+              <div className="flex gap-2 mt-2">
                 {e.status === 'DONE' && (
                   <>
                     <a
                       className="btn btn-sm btn-outline-primary"
                       href={anonymisedExportService.downloadUrl(e.id)}
                     >
-                      <i className="bi bi-download me-1" aria-hidden="true" />
+                      <i className="bi bi-download mr-1" aria-hidden="true" />
                       Download pcap
                     </a>
                     <a
                       className="btn btn-sm btn-outline-primary"
                       href={anonymisedExportService.conversationsUrl(e.id)}
                     >
-                      <i className="bi bi-filetype-csv me-1" aria-hidden="true" />
+                      <i className="bi bi-filetype-csv mr-1" aria-hidden="true" />
                       Conversations (CSV)
                     </a>
                     <a
                       className="btn btn-sm btn-outline-secondary"
                       href={anonymisedExportService.mappingUrl(e.id)}
                     >
-                      <i className="bi bi-key me-1" aria-hidden="true" />
+                      <i className="bi bi-key mr-1" aria-hidden="true" />
                       Mapping (keep it here)
                     </a>
                   </>

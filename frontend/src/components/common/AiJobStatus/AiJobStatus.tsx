@@ -30,12 +30,12 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
   if (compact) {
     return (
       <div
-        className="ai-job-status-line small text-muted"
+        className="ai-job-status-line text-sm text-muted-foreground"
         role="status"
         data-testid="ai-job-status"
       >
         <i
-          className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} me-1`}
+          className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} mr-1`}
           aria-hidden="true"
         />
         {waiting ? (
@@ -75,11 +75,11 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         {waiting ? (
           <>
             <strong>Waiting for the model</strong>
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               {' '}
               · {placeInLine(job.position)} · asked {clock(job.createdAt)}
             </span>
-            <div className="text-muted small">
+            <div className="text-muted-foreground text-sm">
               It starts as soon as the model is free. You can leave this page or reload it.{' '}
               {whenDone}
             </div>
@@ -87,12 +87,12 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         ) : (
           <>
             <strong>{doing} in the background</strong>
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               {' '}
               · started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
               {typical ? `, usually about ${shortDuration(typical)}` : ''}
             </span>
-            <div className="text-muted small">You can leave this page or reload it. {whenDone}</div>
+            <div className="text-muted-foreground text-sm">You can leave this page or reload it. {whenDone}</div>
             {share !== null && (
               <div className="ai-job-status-bar" aria-hidden="true">
                 <i style={{ width: `${Math.round(share * 100)}%` }} />

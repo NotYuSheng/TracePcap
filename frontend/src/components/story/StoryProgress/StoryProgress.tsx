@@ -40,34 +40,34 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
   };
 
   return (
-    <div className="row justify-content-center py-4">
-      <div className="col-lg-8">
+    <div className="grid grid-cols-12 gap-x-6 justify-center py-6">
+      <div className="col-span-12 lg:col-span-8">
         <Card>
-          <CardContent className="p-4 p-md-5">
-            <div className="text-center mb-4">
+          <CardContent className="p-6 md:p-12">
+            <div className="text-center mb-6">
               <i
                 className="bi bi-journal-text text-primary"
                 style={{ fontSize: '2.5rem' }}
                 aria-hidden="true"
               />
-              <h4 className="mt-3 mb-1">Generating the network traffic story</h4>
-              <p className="text-muted mb-0">
+              <h4 className="mt-4 mb-1">Generating the network traffic story</h4>
+              <p className="text-muted-foreground mb-0">
                 Deterministic analysis has run; the model is now investigating the capture and
                 writing the narrative.
               </p>
             </div>
 
-            <div className="mb-4">
+            <div className="mb-6">
               {STEPS.map((step, i) => {
                 const state = stepState(i);
                 return (
                   <div
                     key={i}
-                    className="d-flex align-items-center mb-3"
+                    className="flex items-center mb-4"
                     style={{ opacity: state === 'pending' ? 0.55 : 1 }}
                   >
                     <span
-                      className="me-2 d-inline-flex align-items-center justify-content-center"
+                      className="mr-2 inline-flex items-center justify-center"
                       style={{ width: 24 }}
                     >
                       {state === 'completed' ? (
@@ -80,7 +80,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
                         />
                       ) : (
                         <span
-                          className="d-inline-flex align-items-center justify-content-center border rounded-circle text-muted"
+                          className="inline-flex items-center justify-center border rounded-full text-muted-foreground"
                           style={{ width: 20, height: 20, fontSize: '0.7rem' }}
                         >
                           {i + 1}
@@ -88,7 +88,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
                       )}
                     </span>
                     <span
-                      className={state === 'completed' ? 'text-muted' : ''}
+                      className={state === 'completed' ? 'text-muted-foreground' : ''}
                       style={{ fontSize: '0.9rem' }}
                     >
                       {step.label}
@@ -98,7 +98,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
               })}
             </div>
 
-            <div className="progress mb-3" style={{ height: 22 }}>
+            <div className="progress mb-4" style={{ height: 22 }}>
               <div
                 className="progress-bar progress-bar-striped progress-bar-animated"
                 role="progressbar"
@@ -112,7 +112,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
             </div>
 
             <div className="text-center">
-              <small className="text-muted">
+              <small className="text-muted-foreground">
                 Elapsed <strong>{elapsed}</strong> · usually ~4 min on a local model · times out at{' '}
                 {timeoutLabel}
               </small>

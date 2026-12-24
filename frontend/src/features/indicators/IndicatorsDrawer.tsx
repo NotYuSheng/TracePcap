@@ -92,37 +92,37 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
       wide
       footer={footer}
     >
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         The capture&apos;s indicators of compromise, from what the investigation concluded: C2
         servers and the URLs, server names and TLS / SSH fingerprints of the traffic with them,
         remote-access servers, and downloaded files. Never every address in the capture. Download
         them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON for a block list.
       </p>
       {!canDownload && (
-        <p className="small text-muted">You don&apos;t have permission to download reports.</p>
+        <p className="text-sm text-muted-foreground">You don&apos;t have permission to download reports.</p>
       )}
-      {downloadError && <p className="small text-danger">{downloadError}</p>}
-      {error && <p className="small text-danger">{error}</p>}
+      {downloadError && <p className="text-sm text-destructive">{downloadError}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
       {!items && !error && (
-        <div className="text-muted small py-3">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-4">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Reading the indicators…
         </div>
       )}
       {empty && (
-        <p className="small mb-0" data-testid="indicators-empty">
+        <p className="text-sm mb-0" data-testid="indicators-empty">
           No indicators: the investigation found no C2, remote-access server or downloaded file in
           this capture.
         </p>
       )}
       {items && items.length > 0 && (
         <>
-          <table className="table table-sm small align-middle" data-testid="indicators-table">
+          <table className="table table-sm text-sm align-middle" data-testid="indicators-table">
             <thead>
               <tr>
                 <th scope="col">Type</th>
                 <th scope="col">Value</th>
-                <th scope="col" className="text-end">
+                <th scope="col" className="text-right">
                   Confidence
                 </th>
                 <th scope="col">Seen</th>
@@ -132,19 +132,19 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
             <tbody>
               {shown.map(i => (
                 <tr key={`${i.type}|${i.value}`}>
-                  <td className="text-nowrap">{TYPE_LABEL[i.type]}</td>
-                  <td className="text-break">
+                  <td className="whitespace-nowrap">{TYPE_LABEL[i.type]}</td>
+                  <td className="break-words">
                     <code>{i.value}</code>
                     {i.malware.length > 0 && (
-                      <div className="text-muted">{i.malware.join(', ')}</div>
+                      <div className="text-muted-foreground">{i.malware.join(', ')}</div>
                     )}
                   </td>
-                  <td className="text-end">{i.confidence}</td>
-                  <td className="text-nowrap">{i.firstSeen ? formatDateTime(i.firstSeen) : '—'}</td>
+                  <td className="text-right">{i.confidence}</td>
+                  <td className="whitespace-nowrap">{i.firstSeen ? formatDateTime(i.firstSeen) : '—'}</td>
                   <td>
                     {i.sources.join('; ')}
                     {i.techniques.length > 0 && (
-                      <div className="text-muted">{i.techniques.join(', ')}</div>
+                      <div className="text-muted-foreground">{i.techniques.join(', ')}</div>
                     )}
                   </td>
                 </tr>

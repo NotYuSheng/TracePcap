@@ -456,7 +456,7 @@ export const AnalysisPage = () => {
               <div className="analysis-capture-id">
                 <div className="analysis-capture-crumb">
                   <Link to="/">Captures</Link>
-                  <span aria-hidden="true" className="text-muted mx-1">
+                  <span aria-hidden="true" className="text-muted-foreground mx-1">
                     ›
                   </span>
                 </div>
@@ -470,33 +470,33 @@ export const AnalysisPage = () => {
 
             <div className="analysis-body">
               {activeTab === 'file' && (
-                <Card className="mb-4">
+                <Card className="mb-6">
                   <CardContent>
                     <h2 className="h6 mb-1">Detection rules and report</h2>
-                    <p className="small text-muted mb-3">
+                    <p className="text-sm text-muted-foreground mb-4">
                       Which custom detection rules apply to this capture, a PDF of the whole
                       analysis, and its indicators of compromise as STIX 2.1, CSV or JSON.
                     </p>
-                    <div className="d-flex flex-wrap align-items-start gap-3">
+                    <div className="flex flex-wrap items-start gap-4">
                       <NetworkContextPicker fileId={fileId!} />
-                      <div className="d-flex flex-column align-items-end gap-1">
-                        <div className="d-flex align-items-center">
+                      <div className="flex flex-col items-end gap-1">
+                        <div className="flex items-center">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setShowReport(true)}
                             disabled={!report.allowed}
                           >
-                            <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
+                            <i className="bi bi-file-earmark-pdf mr-2" aria-hidden="true"></i>
                             Download report
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
-                            className="ms-2"
+                            className="ml-2"
                             onClick={() => setShowIndicators(true)}
                           >
-                            <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+                            <i className="bi bi-shield-exclamation mr-2" aria-hidden="true"></i>
                             Export indicators
                           </Button>
                           <PermissionLock action="DOWNLOAD_REPORT" />

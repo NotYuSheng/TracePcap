@@ -196,10 +196,10 @@ export function ReportDrawer({
       titleId="report-drawer-title"
       footer={
         <div className="report-drawer-footer">
-          <span className="text-muted small" aria-live="polite">
+          <span className="text-muted-foreground text-sm" aria-live="polite">
             {step ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 {step}
               </>
             ) : null}
@@ -208,21 +208,21 @@ export function ReportDrawer({
             Cancel
           </Button>
           <Button size="sm" onClick={download} disabled={busy || chosen.size === 0}>
-            <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
+            <i className="bi bi-file-earmark-pdf mr-1" aria-hidden="true" />
             Download PDF
           </Button>
         </div>
       }
     >
       {error && (
-        <Alert variant="danger" className="mb-3" dismissible onClose={() => setError(null)}>
+        <Alert variant="danger" className="mb-4" dismissible onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
       {memoryError && (
-        <Alert variant="danger" className="mb-3" dismissible onClose={() => setMemoryError(null)}>
-          <p className="mb-1 fw-semibold">The report is too large for this deployment</p>
-          <p className="mb-0 small">
+        <Alert variant="danger" className="mb-4" dismissible onClose={() => setMemoryError(null)}>
+          <p className="mb-1 font-semibold">The report is too large for this deployment</p>
+          <p className="mb-0 text-sm">
             The network map was <strong>{memoryError.attemptedSizeMb} MB</strong>.{' '}
             {memoryError.recommendedAppMemoryMb ? (
               <>
@@ -325,7 +325,7 @@ function ReportChoice({
       <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} />
       <span>
         <b>{title}</b>
-        <span className="report-drawer-hint d-block">{detail}</span>
+        <span className="report-drawer-hint block">{detail}</span>
       </span>
     </label>
   );

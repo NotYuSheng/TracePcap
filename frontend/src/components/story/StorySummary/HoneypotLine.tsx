@@ -45,7 +45,7 @@ export function HoneypotLine({ fileId, honeypots, onChanged }: Props) {
             <b>{honeypotText(h)}</b>
             <span className="story-summary-meta"> · {honeypotGrade(h)}</span>
           </span>
-          <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => setOpen(h.host)}>
+          <Button variant="link" size="sm" className="p-0 ml-auto" onClick={() => setOpen(h.host)}>
             Why · change
           </Button>
         </div>
@@ -112,7 +112,7 @@ export function HoneypotHostBody({
     />
   );
   const undetermined = !host.label && host.reason && (
-    <p className="small" data-testid="honeypot-undetermined">
+    <p className="text-sm" data-testid="honeypot-undetermined">
       <b>Not settled:</b> {host.reason}.
     </p>
   );
@@ -123,7 +123,7 @@ export function HoneypotHostBody({
       {compact ? (
         <>
           {panel}
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             For the whole address, every device that used it. TracePcap needs two signals, one a
             match in its signature file. If you know it&apos;s a decoy, or that it isn&apos;t, say
             so: your answer replaces the inference.
@@ -132,7 +132,7 @@ export function HoneypotHostBody({
         </>
       ) : (
         <>
-          <p className="small text-muted">
+          <p className="text-sm text-muted-foreground">
             A stock honeypot gives itself away: a default banner, a default certificate, a Windows
             SMB server on a Linux stack. One signal is never enough, since a real server can send
             the same banner: TracePcap needs two, one of them a match in its signature file
@@ -144,15 +144,15 @@ export function HoneypotHostBody({
           {panel}
         </>
       )}
-      <h6 className="border-bottom pb-1 mb-2">Signals</h6>
+      <h6 className="border-b pb-1 mb-2">Signals</h6>
       {host.signals.length === 0 ? (
-        <p className="small text-muted mb-0">
+        <p className="text-sm text-muted-foreground mb-0">
           {host.label
             ? 'None: only an analyst\u2019s word.'
             : 'None: nothing it sent or did points at a honeypot.'}
         </p>
       ) : (
-        <ul className="small mb-0" data-testid="honeypot-signals">
+        <ul className="text-sm mb-0" data-testid="honeypot-signals">
           {host.signals.map(s => (
             <li key={`${s.source}-${s.id}-${s.text}`}>
               <span className="story-summary-meta">

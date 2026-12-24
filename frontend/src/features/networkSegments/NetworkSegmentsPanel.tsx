@@ -45,7 +45,7 @@ export function NetworkSegmentsPanel({ fileId }: { fileId: string }) {
   const byKey = new Map(data.segments.map(s => [s.key, s]));
 
   return (
-    <div className="mt-4" data-testid="network-segments">
+    <div className="mt-6" data-testid="network-segments">
       {data.overlaps.map(o => (
         <Overlap key={o.segmentKeys.join('+')} overlap={o} segments={o.segmentKeys.map(k => byKey.get(k)!).filter(Boolean)} />
       ))}
@@ -65,59 +65,59 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
             ? `${segments.length} networks reuse IPv6 link-local addresses`
             : `${segments.length} networks share ${overlap.cidr ?? 'one range'}`}
         </h5>
-        <p className="text-muted small mb-3">
+        <p className="text-muted-foreground text-sm mb-4">
           {linkLocal
             ? `This capture holds ${segments.length} separate networks. Every IPv6 link has its own link-local addresses (fe80::/10), so the same one on two links, as two routers both at fe80::1, is two machines.`
             : `This capture holds ${segments.length} separate networks that use the same addresses, as two sites or two VLANs can.`}{' '}
           They were told apart by {byVlan ? 'their VLAN tags and ' : ''}the DHCP server or IPv6 router on each.
         </p>
 
-        <div className="row g-3 mb-3">
+        <div className="grid grid-cols-12 gap-4 mb-4">
           {segments.map(s => (
-            <div key={s.key} className="col-md-6" data-testid="network-segment">
-              <div className="border rounded p-3 h-100 small">
+            <div key={s.key} className="col-span-12 md:col-span-6" data-testid="network-segment">
+              <div className="border rounded p-4 h-full text-sm">
                 <h6 className="mb-2">{s.label}</h6>
-                <dl className="row mb-2" style={{ rowGap: 2 }}>
+                <dl className="grid grid-cols-12 gap-x-6 mb-2" style={{ rowGap: 2 }}>
                   {s.vlanId != null && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">VLAN</dt>
-                      <dd className="col-7 mb-0">{s.vlanId}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">VLAN</dt>
+                      <dd className="col-span-7 mb-0">{s.vlanId}</dd>
                     </>
                   )}
                   {s.routers.length > 0 && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">Router</dt>
-                      <dd className="col-7 mb-0 font-monospace">{s.routers.join(', ')}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">Router</dt>
+                      <dd className="col-span-7 mb-0 font-mono">{s.routers.join(', ')}</dd>
                     </>
                   )}
                   {s.prefixes && s.prefixes.length > 0 && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">IPv6 prefix</dt>
-                      <dd className="col-7 mb-0 font-monospace">{s.prefixes.join(', ')}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">IPv6 prefix</dt>
+                      <dd className="col-span-7 mb-0 font-mono">{s.prefixes.join(', ')}</dd>
                     </>
                   )}
                   {s.routerMacs && s.routerMacs.length > 0 && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">IPv6 router MAC</dt>
-                      <dd className="col-7 mb-0 font-monospace">{s.routerMacs.join(', ')}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">IPv6 router MAC</dt>
+                      <dd className="col-span-7 mb-0 font-mono">{s.routerMacs.join(', ')}</dd>
                     </>
                   )}
                   {s.serverMac && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">DHCP server MAC</dt>
-                      <dd className="col-7 mb-0 font-monospace">{s.serverMac}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">DHCP server MAC</dt>
+                      <dd className="col-span-7 mb-0 font-mono">{s.serverMac}</dd>
                     </>
                   )}
                   {s.domains.length > 0 && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">Domain</dt>
-                      <dd className="col-7 mb-0">{s.domains.join(', ')}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">Domain</dt>
+                      <dd className="col-span-7 mb-0">{s.domains.join(', ')}</dd>
                     </>
                   )}
                   {s.leaseSeconds.length > 0 && (
                     <>
-                      <dt className="col-5 text-muted fw-normal">Lease time</dt>
-                      <dd className="col-7 mb-0">{s.leaseSeconds.map(leaseText).join(', ')}</dd>
+                      <dt className="col-span-5 text-muted-foreground font-normal">Lease time</dt>
+                      <dd className="col-span-7 mb-0">{s.leaseSeconds.map(leaseText).join(', ')}</dd>
                     </>
                   )}
                 </dl>
@@ -128,12 +128,12 @@ function Overlap({ overlap, segments }: { overlap: NetworkSegmentOverlap; segmen
         </div>
 
         {overlap.sharedAddresses.length > 0 && (
-          <Alert variant="warning" className="small py-2 mb-0" data-testid="network-segments-shared">
+          <Alert variant="warning" className="text-sm py-2 mb-0" data-testid="network-segments-shared">
             <strong>
               {overlap.sharedAddresses.length} address{overlap.sharedAddresses.length === 1 ? ' is' : 'es are'} used on
               more than one of these networks:
             </strong>{' '}
-            <span className="font-monospace">{overlap.sharedAddresses.join(', ')}</span>. Each is a different machine
+            <span className="font-mono">{overlap.sharedAddresses.join(', ')}</span>. Each is a different machine
             on each network, and TracePcap keeps them apart: one device per network, with its own node in the graph,
             its own classification and its own labels.
           </Alert>
@@ -148,15 +148,15 @@ function Clients({ segment }: { segment: NetworkSegment }) {
   const shown = all ? segment.clients : segment.clients.slice(0, CLIENTS_SHOWN);
   return (
     <div>
-      <div className="text-muted mb-1">
+      <div className="text-muted-foreground mb-1">
         {segment.clients.length} DHCP client{segment.clients.length === 1 ? '' : 's'}
       </div>
       <ul className="list-unstyled mb-0">
         {shown.map(c => (
           <li key={c.mac}>
-            <span className="font-monospace">{c.ip}</span>
+            <span className="font-mono">{c.ip}</span>
             {c.hostname && <> · {c.hostname}</>}
-            <span className="text-muted font-monospace"> · {c.mac}</span>
+            <span className="text-muted-foreground font-mono"> · {c.mac}</span>
           </li>
         ))}
       </ul>

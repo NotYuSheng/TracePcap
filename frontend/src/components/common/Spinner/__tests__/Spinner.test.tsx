@@ -40,10 +40,10 @@ describe('Spinner', () => {
   })
 
   it('keeps a caller-supplied className rather than replacing it', () => {
-    const { container } = render(<Spinner className="text-primary me-2" />)
+    const { container } = render(<Spinner className="text-primary mr-2" />)
 
     // Callers position the spinner with utility classes; dropping them collapses layouts.
-    expect(graphic(container)).toHaveClass('spinner-border', 'text-primary', 'me-2')
+    expect(graphic(container)).toHaveClass('spinner-border', 'text-primary', 'mr-2')
   })
 
   it('omits the size modifier entirely at default size', () => {

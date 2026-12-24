@@ -117,7 +117,7 @@ export function AiWorkChip() {
       <PopoverContent id="ai-work-popover" align="end" className="ai-work-popover w-auto p-3">
         <div className="ai-work-head">
           <strong>AI work</strong>
-          <span className="text-muted">the model answers one thing at a time</span>
+          <span className="text-muted-foreground">the model answers one thing at a time</span>
         </div>
         <ul className="ai-work-list">
           {active.map(j => {
@@ -132,7 +132,7 @@ export function AiWorkChip() {
                   <div>
                     <strong>{KIND_LABEL[j.kind] ?? j.kind}</strong> · {j.subjectName ?? 'unnamed'}
                   </div>
-                  <div className="text-muted small">
+                  <div className="text-muted-foreground text-sm">
                     {j.status === 'RUNNING'
                       ? `Running · ${shortDuration(runningFor(j, now))}${j.typicalMs ? ` · usually about ${shortDuration(j.typicalMs)}` : ''}`
                       : `Waiting · ${placeInLine(j.position)}`}
@@ -140,7 +140,7 @@ export function AiWorkChip() {
                   </div>
                 </div>
                 {path && (
-                  <Link to={path} className="small">
+                  <Link to={path} className="text-sm">
                     Open
                   </Link>
                 )}
@@ -148,7 +148,7 @@ export function AiWorkChip() {
             );
           })}
         </ul>
-        <div className="ai-work-foot text-muted small">
+        <div className="ai-work-foot text-muted-foreground text-sm">
           Cancel a waiting one from the page you asked on.
         </div>
       </PopoverContent>

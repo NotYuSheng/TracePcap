@@ -39,37 +39,37 @@ const PIPELINE_STAGES = [
 function PipelineDiagram() {
   return (
     <div>
-      <div className="d-flex flex-column flex-md-row align-items-stretch">
+      <div className="flex flex-col md:flex-row items-stretch">
         {PIPELINE_STAGES.map((s, i) => (
           <div
             key={s.title}
-            className="d-flex flex-column flex-md-row align-items-stretch flex-fill"
+            className="flex flex-col md:flex-row items-stretch flex-1"
           >
             <div
-              className={`border rounded p-2 flex-fill text-center ${s.llm ? 'border-info' : 'border-success'}`}
+              className={`border rounded p-2 flex-1 text-center ${s.llm ? 'border-info' : 'border-success'}`}
               style={{ minWidth: 0 }}
             >
               <i
                 className={`bi ${s.icon} ${s.llm ? 'text-info' : 'text-success'}`}
                 aria-hidden="true"
               />
-              <div className="fw-semibold" style={{ fontSize: '0.78rem' }}>
+              <div className="font-semibold" style={{ fontSize: '0.78rem' }}>
                 {s.title}
               </div>
-              <div className="text-muted" style={{ fontSize: '0.68rem' }}>
+              <div className="text-muted-foreground" style={{ fontSize: '0.68rem' }}>
                 {s.sub}
               </div>
             </div>
             {i < PIPELINE_STAGES.length - 1 && (
-              <div className="d-flex align-items-center justify-content-center text-muted px-1 py-1">
-                <i className="bi bi-arrow-down d-md-none" aria-hidden="true" />
-                <i className="bi bi-arrow-right d-none d-md-inline" aria-hidden="true" />
+              <div className="flex items-center justify-center text-muted-foreground px-1 py-1">
+                <i className="bi bi-arrow-down md:hidden" aria-hidden="true" />
+                <i className="bi bi-arrow-right hidden md:inline" aria-hidden="true" />
               </div>
             )}
           </div>
         ))}
       </div>
-      <div className="text-muted mt-1" style={{ fontSize: '0.68rem' }}>
+      <div className="text-muted-foreground mt-1" style={{ fontSize: '0.68rem' }}>
         <span className="text-success">■</span> deterministic ground truth &nbsp;·&nbsp;
         <span className="text-info">■</span> LLM narrates on top
       </div>
@@ -100,8 +100,8 @@ function CapControl({
   };
 
   return (
-    <div className="d-flex align-items-center gap-2 flex-wrap">
-      <span className="text-muted small fw-semibold" style={{ minWidth: 140 }}>
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-muted-foreground text-sm font-semibold" style={{ minWidth: 140 }}>
         {label}:
       </span>
       {presets.map(p => (
@@ -151,8 +151,8 @@ function CapControl({
 /** What the story is built from, what the LLM does and sees, and what on the page isn't the LLM's. */
 export function StoryHowItWorks() {
   return (
-    <div className="small">
-      <p className="text-muted mb-2">
+    <div className="text-sm">
+      <p className="text-muted-foreground mb-2">
         The story is built in stages. Deterministic analysis runs first and produces the ground
         truth; the LLM only investigates and narrates <em>on top of</em> those findings. It does not
         detect, and is told never to contradict them.
@@ -160,8 +160,8 @@ export function StoryHowItWorks() {
 
       <PipelineDiagram />
 
-      <h3 className="h6 mt-3 mb-1">What the LLM does</h3>
-      <ol className="text-muted mb-2 ps-3">
+      <h3 className="h6 mt-4 mb-1">What the LLM does</h3>
+      <ol className="text-muted-foreground mb-2 pl-4">
         <li>
           <strong>Investigates.</strong> When the model can call tools, it forms two to four
           explanations from the findings and tests them with read-only lookups: hosts,
@@ -180,8 +180,8 @@ export function StoryHowItWorks() {
         </li>
       </ol>
 
-      <h3 className="h6 mt-3 mb-1">What is sent to the LLM</h3>
-      <ul className="text-muted mb-2 ps-3">
+      <h3 className="h6 mt-4 mb-1">What is sent to the LLM</h3>
+      <ul className="text-muted-foreground mb-2 pl-4">
         <li>
           <strong>Confirmed answers</strong>: the deterministic answers to the standard questions
           (such as victim, C2, malware, signed-in user, downloads and lateral movement) with their
@@ -210,13 +210,13 @@ export function StoryHowItWorks() {
         </li>
         <li>Anything you add as additional context under Regenerate.</li>
       </ul>
-      <p className="text-muted mb-1">
+      <p className="text-muted-foreground mb-1">
         <strong>Never sent:</strong> packet payloads, HTTP bodies, or the contents of transferred
         files.
       </p>
 
-      <h3 className="h6 mt-3 mb-1">What on the page isn&apos;t the LLM&apos;s</h3>
-      <p className="text-muted mb-0">
+      <h3 className="h6 mt-4 mb-1">What on the page isn&apos;t the LLM&apos;s</h3>
+      <p className="text-muted-foreground mb-0">
         The counts of checks under the headline and in <em>What&apos;s open</em>, the traffic strip
         and its chart,
         <em> Traffic make-up</em> and <em>Every finding</em> are computed, not written. The findings
@@ -254,9 +254,9 @@ export function StoryPromptSettings({
   return (
     <div className="story-prompt-settings">
       {onAdditionalContextChange !== undefined && (
-        <div className="mt-3">
-          <Label className="small fw-semibold mb-1">
-            Additional context <span className="text-muted fw-normal">(optional)</span>
+        <div className="mt-4">
+          <Label className="text-sm font-semibold mb-1">
+            Additional context <span className="text-muted-foreground font-normal">(optional)</span>
           </Label>
           <Textarea
             rows={3}
@@ -273,16 +273,16 @@ export function StoryPromptSettings({
         </div>
       )}
       {(onMaxFindingsChange || onMaxRiskMatrixChange) && (
-        <details className="mt-3 story-advanced">
-          <summary className="small text-muted">Advanced: prompt limits</summary>
+        <details className="mt-4 story-advanced">
+          <summary className="text-sm text-muted-foreground">Advanced: prompt limits</summary>
           <div className="mt-2">
-            <Label className="small fw-semibold mb-2">
+            <Label className="text-sm font-semibold mb-2">
               Prompt limits{' '}
-              <span className="text-muted fw-normal">
+              <span className="text-muted-foreground font-normal">
                 (reduce if generation fails due to context length)
               </span>
             </Label>
-            <div className="d-flex flex-column gap-2">
+            <div className="flex flex-col gap-2">
               {onMaxFindingsChange && (
                 <CapControl
                   label="Max findings"

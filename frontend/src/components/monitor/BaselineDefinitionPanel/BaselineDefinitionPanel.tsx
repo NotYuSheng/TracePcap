@@ -139,14 +139,14 @@ export const BaselineDefinitionPanel = ({
   return (
     <div>
       {definitions.length === 0 && !showForm && (
-        <div className="text-muted small mb-3">
+        <div className="text-muted-foreground text-sm mb-4">
           No manual baseline entries yet. Add expected devices, protocols, or services for this
           network.
         </div>
       )}
 
       {definitions.length > 0 && (
-        <div className="table-responsive mb-3">
+        <div className="table-responsive mb-4">
           <table className="table table-sm mb-0">
             <thead>
               <tr>
@@ -167,13 +167,13 @@ export const BaselineDefinitionPanel = ({
                   <td>
                     <code>{def.entityKey}</code>
                     {def.entityValue && (
-                      <span className="text-muted ms-2">
+                      <span className="text-muted-foreground ml-2">
                         → <code>{def.entityValue}</code>
                       </span>
                     )}
                   </td>
                   <td>
-                    <small className="text-muted">{def.notes ?? '—'}</small>
+                    <small className="text-muted-foreground">{def.notes ?? '—'}</small>
                   </td>
                   <td>
                     <Button
@@ -208,15 +208,15 @@ export const BaselineDefinitionPanel = ({
       )}
 
       {showForm ? (
-        <form onSubmit={handleAdd} className="border rounded p-3 bg-light">
+        <form onSubmit={handleAdd} className="border rounded p-4 bg-muted">
           {error && (
-            <Alert variant="danger" className="py-2 small">
+            <Alert variant="danger" className="py-2 text-sm">
               {error}
             </Alert>
           )}
-          <div className="row g-2">
-            <div className="col-sm-3">
-              <Label className="small fw-semibold">Type</Label>
+          <div className="grid grid-cols-12 gap-2">
+            <div className="col-span-12 sm:col-span-3">
+              <Label className="text-sm font-semibold">Type</Label>
               <NativeSelect
                 size="sm"
                 value={entryType}
@@ -233,9 +233,9 @@ export const BaselineDefinitionPanel = ({
                 ))}
               </NativeSelect>
             </div>
-            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-sm-3' : 'col-sm-5'}>
-              <Label className="small fw-semibold">
-                {FIELD_CONFIG[entryType].keyLabel} <span className="text-danger">*</span>
+            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-span-12 sm:col-span-3' : 'col-span-12 sm:col-span-5'}>
+              <Label className="text-sm font-semibold">
+                {FIELD_CONFIG[entryType].keyLabel} <span className="text-destructive">*</span>
               </Label>
               <Input
                 type="text"
@@ -247,8 +247,8 @@ export const BaselineDefinitionPanel = ({
               />
             </div>
             {FIELD_CONFIG[entryType].valueLabel && (
-              <div className="col-sm-3">
-                <Label className="small fw-semibold">{FIELD_CONFIG[entryType].valueLabel}</Label>
+              <div className="col-span-12 sm:col-span-3">
+                <Label className="text-sm font-semibold">{FIELD_CONFIG[entryType].valueLabel}</Label>
                 <Input
                   type="text"
                   placeholder={FIELD_CONFIG[entryType].valuePlaceholder}
@@ -258,8 +258,8 @@ export const BaselineDefinitionPanel = ({
                 />
               </div>
             )}
-            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-sm-3' : 'col-sm-4'}>
-              <Label className="small fw-semibold">Notes</Label>
+            <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-span-12 sm:col-span-3' : 'col-span-12 sm:col-span-4'}>
+              <Label className="text-sm font-semibold">Notes</Label>
               <Input
                 type="text"
                 placeholder="Optional"
@@ -269,9 +269,9 @@ export const BaselineDefinitionPanel = ({
               />
             </div>
           </div>
-          <div className="d-flex gap-2 mt-3">
+          <div className="flex gap-2 mt-4">
             <Button size="sm" type="submit" disabled={saving || !entityKey.trim()}>
-              {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+              {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
               Add Entry
             </Button>
             <Button
@@ -286,7 +286,7 @@ export const BaselineDefinitionPanel = ({
         </form>
       ) : (
         <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-          <i className="bi bi-plus-lg me-1"></i>Add Entry
+          <i className="bi bi-plus-lg mr-1"></i>Add Entry
         </Button>
       )}
     </div>

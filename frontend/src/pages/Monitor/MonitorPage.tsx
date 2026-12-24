@@ -145,26 +145,26 @@ export const MonitorPage = () => {
   const count = (f: NetworkFilter) => networks.filter(n => matchesFilter(n, f)).length;
 
   return (
-    <div className="mx-auto w-full max-w-screen-xl px-3 py-4 monitor-page">
-      <div className="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
+    <div className="mx-auto w-full max-w-screen-xl px-3 py-6 monitor-page">
+      <div className="flex justify-between items-end mb-4 flex-wrap gap-4">
         <div>
           <h1 className="monitor-title">Monitored networks</h1>
-          <p className="text-muted mb-0">
+          <p className="text-muted-foreground mb-0">
             Captures of the same network over time, each compared with the one before.
           </p>
         </div>
-        <div className="d-flex align-items-center">
+        <div className="flex items-center">
           <Button
             variant="outline"
             type="button"
-            className="me-2"
+            className="mr-2"
             onClick={() => setShowImport(true)}
             disabled={!create.allowed}
           >
-            <i className="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Import
+            <i className="bi bi-box-arrow-in-down mr-1" aria-hidden="true"></i>Import
           </Button>
           <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
-            <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>New network
+            <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>New network
           </Button>
           <PermissionLock action="NETWORK_CREATE" />
         </div>
@@ -195,25 +195,25 @@ export const MonitorPage = () => {
       />
 
       {loading ? (
-        <div className="text-center py-5">
+        <div className="text-center py-12">
           <Spinner animation="border" className="text-primary" />
         </div>
       ) : networks.length === 0 ? (
-        <div className="text-center py-5 text-muted">
-          <i className="bi bi-diagram-3 display-4 d-block mb-3" aria-hidden="true"></i>
+        <div className="text-center py-12 text-muted-foreground">
+          <i className="bi bi-diagram-3 display-4 block mb-4" aria-hidden="true"></i>
           <h2 className="h5">No networks yet</h2>
           <p>
             A network collects captures of the same place over time. TracePcap compares each one
             with the last and flags what changed.
           </p>
           <Button type="button" onClick={() => setShowCreate(true)}>
-            <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Create your first network
+            <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>Create your first network
           </Button>
         </div>
       ) : (
         <>
           <div className="monitor-toolbar">
-            <div role="group" aria-label="Show" className="d-flex gap-2 flex-wrap">
+            <div role="group" aria-label="Show" className="flex gap-2 flex-wrap">
               {FILTERS.map(f => (
                 <button
                   key={f.key}
@@ -247,7 +247,7 @@ export const MonitorPage = () => {
                     <th scope="col">Last capture</th>
                     <th scope="col">Devices</th>
                     <th scope="col">
-                      <span className="visually-hidden">Actions</span>
+                      <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
@@ -271,14 +271,14 @@ export const MonitorPage = () => {
                           <Link to={`/monitor/${n.id}`} className="monitor-name">
                             {n.name}
                           </Link>
-                          {n.description && <div className="small text-muted">{n.description}</div>}
+                          {n.description && <div className="text-sm text-muted-foreground">{n.description}</div>}
                         </td>
                         <td>
                           <span className={`monitor-pill monitor-pill-${st.key}`}>{st.label}</span>
                         </td>
                         <td>
                           {caps.length === 0 ? (
-                            <span className="small text-muted">None</span>
+                            <span className="text-sm text-muted-foreground">None</span>
                           ) : (
                             <span
                               className="monitor-track"
@@ -291,7 +291,7 @@ export const MonitorPage = () => {
                                   aria-hidden="true"
                                 />
                               ))}
-                              <span className="small text-muted ms-1">{caps.length}</span>
+                              <span className="text-sm text-muted-foreground ml-1">{caps.length}</span>
                             </span>
                           )}
                         </td>
@@ -299,18 +299,18 @@ export const MonitorPage = () => {
                           {last ? (
                             <>
                               <div>{last.capturedAt ? formatDate(last.capturedAt) : '—'}</div>
-                              <div className="small text-muted text-truncate monitor-file">
+                              <div className="text-sm text-muted-foreground truncate monitor-file">
                                 {last.fileName}
                               </div>
                             </>
                           ) : (
-                            <span className="text-muted">Never</span>
+                            <span className="text-muted-foreground">Never</span>
                           )}
                         </td>
                         <td className="monitor-num">
                           {deviceCounts[n.id] ?? (caps.length === 0 ? 0 : '…')}
                         </td>
-                        <td className="text-end text-nowrap">
+                        <td className="text-right whitespace-nowrap">
                           {st.to.includes('add=1') && !addCaptures.allowed ? (
                             <Button variant="outline" size="sm" disabled>
                               {st.action}
@@ -329,7 +329,7 @@ export const MonitorPage = () => {
                               st.key === 'clear') && (
                               <Link
                                 to={`/monitor/${n.id}?add=1`}
-                                className="btn btn-sm btn-outline-secondary ms-2"
+                                className="btn btn-sm btn-outline-secondary ml-2"
                               >
                                 Add a capture
                               </Link>
@@ -362,7 +362,7 @@ export const MonitorPage = () => {
                                 className="flex-col items-start gap-0.5"
                               >
                                 Export bundle
-                                <span className="d-block small text-muted">
+                                <span className="block text-sm text-muted-foreground">
                                   To import on another TracePcap
                                 </span>
                               </DropdownMenuItem>
@@ -378,7 +378,7 @@ export const MonitorPage = () => {
                                   download
                                 >
                                   Export with captures
-                                  <span className="d-block small text-muted">
+                                  <span className="block text-sm text-muted-foreground">
                                     {exportPackets.allowed
                                       ? 'A .tar with every capture in it'
                                       : "Your roles can't export packets"}
@@ -395,7 +395,7 @@ export const MonitorPage = () => {
                               >
                                 Delete
                                 {!remove.allowed && (
-                                  <span className="d-block small text-muted">
+                                  <span className="block text-sm text-muted-foreground">
                                     Your roles can't delete networks
                                   </span>
                                 )}
@@ -408,7 +408,7 @@ export const MonitorPage = () => {
                   })}
                   {shown.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center text-muted py-4">
+                      <td colSpan={6} className="text-center text-muted-foreground py-6">
                         No networks match.
                       </td>
                     </tr>
@@ -434,7 +434,7 @@ export const MonitorPage = () => {
               <span className="monitor-dot monitor-dot-critical" aria-hidden="true" />
               Critical change
             </span>
-            {lastUpdated && <span className="ms-auto">Updated {formatClock(lastUpdated)}</span>}
+            {lastUpdated && <span className="ml-auto">Updated {formatClock(lastUpdated)}</span>}
           </div>
         </>
       )}
@@ -486,7 +486,7 @@ export const MonitorPage = () => {
               disabled={deleting}
               className="text-destructive"
             >
-              {deleting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+              {deleting ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
               Delete
             </Button>
           </DialogFooter>

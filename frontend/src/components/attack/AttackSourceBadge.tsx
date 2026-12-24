@@ -21,9 +21,9 @@ export function AttackSourceBadge({ source, basis }: { source: AttackTag['source
 export function AttackTags({ tags }: { tags?: AttackTag[] | null }) {
   if (!tags || tags.length === 0) return null;
   return (
-    <span className="d-inline-flex flex-wrap gap-1 align-items-center" data-testid="attack-tags">
+    <span className="inline-flex flex-wrap gap-1 items-center" data-testid="attack-tags">
       {tags.map((t, i) => (
-        <span key={i} className="d-inline-flex gap-1 align-items-center">
+        <span key={i} className="inline-flex gap-1 items-center">
           <span className="attack-chip">
             {t.techniqueId ? `${t.techniqueId} ${t.techniqueName ?? ''}`.trim() : `${t.tacticId} ${t.tacticName}`}
           </span>

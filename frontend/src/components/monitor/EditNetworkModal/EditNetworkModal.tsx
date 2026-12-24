@@ -70,7 +70,7 @@ export const EditNetworkModal = ({
           <Button type="submit" form="edit-network-form" disabled={saving || !name.trim()}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -86,9 +86,9 @@ export const EditNetworkModal = ({
             {error}
           </Alert>
         )}
-        <div className="mb-3">
-          <Label className="fw-semibold" htmlFor="edit-network-name">
-            Name <span className="text-danger">*</span>
+        <div className="mb-4">
+          <Label className="font-semibold" htmlFor="edit-network-name">
+            Name <span className="text-destructive">*</span>
           </Label>
           <Input
             id="edit-network-name"
@@ -100,8 +100,8 @@ export const EditNetworkModal = ({
             autoFocus
           />
         </div>
-        <div className="mb-3">
-          <Label className="fw-semibold" htmlFor="edit-network-desc">
+        <div className="mb-4">
+          <Label className="font-semibold" htmlFor="edit-network-desc">
             Description
           </Label>
           <Textarea

@@ -67,7 +67,7 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
             <Button
               variant="link"
               type="button"
-              className="me-auto"
+              className="mr-auto"
               disabled={saving}
               onClick={() => run(() => settingsService.resetSystemSetting(setting.key))}
             >
@@ -84,7 +84,7 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
           >
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -106,8 +106,8 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
             {error}
           </Alert>
         )}
-        {setting.description && <p className="small text-muted">{setting.description}</p>}
-        <div className="mb-3">
+        {setting.description && <p className="text-sm text-muted-foreground">{setting.description}</p>}
+        <div className="mb-4">
           <Label htmlFor={inputId}>Value</Label>
           {setting.type === 'CHOICE' ? (
             <NativeSelect
@@ -151,14 +151,14 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
             ) : (
               <>
                 The deployment sets{' '}
-                <span className="font-monospace">{setting.deployValue}</span>{' '}
+                <span className="font-mono">{setting.deployValue}</span>{' '}
               </>
             )}
-            (<span className="font-monospace">{setting.key}</span>).
+            (<span className="font-mono">{setting.key}</span>).
             {setting.takesEffect && <> Takes effect: {setting.takesEffect}</>}
           </p>
         </div>
-        <p className="small mb-0">
+        <p className="text-sm mb-0">
           Applies to everyone using this install, and is recorded in the audit log
           {setting.secret ? ' (that it changed, not the key)' : ''}.
         </p>

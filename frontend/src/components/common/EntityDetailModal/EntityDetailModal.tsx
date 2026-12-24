@@ -119,7 +119,7 @@ export function EntityDetailModal({
       ? (() => {
           if (isActive) {
             return (
-              <span className="badge bg-success ms-2" style={{ fontSize: '0.7rem' }}>
+              <span className="badge bg-success ml-2" style={{ fontSize: '0.7rem' }}>
                 Active
               </span>
             );
@@ -133,14 +133,14 @@ export function EntityDetailModal({
           const tooltip = lastSeenFileName ? `Last seen in ${lastSeenFileName}` : undefined;
           return (
             <span
-              className="badge bg-secondary ms-2 d-inline-flex align-items-center"
+              className="badge bg-secondary ml-2 inline-flex items-center"
               style={{ fontSize: '0.7rem', gap: '0.5rem' }}
               title={tooltip}
             >
               <span>Inactive{agoText}</span>
               {lastSeenFileName && (
-                <span className="fw-normal opacity-75 ps-2 border-start border-light border-opacity-50">
-                  <i className="bi bi-camera-reels me-1"></i>
+                <span className="font-normal opacity-75 pl-2 border-l border-border">
+                  <i className="bi bi-camera-reels mr-1"></i>
                   {lastSeenFileName}
                 </span>
               )}
@@ -157,10 +157,10 @@ export function EntityDetailModal({
   const moves = (graphNode?.data.moves?.length ?? 0) > 0 && (
     <Alert
       variant="info"
-      className="d-flex align-items-start gap-2 p-2 mb-3 small"
+      className="flex items-start gap-2 p-2 mb-4 text-sm"
       data-testid="node-moves"
     >
-      <i className="bi bi-arrow-left-right mt-1 flex-shrink-0" aria-hidden="true" />
+      <i className="bi bi-arrow-left-right mt-1 shrink-0" aria-hidden="true" />
       <div>
         {(graphNode?.data.deviceAddresses?.length ?? 0) > 0 && (
           <div data-testid="node-device-addresses">
@@ -168,7 +168,7 @@ export function EntityDetailModal({
             {[graphNode!.data.ip, ...graphNode!.data.deviceAddresses!].map((ip, i) => (
               <span key={ip}>
                 {i > 0 && ', '}
-                <span className="font-monospace">{ip}</span>
+                <span className="font-mono">{ip}</span>
               </span>
             ))}
           </div>
@@ -177,17 +177,17 @@ export function EntityDetailModal({
           <div key={`${m.direction}${m.ip}${m.at}`}>
             {m.direction === 'to' ? (
               <>
-                This device moved to <span className="font-monospace">{m.ip}</span> at{' '}
+                This device moved to <span className="font-mono">{m.ip}</span> at{' '}
                 {formatClock(m.at, { zone: true })}
               </>
             ) : (
               <>
-                This device was on <span className="font-monospace">{m.ip}</span> before{' '}
+                This device was on <span className="font-mono">{m.ip}</span> before{' '}
                 {formatClock(m.at, { zone: true })}
               </>
             )}
             {m.hostname && <> (as {m.hostname})</>}
-            <span className="text-muted"> · same MAC, {m.evidence}</span>
+            <span className="text-muted-foreground"> · same MAC, {m.evidence}</span>
           </div>
         ))}
       </div>
@@ -291,11 +291,11 @@ export function EntityDetailModal({
                         className={`node-detail-tab${activeTab === t.id ? ' active' : ''}`}
                         onClick={() => setActiveTab(t.id)}
                       >
-                        <i className={`bi ${t.icon} me-1`} aria-hidden="true" />
+                        <i className={`bi ${t.icon} mr-1`} aria-hidden="true" />
                         {t.label}
                         {t.id === 'notes' && note.savedNote && (
                           <span
-                            className="badge bg-warning text-dark ms-1"
+                            className="badge bg-warning text-foreground ml-1"
                             style={{ fontSize: '0.6rem' }}
                           >
                             1
@@ -306,7 +306,7 @@ export function EntityDetailModal({
                   </div>
                   <button
                     type="button"
-                    className="btn-close d-none d-lg-block"
+                    className="btn-close hidden lg:block"
                     aria-label="Close (Esc)"
                     onClick={onClose}
                   />
@@ -316,7 +316,7 @@ export function EntityDetailModal({
                     <>
                       {changeHighlight && (
                         <div
-                          className="d-flex align-items-center gap-2 rounded p-2 mb-3 small"
+                          className="flex items-center gap-2 rounded p-2 mb-4 text-sm"
                           style={{
                             background: changeHighlight.color + '22',
                             border: `1px solid ${changeHighlight.color}55`,
@@ -336,13 +336,13 @@ export function EntityDetailModal({
                             {changeHighlight.label}
                           </span>
                           {changeHighlight.description && (
-                            <span className="text-muted">— {changeHighlight.description}</span>
+                            <span className="text-muted-foreground">— {changeHighlight.description}</span>
                           )}
                         </div>
                       )}
                       {moves}
                       {node.data.isL2 ? (
-                        <p className="text-muted small">
+                        <p className="text-muted-foreground text-sm">
                           A layer-2 device: it was seen by its MAC address only, so there is no IP
                           traffic to count.
                         </p>
@@ -459,22 +459,22 @@ export function EntityDetailModal({
           </SheetHeader>
 
           {/* Tabs — graph context adds a History tab (cross-capture role trail) and service-role tabs. */}
-          <div className="modal-header py-0 border-bottom-0">
+          <div className="modal-header py-0 border-b-0">
             <ul className="nav nav-pills gap-1" style={{ paddingTop: '4px', paddingBottom: '4px' }}>
               {(['details', 'notes'] as Tab[]).map(tab => (
                 <li key={tab} className="nav-item">
                   <button
-                    className={`nav-link py-1 px-3${activeTab === tab ? ' active' : ''}`}
+                    className={`nav-link py-1 px-4${activeTab === tab ? ' active' : ''}`}
                     style={{ fontSize: '0.875rem' }}
                     onClick={() => setActiveTab(tab)}
                   >
-                    {tab === 'details' && <i className="bi bi-bar-chart me-1" />}
+                    {tab === 'details' && <i className="bi bi-bar-chart mr-1" />}
                     {tab === 'notes' && (
                       <>
-                        <i className="bi bi-sticky me-1" />
+                        <i className="bi bi-sticky mr-1" />
                         {note.savedNote && (
                           <span
-                            className="badge bg-warning text-dark ms-1"
+                            className="badge bg-warning text-foreground ml-1"
                             style={{ fontSize: '0.6rem' }}
                           >
                             1
@@ -499,9 +499,9 @@ export function EntityDetailModal({
                     : undefined;
                   if (!ref) return null;
                   return (
-                    <div className="mb-3 small" data-testid="ndpi-protocol-about">
-                      <div className="fw-semibold">{ref.title}</div>
-                      <p className="mb-1 text-muted">{ref.description}</p>
+                    <div className="mb-4 text-sm" data-testid="ndpi-protocol-about">
+                      <div className="font-semibold">{ref.title}</div>
+                      <p className="mb-1 text-muted-foreground">{ref.description}</p>
                       <a
                         href={protocolReferenceUrl(ref.name)}
                         target="_blank"
@@ -515,7 +515,7 @@ export function EntityDetailModal({
                 {/* Change-event highlight banner (Monitor snapshot / Compare diff). */}
                 {changeHighlight && (
                   <div
-                    className="d-flex align-items-center gap-2 rounded p-2 mb-3 small"
+                    className="flex items-center gap-2 rounded p-2 mb-4 text-sm"
                     style={{
                       background: changeHighlight.color + '22',
                       border: `1px solid ${changeHighlight.color}55`,
@@ -535,7 +535,7 @@ export function EntityDetailModal({
                       {changeHighlight.label}
                     </span>
                     {changeHighlight.description && (
-                      <span className="text-muted">— {changeHighlight.description}</span>
+                      <span className="text-muted-foreground">— {changeHighlight.description}</span>
                     )}
                   </div>
                 )}
@@ -573,13 +573,13 @@ export function EntityDetailModal({
 
                 {/* Fallback for entity types without file stats and no role section */}
                 {!showRole && !hasFileStats && (
-                  <p className="text-muted small fst-italic">
+                  <p className="text-muted-foreground text-sm italic">
                     No per-file stats available in this context.
                   </p>
                 )}
 
                 {onViewConversations && (
-                  <div className="mt-3">
+                  <div className="mt-4">
                     <button
                       className="btn btn-outline-primary btn-sm"
                       onClick={() => {
@@ -587,7 +587,7 @@ export function EntityDetailModal({
                         onViewConversations();
                       }}
                     >
-                      <i className="bi bi-chat-dots me-1" />
+                      <i className="bi bi-chat-dots mr-1" />
                       View Conversations
                     </button>
                   </div>

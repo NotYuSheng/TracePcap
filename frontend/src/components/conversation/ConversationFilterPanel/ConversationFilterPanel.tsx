@@ -74,7 +74,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
   const popover = (
     <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
       <div className="popover-card-title">{title}</div>
-      <div className="popover-card-body small">{body}</div>
+      <div className="popover-card-body text-sm">{body}</div>
     </div>
   );
   return (
@@ -82,7 +82,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-1"
+        className="p-0 text-muted-foreground ml-1"
         style={{ lineHeight: 1 }}
         aria-label={`About ${title}`}
       >
@@ -118,7 +118,7 @@ function AttackFilterInfo() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-1"
+        className="p-0 text-muted-foreground ml-1"
         style={{ lineHeight: 1 }}
         aria-label="About MITRE ATT&CK"
       >
@@ -213,7 +213,7 @@ export function ConversationFilterPanel({
   };
 
   return (
-    <div className="conversation-filter-panel mb-3">
+    <div className="conversation-filter-panel mb-4">
       {/* Quick filters, always in view: search by address, flagged only, the busiest apps.
           Everything else is under More filters. */}
       <div className="cfp-quick">
@@ -225,7 +225,7 @@ export function ConversationFilterPanel({
           value={ipInput}
           onChange={e => handleIpChange(e.target.value)}
         />
-        <div role="group" aria-label="Quick filters" className="d-flex flex-wrap gap-2">
+        <div role="group" aria-label="Quick filters" className="flex flex-wrap gap-2">
           <button
             type="button"
             className={`cfp-chip${activeFilterCount === 0 ? ' active' : ''}`}
@@ -240,7 +240,7 @@ export function ConversationFilterPanel({
             aria-pressed={filters.hasRisks}
             onClick={() => onFiltersChange({ hasRisks: !filters.hasRisks })}
           >
-            <i className="bi bi-flag-fill me-1" aria-hidden="true" />
+            <i className="bi bi-flag-fill mr-1" aria-hidden="true" />
             Flagged
           </button>
           {apps.slice(0, QUICK_APPS).map(a => (
@@ -258,12 +258,12 @@ export function ConversationFilterPanel({
       </div>
 
       {/* Toggle button */}
-      <div className="d-flex align-items-center gap-2">
+      <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={() => setIsOpen(true)} aria-haspopup="dialog">
-          <i className="bi bi-funnel me-1"></i>
+          <i className="bi bi-funnel mr-1"></i>
           More filters
           {activeFilterCount > 0 && (
-            <Badge variant="primary" className="ms-2">
+            <Badge variant="primary" className="ml-2">
               {activeFilterCount}
             </Badge>
           )}
@@ -274,13 +274,13 @@ export function ConversationFilterPanel({
         {(filters.srcIp || filters.dstIp) && (
           <Badge
             variant="light"
-            className="border d-inline-flex align-items-center gap-1 font-monospace"
+            className="border inline-flex items-center gap-1 font-mono"
           >
             <i className="bi bi-arrow-right-circle" aria-hidden="true"></i>
             {filters.srcIp || 'any'} → {filters.dstIp || 'any'}
             <button
               type="button"
-              className="btn btn-link btn-sm p-0 ms-1 text-secondary"
+              className="btn btn-link btn-sm p-0 ml-1 text-muted-foreground"
               aria-label="Remove source → destination filter"
               onClick={() => onFiltersChange({ srcIp: '', dstIp: '' })}
             >
@@ -312,10 +312,10 @@ export function ConversationFilterPanel({
           />
         }
       >
-        <div className="row g-3">
+        <div className="grid grid-cols-12 gap-4">
           {/* IP / Hostname */}
-          <div className="col-md-4">
-            <label className="filter-section-label d-inline-flex align-items-center mb-2">
+          <div className="col-span-12 md:col-span-4">
+            <label className="filter-section-label inline-flex items-center mb-2">
               IP / Hostname
               <InfoPopover
                 id="info-ip"
@@ -342,8 +342,8 @@ export function ConversationFilterPanel({
           </div>
 
           {/* Port */}
-          <div className="col-md-2">
-            <label className="filter-section-label d-inline-flex align-items-center mb-2">
+          <div className="col-span-12 md:col-span-2">
+            <label className="filter-section-label inline-flex items-center mb-2">
               Port
               <InfoPopover
                 id="info-port"
@@ -368,8 +368,8 @@ export function ConversationFilterPanel({
           </div>
 
           {/* Payload contains */}
-          <div className="col-md-4">
-            <label className="filter-section-label d-inline-flex align-items-center mb-2">
+          <div className="col-span-12 md:col-span-4">
+            <label className="filter-section-label inline-flex items-center mb-2">
               Payload contains
               <InfoPopover
                 id="info-payload"
@@ -403,7 +403,7 @@ export function ConversationFilterPanel({
           </div>
 
           {/* Security risks toggle */}
-          <div className="col-md-2 d-flex align-items-end">
+          <div className="col-span-12 md:col-span-2 flex items-end">
             <div className="form-check mb-0">
               <input
                 type="checkbox"
@@ -413,7 +413,7 @@ export function ConversationFilterPanel({
                 onChange={e => onFiltersChange({ hasRisks: e.target.checked })}
               />
               <label
-                className="form-check-label d-inline-flex align-items-center text-nowrap"
+                className="form-check-label inline-flex items-center whitespace-nowrap"
                 style={{ fontSize: '0.8rem' }}
                 htmlFor="hasRisksCheck"
               >
@@ -429,7 +429,7 @@ export function ConversationFilterPanel({
 
           {/* Protocol pills */}
           {protocols.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Protocol"
                 info={
@@ -442,7 +442,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ protocols: protocols.map(p => p.protocol) })}
                 onDeselectAll={() => onFiltersChange({ protocols: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {protocols.map(({ protocol }) => {
                   const isActive = filters.protocols.includes(protocol);
                   const bg = getProtocolColor(protocol);
@@ -450,7 +450,7 @@ export function ConversationFilterPanel({
                     <button
                       key={protocol}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }
@@ -467,7 +467,7 @@ export function ConversationFilterPanel({
 
           {/* Dissected Protocol pills */}
           {l7Protocols.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Dissected Protocol"
                 info={
@@ -480,7 +480,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ l7Protocols })}
                 onDeselectAll={() => onFiltersChange({ l7Protocols: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {l7Protocols.map(proto => {
                   const isActive = filters.l7Protocols.includes(proto);
                   const bg = getL7ProtocolColor(proto);
@@ -488,7 +488,7 @@ export function ConversationFilterPanel({
                     <button
                       key={proto}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }
@@ -505,7 +505,7 @@ export function ConversationFilterPanel({
 
           {/* Application pills */}
           {apps.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Application"
                 info={
@@ -529,7 +529,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ apps: apps.map(a => a.name) })}
                 onDeselectAll={() => onFiltersChange({ apps: [] })}
               />
-              <div className="d-flex flex-wrap gap-1 filter-pill-scroll">
+              <div className="flex flex-wrap gap-1 filter-pill-scroll">
                 {apps.map(({ name }) => {
                   const isActive = filters.apps.includes(name);
                   const bg = getAppColor(name);
@@ -537,7 +537,7 @@ export function ConversationFilterPanel({
                     <button
                       key={name}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }
@@ -554,7 +554,7 @@ export function ConversationFilterPanel({
 
           {/* Category pills */}
           {categories.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Category"
                 info={
@@ -567,7 +567,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ categories: categories.map(c => c.category) })}
                 onDeselectAll={() => onFiltersChange({ categories: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {categories.map(({ category }) => {
                   const isActive = filters.categories.includes(category);
                   const bg = getCategoryColor(category);
@@ -575,7 +575,7 @@ export function ConversationFilterPanel({
                     <button
                       key={category}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }
@@ -593,7 +593,7 @@ export function ConversationFilterPanel({
           {/* Connection outcome pills (#1233): shown once the capture has any. Captures analysed
                   before outcomes existed have only UNKNOWN, so the section stays hidden for them. */}
           {Object.keys(facetCounts?.outcomes ?? {}).some(k => k !== 'UNKNOWN') && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Connection outcome"
                 info={
@@ -606,7 +606,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ outcomes: [...CONNECTION_OUTCOMES] })}
                 onDeselectAll={() => onFiltersChange({ outcomes: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {CONNECTION_OUTCOMES.filter(o => countOf('outcomes', o)).map(o => {
                   const active = filters.outcomes ?? [];
                   const isActive = active.includes(o);
@@ -614,7 +614,7 @@ export function ConversationFilterPanel({
                     <button
                       key={o}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       aria-pressed={isActive}
                       onClick={() =>
                         onFiltersChange({
@@ -633,7 +633,7 @@ export function ConversationFilterPanel({
 
           {/* Fragmented traffic (#345): shown when the capture has any, or while it's on (a shared link). */}
           {((facetCounts?.fragmented ?? 0) > 0 || filters.fragmented) && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="IP fragmentation"
                 info={
@@ -644,10 +644,10 @@ export function ConversationFilterPanel({
                   />
                 }
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 <button
                   type="button"
-                  className={`badge rounded-pill border-0 filter-pill ${filters.fragmented ? 'active' : ''}`}
+                  className={`badge rounded-full border-0 filter-pill ${filters.fragmented ? 'active' : ''}`}
                   aria-pressed={!!filters.fragmented}
                   onClick={() => onFiltersChange({ fragmented: !filters.fragmented })}
                 >
@@ -660,7 +660,7 @@ export function ConversationFilterPanel({
 
           {/* File type pills */}
           {fileTypes.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="File Types"
                 info={
@@ -673,7 +673,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ fileTypes })}
                 onDeselectAll={() => onFiltersChange({ fileTypes: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {fileTypes.map(ft => {
                   const isActive = filters.fileTypes.includes(ft);
                   const bg = getAppColor(ft);
@@ -681,7 +681,7 @@ export function ConversationFilterPanel({
                     <button
                       key={ft}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }
@@ -698,7 +698,7 @@ export function ConversationFilterPanel({
 
           {/* Risk type pills */}
           {riskTypes.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Risk Type"
                 info={
@@ -711,14 +711,14 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ riskTypes })}
                 onDeselectAll={() => onFiltersChange({ riskTypes: [] })}
               />
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {riskTypes.map(rt => {
                   const isActive = filters.riskTypes.includes(rt);
                   return (
                     <button
                       key={rt}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={
                         isActive
                           ? { backgroundColor: RISK_BADGE.bg, color: RISK_BADGE.text }
@@ -737,7 +737,7 @@ export function ConversationFilterPanel({
 
           {/* Custom signature rule pills */}
           {customSignatureOptions.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Custom Rules"
                 info={
@@ -750,7 +750,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ customSignatures: customSignatureOptions })}
                 onDeselectAll={() => onFiltersChange({ customSignatures: [] })}
               />
-              <div className="d-flex flex-wrap gap-1 mb-2">
+              <div className="flex flex-wrap gap-1 mb-2">
                 {customSignatureOptions.map(rule => {
                   const isActive = filters.customSignatures.includes(rule);
                   const { bg, text } = getSeverityColor(signatureSeverities[rule]);
@@ -758,7 +758,7 @@ export function ConversationFilterPanel({
                     <button
                       key={rule}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${isActive ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
                       style={isActive ? { backgroundColor: bg, color: text } : undefined}
                       onClick={() => toggle('customSignatures', rule, filters.customSignatures)}
                     >
@@ -770,7 +770,7 @@ export function ConversationFilterPanel({
                 })}
               </div>
               <div
-                className="d-flex flex-wrap gap-2 align-items-center"
+                className="flex flex-wrap gap-2 items-center"
                 style={{ fontSize: '0.75rem', color: '#6c757d' }}
               >
                 <span>Severity:</span>
@@ -822,7 +822,7 @@ export function ConversationFilterPanel({
 
           {/* Suricata IDS alerts — searchable list (signatures are long and can be many) */}
           {suricataAlertOptions.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="IDS Alerts"
                 info={
@@ -845,7 +845,7 @@ export function ConversationFilterPanel({
                 />
               )}
               <div
-                className="d-flex flex-column gap-1"
+                className="flex flex-col gap-1"
                 style={{ maxHeight: '180px', overflowY: 'auto' }}
               >
                 {suricataAlertOptions
@@ -855,12 +855,12 @@ export function ConversationFilterPanel({
                     return (
                       <label
                         key={alert}
-                        className="d-flex align-items-start gap-2"
+                        className="flex items-start gap-2"
                         style={{ cursor: 'pointer', fontSize: '0.8rem' }}
                       >
                         <input
                           type="checkbox"
-                          className="form-check-input mt-1 flex-shrink-0"
+                          className="form-check-input mt-1 shrink-0"
                           style={
                             isActive
                               ? { backgroundColor: IDS_BADGE.bg, borderColor: IDS_BADGE.bg }
@@ -882,7 +882,7 @@ export function ConversationFilterPanel({
                   the filter that aren't listed (a parent technique, a hand-written link) still
                   show, checked, so an active filter can always be seen and taken off. */}
           {(attackOptions.length > 0 || (filters.attack?.length ?? 0) > 0) && (
-            <div className="col-12" data-testid="filter-attack">
+            <div className="col-span-12" data-testid="filter-attack">
               <PillSectionHeader
                 label="MITRE ATT&CK"
                 info={<AttackFilterInfo />}
@@ -893,7 +893,7 @@ export function ConversationFilterPanel({
                 }
                 onDeselectAll={() => onFiltersChange({ attack: [] })}
               />
-              <div className="d-flex flex-column gap-1">
+              <div className="flex flex-col gap-1">
                 {[
                   ...attackOptions,
                   ...(filters.attack ?? [])
@@ -913,7 +913,7 @@ export function ConversationFilterPanel({
                   return (
                     <label
                       key={`${o.tacticId}|${o.id}`}
-                      className="d-flex align-items-start gap-2"
+                      className="flex items-start gap-2"
                       style={{
                         cursor: 'pointer',
                         fontSize: '0.8rem',
@@ -922,14 +922,14 @@ export function ConversationFilterPanel({
                     >
                       <input
                         type="checkbox"
-                        className="form-check-input mt-1 flex-shrink-0"
+                        className="form-check-input mt-1 shrink-0"
                         checked={isActive}
                         onChange={() => toggle('attack', o.id, selected)}
                       />
                       <span>
-                        <code className="me-1">{o.id}</code>
+                        <code className="mr-1">{o.id}</code>
                         {unlisted ? (
-                          <span className="text-muted">
+                          <span className="text-muted-foreground">
                             in the filter; not one this capture&apos;s alerts list
                           </span>
                         ) : (
@@ -938,7 +938,7 @@ export function ConversationFilterPanel({
                       </span>
                       {!unlisted && o.alerts > 0 && <FilterPillCount n={o.alerts} />}
                       {!unlisted && (o.ruleMatches ?? 0) > 0 && (
-                        <span className="small text-muted text-nowrap">
+                        <span className="text-sm text-muted-foreground whitespace-nowrap">
                           {o.ruleMatches!.toLocaleString()} by your rules
                         </span>
                       )}
@@ -951,7 +951,7 @@ export function ConversationFilterPanel({
 
           {/* Country filter */}
           {countryOptions.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Country"
                 info={
@@ -966,7 +966,7 @@ export function ConversationFilterPanel({
                 }
                 onDeselectAll={() => onFiltersChange({ countries: [] })}
               />
-              <div className="d-flex flex-wrap gap-1 mt-1">
+              <div className="flex flex-wrap gap-1 mt-1">
                 {countryOptions
                   .map(o => o.split('|'))
                   .filter(([code]) => code)
@@ -976,7 +976,7 @@ export function ConversationFilterPanel({
                       <button
                         key={code}
                         type="button"
-                        className={`badge rounded-pill border-0 filter-pill ${selected ? 'active' : ''}`}
+                        className={`badge rounded-full border-0 filter-pill ${selected ? 'active' : ''}`}
                         style={selected ? { backgroundColor: '#0d6efd', color: '#fff' } : undefined}
                         title={name}
                         onClick={() => toggle('countries', code, filters.countries ?? [])}
@@ -992,7 +992,7 @@ export function ConversationFilterPanel({
 
           {/* Device type filter */}
           {presentDeviceTypes && presentDeviceTypes.length > 0 && (
-            <div className="col-12">
+            <div className="col-span-12">
               <PillSectionHeader
                 label="Device Type"
                 info={
@@ -1005,7 +1005,7 @@ export function ConversationFilterPanel({
                 onSelectAll={() => onFiltersChange({ deviceTypes: presentDeviceTypes })}
                 onDeselectAll={() => onFiltersChange({ deviceTypes: [] })}
               />
-              <div className="d-flex flex-wrap gap-1 mt-1">
+              <div className="flex flex-wrap gap-1 mt-1">
                 {presentDeviceTypes.map(dt => {
                   const selected = (filters.deviceTypes ?? []).includes(dt);
                   const bg = deviceTypeColor(dt);
@@ -1013,7 +1013,7 @@ export function ConversationFilterPanel({
                     <button
                       key={dt}
                       type="button"
-                      className={`badge rounded-pill border-0 filter-pill ${selected ? 'active' : ''}`}
+                      className={`badge rounded-full border-0 filter-pill ${selected ? 'active' : ''}`}
                       style={
                         selected ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
                       }

@@ -109,9 +109,9 @@ export function SystemPage() {
                 (env.AUTH_ENABLED ? (
                   <UsersPanel />
                 ) : (
-                  <p className="small text-muted mb-0">
+                  <p className="text-sm text-muted-foreground mb-0">
                     Login is off, so there are no user accounts: everyone shares one profile and
-                    acts as <span className="font-monospace">system</span>. Turning login on is
+                    acts as <span className="font-mono">system</span>. Turning login on is
                     described in the Authentication section of the docs.
                   </p>
                 ))}

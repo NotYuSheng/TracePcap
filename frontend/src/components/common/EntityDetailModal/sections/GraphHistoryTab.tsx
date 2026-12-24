@@ -67,18 +67,18 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
 
   return (
     <div>
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Files in which this {entityType === 'DEVICE' ? 'device (MAC)' : 'IP address'} has appeared, most recent first.
       </p>
       {historyLoading && (
-        <div className="text-center py-4">
+        <div className="text-center py-6">
           <div className="spinner-border spinner-border-sm text-primary" role="status" />
-          <p className="text-muted mt-2 small">Loading history…</p>
+          <p className="text-muted-foreground mt-2 text-sm">Loading history…</p>
         </div>
       )}
-      {historyError && <div className="alert alert-warning py-2 small">{historyError}</div>}
+      {historyError && <div className="alert alert-warning py-2 text-sm">{historyError}</div>}
       {!historyLoading && !historyError && history.length === 0 && (
-        <p className="text-muted small fst-italic">No history found across uploaded files.</p>
+        <p className="text-muted-foreground text-sm italic">No history found across uploaded files.</p>
       )}
       {!historyLoading && history.length > 0 && (
         <div className="table-responsive rounded border overflow-hidden">
@@ -88,8 +88,8 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                 <th>File</th>
                 <th>Role</th>
                 <th>Capture Start</th>
-                <th className="text-end">Packets</th>
-                <th className="text-end">Bytes</th>
+                <th className="text-right">Packets</th>
+                <th className="text-right">Bytes</th>
                 <th></th>
               </tr>
             </thead>
@@ -98,41 +98,41 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                 const r = historyRoles[entry.fileId];
                 return (
                   <tr key={entry.fileId} className={entry.fileId === fileId ? 'table-active' : ''}>
-                    <td className="small">
+                    <td className="text-sm">
                       {entry.fileName}
                       {entry.fileId === fileId && (
-                        <span className="badge bg-primary ms-2" style={{ fontSize: '0.6rem' }}>current</span>
+                        <span className="badge bg-primary ml-2" style={{ fontSize: '0.6rem' }}>current</span>
                       )}
                     </td>
-                    <td className="small">
+                    <td className="text-sm">
                       {r?.label ? (
-                        <span className="d-inline-flex align-items-center gap-1">
+                        <span className="inline-flex items-center gap-1">
                           {r.label}
                           {r.origin === 'CARRIED_FORWARD' && (
-                            <span className="badge bg-light text-secondary border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward)">carried</span>
+                            <span className="badge bg-muted text-muted-foreground border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward)">carried</span>
                           )}
                           {r.stale && (
-                            <span className="badge bg-warning text-dark" style={{ fontSize: '0.6rem' }} title="Label flagged stale in this file">
+                            <span className="badge bg-warning text-foreground" style={{ fontSize: '0.6rem' }} title="Label flagged stale in this file">
                               <i className="bi bi-exclamation-triangle" aria-hidden="true" />
                             </span>
                           )}
                         </span>
                       ) : (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="small">
+                    <td className="text-sm">
                       {entry.startTime ? formatDateTime(entry.startTime) : '—'}
                     </td>
-                    <td className="text-end small">
+                    <td className="text-right text-sm">
                       {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}
                     </td>
-                    <td className="text-end small">
+                    <td className="text-right text-sm">
                       {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
                     </td>
-                    <td className="text-end">
+                    <td className="text-right">
                       <button
-                        className="btn btn-link btn-sm p-0 text-muted"
+                        className="btn btn-link btn-sm p-0 text-muted-foreground"
                         title="Go to this analysis"
                         onClick={() => onNavigate(`/analysis/${entry.fileId}`)}
                       >

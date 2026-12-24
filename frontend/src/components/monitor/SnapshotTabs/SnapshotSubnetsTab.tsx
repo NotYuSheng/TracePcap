@@ -131,15 +131,15 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
 
   return (
     <div>
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Override which CIDR ranges are treated as <strong>internal</strong> for this snapshot's
         change detection. If no overrides are set, the global subnet definitions apply.
       </p>
 
       {!subnetOverridesActive ? (
-        <div className="text-center py-4 border rounded bg-light">
-          <i className="bi bi-diagram-2 text-muted d-block mb-2" style={{ fontSize: '2rem' }} />
-          <p className="text-muted small mb-3">
+        <div className="text-center py-6 border rounded bg-muted">
+          <i className="bi bi-diagram-2 text-muted-foreground block mb-2" style={{ fontSize: '2rem' }} />
+          <p className="text-muted-foreground text-sm mb-4">
             Using global subnet definitions for change detection.
           </p>
           <Button
@@ -150,12 +150,12 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
           >
             {loadingGlobals ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="mr-1" />
                 Loading…
               </>
             ) : (
               <>
-                <i className="bi bi-pencil me-1" />
+                <i className="bi bi-pencil mr-1" />
                 Customize for this snapshot
               </>
             )}
@@ -163,8 +163,8 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
         </div>
       ) : (
         <>
-          <div className="d-flex align-items-center justify-content-between mb-2">
-            <span className="small text-muted">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-muted-foreground">
               {subnetDraft.length} range{subnetDraft.length !== 1 ? 's' : ''}&nbsp;—&nbsp;
               <span className="text-success">
                 {subnetDraft.filter(o => o.inherited).length} inherited
@@ -182,13 +182,13 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               title="Remove all overrides and fall back to global definitions"
               className="text-destructive"
             >
-              <i className="bi bi-arrow-counterclockwise me-1" />
+              <i className="bi bi-arrow-counterclockwise mr-1" />
               Reset to global
             </Button>
           </div>
 
           {subnetDraft.length > 0 ? (
-            <div className="table-responsive mb-3">
+            <div className="table-responsive mb-4">
               <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
                 <thead className="table-light">
                   <tr>
@@ -202,7 +202,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
                     <tr key={i}>
                       <td>
                         <input
-                          className="form-control form-control-sm font-monospace"
+                          className="form-control form-control-sm font-mono"
                           value={o.cidr}
                           onChange={e => updateSubnetRow(i, 'cidr', e.target.value)}
                           style={{ fontSize: '0.8rem' }}
@@ -219,7 +219,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
                       </td>
                       <td className="text-center align-middle">
                         {o.inherited && (
-                          <span className="badge bg-secondary me-1" style={{ fontSize: '0.6rem' }}>
+                          <span className="badge bg-secondary mr-1" style={{ fontSize: '0.6rem' }}>
                             Inherited
                           </span>
                         )}
@@ -239,15 +239,15 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               </table>
             </div>
           ) : (
-            <p className="text-muted text-center small py-2 mb-3 border rounded">
+            <p className="text-muted-foreground text-center text-sm py-2 mb-4 border rounded">
               No ranges configured. Saving an empty list reverts this snapshot to global
               definitions.
             </p>
           )}
 
-          <div className="d-flex gap-2 align-items-center mb-3 flex-wrap">
+          <div className="flex gap-2 items-center mb-4 flex-wrap">
             <input
-              className="form-control form-control-sm font-monospace"
+              className="form-control form-control-sm font-mono"
               placeholder="e.g. 192.168.1.0/24"
               value={subnetNewCidr}
               onChange={e => setSubnetNewCidr(e.target.value)}
@@ -278,7 +278,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               onClick={addSubnetRow}
               disabled={!subnetNewCidr.trim()}
             >
-              <i className="bi bi-plus me-1" />
+              <i className="bi bi-plus mr-1" />
               Add CIDR
             </Button>
           </div>
@@ -286,18 +286,18 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
           <Button size="sm" onClick={handleSaveSubnets} disabled={savingSubnets || !subnetChanged}>
             {savingSubnets ? (
               <>
-                <Spinner animation="border" size="sm" className="me-1" />
+                <Spinner animation="border" size="sm" className="mr-1" />
                 Saving…
               </>
             ) : (
               <>
-                <i className="bi bi-floppy me-1" />
+                <i className="bi bi-floppy mr-1" />
                 Save subnet overrides
               </>
             )}
           </Button>
           {saveError && (
-            <div className="small text-danger mt-2" role="alert">
+            <div className="text-sm text-destructive mt-2" role="alert">
               {saveError}
             </div>
           )}

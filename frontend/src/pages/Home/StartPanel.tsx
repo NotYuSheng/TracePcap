@@ -148,7 +148,7 @@ export function StartPanel({
       </button>
 
       {!upload.allowed && (
-        <p className="small text-muted mb-2" data-testid="upload-locked">
+        <p className="text-sm text-muted-foreground mb-2" data-testid="upload-locked">
           {upload.reason
             ? asSentence(upload.reason)
             : "Your roles don't include uploading captures."}
@@ -176,9 +176,9 @@ export function StartPanel({
               onChange={e => onOptionsChange({ ...options, [s.key]: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">{s.name}</span>
+              <span className="font-semibold">{s.name}</span>
               <br />
-              <span className="text-muted">{s.what}</span>
+              <span className="text-muted-foreground">{s.what}</span>
             </span>
           </label>
         ))}
@@ -191,9 +191,9 @@ export function StartPanel({
               onChange={e => onOptionsChange({ ...options, generateStory: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">Write the story when analysis finishes</span>
+              <span className="font-semibold">Write the story when analysis finishes</span>
               <br />
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 The LLM writes it in the background, one capture at a time, so it is ready when you open Story.
               </span>
             </span>
@@ -211,9 +211,9 @@ export function StartPanel({
               onChange={e => onOptionsChange({ ...options, expires: e.target.checked })}
             />
             <span>
-              <span className="fw-semibold">Delete after {retentionText(retentionHours)}</span>
+              <span className="font-semibold">Delete after {retentionText(retentionHours)}</span>
               <br />
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 Untick to keep it until you delete it. Adding it to a{' '}
                 <Link to="/monitor">monitored network</Link> also keeps it.
               </span>

@@ -7,9 +7,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 export const MonitorInfoCard = () => {
   const [collapsed, setCollapsed] = useState(true);
   return (
-    <Card className="mb-4" style={{ overflow: 'hidden' }}>
+    <Card className="mb-6" style={{ overflow: 'hidden' }}>
       <CardHeader
-        className="d-flex align-items-center justify-content-between"
+        className="flex items-center justify-between"
         role="button"
         tabIndex={0}
         aria-expanded={!collapsed}
@@ -27,19 +27,19 @@ export const MonitorInfoCard = () => {
         }}
       >
         <h6 className="mb-0">
-          <i className="bi bi-info-circle me-2"></i>
+          <i className="bi bi-info-circle mr-2"></i>
           How network monitoring works
         </h6>
-        <i className={`bi bi-chevron-${collapsed ? 'down' : 'up'} text-muted`}></i>
+        <i className={`bi bi-chevron-${collapsed ? 'down' : 'up'} text-muted-foreground`}></i>
       </CardHeader>
       {!collapsed && (
-        <CardContent className="small text-muted">
+        <CardContent className="text-sm text-muted-foreground">
           <p className="mb-2">
             Each PCAP you add becomes a <strong>snapshot</strong> ordered by its capture time. After
             adding a second snapshot, the system automatically compares consecutive snapshots and
             emits <strong>change events</strong> across four signal categories:
           </p>
-          <ul className="mb-3">
+          <ul className="mb-4">
             <li>
               <strong>Device changes</strong> — new MAC addresses (<code>MAC_ADDED</code>) are
               flagged as WARNING. IP↔MAC rebinding is cross-checked: a MAC appearing at a new IP is
@@ -99,11 +99,11 @@ export const MonitorInfoCard = () => {
           </ul>
           <p className="mb-2">
             <strong>Severity guide:</strong>{' '}
-            <Badge variant="danger" className="me-1">
+            <Badge variant="danger" className="mr-1">
               CRITICAL
             </Badge>{' '}
             security-relevant (potential ARP spoof, gateway hijack) ·{' '}
-            <Badge variant="warning" className="me-1">
+            <Badge variant="warning" className="mr-1">
               WARNING
             </Badge>{' '}
             notable change requiring review · <Badge variant="info">INFO</Badge> informational drift
@@ -113,7 +113,7 @@ export const MonitorInfoCard = () => {
             including its network diagram, change events, context notes, and AI-generated snapshot
             insights. Changed nodes are highlighted by severity colour.
           </p>
-          <p className="fw-semibold mb-1 text-dark">Additional features</p>
+          <p className="font-semibold mb-1 text-foreground">Additional features</p>
           <ul className="mb-0">
             <li>
               <strong>Subnet Definitions</strong> — manually define or auto-detect subnets (e.g.{' '}

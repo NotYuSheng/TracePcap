@@ -47,8 +47,8 @@ export function PersonalSettingsTab() {
   return (
     <div>
       {shared === true && (
-        <Alert variant="info" className="small py-2" data-testid="shared-notice">
-          <i className="bi bi-people me-1" aria-hidden="true"></i>
+        <Alert variant="info" className="text-sm py-2" data-testid="shared-notice">
+          <i className="bi bi-people mr-1" aria-hidden="true"></i>
           Login is off on this install, so these preferences are <strong>
             shared by everyone
           </strong>{' '}
@@ -56,12 +56,12 @@ export function PersonalSettingsTab() {
         </Alert>
       )}
       {shared === false && (
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Saved to your account, so they follow you to any browser.
         </p>
       )}
 
-      <div className="mb-3">
+      <div className="mb-4">
         <Label htmlFor="pref-theme">Theme</Label>
         <NativeSelect
           id="pref-theme"
@@ -76,7 +76,7 @@ export function PersonalSettingsTab() {
         </NativeSelect>
       </div>
 
-      <div className="mb-3">
+      <div className="mb-4">
         <Label htmlFor="pref-time-zone">Show times in</Label>
         <NativeSelect
           id="pref-time-zone"
@@ -96,7 +96,7 @@ export function PersonalSettingsTab() {
         </NativeSelect>
         <p
           id="pref-time-zone-help"
-          className="mt-1 block text-xs text-muted-foreground small text-muted"
+          className="mt-1 block text-xs text-muted-foreground text-sm text-muted-foreground"
         >
           Times are stored in UTC; this only changes the clock you read them on, here and in reports
           and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story
@@ -105,10 +105,10 @@ export function PersonalSettingsTab() {
         </p>
       </div>
 
-      <div className="mb-3">
-        <div className="fw-semibold small">Network diagram labels</div>
-        <div className="d-flex align-items-center gap-2">
-          <span className="small text-muted">
+      <div className="mb-4">
+        <div className="font-semibold text-sm">Network diagram labels</div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">
             {nodeLabelCount} label{nodeLabelCount === 1 ? '' : 's'} shown on each node.
           </span>
           <Button variant="outline" type="button" size="sm" onClick={() => setShowLabels(true)}>
@@ -117,7 +117,7 @@ export function PersonalSettingsTab() {
         </div>
       </div>
 
-      <p className="small text-muted mb-0">
+      <p className="text-sm text-muted-foreground mb-0">
         Recent files stay in this browser only. They're history, not a preference.
       </p>
 

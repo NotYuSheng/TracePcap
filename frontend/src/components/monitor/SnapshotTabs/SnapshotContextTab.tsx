@@ -40,21 +40,21 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
 
   return (
     <div>
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Provide context about this capture — what was happening at the time, what you were testing,
         or any operational notes. This is sent to the AI when generating insights for this snapshot.
       </p>
-      <label className="form-label fw-semibold small">Context</label>
+      <label className="form-label font-semibold text-sm">Context</label>
       <textarea
-        className="form-control form-control-sm mb-3"
+        className="form-control form-control-sm mb-4"
         rows={4}
         placeholder="e.g. Post-maintenance scan after PLC firmware update on 192.168.1.45. Expected MAC changes on floor 3."
         value={contextDraft}
         onChange={e => setContextDraft(e.target.value)}
       />
-      <label className="form-label fw-semibold small">Notes</label>
+      <label className="form-label font-semibold text-sm">Notes</label>
       <textarea
-        className="form-control form-control-sm mb-3"
+        className="form-control form-control-sm mb-4"
         rows={3}
         placeholder="Any additional analyst notes…"
         value={notesDraft}
@@ -63,18 +63,18 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
       <Button size="sm" onClick={handleSaveContext} disabled={savingContext || !contextChanged}>
         {savingContext ? (
           <>
-            <Spinner animation="border" size="sm" className="me-1" />
+            <Spinner animation="border" size="sm" className="mr-1" />
             Saving…
           </>
         ) : (
           <>
-            <i className="bi bi-floppy me-1" />
+            <i className="bi bi-floppy mr-1" />
             Save
           </>
         )}
       </Button>
       {saveError && (
-        <div className="small text-danger mt-2" role="alert">
+        <div className="text-sm text-destructive mt-2" role="alert">
           {saveError}
         </div>
       )}

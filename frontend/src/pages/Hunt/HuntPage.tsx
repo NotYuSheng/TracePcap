@@ -144,16 +144,16 @@ export function HuntPage() {
 
   return (
     <div className="hunt-page">
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="flex justify-between items-center mb-4">
         <div>
           <h4 className="mb-0">Hunt</h4>
-          <div className="small text-muted">
+          <div className="text-sm text-muted-foreground">
             Count and add up this capture’s facts. Click a value in the answer to narrow to it or
             exclude it.
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowSaved(true)}>
-          <i className="bi bi-bookmark me-1" aria-hidden="true" />
+          <i className="bi bi-bookmark mr-1" aria-hidden="true" />
           Saved hunts
         </Button>
       </div>
@@ -164,7 +164,7 @@ export function HuntPage() {
         </Alert>
       )}
 
-      <Card className="mb-3">
+      <Card className="mb-4">
         <CardContent>
           <form
             id="hunt-form"
@@ -173,9 +173,9 @@ export function HuntPage() {
               void run(hunt);
             }}
           >
-            <div className="row g-3">
-              <div className="col-md-4">
-                <Label htmlFor="hunt-source" className="fw-semibold">
+            <div className="grid grid-cols-12 gap-4">
+              <div className="col-span-12 md:col-span-4">
+                <Label htmlFor="hunt-source" className="font-semibold">
                   Look at
                 </Label>
                 <NativeSelect
@@ -189,11 +189,11 @@ export function HuntPage() {
                     </option>
                   ))}
                 </NativeSelect>
-                {source && <div className="small text-muted mt-1">{source.description}</div>}
+                {source && <div className="text-sm text-muted-foreground mt-1">{source.description}</div>}
               </div>
 
-              <div className="col-md-4">
-                <div className="fw-semibold mb-2">Group by</div>
+              <div className="col-span-12 md:col-span-4">
+                <div className="font-semibold mb-2">Group by</div>
                 {[0, 1, 2].map(i =>
                   i <= hunt.groupBy.length ? (
                     <NativeSelect
@@ -219,11 +219,11 @@ export function HuntPage() {
                     </NativeSelect>
                   ) : null
                 )}
-                {problems.groupBy && <div className="small text-danger">{problems.groupBy}</div>}
+                {problems.groupBy && <div className="text-sm text-destructive">{problems.groupBy}</div>}
               </div>
 
-              <div className="col-md-4">
-                <div className="fw-semibold mb-2">Count</div>
+              <div className="col-span-12 md:col-span-4">
+                <div className="font-semibold mb-2">Count</div>
                 {source?.measures.map(m => (
                   <Check
                     key={m.key}
@@ -243,19 +243,19 @@ export function HuntPage() {
                     }
                   />
                 ))}
-                {problems.measures && <div className="small text-danger">{problems.measures}</div>}
+                {problems.measures && <div className="text-sm text-destructive">{problems.measures}</div>}
               </div>
             </div>
 
-            <div className="mt-3">
-              <div className="fw-semibold mb-2">Where</div>
+            <div className="mt-4">
+              <div className="font-semibold mb-2">Where</div>
               {hunt.filters.map((f, i) => {
                 const field = source?.fields.find(x => x.key === f.field);
                 const ops = HUNT_OPS[field?.kind ?? 'TEXT'];
                 return (
                   <div
                     key={i}
-                    className="d-flex gap-2 align-items-start mb-2 flex-wrap"
+                    className="flex gap-2 items-start mb-2 flex-wrap"
                     data-testid="hunt-filter"
                   >
                     <NativeSelect
@@ -344,14 +344,14 @@ export function HuntPage() {
                   }))
                 }
               >
-                <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+                <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
                 Add a condition
               </Button>
             </div>
 
-            <div className="d-flex gap-2 align-items-end flex-wrap mt-3">
+            <div className="flex gap-2 items-end flex-wrap mt-4">
               <div>
-                <Label htmlFor="hunt-sort" className="small mb-1">
+                <Label htmlFor="hunt-sort" className="text-sm mb-1">
                   Sort by
                 </Label>
                 <NativeSelect
@@ -371,7 +371,7 @@ export function HuntPage() {
                 </NativeSelect>
               </div>
               <div>
-                <Label htmlFor="hunt-dir" className="small mb-1">
+                <Label htmlFor="hunt-dir" className="text-sm mb-1">
                   Order
                 </Label>
                 <NativeSelect
@@ -387,7 +387,7 @@ export function HuntPage() {
                 </NativeSelect>
               </div>
               <div>
-                <Label htmlFor="hunt-limit" className="small mb-1">
+                <Label htmlFor="hunt-limit" className="text-sm mb-1">
                   Rows
                 </Label>
                 <Input
@@ -411,8 +411,8 @@ export function HuntPage() {
       </Card>
 
       {!result && !running && (
-        <div className="d-flex gap-2 flex-wrap align-items-center small">
-          <span className="text-muted">Or start from:</span>
+        <div className="flex gap-2 flex-wrap items-center text-sm">
+          <span className="text-muted-foreground">Or start from:</span>
           {STARTERS.map(s => (
             <Button
               variant="outline"
@@ -457,14 +457,14 @@ function HuntTable({
   result: HuntResult;
   onPivot: (column: string, value: string | number | boolean | null, keep: boolean) => void;
 }) {
-  if (result.rows.length === 0) return <p className="text-muted">Nothing matched.</p>;
+  if (result.rows.length === 0) return <p className="text-muted-foreground">Nothing matched.</p>;
   return (
     <div className="table-responsive">
       <table className="table table-sm align-middle" data-testid="hunt-results">
         <thead>
           <tr>
             {result.columns.map(c => (
-              <th key={c.key} className={c.role === 'measure' ? 'text-end' : undefined}>
+              <th key={c.key} className={c.role === 'measure' ? 'text-right' : undefined}>
                 {c.label}
               </th>
             ))}
@@ -478,15 +478,15 @@ function HuntTable({
                 const text = cellText(v, c.key, c.role);
                 if (c.role === 'measure') {
                   return (
-                    <td key={c.key} className="text-end font-monospace">
+                    <td key={c.key} className="text-right font-mono">
                       {text}
                     </td>
                   );
                 }
                 return (
-                  <td key={c.key} className="text-break hunt-cell">
-                    <span className={v === null ? 'text-muted' : undefined}>{text}</span>
-                    <span className="ms-1 text-nowrap">
+                  <td key={c.key} className="break-words hunt-cell">
+                    <span className={v === null ? 'text-muted-foreground' : undefined}>{text}</span>
+                    <span className="ml-1 whitespace-nowrap">
                       <button
                         type="button"
                         className="btn btn-link btn-sm p-0 px-1"
@@ -497,7 +497,7 @@ function HuntTable({
                       </button>
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 px-1 text-danger"
+                        className="btn btn-link btn-sm p-0 px-1 text-destructive"
                         aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`}
                         onClick={() => onPivot(c.key, v, false)}
                       >
@@ -512,14 +512,14 @@ function HuntTable({
         </tbody>
       </table>
       {result.truncated && (
-        <div className="small text-muted">
+        <div className="text-sm text-muted-foreground">
           More matched than shown: raise Rows, or narrow the hunt.
         </div>
       )}
       {result.rows.length > 0 && (
-        <div className="small text-muted">
+        <div className="text-sm text-muted-foreground">
           <i className="bi bi-funnel" aria-hidden="true" /> narrows to a value,{' '}
-          <i className="bi bi-slash-circle text-danger" aria-hidden="true" /> excludes it.
+          <i className="bi bi-slash-circle text-destructive" aria-hidden="true" /> excludes it.
         </div>
       )}
     </div>
@@ -600,8 +600,8 @@ function SavedHuntsDrawer({
             {error}
           </Alert>
         )}
-        <form id="save-hunt-form" onSubmit={e => void save(e)} className="mb-4">
-          <Label htmlFor="hunt-name" className="fw-semibold">
+        <form id="save-hunt-form" onSubmit={e => void save(e)} className="mb-6">
+          <Label htmlFor="hunt-name" className="font-semibold">
             Save the hunt on this page as
           </Label>
           <Input
@@ -611,17 +611,17 @@ function SavedHuntsDrawer({
             placeholder="e.g. Top talkers to 443"
             onChange={e => setName(e.target.value)}
           />
-          <div className="small text-muted mt-1">A saved hunt runs on any capture.</div>
+          <div className="text-sm text-muted-foreground mt-1">A saved hunt runs on any capture.</div>
         </form>
         {saved.length === 0 ? (
-          <p className="small text-muted">None saved yet.</p>
+          <p className="text-sm text-muted-foreground">None saved yet.</p>
         ) : (
           <ul className="list-unstyled" data-testid="saved-hunts">
             {saved.map(h => (
-              <li key={h.id} className="d-flex align-items-center gap-2 border rounded p-2 mb-2">
-                <div className="flex-grow-1 min-w-0">
-                  <div className="fw-semibold text-truncate">{h.name}</div>
-                  {h.createdBy && <div className="small text-muted">by {h.createdBy}</div>}
+              <li key={h.id} className="flex items-center gap-2 border rounded p-2 mb-2">
+                <div className="grow min-w-0">
+                  <div className="font-semibold truncate">{h.name}</div>
+                  {h.createdBy && <div className="text-sm text-muted-foreground">by {h.createdBy}</div>}
                 </div>
                 <Button variant="outline" size="sm" onClick={() => onLoad(h)}>
                   Run here

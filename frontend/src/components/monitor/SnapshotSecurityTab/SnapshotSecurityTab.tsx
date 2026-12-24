@@ -89,21 +89,21 @@ function SignalSectionView({
   }, [page, totalPages]);
 
   return (
-    <div className="mb-4">
-      <div className="d-flex align-items-center gap-2 mb-1">
+    <div className="mb-6">
+      <div className="flex items-center gap-2 mb-1">
         <i className={`bi ${section.icon}`} style={{ color: severityHex(section.severity) }} />
-        <span className="fw-semibold">{section.title}</span>
+        <span className="font-semibold">{section.title}</span>
         <span
-          className="badge rounded-pill"
+          className="badge rounded-full"
           style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}
         >
           {section.rows.length}
         </span>
       </div>
-      <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>{section.blurb}</p>
+      <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>{section.blurb}</p>
       {section.key === 'ids' && <SuricataRulesetNote className="mb-2" />}
       {section.rows.length === 0 ? (
-        <p className="text-muted small mb-0 ps-1">None detected.</p>
+        <p className="text-muted-foreground text-sm mb-0 pl-1">None detected.</p>
       ) : (
         <>
           <div className="table-responsive">
@@ -117,7 +117,7 @@ function SignalSectionView({
               <tbody>
                 {visibleRows.map(row => (
                   <tr key={row.value}>
-                    <td className="font-monospace" style={{ wordBreak: 'break-word' }}>
+                    <td className="font-mono" style={{ wordBreak: 'break-word' }}>
                       <a
                         href={buildUrl(section.filterParam, row.value)}
                         target="_blank"
@@ -129,12 +129,12 @@ function SignalSectionView({
                     </td>
                     <td>
                       {row.flows.map(f => (
-                        <div key={f.label} className="font-monospace" style={{ fontSize: '0.76rem' }}>
+                        <div key={f.label} className="font-mono" style={{ fontSize: '0.76rem' }}>
                           <a
                             href={buildUrl(section.filterParam, row.value, f)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-muted"
+                            className="text-muted-foreground"
                             title={`Open conversations for this signal from ${f.src} to ${f.dst}`}
                           >
                             {f.label}
@@ -237,15 +237,15 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
   }, [edges]);
 
   if (loading) {
-    return <p className="text-muted small mb-0">Loading capture data…</p>;
+    return <p className="text-muted-foreground text-sm mb-0">Loading capture data…</p>;
   }
 
   const totalSignals = sections.reduce((n, s) => n + s.rows.length, 0);
 
   if (totalSignals === 0) {
     return (
-      <div className="text-center text-muted py-5">
-        <i className="bi bi-shield-check text-success d-block mb-2" style={{ fontSize: '2rem' }} />
+      <div className="text-center text-muted-foreground py-12">
+        <i className="bi bi-shield-check text-success block mb-2" style={{ fontSize: '2rem' }} />
         No security signals detected in this capture.
       </div>
     );
@@ -253,7 +253,7 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
 
   return (
     <div>
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Security-relevant signals detected in this capture. This is the absolute posture of the
         snapshot; the <strong>Changes</strong> tab shows what is new versus the previous snapshot.
         Click a signal to open the matching conversations in analysis mode, or a flow to open just

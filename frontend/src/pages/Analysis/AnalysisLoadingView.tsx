@@ -121,10 +121,10 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
       : null;
 
   return (
-    <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
+    <div className="flex justify-center items-center" style={{ minHeight: '60vh' }}>
       <div className="text-center" style={{ maxWidth: 480, width: '100%' }}>
         {/* Animated icon */}
-        <div className="mb-4">
+        <div className="mb-6">
           <i
             className="bi bi-cpu"
             style={{ fontSize: '3rem', color: 'var(--sgds-primary, #5925DC)', opacity: 0.85 }}
@@ -134,21 +134,21 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
         <h5 className="mb-1">Analysing file…</h5>
 
         {fileMeta ? (
-          <p className="text-muted mb-4" style={{ fontSize: '0.9rem' }}>
-            <i className="bi bi-file-earmark-binary me-1" />
+          <p className="text-muted-foreground mb-6" style={{ fontSize: '0.9rem' }}>
+            <i className="bi bi-file-earmark-binary mr-1" />
             <strong>{fileMeta.fileName}</strong>
-            <span className="ms-2 text-secondary">({formatBytes(fileMeta.fileSize)})</span>
+            <span className="ml-2 text-muted-foreground">({formatBytes(fileMeta.fileSize)})</span>
           </p>
         ) : (
-          <p className="text-muted mb-4" style={{ fontSize: '0.9rem' }}>
+          <p className="text-muted-foreground mb-6" style={{ fontSize: '0.9rem' }}>
             Fetching file details…
           </p>
         )}
 
         {/* Current stage (real backend milestone) */}
         {progress && (
-          <p className="mb-2 text-body" style={{ fontSize: '0.85rem' }}>
-            <span className="text-secondary">
+          <p className="mb-2 text-foreground" style={{ fontSize: '0.85rem' }}>
+            <span className="text-muted-foreground">
               Stage {progress.stageIndex} of {progress.totalStages}:
             </span>{' '}
             <strong>{progress.stage}…</strong>
@@ -157,7 +157,7 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
 
         {/* Progress bar */}
         {barPct != null && (
-          <div className="progress mb-3" style={{ height: 8 }}>
+          <div className="progress mb-4" style={{ height: 8 }}>
             <div
               className="progress-bar progress-bar-striped progress-bar-animated"
               role="progressbar"
@@ -170,24 +170,24 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
         )}
 
         {/* Timer row */}
-        <div className="d-flex justify-content-between text-muted" style={{ fontSize: '0.82rem' }}>
+        <div className="flex justify-between text-muted-foreground" style={{ fontSize: '0.82rem' }}>
           <span>
-            <i className="bi bi-stopwatch me-1" />
-            Elapsed: <strong className="text-body">{tick(elapsed)}</strong>
+            <i className="bi bi-stopwatch mr-1" />
+            Elapsed: <strong className="text-foreground">{tick(elapsed)}</strong>
           </span>
           {estimatedSeconds != null && (
             <span>
-              Est. time: <strong className="text-body">~{tick(estimatedSeconds)}</strong>
+              Est. time: <strong className="text-foreground">~{tick(estimatedSeconds)}</strong>
             </span>
           )}
         </div>
 
         {/* Stages included in the estimate */}
         {fileMeta && (
-          <p className="text-muted mt-2 mb-0" style={{ fontSize: '0.78rem' }}>
+          <p className="text-muted-foreground mt-2 mb-0" style={{ fontSize: '0.78rem' }}>
             Estimate includes{' '}
             {enabledStages.length > 0 ? (
-              <strong className="text-body">{enabledStages.join(', ')}</strong>
+              <strong className="text-foreground">{enabledStages.join(', ')}</strong>
             ) : (
               'core parsing only'
             )}
@@ -196,7 +196,7 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
         )}
 
         {/* Hint */}
-        <p className="text-muted mt-2 mb-0" style={{ fontSize: '0.78rem' }}>
+        <p className="text-muted-foreground mt-2 mb-0" style={{ fontSize: '0.78rem' }}>
           Larger files take longer. You can leave this page and come back — analysis continues in
           the background.
         </p>

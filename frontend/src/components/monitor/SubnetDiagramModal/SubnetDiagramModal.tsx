@@ -142,27 +142,27 @@ export function SubnetDiagramModal({
         <DialogContent className="sm:max-w-5xl" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              <i className="bi bi-diagram-2 me-2" />
+              <i className="bi bi-diagram-2 mr-2" />
               {subnet.label ? (
                 <>
                   {subnet.label}{' '}
                   <span
-                    className="font-monospace fw-normal text-muted"
+                    className="font-mono font-normal text-muted-foreground"
                     style={{ fontSize: '0.85em' }}
                   >
                     ({subnet.cidr})
                   </span>
                 </>
               ) : (
-                <span className="font-monospace">{subnet.cidr}</span>
+                <span className="font-mono">{subnet.cidr}</span>
               )}
             </DialogTitle>
           </DialogHeader>
 
           <div className="p-0" style={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
             {/* Snapshot selector */}
-            <div className="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
-              <small className="text-muted fw-semibold">Snapshot:</small>
+            <div className="flex items-center gap-2 px-4 py-2 border-b">
+              <small className="text-muted-foreground font-semibold">Snapshot:</small>
               <NativeSelect
                 size="sm"
                 style={{ width: 'auto', minWidth: 240 }}
@@ -176,11 +176,11 @@ export function SubnetDiagramModal({
                 ))}
               </NativeSelect>
               {selectedSnap?.startTime && (
-                <small className="text-muted">
+                <small className="text-muted-foreground">
                   {formatDate(selectedSnap.startTime as unknown as string)}
                 </small>
               )}
-              <small className="text-muted ms-auto">
+              <small className="text-muted-foreground ml-auto">
                 {nodes.length} node{nodes.length !== 1 ? 's' : ''} · {edges.length} edge
                 {edges.length !== 1 ? 's' : ''}
               </small>
@@ -189,20 +189,20 @@ export function SubnetDiagramModal({
             {/* Graph area */}
             <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
               {loading && (
-                <div className="d-flex align-items-center justify-content-center h-100">
-                  <Spinner animation="border" className="me-2" />
-                  <span className="text-muted">Loading subnet traffic…</span>
+                <div className="flex items-center justify-center h-full">
+                  <Spinner animation="border" className="mr-2" />
+                  <span className="text-muted-foreground">Loading subnet traffic…</span>
                 </div>
               )}
               {error && (
-                <div className="d-flex align-items-center justify-content-center h-100">
-                  <div className="text-danger small">{error}</div>
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-destructive text-sm">{error}</div>
                 </div>
               )}
               {!loading && !error && nodes.length === 0 && (
-                <div className="d-flex align-items-center justify-content-center h-100 flex-column gap-2">
-                  <i className="bi bi-diagram-2 text-muted" style={{ fontSize: '2rem' }} />
-                  <span className="text-muted small">
+                <div className="flex items-center justify-center h-full flex-col gap-2">
+                  <i className="bi bi-diagram-2 text-muted-foreground" style={{ fontSize: '2rem' }} />
+                  <span className="text-muted-foreground text-sm">
                     No traffic found in {subnet.cidr} for this snapshot.
                   </span>
                 </div>
@@ -220,8 +220,8 @@ export function SubnetDiagramModal({
 
           <DialogFooter className="py-2">
             {subnet.description && (
-              <small className="text-muted me-auto">
-                <i className="bi bi-info-circle me-1" />
+              <small className="text-muted-foreground mr-auto">
+                <i className="bi bi-info-circle mr-1" />
                 {subnet.description}
               </small>
             )}

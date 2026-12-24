@@ -127,7 +127,7 @@ export const NetworkSettingsModal = ({
           <Button
             variant="link"
             type="button"
-            className="me-auto"
+            className="mr-auto"
             onClick={() => {
               setMode(DEFAULT_NETWORK_SETTINGS.inactivityMode);
               setThreshold(String(DEFAULT_NETWORK_SETTINGS.inactivityThreshold));
@@ -144,7 +144,7 @@ export const NetworkSettingsModal = ({
           <Button type="submit" form="network-settings-form" disabled={locked || !valid}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -162,19 +162,19 @@ export const NetworkSettingsModal = ({
         )}
         {!allowed && (
           <Alert variant="info" className="py-2" data-testid="settings-locked">
-            <i className="bi bi-lock me-2" aria-hidden="true" />
+            <i className="bi bi-lock mr-2" aria-hidden="true" />
             You can view these settings but not change them:{' '}
             {reason ?? 'only admins can change this.'}
           </Alert>
         )}
         <h6 className="mb-1">When does something count as "no longer seen"?</h6>
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           A device, IP or protocol missing from the latest capture may simply have been quiet during
           it. Until it passes this rule, the drift panels show it as <strong>quiet</strong> (dashed)
           rather than <strong>no longer seen</strong> (struck through).
         </p>
 
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="inactivity-mode">Count by</Label>
           <NativeSelect
             id="inactivity-mode"
@@ -192,7 +192,7 @@ export const NetworkSettingsModal = ({
           </p>
         </div>
 
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="inactivity-threshold">
             {mode === 'SNAPSHOTS' ? 'Number of captures' : 'Number of days'}
           </Label>
@@ -213,20 +213,20 @@ export const NetworkSettingsModal = ({
         </div>
 
         {thresholdValid && (
-          <p className="small mb-0" data-testid="rule-preview">
+          <p className="text-sm mb-0" data-testid="rule-preview">
             Something is <strong>{describeRule(draft)}</strong>.
             {isDefault && ' This is the default, and how the panels have always behaved.'}
           </p>
         )}
 
-        <h6 className="mt-4 mb-1">When is a host's traffic a spike?</h6>
-        <p className="small text-muted">
+        <h6 className="mt-6 mb-1">When is a host's traffic a spike?</h6>
+        <p className="text-sm text-muted-foreground">
           A host inside the network is compared with its usual: the median of what it moved in its
           earlier captures (it needs two). A large upload is a warning, worth checking for
           exfiltration; a large download, a note.
         </p>
-        <div className="d-flex gap-3 flex-wrap">
-          <div className="mb-3">
+        <div className="flex gap-4 flex-wrap">
+          <div className="mb-4">
             <Label htmlFor="volume-spike-ratio">Times its usual</Label>
             <Input
               id="volume-spike-ratio"
@@ -242,7 +242,7 @@ export const NetworkSettingsModal = ({
             />
             <p className="field-feedback mt-1 text-sm text-destructive">From 1.5 to 1000.</p>
           </div>
-          <div className="mb-3">
+          <div className="mb-4">
             <Label htmlFor="volume-spike-min">And at least (MB)</Label>
             <Input
               id="volume-spike-min"
@@ -259,7 +259,7 @@ export const NetworkSettingsModal = ({
           </div>
         </div>
         {ratioValid && minValid && (
-          <p className="small mb-0" data-testid="spike-preview">
+          <p className="text-sm mb-0" data-testid="spike-preview">
             A host that moves <strong>{ratioN}× its usual</strong>, and at least{' '}
             <strong>{minMbN} MB</strong>, is a spike. Changing this re-checks every capture.
           </p>

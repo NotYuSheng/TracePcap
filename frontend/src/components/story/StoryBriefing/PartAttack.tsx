@@ -38,21 +38,21 @@ export function PartAttack({ ids, fileId, categories }: { ids?: string[] | null;
   ];
   if (chips.length === 0) return null;
   return (
-    <div className="d-flex flex-column gap-2 mb-2" data-testid="part-attack">
-      <div className="d-flex flex-wrap gap-1">
+    <div className="flex flex-col gap-2 mb-2" data-testid="part-attack">
+      <div className="flex flex-wrap gap-1">
         {chips.map(c => (
-          <Link key={c.id} to={`/analysis/${fileId}/attack`} className="attack-chip text-decoration-none">
+          <Link key={c.id} to={`/analysis/${fileId}/attack`} className="attack-chip no-underline">
             {c.label}
           </Link>
         ))}
       </div>
       {evidence.length > 0 && (
-        <ul className="list-unstyled small mb-0 d-flex flex-column gap-1">
+        <ul className="list-unstyled text-sm mb-0 flex flex-col gap-1">
           {evidence.map(e => (
-            <li key={`${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`} className="d-flex flex-wrap align-items-center gap-2">
+            <li key={`${e.techniqueId ?? e.tacticId}|${e.source}|${e.basis}|${e.evidence}`} className="flex flex-wrap items-center gap-2">
               <code>{e.techniqueId ?? e.tacticId}</code>
               <AttackSourceBadge source={e.source} basis={e.basis} />
-              <span className="text-muted">{e.evidence}</span>
+              <span className="text-muted-foreground">{e.evidence}</span>
             </li>
           ))}
         </ul>
@@ -66,8 +66,8 @@ export function StoryAttackLine({ fileId, categories }: { fileId: string; catego
   const tactics = (categories ?? []).filter(c => c.axis === 'ACTIVITY');
   if (tactics.length === 0) return null;
   return (
-    <p className="small mb-2" data-testid="story-attack-line">
-      <b>MITRE ATT&amp;CK</b> <span className="text-muted">{summarise(tactics)}</span> ·{' '}
+    <p className="text-sm mb-2" data-testid="story-attack-line">
+      <b>MITRE ATT&amp;CK</b> <span className="text-muted-foreground">{summarise(tactics)}</span> ·{' '}
       <Link to={`/analysis/${fileId}/attack`}>Open the ATT&amp;CK tab</Link>
     </p>
   );

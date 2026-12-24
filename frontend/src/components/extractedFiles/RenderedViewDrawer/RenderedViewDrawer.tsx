@@ -72,21 +72,21 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
       )}
       {view && (
         <>
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             Rebuilt from this capture. Nothing in it runs, its links go nowhere, and nothing is
             loaded from outside; viewing it is written to the audit log.
           </p>
           {view.kind === 'page' && view.sourceUrl && (
-            <div className="small mb-2 text-break font-monospace" data-testid="rendered-url">
+            <div className="text-sm mb-2 break-words font-mono" data-testid="rendered-url">
               {view.sourceUrl}
             </div>
           )}
           {view.kind === 'email' && (
-            <dl className="row small mb-2" data-testid="rendered-headers">
+            <dl className="grid grid-cols-12 gap-x-6 text-sm mb-2" data-testid="rendered-headers">
               {view.headers.map((h, i) => (
                 <Fragment key={`${h.name}-${i}`}>
-                  <dt className="col-3 col-md-2 text-muted fw-normal">{h.name}</dt>
-                  <dd className="col-9 col-md-10 mb-1 text-break">{h.value}</dd>
+                  <dt className="col-span-3 md:col-span-2 text-muted-foreground font-normal">{h.name}</dt>
+                  <dd className="col-span-9 md:col-span-10 mb-1 break-words">{h.value}</dd>
                 </Fragment>
               ))}
             </dl>
@@ -96,11 +96,11 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
             sandbox=""
             referrerPolicy="no-referrer"
             srcDoc={view.html}
-            className="w-100 border rounded bg-white"
+            className="w-full border rounded bg-background"
             style={{ height: '60vh' }}
             data-testid="rendered-frame"
           />
-          <div className="small text-muted mt-2">
+          <div className="text-sm text-muted-foreground mt-2">
             {view.inlined > 0 && <>{plural(view.inlined, 'resource')} from this capture shown. </>}
             {view.missing.length > 0 && (
               <>
@@ -117,7 +117,7 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
             )}
           </div>
           {missingShown && (
-            <ul className="small font-monospace text-break mt-1" data-testid="rendered-missing">
+            <ul className="text-sm font-mono break-words mt-1" data-testid="rendered-missing">
               {view.missing.map(m => (
                 <li key={m}>{m}</li>
               ))}
@@ -125,13 +125,13 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
           )}
           {view.attachments.length > 0 && (
             <>
-              <h3 className="h6 mt-3">Attachments</h3>
-              <ul className="list-unstyled small" data-testid="rendered-attachments">
+              <h3 className="h6 mt-4">Attachments</h3>
+              <ul className="list-unstyled text-sm" data-testid="rendered-attachments">
                 {view.attachments.map((a, i) => (
                   <li key={`${a.name}-${i}`} className="mb-1">
-                    <i className="bi bi-paperclip me-1" aria-hidden="true" />
+                    <i className="bi bi-paperclip mr-1" aria-hidden="true" />
                     {a.name}
-                    <span className="text-muted">
+                    <span className="text-muted-foreground">
                       {a.mimeType ? ` · ${a.mimeType}` : ''}
                       {a.size != null ? ` · ${formatBytes(a.size)}` : ''}
                       {a.extractionId ? ' · in the files list' : ' · not extracted'}

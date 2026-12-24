@@ -38,15 +38,15 @@ export function ConversationActivity({ conversationId, source, destination }: Pr
   }, [conversationId]);
 
   const current = answer?.id === conversationId ? answer : null;
-  if (!current) return <div className="small text-muted">Loading its activity…</div>;
-  if (current.error || !current.data) return <div className="small text-muted">Its activity couldn’t be read.</div>;
+  if (!current) return <div className="text-sm text-muted-foreground">Loading its activity…</div>;
+  if (current.error || !current.data) return <div className="text-sm text-muted-foreground">Its activity couldn’t be read.</div>;
   const a = current.data;
-  if (a.packetsStored === 0) return <div className="small text-muted">No packets stored to draw its activity from.</div>;
+  if (a.packetsStored === 0) return <div className="text-sm text-muted-foreground">No packets stored to draw its activity from.</div>;
   const rows = a.buckets.map(b => ({ at: b.at, sent: b.sent, received: -b.received, packets: b.packets }));
 
   return (
     <div data-testid="conversation-activity">
-      <div className="small text-muted mb-1">
+      <div className="text-sm text-muted-foreground mb-1">
         In {formatNumber(a.buckets.length)} stretches of {formatSpan(a.bucketMs)}: sent by {source} above,
         from {destination} below.
       </div>
@@ -65,7 +65,7 @@ export function ConversationActivity({ conversationId, source, destination }: Pr
         </ResponsiveContainer>
       </div>
       {a.packetsStored < a.packetCount && (
-        <div className="small text-muted">
+        <div className="text-sm text-muted-foreground">
           Drawn from {formatNumber(a.packetsStored)} of its {formatNumber(a.packetCount)} packets: the rest weren’t kept.
         </div>
       )}

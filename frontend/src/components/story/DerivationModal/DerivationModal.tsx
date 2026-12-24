@@ -36,21 +36,21 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
       titleId="derivation-title"
       wide
     >
-      <p className="text-muted small">
+      <p className="text-muted-foreground text-sm">
         Deterministic checks over the capture, no LLM. Each step is what was found, and the rule
         that took it to the next claim; steps without a rule are context.
       </p>
-      <ol className="ps-3 mb-3">
+      <ol className="pl-4 mb-4">
         {steps.map((s, i) => {
           const g = GRADE[s.grade] ?? { bg: '#6c757d', label: s.grade };
           const links = fileId ? s.conversations.slice(0, LINKS_SHOWN) : [];
           const more = fileId ? s.conversations.length - links.length : 0;
           return (
-            <li key={i} className="mb-3" data-testid="derivation-step">
-              <div className="d-flex align-items-start gap-2">
+            <li key={i} className="mb-4" data-testid="derivation-step">
+              <div className="flex items-start gap-2">
                 <span style={{ overflowWrap: 'anywhere' }}>{s.found}</span>
                 <span
-                  className="flex-shrink-0"
+                  className="shrink-0"
                   style={{
                     fontSize: 9,
                     fontWeight: 600,
@@ -65,13 +65,13 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
                 </span>
               </div>
               {s.rule && (
-                <div className="text-muted small mt-1">
-                  <i className="bi bi-arrow-return-right me-1" aria-hidden="true" />
+                <div className="text-muted-foreground text-sm mt-1">
+                  <i className="bi bi-arrow-return-right mr-1" aria-hidden="true" />
                   <strong>Rule:</strong> {s.rule}
                 </div>
               )}
               {links.length > 0 && (
-                <div className="small mt-1 d-flex flex-wrap gap-2">
+                <div className="text-sm mt-1 flex flex-wrap gap-2">
                   {links.map((id, j) => (
                     <Link
                       key={`${id}-${j}`}
@@ -82,14 +82,14 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
                       <i className="bi bi-arrow-right-short" aria-hidden="true" />
                     </Link>
                   ))}
-                  {more > 0 && <span className="text-muted">and {more} more</span>}
+                  {more > 0 && <span className="text-muted-foreground">and {more} more</span>}
                 </div>
               )}
             </li>
           );
         })}
       </ol>
-      <div className="border-top pt-2 small">
+      <div className="border-t pt-2 text-sm">
         <strong>Answer:</strong> {answer.headline}
       </div>
     </SideDrawer>

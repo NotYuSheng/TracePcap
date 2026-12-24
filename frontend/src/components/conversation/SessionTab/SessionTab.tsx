@@ -34,7 +34,7 @@ function InterleavedStream({ chunks }: { chunks: SessionChunk[] }) {
   return (
     <div>
       {/* Legend */}
-      <div className="d-flex gap-3 mb-2" style={{ fontSize: '0.75rem' }}>
+      <div className="flex gap-4 mb-2" style={{ fontSize: '0.75rem' }}>
         <span>
           <span
             style={{
@@ -136,7 +136,7 @@ function HttpMessageBlock({
           gap: '0.5rem',
         }}
       >
-        <span className="fw-semibold" style={{ fontSize: '0.8rem' }}>
+        <span className="font-semibold" style={{ fontSize: '0.8rem' }}>
           {label}
         </span>
         <code style={{ fontSize: '0.8rem', color: '#fff', flex: 1 }}>{message.firstLine}</code>
@@ -155,7 +155,7 @@ function HttpMessageBlock({
             <Button
               variant="link"
               size="sm"
-              className="p-0 text-muted"
+              className="p-0 text-muted-foreground"
               onClick={() => setShowHeaders(h => !h)}
               style={{ fontSize: '0.75rem', textDecoration: 'none' }}
             >
@@ -170,7 +170,7 @@ function HttpMessageBlock({
                   {headerEntries.map(([k, v]) => (
                     <tr key={k}>
                       <td
-                        className="fw-semibold text-muted pe-2"
+                        className="font-semibold text-muted-foreground pr-2"
                         style={{ whiteSpace: 'nowrap', width: '1%' }}
                       >
                         {k}:
@@ -189,7 +189,7 @@ function HttpMessageBlock({
             <Button
               variant="link"
               size="sm"
-              className="p-0 text-muted"
+              className="p-0 text-muted-foreground"
               onClick={() => setShowBody(b => !b)}
               style={{ fontSize: '0.75rem', textDecoration: 'none' }}
             >
@@ -218,7 +218,7 @@ function HttpMessageBlock({
           </div>
         )}
 
-        {message.bodyLength === 0 && <small className="text-muted">No body</small>}
+        {message.bodyLength === 0 && <small className="text-muted-foreground">No body</small>}
       </div>
     </div>
   );
@@ -228,17 +228,17 @@ function HttpExchangeBlock({ exchange, index }: { exchange: HttpExchange; index:
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="mb-3">
+    <div className="mb-4">
       <Button
         variant="link"
         size="sm"
-        className="p-0 text-muted mb-2"
+        className="p-0 text-muted-foreground mb-2"
         onClick={() => setCollapsed(c => !c)}
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} Exchange #{index + 1}
         {exchange.request && (
-          <code className="ms-2" style={{ fontSize: '0.78rem' }}>
+          <code className="ml-2" style={{ fontSize: '0.78rem' }}>
             {exchange.request.firstLine.split(' ').slice(0, 2).join(' ')}
           </code>
         )}
@@ -270,18 +270,18 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
       <Button
         variant="link"
         size="sm"
-        className="p-0 text-muted mb-1"
+        className="p-0 text-muted-foreground mb-1"
         onClick={() => setCollapsed(c => !c)}
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} #{index + 1}
         <span
-          className="badge ms-2"
+          className="badge ml-2"
           style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}
         >
           {msg.direction}
         </span>
-        <code className="ms-2" style={{ fontSize: '0.78rem' }}>
+        <code className="ml-2" style={{ fontSize: '0.78rem' }}>
           {msg.messageType}
         </code>
       </Button>
@@ -305,7 +305,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
               flexWrap: 'wrap',
             }}
           >
-            <span className="fw-semibold">{msg.messageType}</span>
+            <span className="font-semibold">{msg.messageType}</span>
             <span style={{ opacity: 0.85, fontFamily: 'monospace', fontSize: '0.72rem' }}>
               tx: {msg.transactionId}
             </span>
@@ -316,7 +316,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
                 {attrEntries.map(([k, v]) => (
                   <tr key={k}>
                     <td
-                      className="fw-semibold text-muted pe-2"
+                      className="font-semibold text-muted-foreground pr-2"
                       style={{ whiteSpace: 'nowrap', width: '1%', paddingLeft: '0.75rem' }}
                     >
                       {k}
@@ -329,7 +329,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
           )}
           {attrEntries.length === 0 && (
             <div style={{ padding: '0.4rem 0.75rem' }}>
-              <small className="text-muted">No attributes</small>
+              <small className="text-muted-foreground">No attributes</small>
             </div>
           )}
         </div>
@@ -363,9 +363,9 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
   if (info.streamCount != null) rows.push(['SSRC streams', String(info.streamCount)]);
 
   return (
-    <Card className="mb-3" style={{ fontSize: '0.85rem' }}>
-      <CardContent className="p-3">
-        <div className="fw-semibold mb-2">
+    <Card className="mb-4" style={{ fontSize: '0.85rem' }}>
+      <CardContent className="p-4">
+        <div className="font-semibold mb-2">
           {info.mediaType} stream detected — {info.containerFormat}
         </div>
         {rows.length > 0 && (
@@ -373,7 +373,7 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="text-muted pe-3" style={{ whiteSpace: 'nowrap', width: '1%' }}>
+                  <td className="text-muted-foreground pr-4" style={{ whiteSpace: 'nowrap', width: '1%' }}>
                     {k}
                   </td>
                   <td>{v}</td>
@@ -427,17 +427,17 @@ export function SessionTab({ conversationId }: SessionTabProps) {
 
   if (loading) {
     return (
-      <div className="text-center py-5">
+      <div className="text-center py-12">
         <Spinner animation="border" className="text-primary" role="status" />
-        <p className="text-muted mt-3">Reconstructing session…</p>
+        <p className="text-muted-foreground mt-4">Reconstructing session…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="text-center py-4">
-        <p className="text-danger mb-3">{error}</p>
+      <div className="text-center py-6">
+        <p className="text-destructive mb-4">{error}</p>
         <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
@@ -449,8 +449,8 @@ export function SessionTab({ conversationId }: SessionTabProps) {
 
   if (session.errorMessage) {
     return (
-      <div className="py-4">
-        <Alert variant="warning" className="mb-3">
+      <div className="py-6">
+        <Alert variant="warning" className="mb-4">
           {session.errorMessage}
         </Alert>
         <Button variant="outline" size="sm" onClick={handleReconstruct}>
@@ -471,7 +471,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
     <div className="session-tab">
       {/* Toolbar */}
       <div className="session-toolbar">
-        <div className="d-flex align-items-center gap-2">
+        <div className="flex items-center gap-2">
           {session.detectedProtocol && (
             <span className="session-tag">{session.detectedProtocol}</span>
           )}
@@ -514,17 +514,17 @@ export function SessionTab({ conversationId }: SessionTabProps) {
 
         <button
           type="button"
-          className="btn btn-link btn-sm p-0 ms-auto session-refresh"
+          className="btn btn-link btn-sm p-0 ml-auto session-refresh"
           onClick={handleReconstruct}
         >
-          <i className="bi bi-arrow-clockwise me-1" aria-hidden="true" />
+          <i className="bi bi-arrow-clockwise mr-1" aria-hidden="true" />
           Rebuild the session
         </button>
       </div>
 
       {isTls && (
         <p className="session-note">
-          <i className="bi bi-lock me-1" aria-hidden="true" />
+          <i className="bi bi-lock mr-1" aria-hidden="true" />
           Encrypted with TLS: the payload can't be read without the private key.
         </p>
       )}

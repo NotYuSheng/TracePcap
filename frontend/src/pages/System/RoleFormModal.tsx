@@ -98,14 +98,14 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
             Cancel
           </Button>
           <Button type="submit" form="role-form" disabled={!canSave}>
-            {saving && <Spinner animation="border" size="sm" className="me-1" />}
+            {saving && <Spinner animation="border" size="sm" className="mr-1" />}
             {editing ? 'Save' : 'Create role'}
           </Button>
         </>
       }
     >
       <form id="role-form" onSubmit={submit}>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="role-label">Name</Label>
           <Input
             id="role-label"
@@ -116,11 +116,11 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
             onChange={e => setLabel(e.target.value)}
           />
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="role-key">Keycloak client role</Label>
           <Input
             id="role-key"
-            className="font-monospace"
+            className="font-mono"
             value={effectiveKey}
             maxLength={100}
             disabled={!!editing}
@@ -147,7 +147,7 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
             )}
           </p>
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="role-description">Description</Label>
           <Textarea
             id="role-description"
@@ -179,7 +179,7 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
           </div>
         )}
         {error && (
-          <Alert variant="danger" className="py-2 mt-3 mb-0 small">
+          <Alert variant="danger" className="py-2 mt-4 mb-0 text-sm">
             {error}
           </Alert>
         )}

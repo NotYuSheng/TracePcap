@@ -8,9 +8,9 @@ import { wholePercent } from '@/utils/formatters';
 
 
 function statusClass(status: number | null): string {
-  if (status == null) return 'text-muted';
-  if (status >= 500) return 'text-danger fw-semibold';
-  if (status >= 400) return 'text-warning-emphasis fw-semibold';
+  if (status == null) return 'text-muted-foreground';
+  if (status >= 500) return 'text-destructive font-semibold';
+  if (status >= 400) return 'text-amber-700 dark:text-amber-300 font-semibold';
   return 'text-success';
 }
 
@@ -61,22 +61,22 @@ export const webServiceTab: ServiceTabConfig<WebServerDetail, HttpEndpoint> = {
     row.clientErrorCount > row.successCount + row.serverErrorCount ? 'danger' : undefined,
 
   columns: [
-    { header: 'Method', slot: 'lead', cell: row => <span className="fw-semibold">{row.method ?? '—'}</span> },
-    { header: 'Path', slot: 'title', cell: row => <span className="font-monospace">{row.path}</span> },
+    { header: 'Method', slot: 'lead', cell: row => <span className="font-semibold">{row.method ?? '—'}</span> },
+    { header: 'Path', slot: 'title', cell: row => <span className="font-mono">{row.path}</span> },
     {
       header: 'Status',
       cell: row => <span className={statusClass(row.topStatus)}>{row.topStatus ?? '—'}</span>,
     },
-    { header: 'Content-Type', cell: row => row.contentType ?? <span className="text-muted">—</span> },
+    { header: 'Content-Type', cell: row => row.contentType ?? <span className="text-muted-foreground">—</span> },
     { header: 'Count', slot: 'aside', cell: row => `×${row.requestCount.toLocaleString()}` },
     {
       header: 'Packets',
       cell: (row, ctx) => {
         if (row.requestFrame == null && row.responseFrame == null) {
-          return <span className="text-muted">—</span>;
+          return <span className="text-muted-foreground">—</span>;
         }
         return (
-          <span className="d-flex gap-2">
+          <span className="flex gap-2">
             {row.requestFrame != null && (
               <button
                 type="button"
@@ -84,7 +84,7 @@ export const webServiceTab: ServiceTabConfig<WebServerDetail, HttpEndpoint> = {
                 title="View the request packet"
                 onClick={() => ctx.openPacket(row.requestFrame!)}
               >
-                <i className="bi bi-box-arrow-up-right me-1" />Req
+                <i className="bi bi-box-arrow-up-right mr-1" />Req
               </button>
             )}
             {row.responseFrame != null && (
@@ -94,7 +94,7 @@ export const webServiceTab: ServiceTabConfig<WebServerDetail, HttpEndpoint> = {
                 title="View the response packet"
                 onClick={() => ctx.openPacket(row.responseFrame!)}
               >
-                <i className="bi bi-box-arrow-up-right me-1" />Resp
+                <i className="bi bi-box-arrow-up-right mr-1" />Resp
               </button>
             )}
           </span>

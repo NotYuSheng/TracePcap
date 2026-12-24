@@ -32,18 +32,18 @@ export function ChatToolsPopover() {
       <ul className="chat-tools-list">
         {tools.tools.map(t => (
           <li key={t.name}>
-            <b>{t.label}</b> <span className="text-muted">· {t.summary}</span>
-            <div className="text-muted chat-tools-example">“{t.example}”</div>
+            <b>{t.label}</b> <span className="text-muted-foreground">· {t.summary}</span>
+            <div className="text-muted-foreground chat-tools-example">“{t.example}”</div>
           </li>
         ))}
       </ul>
-      <p className="text-muted mb-0 mt-2">{toolCallingNote(tools.toolCalling)}</p>
+      <p className="text-muted-foreground mb-0 mt-2">{toolCallingNote(tools.toolCalling)}</p>
     </InfoPopover>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="bottom-end" overlay={popover}>
       <Button variant="outline" type="button" size="sm" className="chat-tools-button">
-        <i className="bi bi-tools me-1" aria-hidden="true" />
+        <i className="bi bi-tools mr-1" aria-hidden="true" />
         Tools · {tools.tools.length}
       </Button>
     </EscapableOverlayTrigger>

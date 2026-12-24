@@ -49,7 +49,7 @@ function AboutButton() {
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-2"
+        className="p-0 text-muted-foreground ml-2"
         style={{ lineHeight: 1 }}
         aria-label="About LLDP and CDP"
       >
@@ -62,8 +62,8 @@ function AboutButton() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="col-4 fw-normal text-muted">{label}</dt>
-      <dd className="col-8 mb-1 text-break">{children}</dd>
+      <dt className="col-span-4 font-normal text-muted-foreground">{label}</dt>
+      <dd className="col-span-8 mb-1 break-words">{children}</dd>
     </>
   );
 }
@@ -72,19 +72,19 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
   const model = a.platform ?? null;
   const port = [a.portId, a.portDescription].filter(Boolean).join(' · ');
   return (
-    <div className="mb-3" data-testid="link-announcement">
-      <div className="d-flex align-items-center gap-2 mb-1">
+    <div className="mb-4" data-testid="link-announcement">
+      <div className="flex items-center gap-2 mb-1">
         <Badge variant="secondary">{a.protocol}</Badge>
-        <strong className="text-break">{a.systemName ?? a.mac}</strong>
+        <strong className="break-words">{a.systemName ?? a.mac}</strong>
       </div>
-      <dl className="row small mb-0">
+      <dl className="grid grid-cols-12 gap-x-6 text-sm mb-0">
         {model && <Row label="Model">{model}</Row>}
         {a.software && <Row label="Software">{a.software}</Row>}
         {a.description && <Row label="Description">{a.description}</Row>}
         {a.capabilities.length > 0 && (
           <Row label="Says it is">
             {a.capabilities.map(c => (
-              <Badge key={c} variant="light" className="border me-1 fw-normal">
+              <Badge key={c} variant="light" className="border mr-1 font-normal">
                 {CAPABILITY_LABEL[c] ?? c}
               </Badge>
             ))}
@@ -109,7 +109,7 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
         </Row>
       </dl>
       {a.matchedBy === 'mac' && (
-        <p className="small text-muted mb-0">
+        <p className="text-sm text-muted-foreground mb-0">
           It gave no management address, so it was matched to this host by the MAC it sent from. A
           switch can send from a port&apos;s MAC rather than its own, so check the match.
         </p>
@@ -144,8 +144,8 @@ export function LinkAnnouncementSection({ fileId, ip }: Props) {
   const items = read?.ip === ip ? read.items : [];
   if (items.length === 0) return null;
   return (
-    <div className="mb-4" data-testid="host-link-announcements">
-      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
+    <div className="mb-6" data-testid="host-link-announcements">
+      <h6 className="border-b pb-1 mb-2 flex items-center">
         What it announced
         <AboutButton />
       </h6>

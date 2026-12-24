@@ -107,9 +107,9 @@ export const HomePage = () => {
                 {i + 1}
               </span>
               <span>
-                <span className="fw-semibold">{s.title}</span>
+                <span className="font-semibold">{s.title}</span>
                 <br />
-                <span className="text-muted">{s.what}</span>
+                <span className="text-muted-foreground">{s.what}</span>
               </span>
             </li>
           ))}

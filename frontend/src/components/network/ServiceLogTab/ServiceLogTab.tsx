@@ -44,14 +44,14 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
 
   if (loading) {
     return (
-      <div className="text-center py-4">
+      <div className="text-center py-6">
         <div className="spinner-border spinner-border-sm text-primary" role="status" />
-        <p className="text-muted mt-2 small">Loading {config.label} activity…</p>
+        <p className="text-muted-foreground mt-2 text-sm">Loading {config.label} activity…</p>
       </div>
     );
   }
   if (error) {
-    return <div className="alert alert-warning py-2 small mb-0">{error}</div>;
+    return <div className="alert alert-warning py-2 text-sm mb-0">{error}</div>;
   }
   if (!detail) return null;
 
@@ -70,21 +70,21 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     <div>
       {banner && (
         <Alert variant="danger" className="py-2">
-          <i className="bi bi-shield-exclamation me-2" />
+          <i className="bi bi-shield-exclamation mr-2" />
           {banner}
         </Alert>
       )}
       {infoFields.length > 0 && (
-        <dl className="row mb-2 small">
+        <dl className="grid grid-cols-12 gap-x-6 mb-2 text-sm">
           {infoFields.map(field => (
-            <div className="col-12 d-flex gap-2 mb-1" key={field.label}>
-              <dt className="text-muted" style={{ minWidth: 130, flexShrink: 0 }}>{field.label}</dt>
+            <div className="col-span-12 flex gap-2 mb-1" key={field.label}>
+              <dt className="text-muted-foreground" style={{ minWidth: 130, flexShrink: 0 }}>{field.label}</dt>
               <dd className="mb-0">{field.value}</dd>
             </div>
           ))}
         </dl>
       )}
-      <p className="text-muted small mb-2">{config.getSummary(detail)}</p>
+      <p className="text-muted-foreground text-sm mb-2">{config.getSummary(detail)}</p>
       {rows.length > 0 && (
         <ul className="svc-list" aria-label={`${config.label} activity`}>
           {rows.map((row, i) => (
@@ -112,7 +112,7 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
         </ul>
       )}
       {rows.length === 0 && (
-        <p className="text-muted small fst-italic mt-2 mb-0">No {config.label} activity recorded.</p>
+        <p className="text-muted-foreground text-sm italic mt-2 mb-0">No {config.label} activity recorded.</p>
       )}
     </div>
   );

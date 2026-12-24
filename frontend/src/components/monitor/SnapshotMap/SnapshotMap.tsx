@@ -120,7 +120,7 @@ export function SnapshotMap({
       <div className="snapshot-map-graph" style={{ height }}>
         {loading ? (
           <div className="snapshot-map-loading">
-            <Spinner animation="border" size="sm" className="me-2" />
+            <Spinner animation="border" size="sm" className="mr-2" />
             Loading the map…
           </div>
         ) : (
@@ -181,9 +181,9 @@ export function SnapshotMap({
                 onFocus={() => setHoverGone(g.id)}
                 onBlur={() => setHoverGone(h => (h === g.id ? null : h))}
               >
-                <span className="font-monospace">{g.data.ip}</span>
+                <span className="font-mono">{g.data.ip}</span>
                 {g.data.mac && (
-                  <span className="snapshot-map-gone-mac font-monospace">{g.data.mac}</span>
+                  <span className="snapshot-map-gone-mac font-mono">{g.data.mac}</span>
                 )}
               </button>
             </li>

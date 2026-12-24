@@ -64,12 +64,12 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
           </p>
         </SourceTag>
         {edges.length > SHOWN && (
-          <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => setShowAll(true)}>
+          <Button variant="link" size="sm" className="p-0 ml-auto" onClick={() => setShowAll(true)}>
             All {edges.length.toLocaleString()} flows
           </Button>
         )}
       </div>
-      <p className="small text-muted mb-1">
+      <p className="text-sm text-muted-foreground mb-1">
         {top.length < edges.length ? `The ${top.length} largest` : `All ${top.length}`},{' '}
         {formatBytes(shownBytes)} together.
       </p>
@@ -137,7 +137,7 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
           </g>
         ))}
       </svg>
-      <div className="ov-legend small text-muted">
+      <div className="ov-legend text-sm text-muted-foreground">
         {legend.map(p => (
           <span key={p}>
             <i style={{ background: getProtocolColor(p) }} /> {p}
@@ -157,10 +157,10 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
             <tr>
               <th scope="col">From</th>
               <th scope="col">To</th>
-              <th scope="col" className="text-end">
+              <th scope="col" className="text-right">
                 Traffic
               </th>
-              <th scope="col" className="text-end">
+              <th scope="col" className="text-right">
                 Conv.
               </th>
             </tr>
@@ -173,8 +173,8 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
                   {names.get(e.targetId) ?? e.targetId}
                   {e.dominantProtocol && <span className="ov-chip">{e.dominantProtocol}</span>}
                 </td>
-                <td className="text-end text-nowrap">{formatBytes(e.totalBytes)}</td>
-                <td className="text-end">{e.conversationCount.toLocaleString()}</td>
+                <td className="text-right whitespace-nowrap">{formatBytes(e.totalBytes)}</td>
+                <td className="text-right">{e.conversationCount.toLocaleString()}</td>
               </tr>
             ))}
           </tbody>

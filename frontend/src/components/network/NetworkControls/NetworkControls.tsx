@@ -21,7 +21,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
   const popover = (
     <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
       <div className="popover-card-title">{title}</div>
-      <div className="popover-card-body small">{body}</div>
+      <div className="popover-card-body text-sm">{body}</div>
     </div>
   );
   return (
@@ -29,7 +29,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
       <Button
         variant="link"
         type="button"
-        className="p-0 text-muted ms-1"
+        className="p-0 text-muted-foreground ml-1"
         style={{ lineHeight: 1 }}
         aria-label={`About ${title}`}
       >
@@ -236,47 +236,47 @@ export function NetworkControls({
   const allNodeKeys = orderedIdentities.map(k => `id:${k}`);
 
   const legendPillClass = (isActive: boolean) =>
-    `badge rounded-pill border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
+    `badge rounded-full border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
 
   const filterPillClass = (isActive: boolean) =>
-    `badge rounded-pill border-0 filter-pill${isActive ? ' active' : ''}`;
+    `badge rounded-full border-0 filter-pill${isActive ? ' active' : ''}`;
 
   return (
     <>
       <div className="nc-filter-panel">
         {/* Toggle button */}
-        <div className="d-flex align-items-center gap-2">
+        <div className="flex items-center gap-2">
           {!embedded && (
             <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
-              <i className="bi bi-funnel me-1"></i>
+              <i className="bi bi-funnel mr-1"></i>
               Filters
               {activeFilterCount > 0 && (
-                <Badge variant="primary" className="ms-2">
+                <Badge variant="primary" className="ml-2">
                   {activeFilterCount}
                 </Badge>
               )}
-              <i className={`bi ms-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+              <i className={`bi ml-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
             </Button>
           )}
           <Button
             variant="link"
             size="sm"
-            className="p-0 text-muted"
+            className="p-0 text-muted-foreground"
             onClick={() => setShowColorInfo(true)}
             title="How are node colours determined?"
           >
-            <i className="bi bi-info-circle me-1"></i>Node colours
+            <i className="bi bi-info-circle mr-1"></i>Node colours
           </Button>
         </div>
 
         {/* Collapsible panel */}
         {(embedded || isOpen) && (
           <div className={embedded ? 'nc-embedded mt-2' : 'card mt-2'}>
-            <div className={embedded ? undefined : 'card-body p-3'}>
-              <div className="row g-3">
+            <div className={embedded ? undefined : 'card-body p-4'}>
+              <div className="grid grid-cols-12 gap-4">
                 {/* IP / Hostname */}
-                <div className="col-md-3">
-                  <label className="filter-section-label d-block mb-2">IP / Hostname</label>
+                <div className="col-span-12 md:col-span-3">
+                  <label className="filter-section-label block mb-2">IP / Hostname</label>
                   <div className="input-group input-group-sm tp-compact-search">
                     <span className="input-group-text">
                       <i className="bi bi-search" />
@@ -296,8 +296,8 @@ export function NetworkControls({
                 </div>
 
                 {/* Port */}
-                <div className="col-md-2">
-                  <label className="filter-section-label d-block mb-2">Port</label>
+                <div className="col-span-12 md:col-span-2">
+                  <label className="filter-section-label block mb-2">Port</label>
                   <div className="input-group input-group-sm tp-compact-search">
                     <Input
                       type="text"
@@ -315,7 +315,7 @@ export function NetworkControls({
                 </div>
 
                 {/* Has risks */}
-                <div className="col-md-3 d-flex align-items-end">
+                <div className="col-span-12 md:col-span-3 flex items-end">
                   <div className="form-check mb-0">
                     <input
                       type="checkbox"
@@ -325,7 +325,7 @@ export function NetworkControls({
                       onChange={e => onHasRisksOnlyChange(e.target.checked)}
                     />
                     <label
-                      className="form-check-label text-nowrap"
+                      className="form-check-label whitespace-nowrap"
                       style={{ fontSize: '0.8rem' }}
                       htmlFor="ncHasRisks"
                     >
@@ -336,7 +336,7 @@ export function NetworkControls({
 
                 {/* Ghost / Phantom Node Filters */}
                 {presentGhostFlags.size > 0 && onGhostFilterClick && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Ghost Node Filters"
                       info={
@@ -382,7 +382,7 @@ export function NetworkControls({
                       }}
                       onDeselectAll={onGhostFilterClear ?? (() => {})}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {(
                         [
                           {
@@ -429,7 +429,7 @@ export function NetworkControls({
                                   : `Click to hide ${label} nodes`
                               }
                             >
-                              <i className={`bi ${icon} me-1`} style={{ fontSize: '0.75rem' }} />
+                              <i className={`bi ${icon} mr-1`} style={{ fontSize: '0.75rem' }} />
                               {label}
                             </button>
                           );
@@ -441,7 +441,7 @@ export function NetworkControls({
                 {/* Node Identity — one taxonomy (#499/#537): the adjudicated identity of each
                     node, no longer split into overlapping node-type + device-type lists. */}
                 {presentIdentities.size > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Node Identity"
                       info={
@@ -458,7 +458,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onNodeFilterClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {orderedIdentities.map(key => {
                         const fkey = `id:${key}`;
                         const isActive = activeNodeFilters.includes(fkey);
@@ -487,7 +487,7 @@ export function NetworkControls({
 
                 {/* Edge Protocols */}
                 {presentEdgeLegendKeys.size > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Edge Protocols"
                       info={
@@ -504,7 +504,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onLegendProtocolClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {Array.from(presentEdgeLegendKeys).map(key => {
                         const isActive = activeLegendProtocols.includes(key);
                         const color = edgeLegendColor(key);
@@ -532,7 +532,7 @@ export function NetworkControls({
 
                 {/* Dissected Protocols */}
                 {presentL7Protocols.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Dissected Protocol"
                       info={
@@ -549,7 +549,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onL7ProtocolClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentL7Protocols.map(proto => {
                         const isActive = activeL7Protocols.includes(proto);
                         const bg = getL7ProtocolColor(proto);
@@ -576,7 +576,7 @@ export function NetworkControls({
 
                 {/* Applications */}
                 {presentAppNames.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Applications"
                       info={
@@ -608,7 +608,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onAppFilterClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1 filter-pill-scroll">
+                    <div className="flex flex-wrap gap-1 mt-1 filter-pill-scroll">
                       {presentAppNames.map(app => {
                         const isActive = activeAppFilters.includes(app);
                         const bg = getAppColor(app);
@@ -635,7 +635,7 @@ export function NetworkControls({
 
                 {/* Categories */}
                 {presentCategories.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Category"
                       info={
@@ -657,7 +657,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCategoryClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCategories.map(cat => {
                         const isActive = activeCategories.includes(cat);
                         const bg = getCategoryColor(cat);
@@ -684,7 +684,7 @@ export function NetworkControls({
 
                 {/* Risk Types */}
                 {presentRiskTypes.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Risk Type"
                       info={
@@ -707,7 +707,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onRiskTypeClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentRiskTypes.map(risk => {
                         const isActive = activeRiskTypes.includes(risk);
                         return (
@@ -733,7 +733,7 @@ export function NetworkControls({
 
                 {/* Custom Signatures */}
                 {presentCustomSigs.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Custom Rules"
                       info={
@@ -750,7 +750,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCustomSigClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCustomSigs.map(sig => {
                         const isActive = activeCustomSigs.includes(sig);
                         const bg = getAppColor(sig);
@@ -777,7 +777,7 @@ export function NetworkControls({
 
                 {/* File Types */}
                 {presentFileTypes.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="File Types"
                       info={
@@ -794,7 +794,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onFileTypeClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentFileTypes.map(ft => {
                         const isActive = activeFileTypes.includes(ft);
                         const bg = getAppColor(ft);
@@ -821,7 +821,7 @@ export function NetworkControls({
 
                 {/* Network Labels */}
                 {presentNetLabels.length > 0 && onNetLabelClick && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Network Labels"
                       info={
@@ -838,7 +838,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onNetLabelClear ?? (() => {})}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentNetLabels.map(label => {
                         const isActive = activeNetLabels.includes(label);
                         return (
@@ -851,7 +851,7 @@ export function NetworkControls({
                             }
                             onClick={() => onNetLabelClick(label)}
                           >
-                            <i className="bi bi-tag me-1" />
+                            <i className="bi bi-tag mr-1" />
                             {label}
                           </button>
                         );
@@ -862,7 +862,7 @@ export function NetworkControls({
 
                 {/* Countries */}
                 {presentCountries.length > 0 && (
-                  <div className="col-12">
+                  <div className="col-span-12">
                     <PillSectionHeader
                       label="Country"
                       info={
@@ -879,7 +879,7 @@ export function NetworkControls({
                       }
                       onDeselectAll={onCountryClear}
                     />
-                    <div className="d-flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1">
                       {presentCountries.map(code => {
                         const isActive = activeCountries.includes(code);
                         return (
@@ -903,9 +903,9 @@ export function NetworkControls({
               </div>
 
               {!embedded && activeFilterCount > 0 && (
-                <div className="mt-3 pt-2 border-top">
+                <div className="mt-4 pt-2 border-t">
                   <Button variant="outline" size="sm" onClick={onClearAllFilters}>
-                    <i className="bi bi-x-circle me-1" />
+                    <i className="bi bi-x-circle mr-1" />
                     Clear filters
                   </Button>
                 </div>
@@ -919,7 +919,7 @@ export function NetworkControls({
       {showColorInfo && (
         <div
           ref={colorInfoRef}
-          className="modal fade show d-block"
+          className="modal fade show block"
           style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
           role="dialog"
           aria-modal="true"
@@ -932,7 +932,7 @@ export function NetworkControls({
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">
-                  <i className="bi bi-palette me-2" />
+                  <i className="bi bi-palette mr-2" />
                   Node Colour Priority
                 </h5>
                 <button
@@ -942,12 +942,12 @@ export function NetworkControls({
                 />
               </div>
               <div className="modal-body">
-                <p className="text-muted small mb-3">
+                <p className="text-muted-foreground text-sm mb-4">
                   A node's colour and icon are its <strong>Identity</strong>: what the host is, as
                   decided from all its evidence, or as you set it. The same identity looks the same
                   in the graph, its legend, the host details and the filters.
                 </p>
-                <ul className="ps-3" style={{ lineHeight: '2' }}>
+                <ul className="pl-4" style={{ lineHeight: '2' }}>
                   <li>
                     {(
                       [
@@ -961,10 +961,10 @@ export function NetworkControls({
                     ).map(dt => (
                       <Badge
                         key={dt}
-                        className="me-2"
+                        className="mr-2"
                         style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
                       >
-                        <i className={`bi ${deviceTypeIcon(dt)} me-1`} aria-hidden="true" />
+                        <i className={`bi ${deviceTypeIcon(dt)} mr-1`} aria-hidden="true" />
                         {deviceTypeLabel(dt)}
                       </Badge>
                     ))}

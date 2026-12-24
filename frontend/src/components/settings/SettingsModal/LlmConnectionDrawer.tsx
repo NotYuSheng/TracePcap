@@ -143,7 +143,7 @@ export function LlmConnectionDrawer({
             <Button
               variant="link"
               type="button"
-              className="me-auto"
+              className="mr-auto"
               disabled={saving}
               onClick={reset}
             >
@@ -160,7 +160,7 @@ export function LlmConnectionDrawer({
           >
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -182,11 +182,11 @@ export function LlmConnectionDrawer({
             {error}
           </Alert>
         )}
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           The server Story, Insights and the chat send captures' details to. Enter its URL and key,
           pick one of its models, and test before saving.
         </p>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="llm-base-url">Server URL</Label>
           <Input
             id="llm-base-url"
@@ -203,7 +203,7 @@ export function LlmConnectionDrawer({
             </p>
           )}
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="llm-api-key">API key</Label>
           <Input
             id="llm-api-key"
@@ -220,7 +220,7 @@ export function LlmConnectionDrawer({
           />
           {locked(keySetting)}
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <Label htmlFor="llm-model">Model</Label>
           {picking ? (
             <NativeSelect
@@ -259,11 +259,11 @@ export function LlmConnectionDrawer({
             <p aria-live="polite" className="mt-1 block text-xs text-muted-foreground">
               {listing ? (
                 <>
-                  <Spinner animation="border" size="sm" className="me-1" />
+                  <Spinner animation="border" size="sm" className="mr-1" />
                   Asking the server for its models…
                 </>
               ) : list && !list.ok ? (
-                <span className="text-danger">{list.detail}</span>
+                <span className="text-destructive">{list.detail}</span>
               ) : list && models.length === 0 ? (
                 list.detail
               ) : picking ? (
@@ -276,7 +276,7 @@ export function LlmConnectionDrawer({
             </p>
           )}
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <LlmTestPanel
             // Only what differs from the saved values: testing those needs no permission.
             candidate={{
@@ -289,7 +289,7 @@ export function LlmConnectionDrawer({
             label="Test these values"
           />
         </div>
-        <p className="small mb-0">
+        <p className="text-sm mb-0">
           Applies to everyone using this install, and each change is recorded in the audit log (that
           the key changed, not the key).
         </p>

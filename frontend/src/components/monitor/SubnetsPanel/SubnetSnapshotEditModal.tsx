@@ -128,7 +128,7 @@ export function SubnetSnapshotEditModal({
       title={
         <>
           Edit label for this snapshot
-          <span className="text-muted fw-normal ms-2" style={{ fontSize: '0.8rem' }}>
+          <span className="text-muted-foreground font-normal ml-2" style={{ fontSize: '0.8rem' }}>
             · {snapshot.fileName}
           </span>
         </>
@@ -136,14 +136,14 @@ export function SubnetSnapshotEditModal({
       titleId="subnet-snapshot-edit-title"
       footer={
         <>
-          <div className="d-flex justify-content-end gap-2 w-100">
+          <div className="flex justify-end gap-2 w-full">
             <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
             <Button size="sm" onClick={save} disabled={saving}>
               {saving ? (
                 <>
-                  <Spinner size="sm" className="me-1" />
+                  <Spinner size="sm" className="mr-1" />
                   Saving…
                 </>
               ) : (
@@ -154,18 +154,18 @@ export function SubnetSnapshotEditModal({
         </>
       }
     >
-      <p className="text-muted small mb-2">
-        Sets <code className="font-monospace">{cidr}</code>'s label for this snapshot only. It
+      <p className="text-muted-foreground text-sm mb-2">
+        Sets <code className="font-mono">{cidr}</code>'s label for this snapshot only. It
         overrides the present-day label here without changing the global definition or other
         snapshots. Leave blank to fall back to the global label.
       </p>
       {error && (
-        <Alert variant="warning" className="p-2 mb-2 small d-flex align-items-start gap-2">
-          <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" />
+        <Alert variant="warning" className="p-2 mb-2 text-sm flex items-start gap-2">
+          <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
           <span>{error}</span>
         </Alert>
       )}
-      <Label className="small mb-1">Label</Label>
+      <Label className="text-sm mb-1">Label</Label>
       <Input
         className="h-8 text-sm mb-2"
         placeholder="e.g. IoT sensor cluster"
@@ -173,7 +173,7 @@ export function SubnetSnapshotEditModal({
         onChange={e => setLabel(e.target.value)}
         autoFocus
       />
-      <Label className="small mb-1">Description (optional)</Label>
+      <Label className="text-sm mb-1">Description (optional)</Label>
       <Textarea
         className="mb-2"
         rows={3}
@@ -189,17 +189,17 @@ export function SubnetSnapshotEditModal({
       >
         {suggesting ? (
           <>
-            <Spinner size="sm" className="me-1" />
+            <Spinner size="sm" className="mr-1" />
             Suggesting…
           </>
         ) : (
           <>
-            <i className="bi bi-stars me-1" />
+            <i className="bi bi-stars mr-1" />
             Suggest with AI
           </>
         )}
       </Button>
-      <PermissionLock action="ASK_AI" className="ms-1 align-self-center" />
+      <PermissionLock action="ASK_AI" className="ml-1 self-center" />
       {labelJob.active && labelJob.job && (
         <div className="mt-2">
           <AiJobStatus

@@ -95,20 +95,20 @@ export function NetworkRulesModal({
           </>
         }
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           These rules flag conversations in this network's captures, and show when you view them
           here (snapshots, the Security tab). Each capture that joins the network is checked against
           them. Rules for every capture are in Settings › Detection rules.
         </p>
         {!perm.allowed && (
-          <Alert variant="info" className="py-2 small">
-            <i className="bi bi-lock me-2" aria-hidden="true" />
+          <Alert variant="info" className="py-2 text-sm">
+            <i className="bi bi-lock mr-2" aria-hidden="true" />
             You can view these rules but not change them:{' '}
             {perm.reason ?? 'only admins can change them.'}
           </Alert>
         )}
         {error && (
-          <Alert variant="danger" className="py-2 small">
+          <Alert variant="danger" className="py-2 text-sm">
             {error}
           </Alert>
         )}
@@ -117,27 +117,27 @@ export function NetworkRulesModal({
           reason={globalPerm.reason}
           refreshKey={reload}
         />
-        <div className="d-flex mb-2">
+        <div className="flex mb-2">
           <Button
             size="sm"
-            className="ms-auto"
+            className="ml-auto"
             disabled={!perm.allowed}
             onClick={() => {
               setEditing(null);
               setShowEditor(true);
             }}
           >
-            <i className="bi bi-plus me-1" aria-hidden="true" />
+            <i className="bi bi-plus mr-1" aria-hidden="true" />
             Add rule
           </Button>
         </div>
         {rules && rules.length === 0 && (
-          <p className="small text-muted mb-0">No rules for this network yet.</p>
+          <p className="text-sm text-muted-foreground mb-0">No rules for this network yet.</p>
         )}
         {rules && rules.length > 0 && (
-          <ul className="list-unstyled small mb-0">
+          <ul className="list-unstyled text-sm mb-0">
             {rules.map(r => (
-              <li key={r.id} className="d-flex align-items-center gap-2 border-top py-2">
+              <li key={r.id} className="flex items-center gap-2 border-t py-2">
                 <Check
                   type="switch"
                   id={`net-rule-on-${r.id}`}
@@ -150,10 +150,10 @@ export function NetworkRulesModal({
                     )
                   }
                 />
-                <span className="me-auto">
-                  <span className="font-monospace fw-semibold">{r.name}</span>{' '}
-                  <span className="text-muted font-monospace">{describeCriteria(r)}</span>
-                  <div className="text-muted">
+                <span className="mr-auto">
+                  <span className="font-mono font-semibold">{r.name}</span>{' '}
+                  <span className="text-muted-foreground font-mono">{describeCriteria(r)}</span>
+                  <div className="text-muted-foreground">
                     {r.updatedBy} · v{r.version}
                   </div>
                 </span>
@@ -183,17 +183,17 @@ export function NetworkRulesModal({
           </ul>
         )}
         {globalRules.length > 0 && (
-          <section className="mt-4" data-testid="global-rules-here">
+          <section className="mt-6" data-testid="global-rules-here">
             <h6 className="mb-1">Global rules in this network</h6>
-            <p className="small text-muted mb-1">
+            <p className="text-sm text-muted-foreground mb-1">
               Switch a global rule off here to hide its matches when this network's captures are
               viewed in this network. It keeps applying everywhere else.
             </p>
-            <ul className="list-unstyled small mb-0">
+            <ul className="list-unstyled text-sm mb-0">
               {globalRules.map(g => {
                 const applies = !suppressed.has(g.id);
                 return (
-                  <li key={g.id} className="d-flex align-items-center gap-2 border-top py-1">
+                  <li key={g.id} className="flex items-center gap-2 border-t py-1">
                     <Check
                       type="switch"
                       id={`global-here-${g.id}`}
@@ -204,12 +204,12 @@ export function NetworkRulesModal({
                         run(() => detectionRulesService.setSuppressed(networkId, g.id, applies))
                       }
                     />
-                    <span className={applies ? '' : 'text-muted text-decoration-line-through'}>
-                      <span className="font-monospace">{g.name}</span>{' '}
-                      <span className="text-muted font-monospace">{describeCriteria(g)}</span>
+                    <span className={applies ? '' : 'text-muted-foreground line-through'}>
+                      <span className="font-mono">{g.name}</span>{' '}
+                      <span className="text-muted-foreground font-mono">{describeCriteria(g)}</span>
                     </span>
                     {!applies && (
-                      <span className="badge bg-secondary-subtle text-secondary-emphasis ms-auto">
+                      <span className="badge bg-muted text-muted-foreground ml-auto">
                         off here
                       </span>
                     )}
@@ -240,8 +240,8 @@ export function NetworkRulesModal({
           <DialogHeader>
             <DialogTitle>Delete rule</DialogTitle>
           </DialogHeader>
-          <div className="small">
-            Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
+          <div className="text-sm">
+            Delete <strong className="font-mono">{deleting?.name}</strong>? Its matches in this
             network go with it. The deletion is recorded in the audit log.
           </div>
           <DialogFooter>

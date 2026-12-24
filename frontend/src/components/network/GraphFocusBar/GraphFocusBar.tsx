@@ -39,7 +39,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
 
   return (
     <div
-      className="graph-focus-bar border rounded p-2 mb-2 small d-flex flex-wrap align-items-center gap-2"
+      className="graph-focus-bar border rounded p-2 mb-2 text-sm flex flex-wrap items-center gap-2"
       data-testid="graph-focus-bar"
     >
       <i className="bi bi-bullseye" aria-hidden="true" />
@@ -62,10 +62,10 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
               </option>
             ))}
           </NativeSelect>
-          <span className="text-muted">({plural(shown, 'host')})</span>
+          <span className="text-muted-foreground">({plural(shown, 'host')})</span>
           {focus.ids.length === 1 && (
             <form
-              className="d-flex gap-1 align-items-center ms-md-2"
+              className="flex gap-1 items-center md:ml-2"
               onSubmit={e => {
                 e.preventDefault();
                 const id = pick(to.trim());
@@ -114,10 +114,10 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
           )}
         </span>
       )}
-      <span className="text-muted">
+      <span className="text-muted-foreground">
         · as seen in this capture: other contacts may fall outside it
       </span>
-      <Button variant="outline" size="sm" className="ms-auto" onClick={() => onChange(null)}>
+      <Button variant="outline" size="sm" className="ml-auto" onClick={() => onChange(null)}>
         Show everything
       </Button>
     </div>

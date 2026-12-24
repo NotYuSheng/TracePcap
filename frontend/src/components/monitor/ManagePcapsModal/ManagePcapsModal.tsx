@@ -70,7 +70,7 @@ export const ManagePcapsModal = ({
         onHide={handleHide}
         title={
           <>
-            <i className="bi bi-collection me-2"></i>Manage PCAPs
+            <i className="bi bi-collection mr-2"></i>Manage PCAPs
           </>
         }
         titleId="manage-pcaps-title"
@@ -83,17 +83,17 @@ export const ManagePcapsModal = ({
           </>
         }
       >
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <span className="text-muted">
+        <div className="flex justify-between items-center mb-4">
+          <span className="text-muted-foreground">
             {snapshots.length} PCAP{snapshots.length !== 1 ? 's' : ''} in this network
           </span>
           <Button size="sm" onClick={onAddSnapshot}>
-            <i className="bi bi-plus-lg me-1"></i>Add PCAP
+            <i className="bi bi-plus-lg mr-1"></i>Add PCAP
           </Button>
         </div>
 
         {snapshots.length === 0 ? (
-          <div className="text-muted text-center py-4">
+          <div className="text-muted-foreground text-center py-6">
             No PCAPs yet. Click "Add PCAP" to get started.
           </div>
         ) : (
@@ -102,11 +102,11 @@ export const ManagePcapsModal = ({
               <table className="table table-hover align-middle mb-0">
                 <thead>
                   <tr>
-                    <th className="text-muted fw-normal" style={{ whiteSpace: 'nowrap' }}>
+                    <th className="text-muted-foreground font-normal" style={{ whiteSpace: 'nowrap' }}>
                       Captured
                     </th>
-                    <th className="text-muted fw-normal">File</th>
-                    <th className="text-muted fw-normal">Packets</th>
+                    <th className="text-muted-foreground font-normal">File</th>
+                    <th className="text-muted-foreground font-normal">Packets</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -114,17 +114,17 @@ export const ManagePcapsModal = ({
                   {sorted.map(snap => (
                     <tr key={snap.id}>
                       <td>
-                        <small className="text-muted">{formatCaptureDate(snap.startTime)}</small>
+                        <small className="text-muted-foreground">{formatCaptureDate(snap.startTime)}</small>
                       </td>
                       <td>
-                        <span className="fw-medium text-break">{snap.fileName}</span>
+                        <span className="font-medium break-words">{snap.fileName}</span>
                       </td>
                       <td>
-                        <small className="text-muted">
+                        <small className="text-muted-foreground">
                           {snap.packetCount != null ? snap.packetCount.toLocaleString() : '—'}
                         </small>
                       </td>
-                      <td className="text-end">
+                      <td className="text-right">
                         <Button
                           variant="outline"
                           size="sm"
@@ -145,8 +145,8 @@ export const ManagePcapsModal = ({
           </div>
         )}
 
-        <p className="text-muted small mt-3 mb-0">
-          <i className="bi bi-info-circle me-1"></i>
+        <p className="text-muted-foreground text-sm mt-4 mb-0">
+          <i className="bi bi-info-circle mr-1"></i>
           Removing a PCAP only detaches it from this network — the original file is not deleted.
         </p>
       </SideDrawer>
@@ -163,11 +163,11 @@ export const ManagePcapsModal = ({
           </DialogHeader>
           <div>
             <p className="mb-2">
-              Remove <span className="fw-medium text-break">{confirmTarget?.fileName}</span> from
+              Remove <span className="font-medium break-words">{confirmTarget?.fileName}</span> from
               this network?
             </p>
-            <p className="text-muted small mb-0">
-              <i className="bi bi-info-circle me-1"></i>
+            <p className="text-muted-foreground text-sm mb-0">
+              <i className="bi bi-info-circle mr-1"></i>
               This only detaches it from the network — the original file is not deleted.
             </p>
           </div>
@@ -186,7 +186,7 @@ export const ManagePcapsModal = ({
             >
               {removing !== null ? (
                 <>
-                  <Spinner animation="border" size="sm" className="me-1" />
+                  <Spinner animation="border" size="sm" className="mr-1" />
                   Removing…
                 </>
               ) : (

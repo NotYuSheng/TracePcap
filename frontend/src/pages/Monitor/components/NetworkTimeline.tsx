@@ -171,11 +171,11 @@ export function NetworkTimeline({
           </div>
           <div className="nt-actions">
             <Button variant="outline" size="sm" onClick={onAddNote}>
-              <i className="bi bi-sticky me-1" aria-hidden="true" />
+              <i className="bi bi-sticky mr-1" aria-hidden="true" />
               Note
             </Button>
             <Button variant="outline" size="sm" onClick={onAddEvent}>
-              <i className="bi bi-calendar-event me-1" aria-hidden="true" />
+              <i className="bi bi-calendar-event mr-1" aria-hidden="true" />
               Outside event
             </Button>
             <Button variant="link" size="sm" className="p-0" onClick={onManage}>
@@ -265,7 +265,7 @@ export function NetworkTimeline({
                   )}
                   {notes.map(n => (
                     <p key={n.id} className="nt-attached-note">
-                      <i className="bi bi-sticky me-1" aria-hidden="true" />
+                      <i className="bi bi-sticky mr-1" aria-hidden="true" />
                       {n.body}
                     </p>
                   ))}
@@ -331,7 +331,7 @@ export function NetworkTimeline({
       ) : (
         <Card className="nt-map-card">
           <CardContent>
-            <p className="text-muted mb-0">
+            <p className="text-muted-foreground mb-0">
               A capture's map and details show here once the network has one.
             </p>
           </CardContent>

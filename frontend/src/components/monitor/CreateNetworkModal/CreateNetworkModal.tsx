@@ -58,7 +58,7 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
           <Button type="submit" form="create-network-form" disabled={saving || !name.trim()}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Creating…
               </>
             ) : (
@@ -75,9 +75,9 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
               {error}
             </Alert>
           )}
-          <div className="mb-3">
-            <Label className="fw-semibold" htmlFor="network-name">
-              Name <span className="text-danger">*</span>
+          <div className="mb-4">
+            <Label className="font-semibold" htmlFor="network-name">
+              Name <span className="text-destructive">*</span>
             </Label>
             <Input
               id="network-name"
@@ -90,8 +90,8 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
               autoFocus
             />
           </div>
-          <div className="mb-3">
-            <Label className="fw-semibold" htmlFor="network-desc">
+          <div className="mb-4">
+            <Label className="font-semibold" htmlFor="network-desc">
               Description
             </Label>
             <Textarea

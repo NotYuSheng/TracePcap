@@ -149,11 +149,11 @@ export function NetworkMapGroupsModal({
       }
     >
       {!canEdit && (
-        <Alert variant="info" className="mb-3">
+        <Alert variant="info" className="mb-4">
           {cannotEditReason ?? "You can't edit this network map."}
         </Alert>
       )}
-      <p className="text-muted small mb-3">
+      <p className="text-muted-foreground text-sm mb-4">
         Rename a group or give it a note: both show on the map and in the draw.io download. Add a
         group of your own, then drag devices into it on the map.
       </p>
@@ -285,7 +285,7 @@ export function NetworkMapGroupsModal({
                       <Button
                         variant="link"
                         size="sm"
-                        className="text-danger"
+                        className="text-destructive"
                         onClick={() => remove(g.id)}
                         disabled={!canEdit}
                         aria-label={`Delete ${g.label}`}

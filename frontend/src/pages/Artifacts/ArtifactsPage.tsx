@@ -256,10 +256,10 @@ export const ArtifactsPage = () => {
   if (!meta) return <Navigate to={`/analysis/${fileId}/artifacts/files`} replace />;
 
   return (
-    <div className="d-flex flex-column gap-3" data-testid="artifacts-page">
+    <div className="flex flex-col gap-4" data-testid="artifacts-page">
       <div>
         <h2 className="h4 mb-1">Artifacts</h2>
-        <p className="text-muted small mb-0">
+        <p className="text-muted-foreground text-sm mb-0">
           Everything this capture revealed, in one place. Pick a section; every address opens its conversations.
         </p>
       </div>
@@ -277,7 +277,7 @@ export const ArtifactsPage = () => {
                 className={`artifacts-nav-link${active ? ' active' : ''}`}
               >
                 <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
-                <span className="flex-grow-1 text-start">{s.label}</span>
+                <span className="grow text-left">{s.label}</span>
                 {n != null && <span className="artifacts-count">{formatNumber(n)}</span>}
               </button>
             );

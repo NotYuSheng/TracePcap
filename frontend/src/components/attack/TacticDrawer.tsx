@@ -162,7 +162,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
               : mode.kind === 'dismiss'
                 ? 'Dismiss a tag from '
                 : ''}
-            {tactic.label} <span className="text-muted fw-normal small">{tactic.attackId}</span>
+            {tactic.label} <span className="text-muted-foreground font-normal text-sm">{tactic.attackId}</span>
           </span>
         ) : (
           ''
@@ -173,11 +173,11 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
         <form
           id={FORM_ID}
           onSubmit={submit}
-          className="d-flex flex-column gap-3"
+          className="flex flex-col gap-4"
           data-testid="attack-call-form"
         >
           {mode.kind === 'dismiss' ? (
-            <p className="small mb-0">
+            <p className="text-sm mb-0">
               <code>{mode.technique.techniqueId ?? `${mode.technique.tacticId}, tactic only`}</code>{' '}
               {mode.technique.techniqueName ?? ''} comes out of this capture&apos;s tags, wherever
               it&apos;s shown. Undo puts it back.
@@ -185,7 +185,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           ) : (
             <>
               <div>
-                <Label htmlFor="attack-add-id" className="small mb-1">
+                <Label htmlFor="attack-add-id" className="text-sm mb-1">
                   Technique id (leave empty for the tactic alone)
                 </Label>
                 <Input
@@ -196,13 +196,13 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                   onChange={e => setTechniqueId(e.target.value)}
                 />
                 {!idOk && (
-                  <div className="small text-danger">
+                  <div className="text-sm text-destructive">
                     A technique id looks like T1071 or T1071.001.
                   </div>
                 )}
               </div>
               <div>
-                <Label htmlFor="attack-add-name" className="small mb-1">
+                <Label htmlFor="attack-add-name" className="text-sm mb-1">
                   Its name
                 </Label>
                 <Input
@@ -216,7 +216,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
             </>
           )}
           <div>
-            <Label htmlFor="attack-call-reason" className="small mb-1">
+            <Label htmlFor="attack-call-reason" className="text-sm mb-1">
               {mode.kind === 'dismiss'
                 ? "Why isn't it right here?"
                 : 'Why: what in this capture shows it'}
@@ -228,37 +228,37 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
               onChange={e => setReason(e.target.value)}
             />
           </div>
-          {error && <p className="small text-danger mb-0">{error}</p>}
+          {error && <p className="text-sm text-destructive mb-0">{error}</p>}
         </form>
       )}
 
       {tactic && !inForm && (
-        <div className="d-flex flex-column gap-4" data-testid="attack-tactic-drawer">
+        <div className="flex flex-col gap-6" data-testid="attack-tactic-drawer">
           <div>
             <span className={`attack-status is-${state}`}>{STATE_LABEL[state]}</span>
-            {tactic.reason && <p className="small text-muted mt-2 mb-0">{tactic.reason}</p>}
+            {tactic.reason && <p className="text-sm text-muted-foreground mt-2 mb-0">{tactic.reason}</p>}
           </div>
 
           <section>
             <h3 className="h6 mb-2">Techniques seen</h3>
             {techniques.length === 0 ? (
-              <p className="small text-muted mb-0">
+              <p className="text-sm text-muted-foreground mb-0">
                 No technique is tagged for this tactic on this capture.
               </p>
             ) : (
-              <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
+              <ul className="list-unstyled flex flex-col gap-2 mb-0">
                 {techniques.map(t => (
                   <li key={rowKey(t)} className="border rounded p-2">
-                    <div className="d-flex flex-wrap align-items-baseline gap-2">
-                      <code className="small">{t.techniqueId ?? t.tacticId}</code>
-                      <span className="fw-semibold small">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <code className="text-sm">{t.techniqueId ?? t.tacticId}</code>
+                      <span className="font-semibold text-sm">
                         {t.techniqueName ??
                           (t.techniqueId ? '' : 'Tactic only, no technique claimed')}
                       </span>
                     </div>
-                    <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
                       <AttackSourceBadge source={t.source} basis={t.basis} />
-                      <span className="small text-muted">{t.evidence}</span>
+                      <span className="text-sm text-muted-foreground">{t.evidence}</span>
                     </div>
                     {t.source === 'ANALYST' ? (
                       <Button
@@ -291,14 +291,14 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           {(tactic.dismissed?.length ?? 0) > 0 && (
             <section data-testid="attack-dismissed">
               <h3 className="h6 mb-2">Dismissed by an analyst</h3>
-              <ul className="list-unstyled d-flex flex-column gap-2 mb-0 small">
+              <ul className="list-unstyled flex flex-col gap-2 mb-0 text-sm">
                 {tactic.dismissed!.map(d => (
                   <li
                     key={keyOf(d.tacticId, d.techniqueId)}
-                    className="d-flex flex-wrap gap-2 align-items-baseline"
+                    className="flex flex-wrap gap-2 items-baseline"
                   >
                     <code>{d.techniqueId ?? `${d.tacticId}, tactic only`}</code>
-                    <span className="text-muted">
+                    <span className="text-muted-foreground">
                       {d.reason}
                       {d.actor ? ` (${d.actor})` : ''}
                     </span>
@@ -322,13 +322,13 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
             <Button variant="outline" type="button" size="sm" onClick={() => open({ kind: 'add' })}>
               Add a technique
             </Button>
-            {error && <p className="small text-danger mt-2 mb-0">{error}</p>}
+            {error && <p className="text-sm text-destructive mt-2 mb-0">{error}</p>}
           </div>
 
           {(tactic.leads.length > 0 || alertTagged) && (
             <section>
               <h3 className="h6 mb-2">Where to look</h3>
-              <ul className="list-unstyled d-flex flex-column gap-1 mb-0 small">
+              <ul className="list-unstyled flex flex-col gap-1 mb-0 text-sm">
                 {alertTagged && (
                   <li>
                     <Link
@@ -336,7 +336,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                     >
                       Show its conversations
                     </Link>
-                    <span className="text-muted">
+                    <span className="text-muted-foreground">
                       {' '}
                       · every conversation whose IDS alerts or detection rules carry{' '}
                       {tactic.attackId}
@@ -346,7 +346,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                 {tactic.leads.map(l => (
                   <li key={`${l.label}|${l.query}`}>
                     <Link to={`/analysis/${fileId}/conversations?${l.query}`}>{l.label}</Link>
-                    {l.shows && <span className="text-muted"> · {l.shows}</span>}
+                    {l.shows && <span className="text-muted-foreground"> · {l.shows}</span>}
                   </li>
                 ))}
               </ul>
@@ -356,9 +356,9 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
           {hosts.length > 0 && (
             <section>
               <h3 className="h6 mb-2">Hosts</h3>
-              <ul className="list-unstyled d-flex flex-column gap-1 mb-0 small">
+              <ul className="list-unstyled flex flex-col gap-1 mb-0 text-sm">
                 {hosts.map(h => (
-                  <li key={h.ip} className="d-flex flex-wrap gap-2 align-items-baseline">
+                  <li key={h.ip} className="flex flex-wrap gap-2 items-baseline">
                     <code>{h.ip}</code>
                     <button
                       type="button"

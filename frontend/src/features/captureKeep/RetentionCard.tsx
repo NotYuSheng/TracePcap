@@ -131,17 +131,17 @@ export function RetentionCard({ fileId }: { fileId: string }) {
   const backIsPast = windowEnd != null && windowEnd <= now;
 
   return (
-    <Card className="mb-4">
+    <Card className="mb-6">
       <CardContent>
         <h5 className="mb-2">Retention</h5>
-        <p className="mb-3">{summary}</p>
+        <p className="mb-4">{summary}</p>
         {error && (
-          <Alert variant="warning" className="py-2 small">
+          <Alert variant="warning" className="py-2 text-sm">
             {error}
           </Alert>
         )}
         {!monitor && !!retentionHours && (
-          <div className="d-flex flex-wrap gap-2 align-items-center">
+          <div className="flex flex-wrap gap-2 items-center">
             {facts.keepForever ? (
               <>
                 <Button
@@ -153,7 +153,7 @@ export function RetentionCard({ fileId }: { fileId: string }) {
                   Let it expire
                 </Button>
                 {backIsPast && (
-                  <span className="small text-muted">
+                  <span className="text-sm text-muted-foreground">
                     It's past the {retentionHours}-hour window, so the next cleanup would delete it.
                   </span>
                 )}

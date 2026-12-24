@@ -193,14 +193,14 @@ export const SubnetsPanel = ({
       <div>
         {/* Saved subnets table */}
         {subnets.length > 0 && (
-          <div className="border rounded overflow-hidden mb-3">
+          <div className="border rounded overflow-hidden mb-4">
             <table className="table table-sm table-hover align-middle mb-0">
               <thead>
                 <tr>
-                  <th className="text-muted fw-normal">CIDR</th>
-                  <th className="text-muted fw-normal">Label</th>
-                  <th className="text-muted fw-normal">Description</th>
-                  <th className="text-muted fw-normal">Source</th>
+                  <th className="text-muted-foreground font-normal">CIDR</th>
+                  <th className="text-muted-foreground font-normal">Label</th>
+                  <th className="text-muted-foreground font-normal">Description</th>
+                  <th className="text-muted-foreground font-normal">Source</th>
                   <th></th>
                 </tr>
               </thead>
@@ -214,15 +214,15 @@ export const SubnetsPanel = ({
                       style={{ cursor: 'pointer' }}
                       title="Open subnet details"
                     >
-                      <td className="small">
-                        <span className="font-monospace">{subnet.cidr}</span>
+                      <td className="text-sm">
+                        <span className="font-mono">{subnet.cidr}</span>
                         {subnet.segmentLabel && (
-                          <div className="text-muted">on {subnet.segmentLabel}</div>
+                          <div className="text-muted-foreground">on {subnet.segmentLabel}</div>
                         )}
                       </td>
-                      <td className="small">
-                        <div className="d-flex align-items-center gap-1">
-                          {subnet.label || <span className="text-muted fst-italic">—</span>}
+                      <td className="text-sm">
+                        <div className="flex items-center gap-1">
+                          {subnet.label || <span className="text-muted-foreground italic">—</span>}
                           {subnet.scope === 'network' && (
                             <Badge variant="primary" style={{ fontSize: '0.6rem' }}>
                               {subnet.overridesDefault ? 'overridden here' : 'this network'}
@@ -234,7 +234,7 @@ export const SubnetsPanel = ({
                               style={{ fontSize: '0.6rem' }}
                               title="Composition drifted since this label was set — open to review"
                             >
-                              <i className="bi bi-exclamation-triangle me-1" />
+                              <i className="bi bi-exclamation-triangle mr-1" />
                               Stale
                             </Badge>
                           )}
@@ -244,13 +244,13 @@ export const SubnetsPanel = ({
                               style={{ fontSize: '0.6rem' }}
                               title={`${warning.conflictingIp} is claimed by ${warning.macs.length} MACs — this CIDR may be two overlapping networks. Open for details.`}
                             >
-                              <i className="bi bi-diagram-3 me-1" />
+                              <i className="bi bi-diagram-3 mr-1" />
                               Overlap?
                             </Badge>
                           )}
                         </div>
                       </td>
-                      <td className="small text-muted">{subnet.description || '—'}</td>
+                      <td className="text-sm text-muted-foreground">{subnet.description || '—'}</td>
                       <td>
                         <span
                           className={`badge ${subnet.source === 'AUTO' ? 'bg-info text-dark' : 'bg-secondary'}`}
@@ -260,7 +260,7 @@ export const SubnetsPanel = ({
                         </span>
                       </td>
                       <td onClick={e => e.stopPropagation()}>
-                        <div className="d-flex gap-1">
+                        <div className="flex gap-1">
                           {snapshots.length > 0 && (
                             <Button
                               variant="outline"
@@ -315,41 +315,41 @@ export const SubnetsPanel = ({
         )}
 
         {subnets.length === 0 && !showAddForm && candidates.length === 0 && (
-          <p className="text-muted small mb-3">
+          <p className="text-muted-foreground text-sm mb-4">
             No subnets defined. Add manually or detect from a snapshot.
           </p>
         )}
 
         {/* Detection candidates */}
         {candidates.length > 0 && (
-          <div className="mb-3">
-            <p className="small fw-semibold mb-2">
-              <i className="bi bi-search me-1" />
+          <div className="mb-4">
+            <p className="text-sm font-semibold mb-2">
+              <i className="bi bi-search mr-1" />
               Detected subnets — click Save to add:
             </p>
             <div className="border rounded overflow-hidden">
               <table className="table table-sm table-hover align-middle mb-0">
                 <thead>
                   <tr>
-                    <th className="text-muted fw-normal">CIDR</th>
-                    <th className="text-muted fw-normal">Hosts</th>
-                    <th className="text-muted fw-normal">Density</th>
-                    <th className="text-muted fw-normal">Consistency</th>
+                    <th className="text-muted-foreground font-normal">CIDR</th>
+                    <th className="text-muted-foreground font-normal">Hosts</th>
+                    <th className="text-muted-foreground font-normal">Density</th>
+                    <th className="text-muted-foreground font-normal">Consistency</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibleCandidates.map(c => (
                     <tr key={subnetKey(c)}>
-                      <td className="small">
-                        <span className="font-monospace">{c.cidr}</span>
-                        {c.segmentLabel && <div className="text-muted">on {c.segmentLabel}</div>}
+                      <td className="text-sm">
+                        <span className="font-mono">{c.cidr}</span>
+                        {c.segmentLabel && <div className="text-muted-foreground">on {c.segmentLabel}</div>}
                       </td>
-                      <td className="small text-muted">{c.hostCount ?? '—'}</td>
-                      <td className="small text-muted">
+                      <td className="text-sm text-muted-foreground">{c.hostCount ?? '—'}</td>
+                      <td className="text-sm text-muted-foreground">
                         {c.densityScore != null ? <>{(c.densityScore * 100).toFixed(1)}%</> : '—'}
                       </td>
-                      <td className="small">
+                      <td className="text-sm">
                         {c.snapshotsSeen != null && c.totalSnapshots != null ? (
                           <span
                             className={`badge ${c.snapshotsSeen === c.totalSnapshots ? 'bg-success' : c.snapshotsSeen === 1 ? 'bg-warning text-dark' : 'bg-secondary'}`}
@@ -362,7 +362,7 @@ export const SubnetsPanel = ({
                         )}
                       </td>
                       <td>
-                        <div className="d-flex gap-1">
+                        <div className="flex gap-1">
                           <Button
                             variant="outline"
                             size="sm"
@@ -384,7 +384,7 @@ export const SubnetsPanel = ({
                               <Spinner animation="border" size="sm" />
                             ) : (
                               <>
-                                <i className="bi bi-plus-lg me-1" />
+                                <i className="bi bi-plus-lg mr-1" />
                                 Save
                               </>
                             )}
@@ -410,9 +410,9 @@ export const SubnetsPanel = ({
         )}
 
         {/* Action row: detect + add manually */}
-        <div className="d-flex gap-2 flex-wrap align-items-center">
+        <div className="flex gap-2 flex-wrap items-center">
           {snapshots.length > 0 && (
-            <div className="d-flex gap-2 align-items-center flex-wrap">
+            <div className="flex gap-2 items-center flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
@@ -422,17 +422,17 @@ export const SubnetsPanel = ({
               >
                 {detecting ? (
                   <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" className="mr-1" />
                     Detecting…
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-layers me-1" />
+                    <i className="bi bi-layers mr-1" />
                     Scan All Snapshots
                   </>
                 )}
               </Button>
-              <span className="text-muted small">or scan one:</span>
+              <span className="text-muted-foreground text-sm">or scan one:</span>
               <NativeSelect
                 size="sm"
                 style={{ width: 'auto', minWidth: 200 }}
@@ -454,12 +454,12 @@ export const SubnetsPanel = ({
               >
                 {detecting ? (
                   <>
-                    <Spinner animation="border" size="sm" className="me-1" />
+                    <Spinner animation="border" size="sm" className="mr-1" />
                     Detecting…
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-search me-1" />
+                    <i className="bi bi-search mr-1" />
                     Detect
                   </>
                 )}
@@ -469,7 +469,7 @@ export const SubnetsPanel = ({
 
           {!showAddForm && (
             <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
-              <i className="bi bi-plus-lg me-1" />
+              <i className="bi bi-plus-lg mr-1" />
               Add Manually
             </Button>
           )}
@@ -477,15 +477,15 @@ export const SubnetsPanel = ({
 
         {/* Add form */}
         {showAddForm && (
-          <form onSubmit={handleAdd} className="border rounded p-3 bg-light mt-3">
-            <p className="small text-muted mb-2">
+          <form onSubmit={handleAdd} className="border rounded p-4 bg-muted mt-4">
+            <p className="text-sm text-muted-foreground mb-2">
               Adds to this network only. Subnets for every network are set in Settings › Address
               defaults.
             </p>
-            <div className="row g-2">
-              <div className="col-sm-4">
-                <Label className="small fw-semibold">
-                  CIDR <span className="text-danger">*</span>
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-12 sm:col-span-4">
+                <Label className="text-sm font-semibold">
+                  CIDR <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   type="text"
@@ -496,8 +496,8 @@ export const SubnetsPanel = ({
                   className="h-8 text-sm"
                 />
               </div>
-              <div className="col-sm-4">
-                <Label className="small fw-semibold">Label</Label>
+              <div className="col-span-12 sm:col-span-4">
+                <Label className="text-sm font-semibold">Label</Label>
                 <Input
                   type="text"
                   placeholder="e.g. Corporate LAN"
@@ -506,8 +506,8 @@ export const SubnetsPanel = ({
                   className="h-8 text-sm"
                 />
               </div>
-              <div className="col-sm-4">
-                <Label className="small fw-semibold">Description</Label>
+              <div className="col-span-12 sm:col-span-4">
+                <Label className="text-sm font-semibold">Description</Label>
                 <Input
                   type="text"
                   placeholder="Optional"
@@ -517,9 +517,9 @@ export const SubnetsPanel = ({
                 />
               </div>
             </div>
-            <div className="d-flex gap-2 mt-3">
+            <div className="flex gap-2 mt-4">
               <Button size="sm" type="submit" disabled={addSaving || !addCidr.trim()}>
-                {addSaving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+                {addSaving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
                 Save
               </Button>
               <Button

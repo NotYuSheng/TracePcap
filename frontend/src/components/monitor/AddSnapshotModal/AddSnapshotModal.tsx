@@ -242,7 +242,7 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
               Cancel
             </Button>
             <Button disabled={uploadFiles.length === 0} onClick={handleUploadAndAdd}>
-              <i className="bi bi-upload me-1"></i>
+              <i className="bi bi-upload mr-1"></i>
               {uploadFiles.length > 1
                 ? `Upload ${uploadFiles.length} files & add to network`
                 : 'Upload & add to network'}
@@ -255,16 +255,16 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
         <>
           <div
             {...getRootProps()}
-            className={`border rounded p-4 text-center mb-3 ${isDragActive ? 'border-primary bg-primary-subtle' : ''}`}
+            className={`border rounded p-6 text-center mb-4 ${isDragActive ? 'border-primary bg-primary-subtle' : ''}`}
             style={{ cursor: 'pointer', borderStyle: 'dashed' }}
           >
             <input {...getInputProps()} />
-            <i className="bi bi-cloud-upload fs-2 text-primary d-block mb-2"></i>
+            <i className="bi bi-cloud-upload text-3xl text-primary block mb-2"></i>
             {uploadFiles.length > 0 ? (
               uploadFiles.length === 1 ? (
                 <>
-                  <div className="fw-semibold">{uploadFiles[0].name}</div>
-                  <small className="text-muted">
+                  <div className="font-semibold">{uploadFiles[0].name}</div>
+                  <small className="text-muted-foreground">
                     {uploadFiles[0].size >= 1024 * 1024
                       ? `${(uploadFiles[0].size / 1024 / 1024).toFixed(1)} MB`
                       : `${(uploadFiles[0].size / 1024).toFixed(1)} KB`}{' '}
@@ -273,33 +273,33 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 </>
               ) : (
                 <>
-                  <div className="fw-semibold">{uploadFiles.length} files selected</div>
-                  <small className="text-muted">{uploadFiles.map(f => f.name).join(', ')}</small>
+                  <div className="font-semibold">{uploadFiles.length} files selected</div>
+                  <small className="text-muted-foreground">{uploadFiles.map(f => f.name).join(', ')}</small>
                 </>
               )
             ) : isDragActive ? (
-              <p className="mb-0 fw-semibold text-primary">Drop here</p>
+              <p className="mb-0 font-semibold text-primary">Drop here</p>
             ) : (
               <>
                 <p className="mb-1">
                   <strong>Click to browse</strong> or drag &amp; drop
                 </p>
-                <small className="text-muted">.pcap / .pcapng / .cap</small>
+                <small className="text-muted-foreground">.pcap / .pcapng / .cap</small>
               </>
             )}
           </div>
 
           {/* Analysis options collapsible */}
-          <div className="border rounded mb-3">
+          <div className="border rounded mb-4">
             <button
               type="button"
-              className="btn text-body w-100 text-start d-flex align-items-center justify-content-between px-3 py-2"
+              className="btn text-foreground w-full text-left flex items-center justify-between px-4 py-2"
               onClick={() => setShowAnalysisOptions(v => !v)}
             >
-              <span className="d-flex align-items-center gap-2">
-                <i className="bi bi-sliders text-secondary" />
-                <span className="fw-semibold small">Analysis options</span>
-                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+              <span className="flex items-center gap-2">
+                <i className="bi bi-sliders text-muted-foreground" />
+                <span className="font-semibold text-sm">Analysis options</span>
+                <span className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
                   optional
                 </span>
                 {enableSuricata && (
@@ -309,57 +309,57 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 )}
               </span>
               <i
-                className={`bi bi-chevron-${showAnalysisOptions ? 'up' : 'down'} text-muted`}
+                className={`bi bi-chevron-${showAnalysisOptions ? 'up' : 'down'} text-muted-foreground`}
                 style={{ fontSize: '0.75rem' }}
               />
             </button>
 
             {showAnalysisOptions && (
-              <div className="px-3 pb-3 border-top">
-                <p className="text-muted mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
+              <div className="px-4 pb-4 border-t">
+                <p className="text-muted-foreground mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
                   Choose which stages to run for this snapshot. Disabling stages reduces processing
                   time. <strong>Suricata IDS is off by default</strong> — enable it for deeper
                   threat detection at the cost of extra processing time.
                 </p>
 
-                <div className="d-flex flex-column gap-2">
+                <div className="flex flex-col gap-2">
                   <label
-                    className="tp-suricata-option d-flex align-items-start gap-2 p-2 rounded border"
+                    className="tp-suricata-option flex items-start gap-2 p-2 rounded border"
                     style={{ cursor: 'pointer' }}
                   >
                     <input
                       type="checkbox"
-                      className="form-check-input mt-1 flex-shrink-0"
+                      className="form-check-input mt-1 shrink-0"
                       checked={enableSuricata}
                       onChange={e => setEnableSuricata(e.target.checked)}
                     />
                     <span>
-                      <span className="fw-semibold small d-block">
+                      <span className="font-semibold text-sm block">
                         Suricata IDS threat detection
-                        <span className="badge bg-secondary ms-2" style={{ fontSize: '0.6rem' }}>
+                        <span className="badge bg-secondary ml-2" style={{ fontSize: '0.6rem' }}>
                           Optional
                         </span>
                       </span>
-                      <span className="text-muted d-block" style={{ fontSize: '0.78rem' }}>
+                      <span className="text-muted-foreground block" style={{ fontSize: '0.78rem' }}>
                         Flags known malware, exploits, and suspicious activity as IDS alerts.
                       </span>
-                      <span className="tp-suricata-warning d-block" style={{ fontSize: '0.78rem' }}>
-                        <i className="bi bi-clock-history me-1" />
+                      <span className="tp-suricata-warning block" style={{ fontSize: '0.78rem' }}>
+                        <i className="bi bi-clock-history mr-1" />
                         Significantly increases processing time.
                       </span>
                     </span>
                   </label>
 
-                  <label className="d-flex align-items-start gap-2" style={{ cursor: 'pointer' }}>
+                  <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
                     <input
                       type="checkbox"
-                      className="form-check-input mt-1 flex-shrink-0"
+                      className="form-check-input mt-1 shrink-0"
                       checked={enableFileExtraction}
                       onChange={e => setEnableFileExtraction(e.target.checked)}
                     />
                     <span>
-                      <span className="fw-semibold small d-block">Embedded file extraction</span>
-                      <span className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      <span className="font-semibold text-sm block">Embedded file extraction</span>
+                      <span className="text-muted-foreground" style={{ fontSize: '0.78rem' }}>
                         Extracts files transferred over HTTP and raw TCP/UDP streams.
                       </span>
                     </span>
@@ -370,16 +370,16 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
           </div>
 
           {/* Subnet Overrides collapsible */}
-          <div className="border rounded mb-3">
+          <div className="border rounded mb-4">
             <button
               type="button"
-              className="btn text-body w-100 text-start d-flex align-items-center justify-content-between px-3 py-2"
+              className="btn text-foreground w-full text-left flex items-center justify-between px-4 py-2"
               onClick={handleToggleSubnets}
             >
-              <span className="d-flex align-items-center gap-2">
-                <i className="bi bi-diagram-2 text-secondary" />
-                <span className="fw-semibold small">Subnet Overrides</span>
-                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+              <span className="flex items-center gap-2">
+                <i className="bi bi-diagram-2 text-muted-foreground" />
+                <span className="font-semibold text-sm">Subnet Overrides</span>
+                <span className="text-muted-foreground" style={{ fontSize: '0.75rem' }}>
                   optional
                 </span>
                 {subnetOverridesActive && (
@@ -394,24 +394,24 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 )}
               </span>
               <i
-                className={`bi bi-chevron-${showSubnets ? 'up' : 'down'} text-muted`}
+                className={`bi bi-chevron-${showSubnets ? 'up' : 'down'} text-muted-foreground`}
                 style={{ fontSize: '0.75rem' }}
               />
             </button>
 
             {showSubnets && (
-              <div className="px-3 pb-3 border-top">
+              <div className="px-4 pb-4 border-t">
                 {loadingSubnets ? (
-                  <div className="text-center py-3">
+                  <div className="text-center py-4">
                     <Spinner animation="border" size="sm" className="text-primary" />
-                    <span className="ms-2 text-muted small">Loading global subnets…</span>
+                    <span className="ml-2 text-muted-foreground text-sm">Loading global subnets…</span>
                   </div>
                 ) : (
                   <>
-                    <p className="text-muted mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
+                    <p className="text-muted-foreground mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
                       Pre-populated from global subnet definitions. Modify to override
                       internal/external classification for this snapshot only.
-                      <strong className="d-block mt-1">Inherited</strong> ranges came from the
+                      <strong className="block mt-1">Inherited</strong> ranges came from the
                       global config; you can remove or edit them.
                     </p>
 
@@ -433,7 +433,7 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                               <tr key={i}>
                                 <td>
                                   <input
-                                    className="form-control form-control-sm font-monospace"
+                                    className="form-control form-control-sm font-mono"
                                     value={o.cidr}
                                     onChange={e => updateOverride(i, 'cidr', e.target.value)}
                                     style={{ fontSize: '0.78rem' }}
@@ -453,7 +453,7 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                                 <td className="text-center align-middle">
                                   {o.inherited && (
                                     <span
-                                      className="badge bg-secondary me-1"
+                                      className="badge bg-secondary mr-1"
                                       style={{ fontSize: '0.6rem' }}
                                     >
                                       Inherited
@@ -475,14 +475,14 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                         </table>
                       </div>
                     ) : (
-                      <p className="text-muted text-center small py-2 mb-2">
+                      <p className="text-muted-foreground text-center text-sm py-2 mb-2">
                         No ranges configured. If left empty, global subnet definitions will be used.
                       </p>
                     )}
 
-                    <div className="d-flex gap-2 align-items-center flex-wrap">
+                    <div className="flex gap-2 items-center flex-wrap">
                       <input
-                        className="form-control form-control-sm font-monospace"
+                        className="form-control form-control-sm font-mono"
                         placeholder="e.g. 192.168.1.0/24"
                         value={newCidr}
                         onChange={e => setNewCidr(e.target.value)}
@@ -513,7 +513,7 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                         onClick={addOverride}
                         disabled={!newCidr.trim()}
                       >
-                        <i className="bi bi-plus me-1" />
+                        <i className="bi bi-plus mr-1" />
                         Add CIDR
                       </Button>
                     </div>
@@ -530,15 +530,15 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
           )}
         </>
       ) : (
-        <div className="text-center py-4">
+        <div className="text-center py-6">
           {uploadPhase === 'done' ? (
-            <div className="text-success fw-semibold fs-5">
-              <i className="bi bi-check-circle-fill me-2"></i>Added!
+            <div className="text-success font-semibold text-lg">
+              <i className="bi bi-check-circle-fill mr-2"></i>Added!
             </div>
           ) : (
             <>
-              <Spinner animation="border" className="text-primary mb-3" role="status" />
-              <div className="fw-semibold">
+              <Spinner animation="border" className="text-primary mb-4" role="status" />
+              <div className="font-semibold">
                 {totalFiles > 1 && `File ${uploadCurrent} of ${totalFiles} — `}
                 {phaseLabel[uploadPhase]}
               </div>
@@ -548,7 +548,7 @@ export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshot
                 </div>
               )}
               {uploadPhase === 'analyzing' && (
-                <small className="text-muted d-block mt-1">
+                <small className="text-muted-foreground block mt-1">
                   This may take a minute for large captures.
                 </small>
               )}

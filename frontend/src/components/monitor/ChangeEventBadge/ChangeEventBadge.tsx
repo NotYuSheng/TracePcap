@@ -73,39 +73,39 @@ export const ChangeEventBadge = ({
   };
 
   return (
-    <div className="py-2 border-bottom">
+    <div className="py-2 border-b">
       <div
-        className={`d-flex align-items-start gap-3${localReviewed ? ' opacity-50' : ''}`}
+        className={`flex items-start gap-4${localReviewed ? ' opacity-50' : ''}`}
         style={{ transition: 'opacity 0.2s' }}
       >
         <i
-          className={`bi ${severityIcon(event.severity)} flex-shrink-0 mt-1`}
+          className={`bi ${severityIcon(event.severity)} shrink-0 mt-1`}
           style={{ color: severityHex(event.severity) }}
         />
-        <div className="flex-grow-1 min-w-0">
-          <div className="text-break" style={{ overflowWrap: 'anywhere' }}>
+        <div className="grow min-w-0">
+          <div className="break-words" style={{ overflowWrap: 'anywhere' }}>
             {describeEvent(event)}
           </div>
           {toSnap && !compact && (
-            <small className="text-muted d-block">
+            <small className="text-muted-foreground block">
               Snapshot {toSnap.snapshotOrder + 1}: {toSnap.fileName}
             </small>
           )}
           {localNotes && !showNotes && (
-            <small className="text-muted fst-italic d-block mt-1">
-              <i className="bi bi-chat-left-text me-1"></i>
+            <small className="text-muted-foreground italic block mt-1">
+              <i className="bi bi-chat-left-text mr-1"></i>
               {localNotes}
             </small>
           )}
         </div>
 
-        <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          {!compact && <small className="text-muted text-nowrap">{formattedTime}</small>}
+        <div className="flex items-center gap-2 shrink-0">
+          {!compact && <small className="text-muted-foreground whitespace-nowrap">{formattedTime}</small>}
           <IconTooltip text={showNotes ? 'Hide notes' : localNotes ? 'Edit notes' : 'Add notes'}>
             <Button
               variant="link"
               size="sm"
-              className="p-0 text-muted"
+              className="p-0 text-muted-foreground"
               aria-label={showNotes ? 'Hide notes' : localNotes ? 'Edit notes' : 'Add notes'}
               onClick={() => {
                 setShowNotes(v => !v);
@@ -131,7 +131,7 @@ export const ChangeEventBadge = ({
       </div>
       {/* The notes editor gets the row's full width, not the text column beside the buttons. */}
       {showNotes && (
-        <div className="mt-2 ms-4">
+        <div className="mt-2 ml-6">
           <Textarea
             rows={2}
             placeholder="Add notes…"
@@ -140,13 +140,13 @@ export const ChangeEventBadge = ({
             autoFocus
           />
           {notesError && (
-            <div className="small text-danger mt-1" role="alert">
+            <div className="text-sm text-destructive mt-1" role="alert">
               {notesError}
             </div>
           )}
-          <div className="d-flex gap-1 mt-1">
+          <div className="flex gap-1 mt-1">
             <Button size="sm" onClick={handleSaveNotes} disabled={saving}>
-              {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+              {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
               Save
             </Button>
             <Button

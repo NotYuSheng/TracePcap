@@ -17,7 +17,7 @@ export const LoadingSpinner = ({
     return (
       <div className="loading-spinner-fullpage">
         <div className={`spinner-border text-primary ${sizeClass}`} role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="sr-only">Loading...</span>
         </div>
         {message && <p className="loading-message">{message}</p>}
       </div>
@@ -27,7 +27,7 @@ export const LoadingSpinner = ({
   return (
     <div className="loading-spinner">
       <div className={`spinner-border text-primary ${sizeClass}`} role="status">
-        <span className="visually-hidden">Loading...</span>
+        <span className="sr-only">Loading...</span>
       </div>
       {message && <p className="loading-message">{message}</p>}
     </div>

@@ -117,7 +117,7 @@ export function StorySummary({
         aria-label="Where the investigation stands"
         aria-busy="true"
       >
-        <p className="story-summary-sentence text-muted mb-0">Checking every category…</p>
+        <p className="story-summary-sentence text-muted-foreground mb-0">Checking every category…</p>
       </section>
     );
   }
@@ -187,7 +187,7 @@ export function StorySummary({
             <Button
               variant="link"
               size="sm"
-              className="ms-auto p-0"
+              className="ml-auto p-0"
               onClick={() => setShowAll(true)}
             >
               Show all {counted.length} →
@@ -331,7 +331,7 @@ export function StorySummary({
           );
         })}
         {cats.some(c => c.axis === 'ACTIVITY') && (
-          <p className="small mb-0" data-testid="story-attack-link">
+          <p className="text-sm mb-0" data-testid="story-attack-link">
             The 14 MITRE ATT&amp;CK tactics, with their techniques and each host&apos;s attack flow,
             are on the <Link to={`/analysis/${fileId}/attack`}>ATT&amp;CK tab</Link>.
           </p>
@@ -371,7 +371,7 @@ function Fold({
       >
         <span className={`story-summary-tag tag-${tag}`}>{count}</span>
         <b>{label}</b>
-        <span className="story-summary-why text-truncate">{summary}</span>
+        <span className="story-summary-why truncate">{summary}</span>
         <i className={`bi bi-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
       </button>
       {open && (

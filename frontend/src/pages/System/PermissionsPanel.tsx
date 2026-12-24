@@ -74,11 +74,11 @@ export function PermissionsPanel() {
     load();
   }, []);
 
-  if (loadError) return <p className="text-danger small">Couldn't load the roles.</p>;
+  if (loadError) return <p className="text-destructive text-sm">Couldn't load the roles.</p>;
   if (!me || !roles) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -171,14 +171,14 @@ export function PermissionsPanel() {
               variant="outline"
               type="button"
               size="sm"
-              className="w-100 mb-3"
+              className="w-full mb-4"
               onClick={() => setForm('new')}
             >
-              <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+              <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
               New role
             </Button>
           )}
-          <p className="small text-muted mb-2">
+          <p className="text-sm text-muted-foreground mb-2">
             What each role may do.{' '}
             {me.authEnabled
               ? 'Who has a role is set in Keycloak.'
@@ -197,10 +197,10 @@ export function PermissionsPanel() {
                   onClick={() => setSelected(r.key)}
                 >
                   <span className="roles-list-name">
-                    <span className="fw-semibold">
+                    <span className="font-semibold">
                       {r.label}
                       {!r.editable && (
-                        <i className="bi bi-lock-fill ms-1 small" aria-label="can't be changed" />
+                        <i className="bi bi-lock-fill ml-1 text-sm" aria-label="can't be changed" />
                       )}
                     </span>
                     {r.description && <span className="roles-list-desc">{r.description}</span>}
@@ -240,23 +240,23 @@ export function PermissionsPanel() {
               </NativeSelect>
             </div>
           )}
-          <p className="small text-muted mt-3 mb-0" data-testid="my-roles">
-            You: <strong className="text-body">{mine.length ? mine.join(', ') : 'no role'}</strong>
+          <p className="text-sm text-muted-foreground mt-4 mb-0" data-testid="my-roles">
+            You: <strong className="text-foreground">{mine.length ? mine.join(', ') : 'no role'}</strong>
           </p>
         </CardContent>
       </Card>
 
       <Card className="roles-detail-card">
         <CardContent>
-          <div className="d-flex align-items-center flex-wrap gap-2">
+          <div className="flex items-center flex-wrap gap-2">
             <h3 className="h5 mb-0">{role.label}</h3>
             <span className="roles-tag">{role.builtIn ? 'built-in' : 'custom'}</span>
-            <span className="small text-muted">
+            <span className="text-sm text-muted-foreground">
               {role.editable
                 ? `${role.permissions.length} of ${total} permissions`
                 : `all ${total} permissions, always`}
             </span>
-            <span className="ms-auto d-flex align-items-center gap-2">
+            <span className="ml-auto flex items-center gap-2">
               {saving && <Spinner animation="border" size="sm" />}
               {canManage && role.editable && (
                 <DropdownMenu>
@@ -280,7 +280,7 @@ export function PermissionsPanel() {
               {canManage && !role.builtIn && (
                 <>
                   <Button variant="outline" type="button" size="sm" onClick={() => setForm('edit')}>
-                    <i className="bi bi-pencil me-1" aria-hidden="true" />
+                    <i className="bi bi-pencil mr-1" aria-hidden="true" />
                     Edit
                   </Button>
                   <Button
@@ -290,14 +290,14 @@ export function PermissionsPanel() {
                     onClick={() => setConfirmDelete(true)}
                     className="text-destructive"
                   >
-                    <i className="bi bi-trash me-1" aria-hidden="true" />
+                    <i className="bi bi-trash mr-1" aria-hidden="true" />
                     Delete role
                   </Button>
                 </>
               )}
             </span>
           </div>
-          {role.description && <p className="small text-muted mt-1 mb-0">{role.description}</p>}
+          {role.description && <p className="text-sm text-muted-foreground mt-1 mb-0">{role.description}</p>}
 
           {me.authEnabled && (
             <div className="roles-keycloak">
@@ -306,7 +306,7 @@ export function PermissionsPanel() {
                 <code className="roles-chip">{role.key}</code> on TracePcap's Keycloak client,{' '}
                 <code>{env.OIDC_CLIENT_ID}</code>
               </div>
-              <div className="text-muted mt-1">
+              <div className="text-muted-foreground mt-1">
                 TracePcap doesn't create it or give it to anyone. In Keycloak:{' '}
                 {!role.builtIn && (
                   <>
@@ -320,12 +320,12 @@ export function PermissionsPanel() {
               <div className="roles-signin mt-2" data-testid="role-signin">
                 {role.lastSignInAt ? (
                   <>
-                    <i className="bi bi-check-circle text-success me-1" aria-hidden="true" />
+                    <i className="bi bi-check-circle text-success mr-1" aria-hidden="true" />
                     Last carried by a sign-in: {signInTime(role.lastSignInAt)}.
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-exclamation-circle text-warning me-1" aria-hidden="true" />
+                    <i className="bi bi-exclamation-circle text-warning mr-1" aria-hidden="true" />
                     No sign-in has carried this role yet.
                     {role.defaultRole &&
                       ' People with no role in Keycloak still get it, as the default.'}
@@ -338,7 +338,7 @@ export function PermissionsPanel() {
                 onClick={copyKey}
               >
                 <i
-                  className={`bi ${copied ? 'bi-check2' : 'bi-clipboard'} me-1`}
+                  className={`bi ${copied ? 'bi-check2' : 'bi-clipboard'} mr-1`}
                   aria-hidden="true"
                 />
                 {copied ? 'Copied' : 'Copy role name'}
@@ -347,19 +347,19 @@ export function PermissionsPanel() {
           )}
 
           {!canManage && (
-            <Alert variant="info" className="py-2 mt-3 mb-0 small" data-testid="permissions-locked">
-              <i className="bi bi-lock me-2" aria-hidden="true" />
+            <Alert variant="info" className="py-2 mt-4 mb-0 text-sm" data-testid="permissions-locked">
+              <i className="bi bi-lock mr-2" aria-hidden="true" />
               {manageReason}
             </Alert>
           )}
           {canManage && !role.editable && (
-            <Alert variant="info" className="py-2 mt-3 mb-0 small">
-              <i className="bi bi-lock me-2" aria-hidden="true" />
+            <Alert variant="info" className="py-2 mt-4 mb-0 text-sm">
+              <i className="bi bi-lock mr-2" aria-hidden="true" />
               The admin role always has every permission, so no one can lock the admins out.
             </Alert>
           )}
           {error && (
-            <Alert variant="danger" className="py-2 mt-3 mb-0">
+            <Alert variant="danger" className="py-2 mt-4 mb-0">
               {error}
             </Alert>
           )}
@@ -382,7 +382,7 @@ export function PermissionsPanel() {
                       />
                       <label htmlFor={id} className="roles-perm-text">
                         <span>{p.label}</span>
-                        <span className="small text-muted d-block">{p.description}</span>
+                        <span className="text-sm text-muted-foreground block">{p.description}</span>
                       </label>
                     </div>
                   );
@@ -416,7 +416,7 @@ export function PermissionsPanel() {
               next request. If that leaves them with no TracePcap role, they get the default role (
               {defaultRole?.label ?? 'none'}).
             </p>
-            <p className="small text-muted mb-0">
+            <p className="text-sm text-muted-foreground mb-0">
               The client role stays in Keycloak; remove it there too if no other app uses it. The
               deletion is recorded in the audit log.
             </p>
@@ -437,7 +437,7 @@ export function PermissionsPanel() {
               disabled={deleting}
               className="text-destructive"
             >
-              {deleting && <Spinner animation="border" size="sm" className="me-1" />}
+              {deleting && <Spinner animation="border" size="sm" className="mr-1" />}
               Delete role
             </Button>
           </DialogFooter>

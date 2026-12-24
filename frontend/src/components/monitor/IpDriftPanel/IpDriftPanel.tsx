@@ -49,7 +49,7 @@ const CLASSIFICATION_HINT =
 function ClassificationInfo() {
   return (
     <i
-      className="bi bi-info-circle ms-1 text-muted"
+      className="bi bi-info-circle ml-1 text-muted-foreground"
       style={{ fontSize: '0.75em', cursor: 'help' }}
       title={CLASSIFICATION_HINT}
       tabIndex={0}
@@ -110,7 +110,7 @@ function IpBadgeGroup({
 
   return (
     <>
-      <div className="d-flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {pageItems.map(item =>
           item.active ? (
             <Button
@@ -240,18 +240,18 @@ function PrivateOverridesSection({
   };
 
   return (
-    <div className="mt-3 pt-2 border-top">
+    <div className="mt-4 pt-2 border-t">
       <button
         type="button"
-        className="btn btn-link btn-sm p-0 text-muted text-decoration-none d-flex align-items-center gap-1"
+        className="btn btn-link btn-sm p-0 text-muted-foreground no-underline flex items-center gap-1"
         style={{ fontSize: '0.8rem' }}
         onClick={() => setOpen(o => !o)}
       >
         <i className={`bi bi-chevron-${open ? 'up' : 'down'}`}></i>
-        <i className="bi bi-sliders ms-1"></i>
+        <i className="bi bi-sliders ml-1"></i>
         Classification overrides
         {customRanges.length > 0 && (
-          <span className="badge bg-secondary ms-1" style={{ fontSize: '0.7rem' }}>
+          <span className="badge bg-secondary ml-1" style={{ fontSize: '0.7rem' }}>
             {customRanges.length}
           </span>
         )}
@@ -259,7 +259,7 @@ function PrivateOverridesSection({
 
       {open && (
         <div className="mt-2" style={{ fontSize: '0.82rem' }}>
-          <p className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
+          <p className="text-muted-foreground mb-2" style={{ fontSize: '0.78rem' }}>
             Force an IP or CIDR to be treated as internal or external, overriding the automatic
             RFC1918 sort (e.g. a public address used by a private terminal, or a private range that
             is actually reached over the internet).
@@ -276,27 +276,27 @@ function PrivateOverridesSection({
               <tbody>
                 {customRanges.map(r => (
                   <tr key={r.id}>
-                    <td className="font-monospace py-1 ps-0">{r.cidr}</td>
+                    <td className="font-mono py-1 pl-0">{r.cidr}</td>
                     <td className="py-1">
                       <span
                         className={`badge ${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`}
                         style={{ fontSize: '0.68rem' }}
                       >
                         <i
-                          className={`bi bi-${r.classification === 'PUBLIC' ? 'globe' : 'house'} me-1`}
+                          className={`bi bi-${r.classification === 'PUBLIC' ? 'globe' : 'house'} mr-1`}
                         ></i>
                         {r.classification === 'PUBLIC' ? 'Public' : 'Private'}
                       </span>
                       {r.scope === 'network' && (
-                        <span className="badge bg-primary ms-1" style={{ fontSize: '0.62rem' }}>
+                        <span className="badge bg-primary ml-1" style={{ fontSize: '0.62rem' }}>
                           {r.overridesDefault ? 'overridden here' : 'this network'}
                         </span>
                       )}
                     </td>
-                    <td className="text-end py-1 pe-0">
+                    <td className="text-right py-1 pr-0">
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 text-danger"
+                        className="btn btn-link btn-sm p-0 text-destructive"
                         onClick={() => handleDelete(r)}
                         aria-label={
                           !networkId || r.scope === 'network'
@@ -312,10 +312,10 @@ function PrivateOverridesSection({
               </tbody>
             </table>
           )}
-          <div className="d-flex gap-2 flex-wrap align-items-center">
+          <div className="flex gap-2 flex-wrap items-center">
             <input
               type="text"
-              className="form-control form-control-sm font-monospace tp-compact-search"
+              className="form-control form-control-sm font-mono tp-compact-search"
               style={{ maxWidth: 160 }}
               placeholder="IP or CIDR"
               value={cidr}
@@ -337,7 +337,7 @@ function PrivateOverridesSection({
             </Button>
           </div>
           {addError && (
-            <div className="text-danger mt-1" style={{ fontSize: '0.78rem' }}>
+            <div className="text-destructive mt-1" style={{ fontSize: '0.78rem' }}>
               {addError}
             </div>
           )}
@@ -438,8 +438,8 @@ export const IpDriftPanel = ({
 
   if (loading) {
     return (
-      <div className="text-muted small text-center py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -454,7 +454,7 @@ export const IpDriftPanel = ({
 
   if (!hasData) {
     return (
-      <div className="text-muted small text-center py-3">
+      <div className="text-muted-foreground text-sm text-center py-4">
         No IP data yet. Add at least one snapshot.
       </div>
     );
@@ -494,7 +494,7 @@ export const IpDriftPanel = ({
     <>
       {/* Search */}
       {hasData && (
-        <div className="mb-3">
+        <div className="mb-4">
           <input
             type="search"
             className="form-control form-control-sm"
@@ -507,15 +507,15 @@ export const IpDriftPanel = ({
       {useSubnetGroups ? (
         <>
           {subnetGroups.map(({ subnet, active, absent }) => (
-            <div key={subnet.cidr} className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-diagram-2 me-1"></i>
+            <div key={subnet.cidr} className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <i className="bi bi-diagram-2 mr-1"></i>
                 {subnet.label ? (
                   <>
-                    {subnet.label} <span className="fw-normal font-monospace">({subnet.cidr})</span>
+                    {subnet.label} <span className="font-normal font-mono">({subnet.cidr})</span>
                   </>
                 ) : (
-                  <span className="font-monospace">{subnet.cidr}</span>
+                  <span className="font-mono">{subnet.cidr}</span>
                 )}
               </small>
               <IpBadgeGroup
@@ -535,9 +535,9 @@ export const IpDriftPanel = ({
           ))}
           {unmatchedActive.filter(ip => isPrivateIp(ip, customRanges)).length > 0 ||
           unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)).length > 0 ? (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-house me-1"></i>Private
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <i className="bi bi-house mr-1"></i>Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -559,9 +559,9 @@ export const IpDriftPanel = ({
           ) : null}
           {unmatchedActive.filter(ip => !isPrivateIp(ip, customRanges)).length > 0 ||
           unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)).length > 0 ? (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-1">
-                <i className="bi bi-globe me-1"></i>Public
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-1">
+                <i className="bi bi-globe mr-1"></i>Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -585,9 +585,9 @@ export const IpDriftPanel = ({
       ) : (
         <>
           {(privateIps.active.length > 0 || privateIps.absent.length > 0) && (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-2">
-                <i className="bi bi-house me-1"></i>Private
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-2">
+                <i className="bi bi-house mr-1"></i>Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -606,9 +606,9 @@ export const IpDriftPanel = ({
             </div>
           )}
           {(publicIps.active.length > 0 || publicIps.absent.length > 0) && (
-            <div className="mb-3">
-              <small className="text-muted fw-semibold d-block mb-2">
-                <i className="bi bi-globe me-1"></i>Public
+            <div className="mb-4">
+              <small className="text-muted-foreground font-semibold block mb-2">
+                <i className="bi bi-globe mr-1"></i>Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -629,8 +629,8 @@ export const IpDriftPanel = ({
         </>
       )}
       {hasAbsent && (
-        <small className="text-muted d-block mt-1">
-          <i className="bi bi-info-circle me-1"></i>
+        <small className="text-muted-foreground block mt-1">
+          <i className="bi bi-info-circle mr-1"></i>
           Struck-through addresses are {describeRule(settings)}; dashed ones are quiet (not in the
           latest capture, but still within this network's rule). Click for details.
         </small>

@@ -118,7 +118,7 @@ export function TrafficCard({
   );
 
   return (
-    <Card className={`mb-3 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
+    <Card className={`mb-4 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
       <CardContent className="pb-0">
         {!compact && <h2 className="traffic-title">Traffic</h2>}
         <div className="traffic-totals">
@@ -160,7 +160,7 @@ export function TrafficCard({
             <Button
               variant="link"
               size="sm"
-              className="ms-auto text-muted"
+              className="ml-auto text-muted-foreground"
               onClick={() => setFullscreen(true)}
               aria-label="Show the matrix full screen"
             >
@@ -173,7 +173,7 @@ export function TrafficCard({
       {view === 'pairs' && (
         <div className="traffic-panel" role="tabpanel">
           {pairs.length === 0 ? (
-            <p className="text-muted small mb-0">No connections shown.</p>
+            <p className="text-muted-foreground text-sm mb-0">No connections shown.</p>
           ) : (
             <ol className="traffic-pairs">
               {pairs.map(p => {
@@ -202,7 +202,7 @@ export function TrafficCard({
               })}
             </ol>
           )}
-          <p className="small text-muted mt-2 mb-0">Click a pair to highlight it in the diagram.</p>
+          <p className="text-sm text-muted-foreground mt-2 mb-0">Click a pair to highlight it in the diagram.</p>
         </div>
       )}
 

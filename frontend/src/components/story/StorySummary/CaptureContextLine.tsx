@@ -31,7 +31,7 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
           <span key={r}> · {r}</span>
         ))}
       </span>
-      <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => setOpen(true)}>
+      <Button variant="link" size="sm" className="p-0 ml-auto" onClick={() => setOpen(true)}>
         Why · change
       </Button>
 
@@ -42,14 +42,14 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
         titleId="capture-context-title"
         wide
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Where a capture was taken decides what it can show: traffic between internal hosts never
           crosses an internet uplink, and a sensor sees only what reaches it. TracePcap infers it
           from who talks to whom and who opens the connections. If you know better, say so: your
           answer replaces the inference, and evidence you add counts toward it.
         </p>
         {!v.label && v.reason && (
-          <p className="small" data-testid="vantage-undetermined">
+          <p className="text-sm" data-testid="vantage-undetermined">
             <b>Not determined:</b> {v.reason}.
           </p>
         )}
@@ -74,18 +74,18 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
           onChanged={onChanged}
         />
 
-        <h6 className="border-bottom pb-1 mb-2">Completeness</h6>
-        <p className="small mb-1">{context.completeness.label}</p>
+        <h6 className="border-b pb-1 mb-2">Completeness</h6>
+        <p className="text-sm mb-1">{context.completeness.label}</p>
         {context.completeness.notes.length > 0 && (
-          <ul className="small text-muted">
+          <ul className="text-sm text-muted-foreground">
             {context.completeness.notes.map(n => (
               <li key={n.kind}>{n.text}</li>
             ))}
           </ul>
         )}
 
-        <h6 className="border-bottom pb-1 mb-2 mt-3">Time span</h6>
-        <p className="small mb-0">{context.timeSpan.label ?? 'Not known yet'}</p>
+        <h6 className="border-b pb-1 mb-2 mt-4">Time span</h6>
+        <p className="text-sm mb-0">{context.timeSpan.label ?? 'Not known yet'}</p>
       </SideDrawer>
     </div>
   );

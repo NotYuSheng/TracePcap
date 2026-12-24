@@ -45,13 +45,13 @@ export function WorthALookCard({
           </p>
         </SourceTag>
       </div>
-      <div className="d-flex flex-column gap-3">
+      <div className="flex flex-col gap-4">
         {groups.map(g => {
           const s = STATUS[g.status];
           return (
             <div key={g.key} data-testid={`worth-${g.key}`}>
-              <div className="d-flex align-items-center gap-2 mb-1">
-                <span className="fw-semibold" style={{ fontSize: '0.85rem' }}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-semibold" style={{ fontSize: '0.85rem' }}>
                   {g.label}
                 </span>
                 <Badge variant={s.bg} style={{ fontSize: 9 }}>
@@ -59,18 +59,18 @@ export function WorthALookCard({
                 </Badge>
               </div>
               <ul
-                className="list-unstyled mb-0 ps-4 d-flex flex-column gap-1"
+                className="list-unstyled mb-0 pl-6 flex flex-col gap-1"
                 style={{ fontSize: '0.8rem' }}
               >
                 {g.leads.map(l => (
                   <li key={l.label}>
                     <Link
                       to={`/analysis/${fileId}/conversations?${l.query}`}
-                      className="fw-semibold text-decoration-none"
+                      className="font-semibold no-underline"
                     >
                       {l.label}
                     </Link>
-                    <span className="text-muted"> — {l.shows}</span>
+                    <span className="text-muted-foreground"> — {l.shows}</span>
                   </li>
                 ))}
               </ul>

@@ -162,9 +162,9 @@ export function CapturePane({
                 onFocus={() => setHoverGone(g.id)}
                 onBlur={() => setHoverGone(h => (h === g.id ? null : h))}
               >
-                <span className="font-monospace">{g.data.ip}</span>
+                <span className="font-mono">{g.data.ip}</span>
                 {g.data.mac && (
-                  <span className="capture-gone-mac font-monospace">{g.data.mac}</span>
+                  <span className="capture-gone-mac font-mono">{g.data.mac}</span>
                 )}
               </button>
             </li>
@@ -179,7 +179,7 @@ export function CapturePane({
       <div className="capture-head">
         <div className="capture-title">
           <h2>{snapshot.fileName}</h2>
-          <span className="text-muted small">
+          <span className="text-muted-foreground text-sm">
             {when(snapshot)} · {previous ? `compared with ${when(previous)}` : 'the baseline'}
           </span>
         </div>
@@ -193,7 +193,7 @@ export function CapturePane({
           >
             <i className="bi bi-chevron-left" aria-hidden="true" />
           </Button>
-          <span className="small text-muted">
+          <span className="text-sm text-muted-foreground">
             {index + 1} of {total}
           </span>
           <Button
@@ -210,7 +210,7 @@ export function CapturePane({
             size="sm"
             onClick={() => navigate(`/analysis/${snapshot.fileId}`)}
           >
-            Open the capture <i className="bi bi-box-arrow-up-right ms-1" aria-hidden="true" />
+            Open the capture <i className="bi bi-box-arrow-up-right ml-1" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -251,7 +251,7 @@ export function CapturePane({
               pageSize={12}
             />
           ) : (
-            <p className="text-muted mb-0">
+            <p className="text-muted-foreground mb-0">
               {previous
                 ? 'Nothing changed since the capture before.'
                 : 'The baseline: later captures are compared with it.'}

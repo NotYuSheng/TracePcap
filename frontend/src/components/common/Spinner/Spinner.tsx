@@ -18,7 +18,7 @@ export function Spinner({ animation = 'border', size, className, style, role, la
   return (
     <span role={role ?? 'status'}>
       <span className={cls} style={style} aria-hidden="true" />
-      <span className="visually-hidden">{label ?? 'Loading…'}</span>
+      <span className="sr-only">{label ?? 'Loading…'}</span>
     </span>
   );
 }

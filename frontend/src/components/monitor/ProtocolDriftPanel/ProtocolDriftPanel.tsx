@@ -73,7 +73,7 @@ function BadgeGroup({
 
   return (
     <>
-      <div className="d-flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {pageItems.map(item =>
           item.active ? (
             <Button
@@ -202,8 +202,8 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
 
   if (loading) {
     return (
-      <div className="text-muted small text-center py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -214,7 +214,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
 
   if (!hasData) {
     return (
-      <div className="text-muted small text-center py-3">
+      <div className="text-muted-foreground text-sm text-center py-4">
         No protocol/app data yet. Add at least one snapshot.
       </div>
     );
@@ -231,7 +231,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
   return (
     <>
       {hasData && (
-        <div className="mb-3">
+        <div className="mb-4">
           <input
             type="search"
             className="form-control form-control-sm"
@@ -242,8 +242,8 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
         </div>
       )}
       {(apps.active.length > 0 || apps.absent.length > 0) && (
-        <div className="mb-3">
-          <small className="text-muted fw-semibold d-block mb-2">Applications</small>
+        <div className="mb-4">
+          <small className="text-muted-foreground font-semibold block mb-2">Applications</small>
           <BadgeGroup
             items={filterItems(apps.active)}
             absentItems={filterAbsent(apps.absent)}
@@ -270,8 +270,8 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
         </div>
       )}
       {(protocols.active.length > 0 || protocols.absent.length > 0) && (
-        <div className="mb-3">
-          <small className="text-muted fw-semibold d-block mb-2">Protocols</small>
+        <div className="mb-4">
+          <small className="text-muted-foreground font-semibold block mb-2">Protocols</small>
           <BadgeGroup
             items={filterItems(protocols.active)}
             absentItems={filterAbsent(protocols.absent)}
@@ -298,8 +298,8 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
         </div>
       )}
       {hasAbsent && (
-        <small className="text-muted d-block mt-1">
-          <i className="bi bi-info-circle me-1"></i>
+        <small className="text-muted-foreground block mt-1">
+          <i className="bi bi-info-circle mr-1"></i>
           Struck-through items are {describeRule(settings)}; dashed ones are quiet (not in the
           latest capture, but still within this network's rule). Click for details.
         </small>

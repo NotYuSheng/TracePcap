@@ -74,8 +74,8 @@ export function UsersPanel() {
 
   return (
     <div>
-      <div className="d-flex align-items-start gap-3 mb-3">
-        <p className="small text-muted mb-0 flex-grow-1">
+      <div className="flex items-start gap-4 mb-4">
+        <p className="text-sm text-muted-foreground mb-0 grow">
           Everyone who has signed in, and the roles their last sign-in carried. Read-only: people,
           groups and who has which role are managed in Keycloak. To give a group a role there, open
           it, then Role mapping › Assign role › Filter by clients, and pick{' '}
@@ -85,9 +85,9 @@ export function UsersPanel() {
           href={keycloakUsersUrl()}
           target="_blank"
           rel="noreferrer"
-          className="btn btn-outline-primary btn-sm text-nowrap"
+          className="btn btn-outline-primary btn-sm whitespace-nowrap"
         >
-          <i className="bi bi-box-arrow-up-right me-1" aria-hidden="true" />
+          <i className="bi bi-box-arrow-up-right mr-1" aria-hidden="true" />
           Open Keycloak
         </a>
       </div>
@@ -95,7 +95,7 @@ export function UsersPanel() {
       {!error && (
         <Input
           type="search"
-          className="h-8 text-sm mb-3"
+          className="h-8 text-sm mb-4"
           style={{ maxWidth: 320 }}
           placeholder="Search by username or name…"
           aria-label="Search users"
@@ -105,19 +105,19 @@ export function UsersPanel() {
       )}
 
       {error && (
-        <Alert variant="info" className="py-2 small">
-          <i className="bi bi-lock me-2" aria-hidden="true" />
+        <Alert variant="info" className="py-2 text-sm">
+          <i className="bi bi-lock mr-2" aria-hidden="true" />
           {error}
         </Alert>
       )}
       {!error && !result && (
-        <div className="text-muted small py-3">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-4">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Loading…
         </div>
       )}
       {result && result.total === 0 && (
-        <p className="small text-muted mb-0">
+        <p className="text-sm text-muted-foreground mb-0">
           {query
             ? 'No one matches.'
             : 'No one has signed in yet. People appear here after their first sign-in.'}
@@ -125,7 +125,7 @@ export function UsersPanel() {
       )}
       {result && result.total > 0 && (
         <>
-          <table className="table table-sm small align-middle mb-0">
+          <table className="table table-sm text-sm align-middle mb-0">
             <thead>
               <tr>
                 <th scope="col">User</th>
@@ -138,34 +138,34 @@ export function UsersPanel() {
               {result.data.map(u => (
                 <tr key={u.username}>
                   <td>
-                    <div className="fw-semibold">{u.username}</div>
-                    {u.displayName && <div className="text-muted">{u.displayName}</div>}
+                    <div className="font-semibold">{u.username}</div>
+                    {u.displayName && <div className="text-muted-foreground">{u.displayName}</div>}
                   </td>
                   <td>
-                    <div className="d-flex flex-wrap gap-1 align-items-center">
+                    <div className="flex flex-wrap gap-1 items-center">
                       {u.roles.map(r => (
                         <span key={r} className="roles-tag">
                           {label(r)}
                         </span>
                       ))}
                       {u.defaultRole && (
-                        <span className="text-muted">(the default: no role in Keycloak)</span>
+                        <span className="text-muted-foreground">(the default: no role in Keycloak)</span>
                       )}
                     </div>
                     {u.unknownRoles.length > 0 && (
-                      <div className="text-warning-emphasis mt-1" data-testid="unknown-roles">
-                        <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+                      <div className="text-amber-700 dark:text-amber-300 mt-1" data-testid="unknown-roles">
+                        <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
                         Also carries {u.unknownRoles.map(r => `“${r}”`).join(', ')}, which TracePcap
                         has no role for, so {u.unknownRoles.length === 1 ? 'it gives' : 'they give'}{' '}
                         nothing.
                       </div>
                     )}
                   </td>
-                  <td className="text-muted text-nowrap">
+                  <td className="text-muted-foreground whitespace-nowrap">
                     {u.permissionCount}
                     {total > 0 && ` of ${total}`} permissions
                   </td>
-                  <td className="text-muted text-nowrap">{signInTime(u.lastSeen)}</td>
+                  <td className="text-muted-foreground whitespace-nowrap">{signInTime(u.lastSeen)}</td>
                 </tr>
               ))}
             </tbody>

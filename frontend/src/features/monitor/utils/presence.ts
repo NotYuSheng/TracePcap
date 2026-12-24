@@ -57,7 +57,7 @@ export function absentBadge(entity: AbsentEntity): { className: string; style: C
     };
   }
   return {
-    className: 'text-decoration-line-through border-0 py-0 px-1',
+    className: 'line-through border-0 py-0 px-1',
     style: { fontSize: '0.75em', opacity: 0.5 },
     title: `No longer seen. Last seen in ${entity.lastSeenFileName}`,
   };

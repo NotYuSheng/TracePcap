@@ -17,8 +17,8 @@ describe('TopTalkersPanel (#429)', () => {
       ],
     });
     render(<TopTalkersPanel networkId="n1" snapshots={snaps} settings={{ inactivityMode: 'SNAPSHOTS', inactivityThreshold: 1, volumeSpikeRatio: 5, volumeSpikeMinBytes: MB }} />);
-    expect(await screen.findByText(/sent 20× its usual/)).toHaveClass('text-danger');
-    expect(screen.getByText(/30× its usual|15.5× its usual/)).not.toHaveClass('text-danger');
+    expect(await screen.findByText(/sent 20× its usual/)).toHaveClass('text-destructive');
+    expect(screen.getByText(/30× its usual|15.5× its usual/)).not.toHaveClass('text-destructive');
     expect(screen.getByText(/no usual yet/)).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith(expect.stringContaining('/snapshots/s2/top-talkers'), expect.anything());
   });

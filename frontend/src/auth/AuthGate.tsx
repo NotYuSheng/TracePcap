@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 function FullScreen({ children }: { children: ReactNode }) {
   return (
     <div
-      className="d-flex flex-column align-items-center justify-content-center gap-3 text-muted"
+      className="flex flex-col items-center justify-center gap-4 text-muted-foreground"
       style={{ minHeight: '100vh' }}
     >
       {children}
@@ -33,7 +33,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (auth.error) {
     return (
       <FullScreen>
-        <p className="mb-0 fw-semibold">Sign-in failed</p>
+        <p className="mb-0 font-semibold">Sign-in failed</p>
         <small>{auth.error.message}</small>
         <Button size="sm" onClick={() => void auth.signinRedirect()}>
           Try again

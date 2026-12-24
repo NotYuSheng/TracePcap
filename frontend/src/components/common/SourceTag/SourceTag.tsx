@@ -48,7 +48,7 @@ export function SourceTag({
         aria-label={`How this is worked out: from ${source}`}
       >
         from {source}
-        <i className="bi bi-info-circle ms-1" aria-hidden="true" />
+        <i className="bi bi-info-circle ml-1" aria-hidden="true" />
       </button>
     </EscapableOverlayTrigger>
   );

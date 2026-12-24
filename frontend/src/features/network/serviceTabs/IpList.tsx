@@ -9,9 +9,9 @@ export function IpList({ ips }: { ips: string[] }) {
   const rest = ips.length - IPS_SHOWN;
   return (
     <>
-      <span className="font-monospace">{shown.join(', ')}</span>
+      <span className="font-mono">{shown.join(', ')}</span>
       {rest > 0 && (
-        <button type="button" className="btn btn-link btn-sm p-0 ms-1 svc-more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <button type="button" className="btn btn-link btn-sm p-0 ml-1 svc-more" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           {open ? 'show fewer' : `+${rest} more`}
         </button>
       )}

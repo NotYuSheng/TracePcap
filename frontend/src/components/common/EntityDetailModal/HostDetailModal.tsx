@@ -92,7 +92,7 @@ export function HostDetailModal({
           className="side-drawer side-drawer-host side-drawer-content"
           aria-describedby={undefined}
         >
-          <div className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
+          <div className="flex items-center gap-2 py-6 justify-center text-muted-foreground">
             <span className="spinner-border spinner-border-sm" aria-hidden="true" />
             Loading {label}…
           </div>

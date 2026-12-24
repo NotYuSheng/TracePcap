@@ -51,16 +51,16 @@ export function NetworkSecretCell({
   if (secrets != null) {
     return (
       <span
-        className="d-inline-flex flex-column gap-1"
+        className="inline-flex flex-col gap-1"
         style={{ minWidth: '16rem' }}
         data-testid="revealed-secrets"
       >
         {secrets.map((s, i) => (
-          <span key={i} className="d-flex flex-wrap align-items-center gap-2 small">
+          <span key={i} className="flex flex-wrap items-center gap-2 text-sm">
             <code className="artifact-secret artifact-secret-wrap">
-              {s.secret === '' ? <em className="text-muted">(empty)</em> : s.secret}
+              {s.secret === '' ? <em className="text-muted-foreground">(empty)</em> : s.secret}
             </code>
-            <span className="text-muted text-nowrap">
+            <span className="text-muted-foreground whitespace-nowrap">
               {s.snapshot?.capturedAt ? formatDate(s.snapshot.capturedAt) : s.snapshot?.fileName}
             </span>
             <OutcomeBadge outcome={s.outcome} />
@@ -69,7 +69,7 @@ export function NetworkSecretCell({
         <Button
           variant="link"
           size="sm"
-          className="p-0 align-self-start"
+          className="p-0 self-start"
           onClick={() => setSecrets(null)}
         >
           Hide
@@ -78,30 +78,30 @@ export function NetworkSecretCell({
     );
   }
   return (
-    <span className="d-inline-flex align-items-center gap-2 text-nowrap">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <span
-        className="font-monospace text-muted"
+        className="font-mono text-muted-foreground"
         aria-label={noun === 'hash' ? 'Hash hidden' : 'Password hidden'}
       >
         {MASK}
       </span>
-      {distinct > 1 && <span className="small text-muted">{formatNumber(distinct)} different</span>}
+      {distinct > 1 && <span className="text-sm text-muted-foreground">{formatNumber(distinct)} different</span>}
       {reveal.allowed ? (
         <Button
           variant="outline"
           size="sm"
-          className="py-0 text-nowrap"
+          className="py-0 whitespace-nowrap"
           disabled={busy}
           onClick={show}
           aria-label={`Reveal the ${noun}s for ${login.username || 'this login'}`}
         >
-          <i className="bi bi-eye me-1" aria-hidden="true" />
+          <i className="bi bi-eye mr-1" aria-hidden="true" />
           Reveal
         </Button>
       ) : (
         <PermissionLock action="REVEAL_CREDENTIALS" />
       )}
-      {error && <span className="small text-danger">{error}</span>}
+      {error && <span className="text-sm text-destructive">{error}</span>}
     </span>
   );
 }

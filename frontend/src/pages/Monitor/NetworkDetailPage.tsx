@@ -113,7 +113,7 @@ export const NetworkDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-screen-xl px-3 py-5 text-center">
+      <div className="mx-auto w-full max-w-screen-xl px-3 py-12 text-center">
         <Spinner animation="border" className="text-primary" />
       </div>
     );
@@ -121,7 +121,7 @@ export const NetworkDetailPage = () => {
 
   if (error || !network) {
     return (
-      <div className="mx-auto w-full max-w-screen-xl px-3 py-4">
+      <div className="mx-auto w-full max-w-screen-xl px-3 py-6">
         <Alert variant="danger">{error ?? 'Network not found.'}</Alert>
         <Button variant="secondary" type="button" onClick={() => navigate('/monitor')}>
           Back to Monitor
@@ -198,7 +198,7 @@ export const NetworkDetailPage = () => {
           <header className="analysis-capture-bar">
             <div className="analysis-capture-id">
               <div className="analysis-capture-crumb">
-                <Link to="/monitor">Monitor</Link> <span className="text-muted">/</span>
+                <Link to="/monitor">Monitor</Link> <span className="text-muted-foreground">/</span>
               </div>
               <h1 className="analysis-capture-name">{network.name}</h1>
               <div className="analysis-capture-facts">
@@ -219,7 +219,7 @@ export const NetworkDetailPage = () => {
                 </button>
               )}
               {lastUpdated && (
-                <small className="text-muted">Updated {formatClock(lastUpdated)}</small>
+                <small className="text-muted-foreground">Updated {formatClock(lastUpdated)}</small>
               )}
               <Button
                 variant="outline"
@@ -236,7 +236,7 @@ export const NetworkDetailPage = () => {
                 size="sm"
                 onClick={() => setShowSettings(true)}
               >
-                <i className="bi bi-gear me-1" aria-hidden="true"></i>Settings
+                <i className="bi bi-gear mr-1" aria-hidden="true"></i>Settings
               </Button>
               <Button
                 type="button"
@@ -244,9 +244,9 @@ export const NetworkDetailPage = () => {
                 onClick={() => setShowAddSnapshot(true)}
                 disabled={!addCaptures.allowed}
               >
-                <i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a capture
+                <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>Add a capture
               </Button>
-              <PermissionLock action="NETWORK_CAPTURES" className="align-self-center" />
+              <PermissionLock action="NETWORK_CAPTURES" className="self-center" />
             </div>
           </header>
           <main
@@ -254,7 +254,7 @@ export const NetworkDetailPage = () => {
             aria-label={railItems.find(i => i.key === section)?.label}
           >
             {section === 'overview' && (
-              <div className="d-flex flex-column gap-4">
+              <div className="flex flex-col gap-6">
                 <div className="network-stats">
                   <div className="network-stat">
                     <div className="network-stat-label">Captures</div>
@@ -289,29 +289,29 @@ export const NetworkDetailPage = () => {
 
                 <Card>
                   <CardContent>
-                    <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
+                    <div className="flex items-baseline gap-2 flex-wrap mb-2">
                       <h2 className="h6 mb-0">What changed in the latest capture</h2>
                       {last && (
-                        <span className="small text-muted">
+                        <span className="text-sm text-muted-foreground">
                           {last.fileName} · {day(last)}
                         </span>
                       )}
                       <button
                         type="button"
-                        className="btn btn-link btn-sm p-0 ms-auto"
+                        className="btn btn-link btn-sm p-0 ml-auto"
                         onClick={() => pick('timeline')}
                       >
                         All changes
                       </button>
                     </div>
                     {snapshots.length < 2 ? (
-                      <p className="small text-muted mb-0">
+                      <p className="text-sm text-muted-foreground mb-0">
                         {snapshots.length === 0
                           ? 'Add a capture of this network. The first one becomes the baseline.'
                           : 'This is the baseline. Add the next capture to see what changed.'}
                       </p>
                     ) : latestChanges.length === 0 ? (
-                      <p className="small text-muted mb-0">
+                      <p className="text-sm text-muted-foreground mb-0">
                         Nothing new to review from this capture.
                       </p>
                     ) : (
@@ -329,14 +329,14 @@ export const NetworkDetailPage = () => {
                   <div className="network-overview-grid">
                     <Card>
                       <CardContent>
-                        <div className="d-flex align-items-baseline gap-2 flex-wrap mb-2">
+                        <div className="flex items-baseline gap-2 flex-wrap mb-2">
                           <h2 className="h6 mb-0">Network map · latest capture</h2>
-                          <span className="small text-muted">
+                          <span className="text-sm text-muted-foreground">
                             {latest.fileName} · {day(latest)}
                           </span>
                           <button
                             type="button"
-                            className="btn btn-link btn-sm p-0 ms-auto"
+                            className="btn btn-link btn-sm p-0 ml-auto"
                             onClick={() => pick('timeline')}
                           >
                             Open in Timeline
@@ -354,7 +354,7 @@ export const NetworkDetailPage = () => {
                     </Card>
                     <Card>
                       <CardContent>
-                        <div className="d-flex align-items-center mb-2">
+                        <div className="flex items-center mb-2">
                           <h2 className="h6 mb-0">Insights</h2>
                           <HelpPopover
                             id="network-insights-info"
@@ -367,8 +367,8 @@ export const NetworkDetailPage = () => {
                               to the configured LLM. It returns a structured narrative explaining
                               observed behaviour in operational context.
                             </p>
-                            <p className="fw-semibold mb-1">Output sections</p>
-                            <ul className="mb-2 ps-3">
+                            <p className="font-semibold mb-1">Output sections</p>
+                            <ul className="mb-2 pl-4">
                               <li className="mb-1">
                                 <strong>Summary</strong> — one-paragraph overview of the period
                               </li>
@@ -386,7 +386,7 @@ export const NetworkDetailPage = () => {
                                 <strong>Recommendations</strong> — suggested follow-up actions
                               </li>
                             </ul>
-                            <p className="mb-0 text-muted fst-italic">
+                            <p className="mb-0 text-muted-foreground italic">
                               Assign device roles and add external events first to get richer, more
                               contextual insights.
                             </p>
@@ -407,7 +407,7 @@ export const NetworkDetailPage = () => {
                 {snapshots.length >= 2 && (
                   <Card>
                     <CardContent>
-                      <h2 className="h6 mb-3">Traffic</h2>
+                      <h2 className="h6 mb-4">Traffic</h2>
                       <SnapshotTrafficChart snapshots={snapshots} />
                     </CardContent>
                   </Card>
@@ -416,7 +416,7 @@ export const NetworkDetailPage = () => {
                 {snapshots.length >= 1 && networkId && (
                   <Card>
                     <CardContent>
-                      <h2 className="h6 mb-3">Top talkers</h2>
+                      <h2 className="h6 mb-4">Top talkers</h2>
                       <TopTalkersPanel
                         networkId={networkId}
                         snapshots={snapshots}
@@ -507,18 +507,18 @@ export const NetworkDetailPage = () => {
         className="network-settings-drawer"
       >
         <section className="network-settings-section">
-          <div className="d-flex align-items-center mb-2">
+          <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Expected state</h3>
             <HelpPopover
               id="baseline-definitions-info"
               title="Baseline Definitions"
               buttonTitle="About baseline definitions"
             >
-              <p className="mb-2 text-muted">
+              <p className="mb-2 text-muted-foreground">
                 Manually declare what is <em>expected</em> on this network. Entries here suppress
                 false-positive change events for known-good devices, bindings, and services.
               </p>
-              <ul className="mb-0 ps-3">
+              <ul className="mb-0 pl-4">
                 <li className="mb-1">
                   <strong>Device (MAC)</strong> — a MAC address that is authorised on the network
                 </li>
@@ -550,7 +550,7 @@ export const NetworkDetailPage = () => {
           />
         </section>
         <section className="network-settings-section">
-          <div className="d-flex align-items-center mb-2">
+          <div className="flex items-center mb-2">
             <h3 className="h6 mb-0">Subnets</h3>
             <HelpPopover
               id="subnet-definitions-info"
@@ -577,8 +577,8 @@ export const NetworkDetailPage = () => {
                 subnet list that shadows the global definitions for that snapshot's change
                 detection. Set them from a capture's <em>Subnets</em> tab in the Timeline.
               </p>
-              <p className="fw-semibold mb-1">Limitations</p>
-              <ul className="mb-0 ps-3">
+              <p className="font-semibold mb-1">Limitations</p>
+              <ul className="mb-0 pl-4">
                 <li className="mb-1">
                   <strong>Prefix range /20–/29 only.</strong> Very large blocks or micro-segments
                   (/30–/32) are outside the search range.
@@ -627,7 +627,7 @@ export const NetworkDetailPage = () => {
               Device labels
             </Button>
           </div>
-          <Label htmlFor="network-refresh" className="small text-muted mt-3 mb-1">
+          <Label htmlFor="network-refresh" className="text-sm text-muted-foreground mt-4 mb-1">
             Refresh this page
           </Label>
           <NativeSelect
@@ -653,7 +653,7 @@ export const NetworkDetailPage = () => {
         titleId="network-notes-title"
         wide
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Free-text notes on this network. Insights read them as context.
         </p>
         <NetworkAnnotationsPanel
@@ -671,7 +671,7 @@ export const NetworkDetailPage = () => {
         titleId="network-events-title"
         wide
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           Real-world events (maintenance windows, incidents, policy changes) to line up with what
           changed. Insights take them into account.
         </p>

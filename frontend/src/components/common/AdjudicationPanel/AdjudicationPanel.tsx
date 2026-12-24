@@ -309,8 +309,8 @@ export function AdjudicationPanel({
   const attributed = (actor: string) => (actor && actor !== 'system' ? actor : 'an analyst');
 
   return (
-    <div className="mb-4">
-      <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center justify-content-between">
+    <div className="mb-6">
+      <h6 className="border-b pb-1 mb-2 flex items-center justify-between">
         <span>{title}</span>
         {!loading && !override && !overriding && (
           <Button
@@ -324,23 +324,23 @@ export function AdjudicationPanel({
             }}
             disabled={locked}
           >
-            <i className="bi bi-pencil me-1" />I disagree
+            <i className="bi bi-pencil mr-1" />I disagree
           </Button>
         )}
       </h6>
       {locked && (
-        <p className="small text-muted mb-2" data-testid="override-locked">
-          <i className="bi bi-lock me-1" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground mb-2" data-testid="override-locked">
+          <i className="bi bi-lock mr-1" aria-hidden="true" />
           You can see this answer and its evidence but not change them.
           <PermissionLock action="OVERRIDE_ANSWERS" />
         </p>
       )}
 
-      {loading && <div className="text-muted small fst-italic">Loading…</div>}
+      {loading && <div className="text-muted-foreground text-sm italic">Loading…</div>}
 
       {actionError && (
-        <Alert variant="danger" className="d-flex align-items-start gap-2 p-2 mb-2 small">
-          <i className="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0" />
+        <Alert variant="danger" className="flex items-start gap-2 p-2 mb-2 text-sm">
+          <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
           <span>{actionError}</span>
         </Alert>
       )}
@@ -370,7 +370,7 @@ export function AdjudicationPanel({
               {verdict.contested && !override ? ' ⚠ contested' : ''}
             </span>
             {!override && verdict.basis === 'MACHINE' && verdict.confidence != null && (
-              <span className="text-muted ms-2" style={{ fontSize: '0.72rem' }}>
+              <span className="text-muted-foreground ml-2" style={{ fontSize: '0.72rem' }}>
                 {verdict.confidence}% confidence
               </span>
             )}
@@ -379,12 +379,12 @@ export function AdjudicationPanel({
           {/* Contested → the analyst validates the discrepancy by confirming a winner. Picking one
               becomes a hard human override, which resolves the label and clears the flag (#499). */}
           {verdict.contested && !override && (
-            <Alert variant="warning" className="p-2 mb-2 small">
+            <Alert variant="warning" className="p-2 mb-2 text-sm">
               <div className="mb-1">
-                <i className="bi bi-exclamation-triangle me-1" />
+                <i className="bi bi-exclamation-triangle mr-1" />
                 <strong>Contested</strong> — the signals disagree. Confirm the correct answer:
               </div>
-              <div className="d-flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {(verdict.candidates && verdict.candidates.length > 0
                   ? verdict.candidates.map(c => c.label)
                   : [verdict.label]
@@ -398,7 +398,7 @@ export function AdjudicationPanel({
                     onClick={() => handleResolve(label)}
                     disabled={busy || locked}
                   >
-                    <i className="bi bi-check2 me-1" />
+                    <i className="bi bi-check2 mr-1" />
                     {label}
                   </Button>
                 ))}
@@ -414,7 +414,7 @@ export function AdjudicationPanel({
                   }}
                   disabled={busy || locked}
                 >
-                  <i className="bi bi-pencil me-1" />
+                  <i className="bi bi-pencil mr-1" />
                   Other…
                 </Button>
               </div>
@@ -424,9 +424,9 @@ export function AdjudicationPanel({
           {/* Stale carried-forward override (#499 monitor mode): the evidence drifted since the
               analyst set this override on a prior snapshot — they should re-validate it. */}
           {override?.staleSince && (
-            <Alert variant="warning" className="p-2 mb-2 small">
+            <Alert variant="warning" className="p-2 mb-2 text-sm">
               <div>
-                <i className="bi bi-exclamation-triangle me-1" />
+                <i className="bi bi-exclamation-triangle mr-1" />
                 <strong>Stale</strong> — evidence changed since this was set
                 {override.staleFields && override.staleFields.length > 0 && (
                   <>: {override.staleFields.join('; ')}</>
@@ -455,7 +455,7 @@ export function AdjudicationPanel({
                 }
                 disabled={busy || locked}
               >
-                <i className="bi bi-check-lg me-1" />
+                <i className="bi bi-check-lg mr-1" />
                 Re-affirm “{override.label}”
               </Button>
             </Alert>
@@ -463,21 +463,21 @@ export function AdjudicationPanel({
 
           {/* Override state + clear */}
           {override && (
-            <Alert variant="info" className="p-2 mb-2 small">
+            <Alert variant="info" className="p-2 mb-2 text-sm">
               <div>
-                <i className="bi bi-person-check me-1" />
+                <i className="bi bi-person-check mr-1" />
                 Overridden by <strong>{attributed(override.actor)}</strong>
                 {override.rationale && <>: {override.rationale}</>}
               </div>
               <Button
                 variant="link"
                 size="sm"
-                className="p-0 mt-1 text-muted"
+                className="p-0 mt-1 text-muted-foreground"
                 style={{ fontSize: '0.72rem' }}
                 onClick={handleClearOverride}
                 disabled={busy || locked}
               >
-                <i className="bi bi-arrow-counterclockwise me-1" />
+                <i className="bi bi-arrow-counterclockwise mr-1" />
                 Revert to machine verdict
               </Button>
             </Alert>
@@ -499,7 +499,7 @@ export function AdjudicationPanel({
                 value={overrideRationale}
                 onChange={e => setOverrideRationale(e.target.value)}
               />
-              <div className="d-flex gap-2">
+              <div className="flex gap-2">
                 <Button
                   size="sm"
                   className="py-0"
@@ -509,12 +509,12 @@ export function AdjudicationPanel({
                 >
                   {busy ? (
                     <>
-                      <Spinner size="sm" className="me-1" />
+                      <Spinner size="sm" className="mr-1" />
                       Saving…
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-floppy me-1" />
+                      <i className="bi bi-floppy mr-1" />
                       Save override
                     </>
                   )}
@@ -536,15 +536,15 @@ export function AdjudicationPanel({
           {/* Why — candidates + reasons */}
           {verdict.candidates && verdict.candidates.length > 0 && (
             <div className="mb-2">
-              <div className="text-muted mb-1" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+              <div className="text-muted-foreground mb-1" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
                 Why
               </div>
               {verdict.candidates.map(c => (
                 <div key={c.label} style={{ fontSize: '0.72rem' }} className="mb-1">
-                  <span className="fw-semibold">{c.label}</span>
-                  <span className="text-muted"> ({c.score})</span>
+                  <span className="font-semibold">{c.label}</span>
+                  <span className="text-muted-foreground"> ({c.score})</span>
                   {(c.reasons?.length ?? 0) > 0 && (
-                    <ul className="mb-0 ps-3 text-muted">
+                    <ul className="mb-0 pl-4 text-muted-foreground">
                       {c.reasons!.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
@@ -558,15 +558,15 @@ export function AdjudicationPanel({
           {/* Evidence trail + add */}
           {allowEvidence && (
             <div>
-              <div className="d-flex align-items-center justify-content-between">
-                <span className="text-muted" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
                   Analyst evidence{evidence.length > 0 ? ` (${evidence.length})` : ''}
                 </span>
                 {!addingEvidence && (
                   <Button
                     variant="link"
                     size="sm"
-                    className="p-0 text-muted"
+                    className="p-0 text-muted-foreground"
                     style={{ fontSize: '0.72rem' }}
                     onClick={() => {
                       setEditingEvidenceId(null);
@@ -577,25 +577,25 @@ export function AdjudicationPanel({
                     }}
                     disabled={locked}
                   >
-                    <i className="bi bi-plus-circle me-1" />
+                    <i className="bi bi-plus-circle mr-1" />
                     Add evidence
                   </Button>
                 )}
               </div>
 
               {evidence.length > 0 ? (
-                <ul className="mb-1 ps-3 text-muted" style={{ fontSize: '0.72rem' }}>
+                <ul className="mb-1 pl-4 text-muted-foreground" style={{ fontSize: '0.72rem' }}>
                   {evidence.map(ev => (
                     <li key={ev.id}>
                       <strong>{ev.label}</strong> (+{ev.weight}) — {ev.reason}
-                      <span className="fst-italic"> · {attributed(ev.actor)}</span>
+                      <span className="italic"> · {attributed(ev.actor)}</span>
                       {ev.actor === me && !locked && (
                         <>
                           {' '}
                           <button
                             type="button"
                             aria-label="Edit evidence"
-                            className="btn btn-link p-0 ms-1 text-muted align-baseline"
+                            className="btn btn-link p-0 ml-1 text-muted-foreground align-baseline"
                             style={{ fontSize: 'inherit' }}
                             onClick={() => handleEditEvidence(ev)}
                           >
@@ -604,7 +604,7 @@ export function AdjudicationPanel({
                           <button
                             type="button"
                             aria-label="Delete evidence"
-                            className="btn btn-link p-0 ms-1 text-muted align-baseline"
+                            className="btn btn-link p-0 ml-1 text-muted-foreground align-baseline"
                             style={{ fontSize: 'inherit' }}
                             onClick={() => handleDeleteEvidence(ev)}
                           >
@@ -616,7 +616,7 @@ export function AdjudicationPanel({
                   ))}
                 </ul>
               ) : (
-                <p className="text-muted fst-italic mb-1" style={{ fontSize: '0.72rem' }}>
+                <p className="text-muted-foreground italic mb-1" style={{ fontSize: '0.72rem' }}>
                   No analyst evidence added.
                 </p>
               )}
@@ -651,12 +651,12 @@ export function AdjudicationPanel({
                 >
                   {busy ? (
                     <>
-                      <Spinner size="sm" className="me-1" />
+                      <Spinner size="sm" className="mr-1" />
                       Saving…
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-check-lg me-1" />
+                      <i className="bi bi-check-lg mr-1" />
                       {editingEvidenceId != null ? 'Save changes' : 'Add evidence'}
                     </>
                   )}
@@ -664,14 +664,14 @@ export function AdjudicationPanel({
               </>
             }
           >
-            <Label className="small mb-1">Supports which label</Label>
+            <Label className="text-sm mb-1">Supports which label</Label>
             <LabelField
               value={evLabel}
               onChange={setEvLabel}
               options={labelOptions}
               placeholder="e.g. SERVER"
             />
-            <Label className="small mb-1">Weight: {evWeight}</Label>
+            <Label className="text-sm mb-1">Weight: {evWeight}</Label>
             <input
               type="range"
               min={1}
@@ -680,12 +680,12 @@ export function AdjudicationPanel({
               onChange={e => setEvWeight(Number(e.target.value))}
               className="form-range mb-1"
             />
-            <div className="text-muted mb-3" style={{ fontSize: '0.7rem' }}>
+            <div className="text-muted-foreground mb-4" style={{ fontSize: '0.7rem' }}>
               Scale it against the scores in “Why” above: a weak or secondhand hint is usually under
               20, a solid single observation (comparable to one machine signal) is around 40–60, and
               70+ should mean you are about as sure as the strongest signal already shown.
             </div>
-            <Label className="small mb-1">Reason (required)</Label>
+            <Label className="text-sm mb-1">Reason (required)</Label>
             <Textarea
               rows={3}
               className="mb-2"
@@ -693,7 +693,7 @@ export function AdjudicationPanel({
               value={evReason}
               onChange={e => setEvReason(e.target.value)}
             />
-            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+            <div className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
               Evidence informs the vote and shows in the trail — it does not override the machine.
               Use “I disagree” to set the answer directly.
             </div>

@@ -78,13 +78,13 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
   const canEdit = capturePerm.allowed;
 
   return (
-    <Card className="mb-4" data-testid="capture-rules-card">
-      <CardContent className="py-3">
-        <div className="d-flex align-items-center gap-2 mb-1">
-          <h6 className="mb-0 me-auto">
-            <i className="bi bi-shield-check me-2" aria-hidden="true" />
+    <Card className="mb-6" data-testid="capture-rules-card">
+      <CardContent className="py-4">
+        <div className="flex items-center gap-2 mb-1">
+          <h6 className="mb-0 mr-auto">
+            <i className="bi bi-shield-check mr-2" aria-hidden="true" />
             Rules for this capture{' '}
-            {rules.length > 0 && <span className="text-muted">({rules.length})</span>}
+            {rules.length > 0 && <span className="text-muted-foreground">({rules.length})</span>}
           </h6>
           <Button
             variant="outline"
@@ -95,24 +95,24 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
               setShowEditor(true);
             }}
           >
-            <i className="bi bi-plus me-1" aria-hidden="true" />
+            <i className="bi bi-plus mr-1" aria-hidden="true" />
             Add rule
           </Button>
         </div>
-        <p className="small text-muted mb-2">
+        <p className="text-sm text-muted-foreground mb-2">
           Flag conversations in this capture only, straight away. Rules for every capture are in{' '}
           <Link to="/settings?tab=rules">Settings › Detection rules</Link>.
           {!canEdit && capturePerm.reason && <> You can't add rules here: {capturePerm.reason}</>}
         </p>
         {error && (
-          <Alert variant="danger" className="py-2 small">
+          <Alert variant="danger" className="py-2 text-sm">
             {error}
           </Alert>
         )}
         {notice && (
           <Alert
             variant="success"
-            className="py-2 small"
+            className="py-2 text-sm"
             dismissible
             onClose={() => setNotice(null)}
           >
@@ -128,9 +128,9 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           onReapplied={onChanged}
         />
         {rules.length > 0 && (
-          <ul className="list-unstyled mb-0 small">
+          <ul className="list-unstyled mb-0 text-sm">
             {rules.map(r => (
-              <li key={r.id} className="d-flex align-items-center gap-2 border-top py-2">
+              <li key={r.id} className="flex items-center gap-2 border-t py-2">
                 <Check
                   type="switch"
                   id={`cap-rule-on-${r.id}`}
@@ -147,9 +147,9 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     )
                   }
                 />
-                <span className="me-auto">
-                  <span className="font-monospace fw-semibold">{r.name}</span>{' '}
-                  <span className="text-muted font-monospace">{describeCriteria(r)}</span>
+                <span className="mr-auto">
+                  <span className="font-mono font-semibold">{r.name}</span>{' '}
+                  <span className="text-muted-foreground font-mono">{describeCriteria(r)}</span>
                 </span>
                 <Button
                   variant="outline"
@@ -162,7 +162,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     setPromoting(r);
                   }}
                 >
-                  <i className="bi bi-arrow-up-circle me-1" aria-hidden="true" />
+                  <i className="bi bi-arrow-up-circle mr-1" aria-hidden="true" />
                   Promote
                 </Button>
                 <Button
@@ -217,9 +217,9 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           <DialogHeader>
             <DialogTitle>Promote to a global rule</DialogTitle>
           </DialogHeader>
-          <div className="small">
+          <div className="text-sm">
             <p>
-              Makes a global copy of <strong className="font-monospace">{promoting?.name}</strong>,
+              Makes a global copy of <strong className="font-mono">{promoting?.name}</strong>,
               so it flags matching conversations in every capture. Other captures show as out of
               date until the rules are re-applied to them.
             </p>
@@ -263,8 +263,8 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
           <DialogHeader>
             <DialogTitle>Delete rule</DialogTitle>
           </DialogHeader>
-          <div className="small">
-            Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
+          <div className="text-sm">
+            Delete <strong className="font-mono">{deleting?.name}</strong>? Its matches in this
             capture go with it. The deletion is recorded in the audit log.
           </div>
           <DialogFooter>

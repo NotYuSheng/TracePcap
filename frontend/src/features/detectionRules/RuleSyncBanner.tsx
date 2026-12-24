@@ -33,31 +33,31 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
   if (changed === 0 && stale === 0) return null;
   const rows = job.reclassified ?? [];
   return (
-    <div className="w-100 mt-1" data-testid="reapply-reclassified">
+    <div className="w-full mt-1" data-testid="reapply-reclassified">
       {changed > 0 && (
         <div>
-          <i className="bi bi-arrow-left-right me-1" aria-hidden="true" />
+          <i className="bi bi-arrow-left-right mr-1" aria-hidden="true" />
           {changed} host{changed === 1 ? '' : 's'} changed device type, from the rules' new votes:
         </div>
       )}
       {rows.length > 0 && (
-        <ul className="mb-1 ps-4">
+        <ul className="mb-1 pl-6">
           {rows.map(r => (
             <li key={`${r.fileId}-${r.ip}`}>
-              <span className="font-monospace">{r.ip}</span>: {r.from} → <strong>{r.to}</strong>
+              <span className="font-mono">{r.ip}</span>: {r.from} → <strong>{r.to}</strong>
               {r.rules.length > 0 && (
-                <span className="text-muted"> (rule {r.rules.join(', ')})</span>
+                <span className="text-muted-foreground"> (rule {r.rules.join(', ')})</span>
               )}
             </li>
           ))}
           {changed > rows.length && (
-            <li className="text-muted">and {changed - rows.length} more</li>
+            <li className="text-muted-foreground">and {changed - rows.length} more</li>
           )}
         </ul>
       )}
       {stale > 0 && (
         <div>
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
           {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with
           the evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review
           them on the host.
@@ -167,7 +167,7 @@ export function RuleSyncBanner({
     <div data-testid="rule-sync-banner">
       {running && job && (
         <Alert variant="info" className="py-2">
-          <div className="small mb-1">{jobLine(job)}</div>
+          <div className="text-sm mb-1">{jobLine(job)}</div>
           <Progress
             value={job.total ? ((job.done + job.failed) / job.total) * 100 : 0}
             className="h-1.5"
@@ -178,9 +178,9 @@ export function RuleSyncBanner({
       {!running && job && (
         <Alert
           variant={job.status === 'DONE' && !job.failed ? 'success' : 'warning'}
-          className="py-2 small d-flex flex-wrap align-items-center gap-2"
+          className="py-2 text-sm flex flex-wrap items-center gap-2"
         >
-          <span className="me-auto">{jobLine(job)}</span>
+          <span className="mr-auto">{jobLine(job)}</span>
           {fileId && job.status === 'DONE' && (
             <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
               Show updated matches
@@ -190,14 +190,14 @@ export function RuleSyncBanner({
         </Alert>
       )}
       {error && (
-        <Alert variant="danger" className="py-2 small">
+        <Alert variant="danger" className="py-2 text-sm">
           {error}
         </Alert>
       )}
       {!running && stale > 0 && (
-        <Alert variant="warning" className="py-2 small d-flex flex-wrap align-items-center gap-2">
-          <span className="me-auto">
-            <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />
+        <Alert variant="warning" className="py-2 text-sm flex flex-wrap items-center gap-2">
+          <span className="mr-auto">
+            <i className="bi bi-arrow-repeat mr-1" aria-hidden="true" />
             {fileId ? (
               <>
                 {stale} detection rule{stale === 1 ? '' : 's'} changed or added since this capture
@@ -220,8 +220,8 @@ export function RuleSyncBanner({
         </Alert>
       )}
       {uncheckable > 0 && (
-        <Alert variant="secondary" className="py-2 small">
-          <i className="bi bi-exclamation-circle me-1" aria-hidden="true" />
+        <Alert variant="secondary" className="py-2 text-sm">
+          <i className="bi bi-exclamation-circle mr-1" aria-hidden="true" />
           {fileId ? (
             <>
               Couldn't re-check <strong>{status.uncheckableRules.join(', ')}</strong>: these rules

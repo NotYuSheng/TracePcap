@@ -33,8 +33,8 @@ const PAGE_SIZE = 25;
 
 const SEVERITY_CLASS: Record<string, string> = {
   critical: 'bg-danger',
-  high: 'bg-warning text-dark',
-  medium: 'bg-info text-dark',
+  high: 'bg-warning text-foreground',
+  medium: 'bg-info text-foreground',
   low: 'bg-secondary',
 };
 
@@ -114,11 +114,11 @@ export function DetectionRulesPanel() {
     }
   };
 
-  if (loadError) return <p className="text-danger small">Couldn't load the detection rules.</p>;
+  if (loadError) return <p className="text-destructive text-sm">Couldn't load the detection rules.</p>;
   if (!rules) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Loading…
       </div>
     );
@@ -126,13 +126,13 @@ export function DetectionRulesPanel() {
 
   return (
     <div>
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         Global rules flag matching conversations in every capture analysed from now on, alongside
         nDPI's built-in risk flags. Every change is recorded in the audit log.
       </p>
       {!allowed && (
         <Alert variant="info" className="py-2" data-testid="rules-locked">
-          <i className="bi bi-lock me-2" aria-hidden="true" />
+          <i className="bi bi-lock mr-2" aria-hidden="true" />
           You can view these rules but not change them: {reason ?? 'only admins can change them.'}
         </Alert>
       )}
@@ -152,7 +152,7 @@ export function DetectionRulesPanel() {
           {notice}
         </Alert>
       )}
-      <div className="d-flex flex-wrap gap-2 mb-3">
+      <div className="flex flex-wrap gap-2 mb-4">
         <Input
           type="search"
           style={{ maxWidth: 320 }}
@@ -165,9 +165,9 @@ export function DetectionRulesPanel() {
           }}
           className="h-8 text-sm"
         />
-        <div className="ms-auto d-flex gap-2">
+        <div className="ml-auto flex gap-2">
           <Button variant="outline" size="sm" onClick={doExport}>
-            <i className="bi bi-download me-1" aria-hidden="true" />
+            <i className="bi bi-download mr-1" aria-hidden="true" />
             Export
           </Button>
           <Button
@@ -176,7 +176,7 @@ export function DetectionRulesPanel() {
             onClick={() => setShowImport(true)}
             disabled={!allowed}
           >
-            <i className="bi bi-upload me-1" aria-hidden="true" />
+            <i className="bi bi-upload mr-1" aria-hidden="true" />
             Import
           </Button>
           <Button
@@ -187,33 +187,33 @@ export function DetectionRulesPanel() {
             }}
             disabled={!allowed}
           >
-            <i className="bi bi-plus me-1" aria-hidden="true" />
+            <i className="bi bi-plus mr-1" aria-hidden="true" />
             Add rule
           </Button>
         </div>
       </div>
 
-      {rules.length === 0 && <p className="small text-muted">No detection rules yet.</p>}
+      {rules.length === 0 && <p className="text-sm text-muted-foreground">No detection rules yet.</p>}
       {rules.length > 0 && filtered.length === 0 && (
-        <p className="small text-muted">No rules match "{search}".</p>
+        <p className="text-sm text-muted-foreground">No rules match "{search}".</p>
       )}
       {shown.length > 0 && (
         <div className="table-responsive">
-          <table className="table table-sm small align-middle">
+          <table className="table table-sm text-sm align-middle">
             <thead>
               <tr>
                 <th scope="col">On</th>
                 <th scope="col">Rule</th>
                 <th scope="col">Matches</th>
                 <th scope="col">Last changed</th>
-                <th scope="col" className="text-end">
-                  <span className="visually-hidden">Actions</span>
+                <th scope="col" className="text-right">
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {shown.map(r => (
-                <tr key={r.id} className={r.enabled ? undefined : 'text-muted'}>
+                <tr key={r.id} className={r.enabled ? undefined : 'text-muted-foreground'}>
                   <td>
                     <Check
                       type="switch"
@@ -225,24 +225,24 @@ export function DetectionRulesPanel() {
                     />
                   </td>
                   <td>
-                    <div className="fw-semibold font-monospace">{r.name}</div>
+                    <div className="font-semibold font-mono">{r.name}</div>
                     <span className={`badge ${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`}>
                       {r.severity}
                     </span>
-                    {r.description && <div className="text-muted">{r.description}</div>}
+                    {r.description && <div className="text-muted-foreground">{r.description}</div>}
                   </td>
-                  <td className="font-monospace">{describeCriteria(r)}</td>
-                  <td className="text-nowrap">
+                  <td className="font-mono">{describeCriteria(r)}</td>
+                  <td className="whitespace-nowrap">
                     {r.updatedBy}
-                    <div className="text-muted">
+                    <div className="text-muted-foreground">
                       {formatDateTime(r.updatedAt)} · v{r.version}
                     </div>
                   </td>
-                  <td className="text-end text-nowrap">
+                  <td className="text-right whitespace-nowrap">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="me-1"
+                      className="mr-1"
                       aria-label={`${allowed ? 'Edit' : 'View'} ${r.name}`}
                       onClick={() => {
                         setEditing(r);
@@ -298,7 +298,7 @@ export function DetectionRulesPanel() {
             <DialogTitle>Delete rule</DialogTitle>
           </DialogHeader>
           <div>
-            Delete <strong className="font-monospace">{deleting?.name}</strong>? It stops flagging
+            Delete <strong className="font-mono">{deleting?.name}</strong>? It stops flagging
             new analyses. To pause it instead, switch it off. The deletion is recorded in the audit
             log.
           </div>
@@ -409,26 +409,26 @@ function ImportRulesModal({
         </>
       }
     >
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         A file exported from TracePcap, or an old{' '}
-        <span className="font-monospace">signatures.yml</span>. Rules are matched to existing ones
+        <span className="font-mono">signatures.yml</span>. Rules are matched to existing ones
         by name. If any rule in the file is invalid, nothing is imported.
       </p>
       {error && (
-        <Alert variant="danger" className="py-2 small">
+        <Alert variant="danger" className="py-2 text-sm">
           {error}
           {problems.length > 0 && (
             <ul className="mb-0 mt-1" data-testid="import-problems">
               {problems.map(([k, v]) => (
                 <li key={k}>
-                  <span className="font-monospace">{k}</span>: {v}
+                  <span className="font-mono">{k}</span>: {v}
                 </li>
               ))}
             </ul>
           )}
         </Alert>
       )}
-      <div className="mb-3">
+      <div className="mb-4">
         <Label htmlFor="rules-file">Rules file</Label>
         <Input
           id="rules-file"
