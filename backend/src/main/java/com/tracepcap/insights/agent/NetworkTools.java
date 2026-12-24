@@ -37,7 +37,8 @@ public class NetworkTools {
 
   /** Capture tools a snapshot drill-down may run: the ones that read one capture's facts. */
   static final Set<String> DRILLABLE =
-      Set.of("get_host", "find_conversations", "ids_alerts", "extracted_files", "dns_lookups", "who_held_address", "get_findings");
+      Set.of("get_host", "find_conversations", "ids_alerts", "extracted_files", "dns_lookups", "who_held_address", "get_findings",
+          "count");
 
   private final NetworkChangeEventRepository changes;
   private final SnapshotService snapshots;

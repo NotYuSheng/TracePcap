@@ -9,7 +9,6 @@ import { ConversationPage } from '@pages/Conversation';
 import { StoryPage } from '@pages/Story';
 import { AttackPage } from '@pages/Attack/AttackPage';
 import { ArtifactsPage } from '@pages/Artifacts';
-import { HuntPage } from '@pages/Hunt';
 import { NetworkDiagramPage } from '@pages/NetworkDiagram';
 import { ComparePage } from '@pages/Compare/ComparePage';
 import { FileTabPage } from '@pages/Analysis/FileTabPage';
@@ -86,10 +85,9 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorBoundary />,
           },
           {
-            // Group, count and pivot over the capture's facts (#1491).
+            // Hunt became the chat's count tool: ask the chat for totals. Old links land on the story.
             path: 'hunt',
-            element: <HuntPage />,
-            errorElement: <RouteErrorBoundary />,
+            element: <Navigate to="../story" replace />,
           },
           {
             // The Files tab moved into Artifacts (#1528). Old links and bookmarks land there.
