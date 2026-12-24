@@ -58,7 +58,7 @@ public interface NetworkSnapshotRepository extends JpaRepository<NetworkSnapshot
   @Query(
       "SELECT s FROM NetworkSnapshotEntity s"
           + " WHERE s.network.id = :networkId"
-          + " ORDER BY s.file.startTime ASC NULLS LAST, s.addedAt ASC")
+          + " ORDER BY COALESCE(s.startTimeOverride, s.file.startTime) ASC NULLS LAST, s.addedAt ASC")
   List<NetworkSnapshotEntity> findOrderedByStartTime(@Param("networkId") UUID networkId);
 
   @Query(

@@ -277,8 +277,8 @@ public class NetworkInsightService {
       snapshots.forEach(s -> {
         sb.append("- ").append(s.getSnapshotOrder() + 1).append(". ")
           .append(s.getFile().getFileName());
-        if (s.getFile().getStartTime() != null) {
-          sb.append(" [").append(s.getFile().getStartTime().format(FMT)).append("]");
+        if (s.effectiveStartTime() != null) {
+          sb.append(" [").append(s.effectiveStartTime().format(FMT)).append("]");
         }
         if (s.getFile().getPacketCount() != null) {
           sb.append(" — ").append(s.getFile().getPacketCount()).append(" packets");

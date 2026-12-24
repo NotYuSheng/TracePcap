@@ -60,12 +60,12 @@ public class SnapshotInsightService {
 
     // External events overlapping the snapshot's capture window (if timestamps available)
     List<NetworkExternalEventEntity> externalEvents;
-    if (snapshot.getFile().getStartTime() != null && snapshot.getFile().getEndTime() != null) {
+    if (snapshot.effectiveStartTime() != null && snapshot.effectiveEndTime() != null) {
       externalEvents = externalEventRepository
           .findByNetworkIdAndEventTimeBetweenOrderByEventTimeAsc(
               networkId,
-              snapshot.getFile().getStartTime(),
-              snapshot.getFile().getEndTime());
+              snapshot.effectiveStartTime(),
+              snapshot.effectiveEndTime());
     } else {
       externalEvents = externalEventRepository.findByNetworkIdOrderByEventTimeDesc(networkId);
     }
@@ -192,8 +192,9 @@ public class SnapshotInsightService {
     sb.append("## Snapshot\n");
     sb.append("File: ").append(snapshot.getFile().getFileName()).append("\n");
     sb.append("Order: ").append(snapshot.getSnapshotOrder() + 1).append("\n");
-    if (snapshot.getFile().getStartTime() != null) {
-      sb.append("Capture start: ").append(snapshot.getFile().getStartTime().format(FMT)).append("\n");
+    if (snapshot.effectiveStartTime() != null) {
+      sb.append("Capture start: ").append(snapshot.effectiveStartTime().format(FMT))
+          .append(snapshot.getStartTimeOverride() != null ? " (set by the analyst)" : "").append("\n");
     }
     if (snapshot.getFile().getEndTime() != null) {
       sb.append("Capture end: ").append(snapshot.getFile().getEndTime().format(FMT)).append("\n");

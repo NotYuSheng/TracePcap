@@ -57,6 +57,26 @@ public class NetworkSnapshotEntity {
   private long editVersion;
 
   @CreationTimestamp
+  /**
+   * The start time an analyst set by hand (#359), UTC; null = the capture's own. Read the start
+   * through {@link #effectiveStartTime()}.
+   */
+  @Column(name = "start_time_override")
+  private LocalDateTime startTimeOverride;
+
+  /** When this capture starts: the analyst's time if set, else its first packet's. */
+  public LocalDateTime effectiveStartTime() {
+    if (startTimeOverride != null) return startTimeOverride;
+    return file == null ? null : file.getStartTime();
+  }
+
+  /** When it ends: its last packet's, moved by as much as an override moved its start. */
+  public LocalDateTime effectiveEndTime() {
+    if (file == null || file.getEndTime() == null) return null;
+    if (startTimeOverride == null || file.getStartTime() == null) return file.getEndTime();
+    return file.getEndTime().plus(java.time.Duration.between(file.getStartTime(), startTimeOverride));
+  }
+
   @Column(name = "added_at", nullable = false, updatable = false)
   private LocalDateTime addedAt;
 }

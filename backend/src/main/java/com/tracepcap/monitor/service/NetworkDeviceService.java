@@ -328,7 +328,7 @@ public class NetworkDeviceService {
         // they have one, and the pair's address isn't a device.
         if (MacKind.of(mac) == MacKind.VIRTUAL_ROUTER) continue;
         Acc a = byMac.computeIfAbsent(mac, Acc::new);
-        a.see(n, fileId, chain.get(i).getFile().getStartTime(), h,
+        a.see(n, fileId, chain.get(i).effectiveStartTime(), h,
             labelByKey.getOrDefault(h.ip(), labelByKey.get("mac:" + mac)));
       }
     }

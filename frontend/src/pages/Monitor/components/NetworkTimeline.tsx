@@ -1,9 +1,10 @@
-import { formatDateTime, toMs } from '@/utils/formatters/time';
+import { formatDateTime, fromZonedInputValue, toMs } from '@/utils/formatters/time';
 
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeList } from '@/components/monitor/ChangeList';
@@ -43,6 +44,8 @@ interface NetworkTimelineProps {
     patch: { reviewed?: boolean; notes?: string | null }
   ) => Promise<void>;
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
+  /** The network's order or changes moved (a capture's time was corrected): reload them. */
+  onTimelineChanged?: () => void;
   onAddNote: () => void;
   onAddEvent: () => void;
   onManage: () => void;
@@ -69,6 +72,7 @@ export function NetworkTimeline({
   annotations,
   onPatchChange,
   onSnapshotUpdated,
+  onTimelineChanged,
   onAddNote,
   onAddEvent,
   onManage,
@@ -80,6 +84,9 @@ export function NetworkTimeline({
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  // A window of days to look at (#359), on the display clock; empty = open-ended.
+  const [fromDay, setFromDay] = useState('');
+  const [toDay, setToDay] = useState('');
   const [page, setPage] = useState(1);
   const [openChanges, setOpenChanges] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
@@ -132,7 +139,11 @@ export function NetworkTimeline({
       return e.kind === 'capture' && (changesBy.get(e.snapshot.id)?.length ?? 0) > 0;
     return e.kind !== 'capture' || (notesBy.get(e.snapshot.id)?.length ?? 0) > 0;
   });
-  const matching = q ? byKind.filter(e => entryText(e).toLowerCase().includes(q)) : byKind;
+  const fromMs = fromDay ? Date.parse(fromZonedInputValue(`${fromDay}T00:00:00`)) : -Infinity;
+  const windowEnd = toDay ? Date.parse(fromZonedInputValue(`${toDay}T23:59:59`)) + 999 : Infinity;
+  const inWindow =
+    fromDay || toDay ? byKind.filter(e => e.at >= fromMs && e.at <= windowEnd) : byKind;
+  const matching = q ? inWindow.filter(e => entryText(e).toLowerCase().includes(q)) : inWindow;
   // Pages and search only once there are enough entries to need them.
   const paged = entries.length > PAGE_SIZE;
   const pages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
@@ -184,6 +195,52 @@ export function NetworkTimeline({
             </Button>
           </div>
         </div>
+        {ordered.length > 1 && (
+          <div className="nt-window flex flex-wrap items-center gap-2 px-3 pt-2 text-sm">
+            <Label htmlFor="nt-from" className="text-muted-foreground">
+              From
+            </Label>
+            <Input
+              id="nt-from"
+              type="date"
+              value={fromDay}
+              max={toDay || undefined}
+              onChange={e => {
+                setFromDay(e.target.value);
+                setPage(1);
+              }}
+              className="h-8 w-auto text-sm"
+            />
+            <Label htmlFor="nt-to" className="text-muted-foreground">
+              to
+            </Label>
+            <Input
+              id="nt-to"
+              type="date"
+              value={toDay}
+              min={fromDay || undefined}
+              onChange={e => {
+                setToDay(e.target.value);
+                setPage(1);
+              }}
+              className="h-8 w-auto text-sm"
+            />
+            {(fromDay || toDay) && (
+              <Button
+                variant="link"
+                size="sm"
+                className="p-0 h-auto"
+                onClick={() => {
+                  setFromDay('');
+                  setToDay('');
+                  setPage(1);
+                }}
+              >
+                Any time
+              </Button>
+            )}
+          </div>
+        )}
         {paged && (
           <div className="nt-search">
             <Input
@@ -328,6 +385,7 @@ export function NetworkTimeline({
           changeEvents={changeEvents}
           onPatchChange={onPatchChange}
           onSnapshotUpdated={onSnapshotUpdated}
+          onTimelineChanged={onTimelineChanged}
         />
       ) : (
         <Card className="nt-map-card">

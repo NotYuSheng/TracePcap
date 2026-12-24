@@ -6,15 +6,23 @@ import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { Textarea } from '@/components/ui/textarea';
 import { SaveIcon } from 'lucide-react';
+import { SnapshotStartTime } from './SnapshotStartTime';
 
 interface Props {
   networkId: string;
   snapshot: NetworkSnapshot;
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
+  /** After the capture's time is corrected: the order and changes may have moved, so reload them. */
+  onTimelineChanged?: () => void;
 }
 
 /** What was happening during this capture, and analyst notes on it: both go to the AI for insights. */
-export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: Props) {
+export function SnapshotContextTab({
+  networkId,
+  snapshot,
+  onSnapshotUpdated,
+  onTimelineChanged,
+}: Props) {
   const [contextDraft, setContextDraft] = useState(snapshot.context ?? '');
   const [notesDraft, setNotesDraft] = useState(snapshot.notes ?? '');
   const [savingContext, setSavingContext] = useState(false);
@@ -42,6 +50,13 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
 
   return (
     <div>
+      {onTimelineChanged && (
+        <SnapshotStartTime
+          networkId={networkId}
+          snapshot={snapshot}
+          onTimelineChanged={onTimelineChanged}
+        />
+      )}
       <p className="text-muted-foreground text-sm mb-4">
         Provide context about this capture — what was happening at the time, what you were testing,
         or any operational notes. This is sent to the AI when generating insights for this snapshot.

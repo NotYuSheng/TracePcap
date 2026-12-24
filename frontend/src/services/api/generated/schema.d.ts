@@ -2608,7 +2608,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List change events, optionally filtered by type and severity */
+        /**
+         * List change events, optionally filtered by type, severity and time
+         * @description from / to (ISO-8601 instants, either optional) keep the changes a capture starting in that window brought (#359), by its start time as set by hand if it was.
+         */
         get: operations["listChanges"];
         put?: never;
         post?: never;
@@ -3075,6 +3078,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/start-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a snapshot's start time by hand
+         * @description For a capture recorded on a wrong clock (#359). The network's captures are put back in time order, and its changes worked out again if that moved any.
+         */
+        put: operations["setStartTime"];
+        post?: never;
+        /** Go back to a snapshot's own start time, from its first packet */
+        delete: operations["clearStartTime"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5962,6 +5986,8 @@ export interface components {
         NetworkSnapshotDto: {
             /** Format: date-time */
             addedAt?: string;
+            /** Format: date-time */
+            capturedStartTime?: string;
             /** Format: int64 */
             changeCount?: number;
             context?: string;
@@ -5988,6 +6014,7 @@ export interface components {
             snapshotOrder?: number;
             /** Format: date-time */
             startTime?: string;
+            startTimeOverridden?: boolean;
             subnetOverrides?: components["schemas"]["SnapshotSubnetOverrideDto"][];
             /** Format: int64 */
             totalBytes?: number;
@@ -6785,6 +6812,10 @@ export interface components {
         StartReapplyRequest: {
             /** Format: uuid */
             fileId?: string;
+        };
+        StartTimeRequest: {
+            /** Format: date-time */
+            startTime: string;
         };
         Step: {
             detail?: string;
@@ -11348,6 +11379,8 @@ export interface operations {
             query?: {
                 changeType?: string;
                 severity?: string;
+                from?: string;
+                to?: string;
             };
             header?: never;
             path: {
@@ -12155,6 +12188,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NetworkInsightDto"];
+                };
+            };
+        };
+    };
+    setStartTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTimeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkSnapshotDto"];
+                };
+            };
+        };
+    };
+    clearStartTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkSnapshotDto"];
                 };
             };
         };

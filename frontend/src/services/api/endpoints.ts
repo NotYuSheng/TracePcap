@@ -270,6 +270,9 @@ export const MONITOR_ENDPOINTS = {
   INSIGHTS_LATEST: (networkId: string) => `/monitor/networks/${networkId}/insights/latest`,
   INSIGHTS_GENERATE: (networkId: string) => `/monitor/networks/${networkId}/insights`,
   INSIGHT_JOBS: (networkId: string) => `/monitor/networks/${networkId}/insight-jobs`,
+  /** A capture's start time set by hand (#359): PUT to set, DELETE to go back to its own. */
+  SNAPSHOT_START_TIME: (networkId: string, snapshotId: string) =>
+    `/monitor/networks/${networkId}/snapshots/${snapshotId}/start-time`,
   SNAPSHOT_PATCH: (networkId: string, snapshotId: string) =>
     `/monitor/networks/${networkId}/snapshots/${snapshotId}`,
   SNAPSHOT_INSIGHT_LATEST: (networkId: string, snapshotId: string) =>
