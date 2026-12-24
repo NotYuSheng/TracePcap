@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CheckedFilter } from '@/features/chat/chatService';
 import { FilterPacketsDrawer } from './FilterPacketsDrawer';
+import { CircleCheckIcon } from 'lucide-react';
 
 /** A display filter the chat checked against this capture: Copy, and Show packets (#1161). */
 export function FilterCard({ fileId, filter }: { fileId: string; filter: CheckedFilter }) {
@@ -22,7 +23,7 @@ export function FilterCard({ fileId, filter }: { fileId: string; filter: Checked
       <code className="chat-filter-expr">{filter.expression}</code>
       <div className="chat-filter-foot">
         <span className="text-muted-foreground text-sm">
-          <i className="bi bi-check-circle mr-1" aria-hidden="true" />
+          <CircleCheckIcon aria-hidden="true" className="mr-1" />
           Valid · {n.toLocaleString()} {n === 1 ? 'packet matches' : 'packets match'}
         </span>
         <Button variant="outline" size="sm" onClick={copy}>

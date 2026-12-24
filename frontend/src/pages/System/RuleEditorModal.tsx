@@ -21,6 +21,7 @@ import {
   type RuleMatch,
   type Severity,
 } from '@/features/detectionRules/detectionRulesService';
+import { PlusIcon, XIcon } from 'lucide-react';
 
 interface RuleEditorModalProps {
   show: boolean;
@@ -376,7 +377,7 @@ export function RuleEditorModal({
                     disabled={saving || readOnly}
                     className="text-destructive"
                   >
-                    <i className="bi bi-x" aria-hidden="true" />
+                    <XIcon aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -427,7 +428,7 @@ export function RuleEditorModal({
                     disabled={saving || readOnly}
                     className="text-destructive"
                   >
-                    <i className="bi bi-x" aria-hidden="true" />
+                    <XIcon aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -442,7 +443,7 @@ export function RuleEditorModal({
               }
               disabled={saving || readOnly}
             >
-              <i className="bi bi-plus mr-1" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" className="mr-1" />
               Bytes or text
             </Button>
             <Button
@@ -458,7 +459,7 @@ export function RuleEditorModal({
               }
               disabled={saving || readOnly}
             >
-              <i className="bi bi-plus mr-1" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" className="mr-1" />
               Regex
             </Button>
           </div>

@@ -20,6 +20,7 @@ import {
   type ReportSection,
 } from './reportSections';
 import './ReportDrawer.css';
+import { FileTextIcon } from 'lucide-react';
 
 interface ReportDrawerProps {
   show: boolean;
@@ -208,7 +209,7 @@ export function ReportDrawer({
             Cancel
           </Button>
           <Button size="sm" onClick={download} disabled={busy || chosen.size === 0}>
-            <i className="bi bi-file-earmark-pdf mr-1" aria-hidden="true" />
+            <FileTextIcon aria-hidden="true" className="mr-1" />
             Download PDF
           </Button>
         </div>

@@ -13,6 +13,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { ScrollableTable } from '@/components/common/ScrollableTable';
 import { parseDateTime } from '@/utils/dateUtils';
+import { InfoIcon, LibraryIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 
 interface ManagePcapsModalProps {
   show: boolean;
@@ -70,7 +71,7 @@ export const ManagePcapsModal = ({
         onHide={handleHide}
         title={
           <>
-            <i className="bi bi-collection mr-2"></i>Manage PCAPs
+            <LibraryIcon className="mr-2" aria-hidden="true" />Manage PCAPs
           </>
         }
         titleId="manage-pcaps-title"
@@ -88,7 +89,7 @@ export const ManagePcapsModal = ({
             {snapshots.length} PCAP{snapshots.length !== 1 ? 's' : ''} in this network
           </span>
           <Button size="sm" onClick={onAddSnapshot}>
-            <i className="bi bi-plus-lg mr-1"></i>Add PCAP
+            <PlusIcon className="mr-1" aria-hidden="true" />Add PCAP
           </Button>
         </div>
 
@@ -99,7 +100,7 @@ export const ManagePcapsModal = ({
         ) : (
           <div className="border rounded overflow-hidden">
             <ScrollableTable maxHeight="50vh">
-              <table className="table table-hover align-middle mb-0">
+              <table className="data-table data-table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th className="text-muted-foreground font-normal" style={{ whiteSpace: 'nowrap' }}>
@@ -134,7 +135,7 @@ export const ManagePcapsModal = ({
                           aria-label={`Remove PCAP ${snap.fileName}`}
                           className="text-destructive"
                         >
-                          <i className="bi bi-trash"></i>
+                          <Trash2Icon aria-hidden="true" />
                         </Button>
                       </td>
                     </tr>
@@ -146,7 +147,7 @@ export const ManagePcapsModal = ({
         )}
 
         <p className="text-muted-foreground text-sm mt-4 mb-0">
-          <i className="bi bi-info-circle mr-1"></i>
+          <InfoIcon className="mr-1" aria-hidden="true" />
           Removing a PCAP only detaches it from this network — the original file is not deleted.
         </p>
       </SideDrawer>
@@ -167,7 +168,7 @@ export const ManagePcapsModal = ({
               this network?
             </p>
             <p className="text-muted-foreground text-sm mb-0">
-              <i className="bi bi-info-circle mr-1"></i>
+              <InfoIcon className="mr-1" aria-hidden="true" />
               This only detaches it from the network — the original file is not deleted.
             </p>
           </div>

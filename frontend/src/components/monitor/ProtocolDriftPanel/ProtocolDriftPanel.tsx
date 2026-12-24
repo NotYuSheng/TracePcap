@@ -9,6 +9,8 @@ import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/mon
 import { EntityDetailModal } from '@components/common/EntityDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type { EntityType } from '@/features/notes/services/entityNotesService';
+import { Input } from '@/components/ui/input';
+import { InfoIcon } from 'lucide-react';
 
 function stringHue(s: string): number {
   let h = 0;
@@ -232,13 +234,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
     <>
       {hasData && (
         <div className="mb-4">
-          <input
-            type="search"
-            className="form-control form-control-sm"
-            placeholder="Search applications & protocols…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <Input type="search" className="h-8 text-sm" placeholder="Search applications & protocols…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
       )}
       {(apps.active.length > 0 || apps.absent.length > 0) && (
@@ -299,7 +295,7 @@ export const ProtocolDriftPanel = ({ snapshots, settings }: ProtocolDriftPanelPr
       )}
       {hasAbsent && (
         <small className="text-muted-foreground block mt-1">
-          <i className="bi bi-info-circle mr-1"></i>
+          <InfoIcon className="mr-1" aria-hidden="true" />
           Struck-through items are {describeRule(settings)}; dashed ones are quiet (not in the
           latest capture, but still within this network's rule). Click for details.
         </small>

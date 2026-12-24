@@ -12,6 +12,9 @@ import {
 import { formatSpan } from '@/utils/formatters';
 import { PlayByControl, type AxisMode } from './PlayByControl';
 import './TimeScrubber.css';
+import { CHECK_SWITCH_CLASS } from '@components/common/Check';
+import { SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const BUCKETS = 120;
 const TICK_MS = 100;
@@ -265,29 +268,29 @@ export function TimeScrubber({
             ))}
           </div>
         </div>
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-animate"
             checked={animate}
             onChange={e => onAnimateChange(e.target.checked)}
           />
-          <label className="form-check-label" htmlFor="ts-animate">
+          <label className="flex items-center gap-2 -label" htmlFor="ts-animate">
             Animate traffic
           </label>
         </div>
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-appear"
             checked={appearWhenSeen}
             onChange={e => onAppearWhenSeenChange(e.target.checked)}
           />
-          <label className="form-check-label" htmlFor="ts-appear">
+          <label className="flex items-center gap-2 -label" htmlFor="ts-appear">
             Nodes appear when first seen
           </label>
           <div className="ts-hint">
@@ -311,16 +314,16 @@ export function TimeScrubber({
             </div>
           </div>
         )}
-        <div className="form-check form-switch ts-setting-row">
+        <div className="flex items-center gap-2 ts-setting-row">
           <input
-            className="form-check-input"
+            className={CHECK_SWITCH_CLASS}
             type="checkbox"
             role="switch"
             id="ts-whole"
             checked={!win}
             onChange={e => (e.target.checked ? showAll() : showWindow())}
           />
-          <label className="form-check-label" htmlFor="ts-whole">
+          <label className="flex items-center gap-2 -label" htmlFor="ts-whole">
             Show the whole capture
           </label>
           <div className="ts-hint">Off goes back to the window you had.</div>
@@ -337,7 +340,7 @@ export function TimeScrubber({
         onClick={() => (playing ? setPlaying(false) : play())}
         aria-label={playing ? 'Pause' : 'Play through the capture'}
       >
-        <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
+        <Icon name={playing ? 'bi-pause-fill' : 'bi-play-fill'} aria-hidden="true" />
       </button>
       <span className="ts-edge-time">{clock(bounds.from, multiDay)}</span>
       <div
@@ -415,12 +418,12 @@ export function TimeScrubber({
           onClick={showAll}
           aria-label="Show the whole capture"
         >
-          <i className="bi bi-x-lg" aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       )}
       <EscapableOverlayTrigger trigger="click" placement="top-end" overlay={settings}>
         <button type="button" className="ts-icon-btn" aria-label="Time axis settings">
-          <i className="bi bi-sliders" aria-hidden="true" />
+          <SlidersHorizontalIcon aria-hidden="true" />
         </button>
       </EscapableOverlayTrigger>
     </div>

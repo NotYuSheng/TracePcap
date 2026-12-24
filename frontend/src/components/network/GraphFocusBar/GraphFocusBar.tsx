@@ -5,6 +5,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import type { GraphNode } from '@/features/network/types';
 import type { GraphFocus } from '@/features/network/services/neighbourhood';
 import { plural } from '@/utils/formatters';
+import { TargetIcon } from 'lucide-react';
 
 interface Props {
   focus: GraphFocus;
@@ -42,7 +43,7 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
       className="graph-focus-bar border rounded p-2 mb-2 text-sm flex flex-wrap items-center gap-2"
       data-testid="graph-focus-bar"
     >
-      <i className="bi bi-bullseye" aria-hidden="true" />
+      <TargetIcon aria-hidden="true" />
       {focus.kind === 'hops' ? (
         <>
           <span>

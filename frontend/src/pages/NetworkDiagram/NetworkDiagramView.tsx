@@ -92,6 +92,7 @@ import { LoadingSpinner } from '@components/common/LoadingSpinner';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import type { NetworkDiagramFilterState, NetworkGraphState } from '@/pages/Analysis/AnalysisPage';
 import type { AnalysisData } from '@/types';
+import { ChartLineIcon, CornerUpLeftIcon, DownloadIcon, ExpandIcon, InfoIcon, LibraryIcon, NetworkIcon, ShieldAlertIcon, SignpostIcon, TagsIcon, TargetIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
 
 /** New devices named in the map's tray; the rest are counted. */
 const NEW_DEVICES_SHOWN = 8;
@@ -890,7 +891,7 @@ export const NetworkDiagramView = ({
       {showTitle && (
         <div className="mb-4">
           <h4 className="mb-0">
-            <i className="bi bi-diagram-3 mr-2"></i>
+            <WorkflowIcon className="mr-2" aria-hidden="true" />
             Network Topology Diagram
           </h4>
         </div>
@@ -899,7 +900,7 @@ export const NetworkDiagramView = ({
       {CONVERSATION_LIMIT_ENABLED &&
         (stats.isLimited ? (
           <Alert variant="warning" className="mb-4">
-            <i className="bi bi-exclamation-triangle mr-2"></i>
+            <TriangleAlertIcon className="mr-2" aria-hidden="true" />
             <strong>Performance limit active:</strong> Showing top{' '}
             {stats.displayedConversations?.toLocaleString()} of{' '}
             {stats.totalConversations?.toLocaleString()} conversations by packet count. Set{' '}
@@ -968,7 +969,7 @@ export const NetworkDiagramView = ({
             onClick={() => setShowSignificanceModal(true)}
             aria-label="How significance is decided"
           >
-            <i className="bi bi-info-circle" aria-hidden="true" />
+            <InfoIcon aria-hidden="true" />
           </Button>
         </div>
       )}
@@ -1039,13 +1040,13 @@ export const NetworkDiagramView = ({
                     className="p-0 text-muted-foreground"
                     onClick={() => setGroupsDialog({})}
                   >
-                    <i className="bi bi-collection mr-1" aria-hidden="true" />
+                    <LibraryIcon aria-hidden="true" className="mr-1" />
                     Groups
                   </Button>
                 )}
                 {layoutType === 'grouped' && mapHistory.length > 0 && (
                   <Button variant="link" size="sm" className="p-0 text-muted-foreground" onClick={undoMapEdit}>
-                    <i className="bi bi-arrow-90deg-left mr-1" aria-hidden="true" />
+                    <CornerUpLeftIcon aria-hidden="true" className="mr-1" />
                     Undo move
                   </Button>
                 )}
@@ -1068,7 +1069,7 @@ export const NetworkDiagramView = ({
                   title="Download the network map as a draw.io diagram"
                   aria-label="Download the network map as a draw.io diagram"
                 >
-                  <i className="bi bi-download" aria-hidden="true" />
+                  <DownloadIcon aria-hidden="true" />
                 </Button>
                 <Button
                   variant="link"
@@ -1077,7 +1078,7 @@ export const NetworkDiagramView = ({
                   onClick={() => setShowLabelModal(true)}
                   title="Customize node labels"
                 >
-                  <i className="bi bi-tags" />
+                  <TagsIcon aria-hidden="true" />
                 </Button>
                 <FullscreenToggle
                   isFullscreen={isFullscreen}
@@ -1257,7 +1258,7 @@ export const NetworkDiagramView = ({
                   setSelectedNode(null);
                 }}
               >
-                <i className="bi bi-bullseye mr-2" aria-hidden="true" />
+                <TargetIcon aria-hidden="true" className="mr-2" />
                 Focus on this host
               </Button>
               {focus?.kind === 'hops' && !focus.ids.includes(selectedNode.id) && (
@@ -1268,7 +1269,7 @@ export const NetworkDiagramView = ({
                     setSelectedNode(null);
                   }}
                 >
-                  <i className="bi bi-arrows-angle-expand mr-2" aria-hidden="true" />
+                  <ExpandIcon aria-hidden="true" className="mr-2" />
                   Expand its neighbours
                 </Button>
               )}
@@ -1282,7 +1283,7 @@ export const NetworkDiagramView = ({
                       setSelectedNode(null);
                     }}
                   >
-                    <i className="bi bi-signpost-split mr-2" aria-hidden="true" />
+                    <SignpostIcon aria-hidden="true" className="mr-2" />
                     Route from the focus to here
                   </Button>
                 )}
@@ -1422,7 +1423,7 @@ export const NetworkDiagramView = ({
               by a significance score and shows only the top-ranked ones. The score is a weighted
               sum of three signals:
             </p>
-            <table className="table table-sm table-bordered mb-4">
+            <table className="data-table data-table-sm data-table-bordered mb-4">
               <thead>
                 <tr>
                   <th>Signal</th>
@@ -1433,14 +1434,14 @@ export const NetworkDiagramView = ({
               <tbody>
                 <tr>
                   <td>
-                    <i className="bi bi-graph-up mr-1 text-primary"></i>Traffic volume
+                    <ChartLineIcon className="mr-1 text-primary" aria-hidden="true" />Traffic volume
                   </td>
                   <td>50%</td>
                   <td>Bytes transferred relative to the busiest node in the capture</td>
                 </tr>
                 <tr>
                   <td>
-                    <i className="bi bi-shield-exclamation mr-1 text-destructive"></i>Risk signals
+                    <ShieldAlertIcon className="mr-1 text-destructive" aria-hidden="true" />Risk signals
                   </td>
                   <td>30%</td>
                   <td>
@@ -1451,7 +1452,7 @@ export const NetworkDiagramView = ({
                 </tr>
                 <tr>
                   <td>
-                    <i className="bi bi-diagram-2 mr-1 text-success"></i>Connectivity
+                    <NetworkIcon className="mr-1 text-success" aria-hidden="true" />Connectivity
                   </td>
                   <td>20%</td>
                   <td>Number of distinct peers relative to the most-connected node</td>

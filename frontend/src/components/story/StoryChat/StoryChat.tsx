@@ -11,6 +11,7 @@ import { ChatToolsPopover } from './ChatToolsPopover';
 import { ChatSteps } from './ChatSteps';
 import { FilterCard } from './FilterCard';
 import './StoryChat.css';
+import { MinusIcon } from 'lucide-react';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -184,7 +185,7 @@ export const StoryChat = ({
             aria-label="Minimise the chat"
             onClick={onClose}
           >
-            <i className="bi bi-dash-lg" aria-hidden="true"></i>
+            <MinusIcon aria-hidden="true" />
           </button>
         )}
       </div>

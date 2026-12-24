@@ -1,7 +1,7 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge, badgeVariants, type BadgeVariant } from '@/components/ui/badge';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -15,6 +15,9 @@ import type {
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import { isActive, type AiJob } from '@/features/aiJobs/aiJobs.types';
 import { AgentInvestigationPanel } from '@components/story/AgentInvestigationPanel/AgentInvestigationPanel';
+import { cn } from '@/lib/utils';
+import { LightbulbIcon, LinkIcon, OctagonAlertIcon, SparklesIcon, SquareCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NetworkInsightsPanelProps {
   insight: NetworkInsight | null;
@@ -105,7 +108,7 @@ export const NetworkInsightsPanel = ({
     <div>
       {!llmAvailable && (
         <Alert variant="warning" className="py-2 text-sm mb-4">
-          <i className="bi bi-exclamation-triangle mr-1" />
+          <TriangleAlertIcon className="mr-1" aria-hidden="true" />
           No LLM server configured. Set <code>LLM_BASE_URL</code> in your environment to enable
           AI-generated insights.
         </Alert>
@@ -113,23 +116,17 @@ export const NetworkInsightsPanel = ({
 
       {/* Controls row */}
       <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
-        <button
-          type="button"
-          className="btn btn-link btn-sm p-0 text-muted-foreground flex items-center gap-1"
-          style={{ fontSize: '0.82rem', textDecoration: 'none' }}
-          onClick={() => setShowOptions(v => !v)}
-        >
-          <i className={`bi bi-gear${showOptions ? '-fill' : ''}`} />
+        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground flex items-center gap-1')} style={{ fontSize: '0.82rem', textDecoration: 'none' }} onClick={() => setShowOptions(v => !v)}>
+          <Icon name={showOptions ? 'gear-fill' : 'gear'} aria-hidden="true" />
           Options
           {(audience !== 'TECHNICAL' || focus !== 'SECURITY') && (
-            <span className="badge bg-primary ml-1" style={{ fontSize: '0.6rem' }}>
+            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')} style={{ fontSize: '0.6rem' }}>
               custom
             </span>
           )}
-          <i
-            className={`bi bi-chevron-${showOptions ? 'up' : 'down'} ml-1`}
-            style={{ fontSize: '0.7rem' }}
-          />
+          <Icon
+            name={showOptions ? 'chevron-up' : 'chevron-down'} className="ml-1"
+            style={{ fontSize: '0.7rem' }} aria-hidden="true" />
         </button>
 
         <Button
@@ -145,7 +142,7 @@ export const NetworkInsightsPanel = ({
             </>
           ) : (
             <>
-              <i className="bi bi-stars mr-1" />
+              <SparklesIcon className="mr-1" aria-hidden="true" />
               {insight ? 'Regenerate' : 'Generate Insights'}
             </>
           )}
@@ -252,7 +249,7 @@ export const NetworkInsightsPanel = ({
 
       {!insight && !generating && (
         <div className="text-center text-muted-foreground py-6">
-          <i className="bi bi-lightbulb display-6 block mb-2 text-muted-foreground" />
+          <LightbulbIcon className="display-6 block mb-2 text-muted-foreground" aria-hidden="true" />
           <p className="mb-1">No insights generated yet.</p>
           <small>
             Click <strong>Generate Insights</strong> to have the AI analyse this network's changes,
@@ -294,7 +291,7 @@ export const NetworkInsightsPanel = ({
           {insight.anomalies && insight.anomalies.length > 0 && (
             <div className="mb-6">
               <h6 className="border-b pb-1 mb-2">
-                <i className="bi bi-exclamation-diamond mr-1" />
+                <OctagonAlertIcon className="mr-1" aria-hidden="true" />
                 Anomalies
               </h6>
               {insight.anomalies.map((a, i) => (
@@ -321,12 +318,12 @@ export const NetworkInsightsPanel = ({
           {insight.correlations && insight.correlations.length > 0 && (
             <div className="mb-6">
               <h6 className="border-b pb-1 mb-2">
-                <i className="bi bi-link-45deg mr-1" />
+                <LinkIcon className="mr-1" aria-hidden="true" />
                 Event Correlations
               </h6>
               <div className="border rounded overflow-hidden">
-                <table className="table table-sm table-hover align-middle mb-0">
-                  <thead className="table-light">
+                <table className="data-table data-table-sm data-table-hover align-middle mb-0">
+                  <thead className="bg-muted/50">
                     <tr>
                       <th className="text-muted-foreground font-normal">External Event</th>
                       <th className="text-muted-foreground font-normal">Network Change</th>
@@ -351,7 +348,7 @@ export const NetworkInsightsPanel = ({
           {insight.recommendations && insight.recommendations.length > 0 && (
             <div className="mb-6">
               <h6 className="border-b pb-1 mb-2">
-                <i className="bi bi-check2-square mr-1" />
+                <SquareCheckIcon className="mr-1" aria-hidden="true" />
                 Recommendations
               </h6>
               <ol className="pl-6 mb-0">
@@ -384,18 +381,12 @@ export const NetworkInsightsPanel = ({
             <span>Generated {formatDateTime(insight.generatedAt)}</span>
             {insight.modelUsed && <span>· {insight.modelUsed}</span>}
             {insight.audience && (
-              <span
-                className="badge bg-muted text-muted-foreground border"
-                style={{ fontSize: '0.65rem', fontWeight: 400 }}
-              >
+              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.65rem', fontWeight: 400 }}>
                 {AUDIENCE_LABELS[insight.audience] ?? insight.audience}
               </span>
             )}
             {insight.focus && (
-              <span
-                className="badge bg-muted text-muted-foreground border"
-                style={{ fontSize: '0.65rem', fontWeight: 400 }}
-              >
+              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.65rem', fontWeight: 400 }}>
                 {FOCUS_LABELS[insight.focus] ?? insight.focus}
               </span>
             )}

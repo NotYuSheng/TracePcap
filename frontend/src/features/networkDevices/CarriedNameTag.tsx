@@ -2,6 +2,9 @@ import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { formatDate } from '@/utils/formatters';
 import type { CarriedName } from './networkDeviceService';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { InfoIcon } from 'lucide-react';
 
 const SOURCE: Record<string, string> = {
   dhcp: 'DHCP',
@@ -61,13 +64,9 @@ export function CarriedNameTag({
         </InfoPopover>
       }
     >
-      <button
-        type="button"
-        className="badge rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 ml-1 align-middle"
-        aria-label={`${name} is carried from snapshot ${carried.snapshot}: where it came from`}
-      >
+      <button type="button" className={cn(badgeVariants({ variant: 'default' }), 'rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 ml-1 align-middle')} aria-label={`${name} is carried from snapshot ${carried.snapshot}: where it came from`}>
         carried
-        <i className="bi bi-info-circle ml-1" aria-hidden="true" />
+        <InfoIcon aria-hidden="true" className="ml-1" />
       </button>
     </EscapableOverlayTrigger>
   );

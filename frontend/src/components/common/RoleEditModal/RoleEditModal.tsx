@@ -13,6 +13,7 @@ import type { EntityType } from '@/features/notes/services/entityNotesService';
 import { aiJobsService } from '@/features/aiJobs/aiJobsService';
 import { useAiJob } from '@/features/aiJobs/useAiJob';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
+import { CheckIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface RoleEditModalProps {
   entityType: EntityType;
@@ -155,7 +156,7 @@ export function RoleEditModal({
                   onClick={dismiss}
                   disabled={saving || !labels.allowed}
                 >
-                  <i className="bi bi-check-lg mr-1" />
+                  <CheckIcon className="mr-1" aria-hidden="true" />
                   Dismiss — still correct
                 </Button>
               )}
@@ -205,7 +206,7 @@ export function RoleEditModal({
           )}
           {error && (
             <Alert variant="warning" className="p-2 mb-2 text-sm flex items-start gap-2">
-              <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+              <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </Alert>
           )}
@@ -238,7 +239,7 @@ export function RoleEditModal({
               </>
             ) : (
               <>
-                <i className="bi bi-stars mr-1" />
+                <SparklesIcon className="mr-1" aria-hidden="true" />
                 Suggest with AI
               </>
             )}

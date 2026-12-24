@@ -16,6 +16,7 @@ import type {
 } from '@/features/insights/types/insights.types';
 import { formatBytes, formatSpan } from '@/utils/formatters';
 import './NetworkTimeline.css';
+import { CalendarDaysIcon, StickyNoteIcon } from 'lucide-react';
 
 type Filter = 'all' | 'changes' | 'captures' | 'notes';
 
@@ -171,11 +172,11 @@ export function NetworkTimeline({
           </div>
           <div className="nt-actions">
             <Button variant="outline" size="sm" onClick={onAddNote}>
-              <i className="bi bi-sticky mr-1" aria-hidden="true" />
+              <StickyNoteIcon aria-hidden="true" className="mr-1" />
               Note
             </Button>
             <Button variant="outline" size="sm" onClick={onAddEvent}>
-              <i className="bi bi-calendar-event mr-1" aria-hidden="true" />
+              <CalendarDaysIcon aria-hidden="true" className="mr-1" />
               Outside event
             </Button>
             <Button variant="link" size="sm" className="p-0" onClick={onManage}>
@@ -265,7 +266,7 @@ export function NetworkTimeline({
                   )}
                   {notes.map(n => (
                     <p key={n.id} className="nt-attached-note">
-                      <i className="bi bi-sticky mr-1" aria-hidden="true" />
+                      <StickyNoteIcon aria-hidden="true" className="mr-1" />
                       {n.body}
                     </p>
                   ))}

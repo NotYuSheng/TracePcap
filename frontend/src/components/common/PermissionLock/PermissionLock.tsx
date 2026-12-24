@@ -4,6 +4,7 @@ import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrig
 import { InfoPopover } from '@components/common/InfoPopover';
 import { asSentence, usePermission } from '@/features/me/useMe';
 import type { PermissionAction } from '@/features/me/meService';
+import { LockIcon } from 'lucide-react';
 
 interface PermissionLockProps {
   action: PermissionAction;
@@ -39,7 +40,7 @@ export function PermissionLock({ action, className }: PermissionLockProps) {
         aria-label={`Why can't I? ${label}`}
         data-testid={`permission-lock-${action}`}
       >
-        <i className="bi bi-lock" aria-hidden="true" />
+        <LockIcon aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );

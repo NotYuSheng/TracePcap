@@ -3,6 +3,7 @@ import type { Conversation } from '@/types';
 import { formatBytes } from '@/utils/formatters';
 import { getAppColor, getTextColor } from '@/utils/appColors';
 import './ConversationListCompact.css';
+import { FlagIcon } from 'lucide-react';
 
 function endpoint(ip: string, port?: number) {
   return (
@@ -51,7 +52,7 @@ export function ConversationListCompact({
                 </span>
                 {flagged && (
                   <span className="ccl-flag">
-                    <i className="bi bi-flag-fill" aria-hidden="true" /> flagged
+                    <FlagIcon aria-hidden="true" /> flagged
                   </span>
                 )}
                 <span className="ccl-size">

@@ -2,6 +2,8 @@ import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { InfoIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /** Collapsible "How network monitoring works" explainer shown atop the detail page. */
 export const MonitorInfoCard = () => {
@@ -27,10 +29,10 @@ export const MonitorInfoCard = () => {
         }}
       >
         <h6 className="mb-0">
-          <i className="bi bi-info-circle mr-2"></i>
+          <InfoIcon className="mr-2" aria-hidden="true" />
           How network monitoring works
         </h6>
-        <i className={`bi bi-chevron-${collapsed ? 'down' : 'up'} text-muted-foreground`}></i>
+        <Icon name={collapsed ? 'chevron-down' : 'chevron-up'} className="text-muted-foreground" aria-hidden="true" />
       </CardHeader>
       {!collapsed && (
         <CardContent className="text-sm text-muted-foreground">

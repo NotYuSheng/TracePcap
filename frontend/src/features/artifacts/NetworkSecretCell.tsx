@@ -9,6 +9,7 @@ import {
   type RevealLoginRequest,
   type RevealedSecretInCapture,
 } from './networkArtifactsService';
+import { EyeIcon } from 'lucide-react';
 
 const MASK = '••••••••';
 
@@ -95,7 +96,7 @@ export function NetworkSecretCell({
           onClick={show}
           aria-label={`Reveal the ${noun}s for ${login.username || 'this login'}`}
         >
-          <i className="bi bi-eye mr-1" aria-hidden="true" />
+          <EyeIcon aria-hidden="true" className="mr-1" />
           Reveal
         </Button>
       ) : (

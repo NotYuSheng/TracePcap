@@ -62,7 +62,7 @@ export function EntityStatsSection({
               </h6>
               <div className="rounded border overflow-hidden">
                 <Table className="mb-0">
-                  <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+                  <TableHeader className="bg-muted/50" style={{ fontSize: '0.8rem' }}>
                     <TableRow>
                       <TableHead>IP Address</TableHead>
                       <TableHead className="text-right">Bytes</TableHead>

@@ -4,7 +4,7 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -40,6 +40,8 @@ import './NetworkDetailPage.css';
 import { NetworkTimeline } from './components/NetworkTimeline';
 import { HelpPopover } from './components/HelpPopover';
 import { NetworkArtifacts } from './components/NetworkArtifacts';
+import { cn } from '@/lib/utils';
+import { PlusIcon, RotateCwIcon, SettingsIcon } from 'lucide-react';
 
 export const NetworkDetailPage = () => {
   const { networkId } = useParams<{ networkId: string }>();
@@ -228,7 +230,7 @@ export const NetworkDetailPage = () => {
                 onClick={() => reload(false)}
                 aria-label="Refresh now"
               >
-                <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <RotateCwIcon aria-hidden="true" />
               </Button>
               <Button
                 variant="outline"
@@ -236,7 +238,7 @@ export const NetworkDetailPage = () => {
                 size="sm"
                 onClick={() => setShowSettings(true)}
               >
-                <i className="bi bi-gear mr-1" aria-hidden="true"></i>Settings
+                <SettingsIcon aria-hidden="true" className="mr-1" />Settings
               </Button>
               <Button
                 type="button"
@@ -244,7 +246,7 @@ export const NetworkDetailPage = () => {
                 onClick={() => setShowAddSnapshot(true)}
                 disabled={!addCaptures.allowed}
               >
-                <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>Add a capture
+                <PlusIcon aria-hidden="true" className="mr-1" />Add a capture
               </Button>
               <PermissionLock action="NETWORK_CAPTURES" className="self-center" />
             </div>
@@ -296,11 +298,7 @@ export const NetworkDetailPage = () => {
                           {last.fileName} · {day(last)}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 ml-auto"
-                        onClick={() => pick('timeline')}
-                      >
+                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => pick('timeline')}>
                         All changes
                       </button>
                     </div>
@@ -334,11 +332,7 @@ export const NetworkDetailPage = () => {
                           <span className="text-sm text-muted-foreground">
                             {latest.fileName} · {day(latest)}
                           </span>
-                          <button
-                            type="button"
-                            className="btn btn-link btn-sm p-0 ml-auto"
-                            onClick={() => pick('timeline')}
-                          >
+                          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => pick('timeline')}>
                             Open in Timeline
                           </button>
                         </div>

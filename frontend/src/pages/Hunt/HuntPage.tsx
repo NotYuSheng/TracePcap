@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -29,6 +29,8 @@ import {
 } from '@/features/hunt/huntService';
 import { errorMessage, fieldErrors } from '@/features/detectionRules/detectionRulesService';
 import { formatBytes, formatNumber } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { BanIcon, BookmarkIcon, FunnelIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 
 const BYTE_MEASURES = new Set(['bytes', 'bytesSent', 'bytesReceived']);
 
@@ -153,7 +155,7 @@ export function HuntPage() {
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowSaved(true)}>
-          <i className="bi bi-bookmark mr-1" aria-hidden="true" />
+          <BookmarkIcon aria-hidden="true" className="mr-1" />
           Saved hunts
         </Button>
       </div>
@@ -328,7 +330,7 @@ export function HuntPage() {
                         setHunt(h => ({ ...h, filters: h.filters.filter((_, j) => j !== i) }))
                       }
                     >
-                      <i className="bi bi-x-lg" aria-hidden="true" />
+                      <XIcon aria-hidden="true" />
                     </Button>
                   </div>
                 );
@@ -344,7 +346,7 @@ export function HuntPage() {
                   }))
                 }
               >
-                <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
+                <PlusIcon aria-hidden="true" className="mr-1" />
                 Add a condition
               </Button>
             </div>
@@ -459,8 +461,8 @@ function HuntTable({
 }) {
   if (result.rows.length === 0) return <p className="text-muted-foreground">Nothing matched.</p>;
   return (
-    <div className="table-responsive">
-      <table className="table table-sm align-middle" data-testid="hunt-results">
+    <div className="overflow-x-auto">
+      <table className="data-table data-table-sm align-middle" data-testid="hunt-results">
         <thead>
           <tr>
             {result.columns.map(c => (
@@ -487,21 +489,11 @@ function HuntTable({
                   <td key={c.key} className="break-words hunt-cell">
                     <span className={v === null ? 'text-muted-foreground' : undefined}>{text}</span>
                     <span className="ml-1 whitespace-nowrap">
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 px-1"
-                        aria-label={`Only ${c.label.toLowerCase()} = ${text}`}
-                        onClick={() => onPivot(c.key, v, true)}
-                      >
-                        <i className="bi bi-funnel" aria-hidden="true" />
+                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1')} aria-label={`Only ${c.label.toLowerCase()} = ${text}`} onClick={() => onPivot(c.key, v, true)}>
+                        <FunnelIcon aria-hidden="true" />
                       </button>
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 px-1 text-destructive"
-                        aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`}
-                        onClick={() => onPivot(c.key, v, false)}
-                      >
-                        <i className="bi bi-slash-circle" aria-hidden="true" />
+                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 px-1 text-destructive')} aria-label={`Exclude ${c.label.toLowerCase()} = ${text}`} onClick={() => onPivot(c.key, v, false)}>
+                        <BanIcon aria-hidden="true" />
                       </button>
                     </span>
                   </td>
@@ -518,8 +510,8 @@ function HuntTable({
       )}
       {result.rows.length > 0 && (
         <div className="text-sm text-muted-foreground">
-          <i className="bi bi-funnel" aria-hidden="true" /> narrows to a value,{' '}
-          <i className="bi bi-slash-circle text-destructive" aria-hidden="true" /> excludes it.
+          <FunnelIcon aria-hidden="true" /> narrows to a value,{' '}
+          <BanIcon aria-hidden="true" className="text-destructive" /> excludes it.
         </div>
       )}
     </div>
@@ -633,7 +625,7 @@ function SavedHuntsDrawer({
                   onClick={() => setDeleting(h)}
                   className="text-destructive"
                 >
-                  <i className="bi bi-trash" aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </li>
             ))}

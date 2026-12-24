@@ -35,6 +35,7 @@ import { IndicatorsDrawer } from '@/features/indicators/IndicatorsDrawer';
 import type { DeviceLink, GraphNode, GraphEdge } from '@/features/network/types';
 import type { AnalysisData } from '@/types';
 import { formatSpan } from '@/utils/formatters';
+import { FileTextIcon, ShieldAlertIcon } from 'lucide-react';
 
 export interface NetworkGraphState {
   filteredNodes: GraphNode[];
@@ -487,7 +488,7 @@ export const AnalysisPage = () => {
                             onClick={() => setShowReport(true)}
                             disabled={!report.allowed}
                           >
-                            <i className="bi bi-file-earmark-pdf mr-2" aria-hidden="true"></i>
+                            <FileTextIcon aria-hidden="true" className="mr-2" />
                             Download report
                           </Button>
                           <Button
@@ -496,7 +497,7 @@ export const AnalysisPage = () => {
                             className="ml-2"
                             onClick={() => setShowIndicators(true)}
                           >
-                            <i className="bi bi-shield-exclamation mr-2" aria-hidden="true"></i>
+                            <ShieldAlertIcon aria-hidden="true" className="mr-2" />
                             Export indicators
                           </Button>
                           <PermissionLock action="DOWNLOAD_REPORT" />

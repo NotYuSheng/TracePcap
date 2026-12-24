@@ -3,8 +3,8 @@ import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrig
 import { InfoPopover as SharedInfoPopover } from '@components/common/InfoPopover';
 import React, { useState, useEffect, useRef } from 'react';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/common/SideDrawer';
 import type {
@@ -28,6 +28,9 @@ import {
 import { getProtocolColor } from '@/features/network/constants';
 import { deviceTypeLabel, deviceTypeColor } from '@/utils/deviceType';
 import './ConversationFilterPanel.css';
+import { cn } from '@/lib/utils';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import { CircleArrowRightIcon, FlagIcon, FunnelIcon, InfoIcon, SearchIcon, XIcon } from 'lucide-react';
 
 interface ProtocolStat {
   protocol: string;
@@ -86,7 +89,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
         style={{ lineHeight: 1 }}
         aria-label={`About ${title}`}
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
+        <InfoIcon style={{ fontSize: '0.8rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -122,7 +125,7 @@ function AttackFilterInfo() {
         style={{ lineHeight: 1 }}
         aria-label="About MITRE ATT&CK"
       >
-        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.8rem' }} />
+        <InfoIcon aria-hidden="true" style={{ fontSize: '0.8rem' }} />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -240,7 +243,7 @@ export function ConversationFilterPanel({
             aria-pressed={filters.hasRisks}
             onClick={() => onFiltersChange({ hasRisks: !filters.hasRisks })}
           >
-            <i className="bi bi-flag-fill mr-1" aria-hidden="true" />
+            <FlagIcon aria-hidden="true" className="mr-1" />
             Flagged
           </button>
           {apps.slice(0, QUICK_APPS).map(a => (
@@ -260,7 +263,7 @@ export function ConversationFilterPanel({
       {/* Toggle button */}
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={() => setIsOpen(true)} aria-haspopup="dialog">
-          <i className="bi bi-funnel mr-1"></i>
+          <FunnelIcon className="mr-1" aria-hidden="true" />
           More filters
           {activeFilterCount > 0 && (
             <Badge variant="primary" className="ml-2">
@@ -276,15 +279,10 @@ export function ConversationFilterPanel({
             variant="light"
             className="border inline-flex items-center gap-1 font-mono"
           >
-            <i className="bi bi-arrow-right-circle" aria-hidden="true"></i>
+            <CircleArrowRightIcon aria-hidden="true" />
             {filters.srcIp || 'any'} → {filters.dstIp || 'any'}
-            <button
-              type="button"
-              className="btn btn-link btn-sm p-0 ml-1 text-muted-foreground"
-              aria-label="Remove source → destination filter"
-              onClick={() => onFiltersChange({ srcIp: '', dstIp: '' })}
-            >
-              <i className="bi bi-x" aria-hidden="true"></i>
+            <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-1 text-muted-foreground')} aria-label="Remove source → destination filter" onClick={() => onFiltersChange({ srcIp: '', dstIp: '' })}>
+              <XIcon aria-hidden="true" />
             </button>
           </Badge>
         )}
@@ -323,9 +321,9 @@ export function ConversationFilterPanel({
                 body="Matches conversations where the source IP, destination IP, or hostname contains this text (case-insensitive)."
               />
             </label>
-            <div className="input-group input-group-sm tp-compact-search">
-              <span className="input-group-text">
-                <i className="bi bi-search"></i>
+            <div className="tp-input-group tp-compact-search">
+              <span className="tp-input-group-text">
+                <SearchIcon aria-hidden="true" />
               </span>
               <Input
                 type="text"
@@ -351,7 +349,7 @@ export function ConversationFilterPanel({
                 body="Filters to conversations where either the source or destination port exactly matches the entered number."
               />
             </label>
-            <div className="input-group input-group-sm tp-compact-search">
+            <div className="tp-input-group tp-compact-search">
               <Input
                 type="text"
                 inputMode="numeric"
@@ -384,9 +382,9 @@ export function ConversationFilterPanel({
                 }
               />
             </label>
-            <div className="input-group input-group-sm tp-compact-search">
-              <span className="input-group-text">
-                <i className="bi bi-search"></i>
+            <div className="tp-input-group tp-compact-search">
+              <span className="tp-input-group-text">
+                <SearchIcon aria-hidden="true" />
               </span>
               <Input
                 type="text"
@@ -404,16 +402,16 @@ export function ConversationFilterPanel({
 
           {/* Security risks toggle */}
           <div className="col-span-12 md:col-span-2 flex items-end">
-            <div className="form-check mb-0">
+            <div className="flex items-center gap-2 mb-0">
               <input
                 type="checkbox"
-                className="form-check-input"
+                className={CHECK_BOX_CLASS}
                 id="hasRisksCheck"
                 checked={filters.hasRisks}
                 onChange={e => onFiltersChange({ hasRisks: e.target.checked })}
               />
               <label
-                className="form-check-label inline-flex items-center whitespace-nowrap"
+                className="flex items-center gap-2 -label inline-flex items-center whitespace-nowrap"
                 style={{ fontSize: '0.8rem' }}
                 htmlFor="hasRisksCheck"
               >
@@ -447,15 +445,9 @@ export function ConversationFilterPanel({
                   const isActive = filters.protocols.includes(protocol);
                   const bg = getProtocolColor(protocol);
                   return (
-                    <button
-                      key={protocol}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={protocol} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('protocols', protocol, filters.protocols)}
-                    >
+                      } onClick={() => toggle('protocols', protocol, filters.protocols)}>
                       {protocol}
                       <FilterPillCount n={countOf('protocols', protocol)} />
                     </button>
@@ -485,15 +477,9 @@ export function ConversationFilterPanel({
                   const isActive = filters.l7Protocols.includes(proto);
                   const bg = getL7ProtocolColor(proto);
                   return (
-                    <button
-                      key={proto}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={proto} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('l7Protocols', proto, filters.l7Protocols)}
-                    >
+                      } onClick={() => toggle('l7Protocols', proto, filters.l7Protocols)}>
                       {proto}
                       <FilterPillCount n={countOf('l7Protocols', proto.toUpperCase())} />
                     </button>
@@ -534,15 +520,9 @@ export function ConversationFilterPanel({
                   const isActive = filters.apps.includes(name);
                   const bg = getAppColor(name);
                   return (
-                    <button
-                      key={name}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={name} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('apps', name, filters.apps)}
-                    >
+                      } onClick={() => toggle('apps', name, filters.apps)}>
                       {name}
                       <FilterPillCount n={countOf('apps', name)} />
                     </button>
@@ -572,15 +552,9 @@ export function ConversationFilterPanel({
                   const isActive = filters.categories.includes(category);
                   const bg = getCategoryColor(category);
                   return (
-                    <button
-                      key={category}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={category} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('categories', category, filters.categories)}
-                    >
+                      } onClick={() => toggle('categories', category, filters.categories)}>
                       {category}
                       <FilterPillCount n={countOf('categories', category)} />
                     </button>
@@ -611,17 +585,11 @@ export function ConversationFilterPanel({
                   const active = filters.outcomes ?? [];
                   const isActive = active.includes(o);
                   return (
-                    <button
-                      key={o}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      aria-pressed={isActive}
-                      onClick={() =>
+                    <button key={o} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} aria-pressed={isActive} onClick={() =>
                         onFiltersChange({
                           outcomes: isActive ? active.filter(x => x !== o) : [...active, o],
                         })
-                      }
-                    >
+                      }>
                       {CONNECTION_OUTCOME_LABELS[o]}
                       <FilterPillCount n={countOf('outcomes', o)} />
                     </button>
@@ -645,12 +613,7 @@ export function ConversationFilterPanel({
                 }
               />
               <div className="flex flex-wrap gap-1">
-                <button
-                  type="button"
-                  className={`badge rounded-full border-0 filter-pill ${filters.fragmented ? 'active' : ''}`}
-                  aria-pressed={!!filters.fragmented}
-                  onClick={() => onFiltersChange({ fragmented: !filters.fragmented })}
-                >
+                <button type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${filters.fragmented ? 'active' : ''}`)} aria-pressed={!!filters.fragmented} onClick={() => onFiltersChange({ fragmented: !filters.fragmented })}>
                   Fragmented
                   <FilterPillCount n={facetCounts?.fragmented ?? 0} />
                 </button>
@@ -678,15 +641,9 @@ export function ConversationFilterPanel({
                   const isActive = filters.fileTypes.includes(ft);
                   const bg = getAppColor(ft);
                   return (
-                    <button
-                      key={ft}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={ft} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('fileTypes', ft, filters.fileTypes)}
-                    >
+                      } onClick={() => toggle('fileTypes', ft, filters.fileTypes)}>
                       {ft}
                       <FilterPillCount n={countOf('fileTypes', ft)} />
                     </button>
@@ -715,17 +672,11 @@ export function ConversationFilterPanel({
                 {riskTypes.map(rt => {
                   const isActive = filters.riskTypes.includes(rt);
                   return (
-                    <button
-                      key={rt}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={
+                    <button key={rt} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={
                         isActive
                           ? { backgroundColor: RISK_BADGE.bg, color: RISK_BADGE.text }
                           : undefined
-                      }
-                      onClick={() => toggle('riskTypes', rt, filters.riskTypes)}
-                    >
+                      } onClick={() => toggle('riskTypes', rt, filters.riskTypes)}>
                       {rt.replace(/_/g, ' ')}
                       <FilterPillCount n={countOf('riskTypes', rt)} />
                     </button>
@@ -755,13 +706,7 @@ export function ConversationFilterPanel({
                   const isActive = filters.customSignatures.includes(rule);
                   const { bg, text } = getSeverityColor(signatureSeverities[rule]);
                   return (
-                    <button
-                      key={rule}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`}
-                      style={isActive ? { backgroundColor: bg, color: text } : undefined}
-                      onClick={() => toggle('customSignatures', rule, filters.customSignatures)}
-                    >
+                    <button key={rule} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${isActive ? 'active' : ''}`)} style={isActive ? { backgroundColor: bg, color: text } : undefined} onClick={() => toggle('customSignatures', rule, filters.customSignatures)}>
                       {rule.replace(/_/g, ' ')}
                       <RuleScopeTag scope={signatureScopes[rule]} />
                       <FilterPillCount n={countOf('customSignatures', rule)} />
@@ -802,16 +747,9 @@ export function ConversationFilterPanel({
                     }
                   };
                   return (
-                    <button
-                      key={label}
-                      type="button"
-                      className={`badge border-0 filter-pill ${allSelected ? 'active' : ''}`}
-                      style={allSelected ? { backgroundColor: bg, color: text } : undefined}
-                      onClick={handleClick}
-                      title={
+                    <button key={label} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `border-0 filter-pill ${allSelected ? 'active' : ''}`)} style={allSelected ? { backgroundColor: bg, color: text } : undefined} onClick={handleClick} title={
                         allSelected ? `Deselect all ${label} rules` : `Select all ${label} rules`
-                      }
-                    >
+                      }>
                       {label}
                     </button>
                   );
@@ -836,13 +774,7 @@ export function ConversationFilterPanel({
                 onDeselectAll={() => onFiltersChange({ suricataAlerts: [] })}
               />
               {suricataAlertOptions.length > 8 && (
-                <input
-                  type="text"
-                  className="form-control form-control-sm mb-2"
-                  placeholder="Search IDS alerts…"
-                  value={idsSearch}
-                  onChange={e => setIdsSearch(e.target.value)}
-                />
+                <Input type="text" className="h-8 text-sm mb-2" placeholder="Search IDS alerts…" value={idsSearch} onChange={e => setIdsSearch(e.target.value)} />
               )}
               <div
                 className="flex flex-col gap-1"
@@ -860,7 +792,7 @@ export function ConversationFilterPanel({
                       >
                         <input
                           type="checkbox"
-                          className="form-check-input mt-1 shrink-0"
+                          className={cn(CHECK_BOX_CLASS, 'mt-1 shrink-0')}
                           style={
                             isActive
                               ? { backgroundColor: IDS_BADGE.bg, borderColor: IDS_BADGE.bg }
@@ -922,7 +854,7 @@ export function ConversationFilterPanel({
                     >
                       <input
                         type="checkbox"
-                        className="form-check-input mt-1 shrink-0"
+                        className={cn(CHECK_BOX_CLASS, 'mt-1 shrink-0')}
                         checked={isActive}
                         onChange={() => toggle('attack', o.id, selected)}
                       />
@@ -973,14 +905,7 @@ export function ConversationFilterPanel({
                   .map(([code, name]) => {
                     const selected = (filters.countries ?? []).includes(code);
                     return (
-                      <button
-                        key={code}
-                        type="button"
-                        className={`badge rounded-full border-0 filter-pill ${selected ? 'active' : ''}`}
-                        style={selected ? { backgroundColor: '#0d6efd', color: '#fff' } : undefined}
-                        title={name}
-                        onClick={() => toggle('countries', code, filters.countries ?? [])}
-                      >
+                      <button key={code} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${selected ? 'active' : ''}`)} style={selected ? { backgroundColor: '#0d6efd', color: '#fff' } : undefined} title={name} onClick={() => toggle('countries', code, filters.countries ?? [])}>
                         {countryFlag(code)} {code}
                         <FilterPillCount n={countOf('countries', code)} />
                       </button>
@@ -1010,15 +935,9 @@ export function ConversationFilterPanel({
                   const selected = (filters.deviceTypes ?? []).includes(dt);
                   const bg = deviceTypeColor(dt);
                   return (
-                    <button
-                      key={dt}
-                      type="button"
-                      className={`badge rounded-full border-0 filter-pill ${selected ? 'active' : ''}`}
-                      style={
+                    <button key={dt} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${selected ? 'active' : ''}`)} style={
                         selected ? { backgroundColor: bg, color: getTextColor(bg) } : undefined
-                      }
-                      onClick={() => toggle('deviceTypes', dt, filters.deviceTypes ?? [])}
-                    >
+                      } onClick={() => toggle('deviceTypes', dt, filters.deviceTypes ?? [])}>
                       {deviceTypeLabel(dt)}
                       <FilterPillCount n={countOf('deviceTypes', dt)} />
                     </button>

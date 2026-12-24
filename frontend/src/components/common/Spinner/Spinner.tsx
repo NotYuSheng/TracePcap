@@ -1,4 +1,8 @@
+import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
 interface SpinnerProps {
+  /** `border` spins a ring; `grow` pulses a dot. */
   animation?: 'border' | 'grow';
   size?: 'sm';
   className?: string;
@@ -8,16 +12,36 @@ interface SpinnerProps {
   label?: string;
 }
 
+/**
+ * The app's loading indicator. The graphic is decorative (aria-hidden); the status lives in a
+ * visually hidden label beside it, which is what reaches assistive technology (#723).
+ */
 export function Spinner({ animation = 'border', size, className, style, role, label }: SpinnerProps) {
-  const sizeClass = size === 'sm' ? `spinner-${animation}-sm` : '';
-  const cls = [`spinner-${animation}`, sizeClass, className].filter(Boolean).join(' ');
-  // The spinner previously set role="status" *and* aria-hidden="true", so it announced nothing —
-  // the role was unreachable and a screen reader got no indication anything was loading (#723).
-  // The graphic itself is decorative, so it stays hidden; the status lives in a visually-hidden
-  // label beside it, which is what actually reaches assistive technology.
+  const graphic =
+    animation === 'grow' ? (
+      <span
+        data-slot="spinner"
+        data-animation="grow"
+        className={cn(
+          'inline-block animate-pulse rounded-full bg-current align-middle',
+          size === 'sm' ? 'size-3' : 'size-6',
+          className
+        )}
+        style={style}
+        aria-hidden="true"
+      />
+    ) : (
+      <Loader2
+        data-slot="spinner"
+        data-animation="border"
+        className={cn('inline-block animate-spin align-middle', size === 'sm' ? 'size-4' : 'size-7', className)}
+        style={style}
+        aria-hidden="true"
+      />
+    );
   return (
-    <span role={role ?? 'status'}>
-      <span className={cls} style={style} aria-hidden="true" />
+    <span role={role ?? 'status'} className="inline-flex items-center">
+      {graphic}
       <span className="sr-only">{label ?? 'Loading…'}</span>
     </span>
   );

@@ -13,6 +13,7 @@ import { aiJobsService } from '@/features/aiJobs/aiJobsService';
 import { useAiJob } from '@/features/aiJobs/useAiJob';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import type { NetworkSnapshot, SubnetOverrideInput } from '@/features/monitor/types/monitor.types';
+import { SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface SubnetSnapshotEditModalProps {
   subnetId: number;
@@ -161,7 +162,7 @@ export function SubnetSnapshotEditModal({
       </p>
       {error && (
         <Alert variant="warning" className="p-2 mb-2 text-sm flex items-start gap-2">
-          <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+          <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </Alert>
       )}
@@ -194,7 +195,7 @@ export function SubnetSnapshotEditModal({
           </>
         ) : (
           <>
-            <i className="bi bi-stars mr-1" />
+            <SparklesIcon className="mr-1" aria-hidden="true" />
             Suggest with AI
           </>
         )}

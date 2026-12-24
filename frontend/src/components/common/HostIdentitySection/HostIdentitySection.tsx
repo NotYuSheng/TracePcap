@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/utils/formatters/time';
 
@@ -30,6 +30,10 @@ import { HostOccupancySection } from '@components/common/HostOccupancySection';
 import { isPrivateIp } from '@/utils/ipClassification';
 import { customPrivateRangeService } from '@/features/cluster/services/customPrivateRangeService';
 import type { CustomPrivateRange } from '@/features/cluster/types/customPrivateRange.types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ArrowLeftRightIcon, InfoIcon, NetworkIcon, SmartphoneIcon, TriangleAlertIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /** Predefined override/evidence label options for the Identity panel (matches NodeDetails). */
 const DEVICE_LABELS = DEVICE_TYPES.filter(t => t !== 'UNKNOWN').map(deviceTypeLabel);
@@ -114,14 +118,10 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
             <span className="text-muted-foreground italic">Unknown</span>
           )}
           {src && (
-            <span
-              className="badge ml-2 align-middle"
-              style={{
+            <span className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2 align-middle')} style={{
                 backgroundColor: ev.geoSource === 'ipinfo' ? '#198754' : '#6c757d',
                 fontSize: '0.65rem',
-              }}
-              title={src.title}
-            >
+              }} title={src.title}>
               {src.label}
             </span>
           )}
@@ -364,7 +364,7 @@ export function HostIdentitySection({
       {reused && (
         <>
           <Alert variant="info" className="py-2 text-sm mb-2" data-testid="host-one-device">
-            <i className="bi bi-phone mr-1" aria-hidden="true" />
+            <SmartphoneIcon aria-hidden="true" className="mr-1" />
             More than one device used {ip} in this capture, in turn or on networks that share its
             range
             {fromGraphNode ? ', so the graph shows each one as its own node' : ''}. The identity,
@@ -401,7 +401,7 @@ export function HostIdentitySection({
           <span className="text-muted-foreground mr-1">Serves</span>
           {orderedServiceRoles(evidence.serviceRoles).map(role => (
             <Badge key={role} variant="light" className="border font-normal">
-              <i className={`bi ${serviceRoleIcon(role)} mr-1`} aria-hidden="true" />
+              <Icon name={serviceRoleIcon(role)} aria-hidden="true" className="mr-1" />
               {serviceRoleLabel(role)}
               <span className="sr-only">: {serviceRoleDetail(role)}</span>
             </Badge>
@@ -423,7 +423,7 @@ export function HostIdentitySection({
       />
       {(evidence.osGuesses ?? []).some(g => g.osClass === '!') && (
         <Alert variant="warning" className="py-2 text-sm mb-4" data-testid="host-os-tool">
-          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />
           Its handshakes look like a tool, not an operating system:{' '}
           <strong>
             {(evidence.osGuesses ?? [])
@@ -438,13 +438,13 @@ export function HostIdentitySection({
       {/* What this "host" is (#918): a shared virtual address, or possibly more than one machine. */}
       {evidence.addressKind === 'VIRTUAL_FAILOVER' && (
         <Alert variant="info" className="py-2 text-sm mb-4" data-testid="host-virtual-address">
-          <i className="bi bi-diagram-2 mr-1" aria-hidden="true" />
+          <NetworkIcon aria-hidden="true" className="mr-1" />
           This is a router failover pair's shared virtual address, not a machine of its own.
         </Alert>
       )}
       {evidence.reclassified && (
         <Alert variant="info" className="py-2 text-sm mb-4" data-testid="host-reclassified">
-          <i className="bi bi-arrow-left-right mr-1" aria-hidden="true" />
+          <ArrowLeftRightIcon aria-hidden="true" className="mr-1" />
           Device type changed by Re-apply on {formatDateTime(evidence.reclassified.at)}
           {evidence.reclassified.by && <> ({evidence.reclassified.by})</>}: it was{' '}
           <strong>{deviceTypeLabel(evidence.reclassified.from as DeviceType)}</strong>
@@ -456,7 +456,7 @@ export function HostIdentitySection({
       )}
       {evidence.identityWarning && (
         <Alert variant="warning" className="py-2 text-sm mb-4" data-testid="host-identity-warning">
-          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />
           {evidence.identityWarning}
           {evidence.ttls && evidence.ttls.length > 1 && (
             <> TTLs seen: {evidence.ttls.join(', ')}.</>
@@ -473,17 +473,11 @@ export function HostIdentitySection({
           <span className="text-muted-foreground font-normal" style={{ fontSize: '0.8rem' }}>
             Evidence weighed
           </span>
-          <button
-            type="button"
-            aria-label="How Identity and this evidence relate"
-            className="btn btn-link p-0 ml-1 text-muted-foreground"
-            style={{ fontSize: '0.8rem', lineHeight: 1 }}
-            onClick={e => {
+          <button type="button" aria-label="How Identity and this evidence relate" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')} style={{ fontSize: '0.8rem', lineHeight: 1 }} onClick={e => {
               e.stopPropagation();
               setEvidenceInfoOpen(true);
-            }}
-          >
-            <i className="bi bi-info-circle" aria-hidden="true" />
+            }}>
+            <InfoIcon aria-hidden="true" />
           </button>
         </h6>
         {AXIS_ORDER.map(key => {
@@ -526,10 +520,7 @@ export function HostIdentitySection({
                 ) : (
                   <span className="text-muted-foreground italic grow">Nothing observed</span>
                 )}
-                <i
-                  className={`bi text-muted-foreground ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`}
-                  aria-hidden="true"
-                />
+                <Icon name={expanded ? 'bi-chevron-up' : 'bi-chevron-down'} aria-hidden="true" className="text-muted-foreground" />
               </div>
               {expanded && (
                 <div
@@ -552,7 +543,7 @@ export function HostIdentitySection({
               className="flex items-start gap-1 mt-2 text-amber-700 dark:text-amber-300"
               style={{ fontSize: '0.72rem' }}
             >
-              <i className="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true" />
+              <TriangleAlertIcon aria-hidden="true" className="mt-1" />
               <span>
                 <strong>Evidence conflicts.</strong> {detail} Worth a look — if the service evidence
                 is right, correct Identity with <em>“I disagree”</em>.

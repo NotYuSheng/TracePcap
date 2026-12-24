@@ -7,6 +7,8 @@ import { describeMoment } from '../services/packetReplay';
 import type { PacketReplay } from '../hooks/usePacketReplay';
 import { PlayByControl, type AxisMode } from './PlayByControl';
 import './TimeScrubber.css';
+import { SkipBackIcon, SkipForwardIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const BUCKETS = 120;
 const SPEEDS = [1, 2, 5, 10, 25];
@@ -128,10 +130,7 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
         disabled={!ready}
         aria-label={replay.playing ? 'Pause' : 'Play packet by packet'}
       >
-        <i
-          className={`bi ${replay.playing ? 'bi-pause-fill' : 'bi-play-fill'}`}
-          aria-hidden="true"
-        />
+        <Icon name={replay.playing ? 'bi-pause-fill' : 'bi-play-fill'} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -140,7 +139,7 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
         disabled={!ready}
         aria-label="Previous moment"
       >
-        <i className="bi bi-skip-start-fill" aria-hidden="true" />
+        <SkipBackIcon aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -149,7 +148,7 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
         disabled={!ready}
         aria-label="Next moment"
       >
-        <i className="bi bi-skip-end-fill" aria-hidden="true" />
+        <SkipForwardIcon aria-hidden="true" />
       </button>
       <div
         ref={chartRef}
@@ -191,7 +190,7 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
       </div>
       <EscapableOverlayTrigger trigger="click" placement="top-end" overlay={settings}>
         <button type="button" className="ts-icon-btn" aria-label="Replay settings">
-          <i className="bi bi-sliders" aria-hidden="true" />
+          <SlidersHorizontalIcon aria-hidden="true" />
         </button>
       </EscapableOverlayTrigger>
     </div>

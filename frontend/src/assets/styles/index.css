@@ -487,3 +487,119 @@ html {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
 }
+
+/*
+ * A plain data table (`<table className="data-table">`): shadcn's table look for the tables written
+ * as raw markup. -sm tightens the cells, -hover tints the row under the pointer, -bordered draws
+ * every cell edge, -borderless none.
+ */
+.data-table {
+  width: 100%;
+  caption-side: bottom;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+.data-table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  padding: 0.5rem 0.625rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  text-align: inherit;
+}
+.data-table > thead > tr > th {
+  font-weight: 500;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.data-table > tbody > tr:last-child > :is(th, td) {
+  border-bottom: 0;
+}
+.data-table.data-table-sm > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  padding: 0.3rem 0.5rem;
+}
+.data-table.data-table-hover > tbody > tr:hover > :is(th, td) {
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+.data-table.data-table-bordered > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  border: 1px solid var(--border);
+}
+.data-table.data-table-borderless > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  border: 0;
+}
+.data-table.data-table-striped > tbody > tr:nth-of-type(odd) > :is(th, td) {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+/* A search box with a leading icon or label joined to it (`tp-input-group` > `tp-input-group-text` + Input). */
+.tp-input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.tp-input-group > * {
+  border-radius: 0;
+}
+.tp-input-group > :first-child {
+  border-top-left-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
+}
+.tp-input-group > :last-child {
+  border-top-right-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+.tp-input-group > :not(:first-child) {
+  margin-left: -1px;
+}
+.tp-input-group > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tp-input-group-text {
+  display: flex;
+  align-items: center;
+  padding: 0 0.625rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border: 1px solid var(--input);
+  white-space: nowrap;
+}
+
+/* A progress bar that's still working: moving stripes (StoryProgress, the analysis loading view). */
+.tp-progress-striped {
+  background-image: linear-gradient(
+    45deg,
+    rgb(255 255 255 / 0.18) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgb(255 255 255 / 0.18) 50%,
+    rgb(255 255 255 / 0.18) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+  animation: tp-progress-stripes 1s linear infinite;
+}
+@keyframes tp-progress-stripes {
+  from {
+    background-position-x: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-progress-striped {
+    animation: none;
+  }
+}
+
+/*
+ * Lucide icons sit in text like the icon font did: 1em square, on the text's baseline. In the base
+ * layer, so a size utility (size-4, Button's own svg sizing) still wins.
+ */
+@layer base {
+  svg.lucide {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex-shrink: 0;
+  }
+}

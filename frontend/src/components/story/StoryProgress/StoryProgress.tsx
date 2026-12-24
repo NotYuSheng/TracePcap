@@ -1,4 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
+import { Spinner } from '@components/common/Spinner/Spinner';
+import { BookOpenTextIcon, CircleCheckIcon } from 'lucide-react';
 
 interface StoryProgressProps {
   elapsedSeconds: number;
@@ -45,11 +47,7 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
         <Card>
           <CardContent className="p-6 md:p-12">
             <div className="text-center mb-6">
-              <i
-                className="bi bi-journal-text text-primary"
-                style={{ fontSize: '2.5rem' }}
-                aria-hidden="true"
-              />
+              <BookOpenTextIcon style={{ fontSize: '2.5rem' }} aria-hidden="true" className="text-primary" />
               <h4 className="mt-4 mb-1">Generating the network traffic story</h4>
               <p className="text-muted-foreground mb-0">
                 Deterministic analysis has run; the model is now investigating the capture and
@@ -71,13 +69,9 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
                       style={{ width: 24 }}
                     >
                       {state === 'completed' ? (
-                        <i className="bi bi-check-circle-fill text-success" aria-hidden="true" />
+                        <CircleCheckIcon aria-hidden="true" className="text-success" />
                       ) : state === 'active' ? (
-                        <span
-                          className="spinner-border spinner-border-sm text-primary"
-                          role="status"
-                          aria-hidden="true"
-                        />
+                        <Spinner size="sm" className="text-primary" />
                       ) : (
                         <span
                           className="inline-flex items-center justify-center border rounded-full text-muted-foreground"
@@ -98,9 +92,9 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
               })}
             </div>
 
-            <div className="progress mb-4" style={{ height: 22 }}>
+            <div className="flex overflow-hidden rounded-full bg-primary/15 mb-4" style={{ height: 22 }}>
               <div
-                className="progress-bar progress-bar-striped progress-bar-animated"
+                className="flex overflow-hidden rounded-full bg-primary/15 -bar progress-bar-striped progress-bar-animated"
                 role="progressbar"
                 style={{ width: `${pct}%` }}
                 aria-valuenow={pct}

@@ -15,6 +15,7 @@ import {
 } from '@/features/me/auditDiff';
 import { useEscapeLayer } from '@utils/useEscapeLayer';
 import './AuditLogPanel.css';
+import { LockIcon, XIcon } from 'lucide-react';
 
 const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 300;
@@ -47,7 +48,7 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           onClick={onClose}
           aria-label="Close the details"
         >
-          <i className="bi bi-x-lg" aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       </div>
       <dl className="audit-details-facts">
@@ -210,7 +211,7 @@ export function AuditLogPanel() {
       </div>
       {error && (
         <p className="text-sm text-muted-foreground" data-testid="audit-error">
-          <i className="bi bi-lock mr-1" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-1" />
           {error}
         </p>
       )}
@@ -228,7 +229,7 @@ export function AuditLogPanel() {
       {result && result.total > 0 && (
         <div className={`audit-layout${entry ? ' audit-layout-open' : ''}`}>
           <div className="audit-table-wrap">
-            <table className="table table-sm text-sm align-middle audit-table mb-0">
+            <table className="data-table data-table-sm text-sm align-middle audit-table mb-0">
               <thead>
                 <tr>
                   <th scope="col">When</th>

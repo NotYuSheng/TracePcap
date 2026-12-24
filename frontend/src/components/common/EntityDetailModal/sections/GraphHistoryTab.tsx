@@ -8,6 +8,12 @@ import {
 } from '@/features/notes/services/entityNotesService';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { formatBytes, formatNumber } from '../format';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { Spinner } from '@components/common/Spinner/Spinner';
+import { Alert } from '@components/common/Alert';
+import { ExternalLinkIcon, TriangleAlertIcon } from 'lucide-react';
 
 const HISTORY_PAGE_SIZE = 10;
 
@@ -72,18 +78,18 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
       </p>
       {historyLoading && (
         <div className="text-center py-6">
-          <div className="spinner-border spinner-border-sm text-primary" role="status" />
+          <Spinner size="sm" className="text-primary" />
           <p className="text-muted-foreground mt-2 text-sm">Loading history…</p>
         </div>
       )}
-      {historyError && <div className="alert alert-warning py-2 text-sm">{historyError}</div>}
+      {historyError && <Alert variant="warning" className="py-2 text-sm">{historyError}</Alert>}
       {!historyLoading && !historyError && history.length === 0 && (
         <p className="text-muted-foreground text-sm italic">No history found across uploaded files.</p>
       )}
       {!historyLoading && history.length > 0 && (
-        <div className="table-responsive rounded border overflow-hidden">
-          <table className="table table-sm table-hover mb-0">
-            <thead className="table-light" style={{ fontSize: '0.8rem' }}>
+        <div className="overflow-x-auto rounded border overflow-hidden">
+          <table className="data-table data-table-sm data-table-hover mb-0">
+            <thead className="bg-muted/50" style={{ fontSize: '0.8rem' }}>
               <tr>
                 <th>File</th>
                 <th>Role</th>
@@ -97,11 +103,11 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
               {visible.map(entry => {
                 const r = historyRoles[entry.fileId];
                 return (
-                  <tr key={entry.fileId} className={entry.fileId === fileId ? 'table-active' : ''}>
+                  <tr key={entry.fileId} className={entry.fileId === fileId ? 'bg-muted' : ''}>
                     <td className="text-sm">
                       {entry.fileName}
                       {entry.fileId === fileId && (
-                        <span className="badge bg-primary ml-2" style={{ fontSize: '0.6rem' }}>current</span>
+                        <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-2')} style={{ fontSize: '0.6rem' }}>current</span>
                       )}
                     </td>
                     <td className="text-sm">
@@ -109,11 +115,11 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                         <span className="inline-flex items-center gap-1">
                           {r.label}
                           {r.origin === 'CARRIED_FORWARD' && (
-                            <span className="badge bg-muted text-muted-foreground border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward)">carried</span>
+                            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground border')} style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward)">carried</span>
                           )}
                           {r.stale && (
-                            <span className="badge bg-warning text-foreground" style={{ fontSize: '0.6rem' }} title="Label flagged stale in this file">
-                              <i className="bi bi-exclamation-triangle" aria-hidden="true" />
+                            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground')} style={{ fontSize: '0.6rem' }} title="Label flagged stale in this file">
+                              <TriangleAlertIcon aria-hidden="true" />
                             </span>
                           )}
                         </span>
@@ -131,12 +137,8 @@ export function GraphHistoryTab({ entityType, entityKey, fileId, onNavigate }: P
                       {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
                     </td>
                     <td className="text-right">
-                      <button
-                        className="btn btn-link btn-sm p-0 text-muted-foreground"
-                        title="Go to this analysis"
-                        onClick={() => onNavigate(`/analysis/${entry.fileId}`)}
-                      >
-                        <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                      <button className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground')} title="Go to this analysis" onClick={() => onNavigate(`/analysis/${entry.fileId}`)}>
+                        <ExternalLinkIcon aria-hidden="true" />
                       </button>
                     </td>
                   </tr>

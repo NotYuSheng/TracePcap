@@ -10,6 +10,7 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkExternalEvent } from '@/features/insights/types/insights.types';
+import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 
 interface ExternalEventsPanelProps {
   events: NetworkExternalEvent[];
@@ -127,8 +128,8 @@ export const ExternalEventsPanel = ({
       )}
 
       {events.length > 0 && (
-        <div className="table-responsive mb-4">
-          <table className="table table-sm mb-0">
+        <div className="overflow-x-auto mb-4">
+          <table className="data-table data-table-sm mb-0">
             <thead>
               <tr>
                 <th>Time</th>
@@ -157,7 +158,7 @@ export const ExternalEventsPanel = ({
                         onClick={() => openEditForm(ev)}
                         disabled={deletingId === ev.id}
                       >
-                        <i className="bi bi-pencil" />
+                        <PencilIcon aria-hidden="true" />
                       </Button>
                       <Button
                         variant="outline"
@@ -170,7 +171,7 @@ export const ExternalEventsPanel = ({
                         {deletingId === ev.id ? (
                           <Spinner animation="border" size="sm" />
                         ) : (
-                          <i className="bi bi-trash" />
+                          <Trash2Icon aria-hidden="true" />
                         )}
                       </Button>
                     </div>
@@ -264,7 +265,7 @@ export const ExternalEventsPanel = ({
         </form>
       ) : (
         <Button variant="outline" size="sm" onClick={openAddForm}>
-          <i className="bi bi-plus-lg mr-1" />
+          <PlusIcon className="mr-1" aria-hidden="true" />
           Add Event
         </Button>
       )}

@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { ArrowDownIcon, ArrowRightIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const DEFAULT_MAX_FINDINGS = 20;
 const DEFAULT_MAX_RISK_MATRIX = 15;
@@ -49,10 +51,7 @@ function PipelineDiagram() {
               className={`border rounded p-2 flex-1 text-center ${s.llm ? 'border-info' : 'border-success'}`}
               style={{ minWidth: 0 }}
             >
-              <i
-                className={`bi ${s.icon} ${s.llm ? 'text-info' : 'text-success'}`}
-                aria-hidden="true"
-              />
+              <Icon name={s.icon} aria-hidden="true" className={`${s.llm ? 'text-info' : 'text-success'}`} />
               <div className="font-semibold" style={{ fontSize: '0.78rem' }}>
                 {s.title}
               </div>
@@ -62,8 +61,8 @@ function PipelineDiagram() {
             </div>
             {i < PIPELINE_STAGES.length - 1 && (
               <div className="flex items-center justify-center text-muted-foreground px-1 py-1">
-                <i className="bi bi-arrow-down md:hidden" aria-hidden="true" />
-                <i className="bi bi-arrow-right hidden md:inline" aria-hidden="true" />
+                <ArrowDownIcon aria-hidden="true" className="md:hidden" />
+                <ArrowRightIcon aria-hidden="true" className="hidden md:inline" />
               </div>
             )}
           </div>
@@ -132,7 +131,7 @@ function CapControl({
             {value}
           </Button>
         )}
-      <div className="input-group input-group-sm" style={{ width: 110 }}>
+      <div className="tp-input-group" style={{ width: 110 }}>
         <Input
           type="number"
           placeholder="Custom…"

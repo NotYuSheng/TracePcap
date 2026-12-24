@@ -15,6 +15,7 @@ import {
   type AddressKind,
   type AddressSource,
 } from './networkAddressService';
+import { PlusIcon } from 'lucide-react';
 
 interface KindConfig {
   kind: AddressKind;
@@ -234,7 +235,7 @@ function AddressList({
           onClick={() => setEditing({})}
           className="whitespace-nowrap"
         >
-          <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
+          <PlusIcon aria-hidden="true" className="mr-1" />
           {inNetwork ? 'Add for this network' : 'Add'}
         </Button>
       </div>
@@ -252,7 +253,7 @@ function AddressList({
       ) : shown.length === 0 ? (
         <p className="text-muted-foreground italic text-sm mb-0">No entries match “{search}”.</p>
       ) : (
-        <table className="table table-sm align-middle mb-0">
+        <table className="data-table data-table-sm align-middle mb-0">
           <thead>
             <tr>
               <th scope="col">CIDR</th>

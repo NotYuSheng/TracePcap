@@ -6,6 +6,7 @@ import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrig
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { ServiceAnnouncement } from '@/features/conversation/types';
 import { plural } from '@/utils/formatters';
+import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -66,7 +67,7 @@ function AboutButton() {
         style={{ lineHeight: 1 }}
         aria-label="About what devices announce"
       >
-        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
+        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -105,7 +106,7 @@ function Announcement({ a }: { a: ServiceAnnouncement }) {
       </div>
       {a.protocol === 'SNMP' && (a.details?.community || a.details?.['set-requests']) && (
         <p className="text-sm text-amber-700 dark:text-amber-300 mb-1" data-testid="snmp-warning">
-          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />
           {[
             a.details?.['set-requests'] ? 'Something wrote to it over SNMP' : null,
             a.details?.community ? 'its community string travels in clear text (v1/v2c)' : null,

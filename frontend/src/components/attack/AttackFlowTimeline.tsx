@@ -3,6 +3,7 @@ import type { HostAttackFlow } from '@/features/attack/types';
 import type { CategoryStatus } from '@/types';
 import { AttackSourceBadge } from './AttackSourceBadge';
 import './attack.css';
+import { NativeSelect } from '@/components/ui/native-select';
 
 interface Props {
   flows: HostAttackFlow[];
@@ -23,18 +24,13 @@ export function AttackFlowTimeline({ flows, host, onHost, tactics }: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="attack-flow-host" className="text-sm text-muted-foreground mb-0">Host</label>
-        <select
-          id="attack-flow-host"
-          className="form-select form-select-sm w-auto"
-          value={flow.ip}
-          onChange={e => onHost(e.target.value)}
-        >
+        <NativeSelect id="attack-flow-host" className="w-auto" value={flow.ip} onChange={e => onHost(e.target.value)} size="sm">
           {flows.map(f => (
             <option key={f.ip} value={f.ip}>
               {f.ip} · {f.tactics.length} {f.tactics.length === 1 ? 'tactic' : 'tactics'}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <ol className="attack-flow list-unstyled mb-0" data-testid="attack-flow">
         {flow.steps.map((s, i) => (

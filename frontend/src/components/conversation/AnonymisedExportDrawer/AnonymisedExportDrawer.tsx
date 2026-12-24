@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,8 @@ import {
 import { errorMessage, fieldErrors } from '@/features/detectionRules/detectionRulesService';
 import { formatDateTime } from '@/utils/formatters/time';
 import { formatNumber, plural } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { ClipboardIcon, DownloadIcon, FileSpreadsheetIcon, KeyRoundIcon, Trash2Icon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -178,7 +180,7 @@ export function AnonymisedExportDrawer({
           <code className="block break-words mb-2">{newKey}</code>
           Give it again to anonymise another capture the same way, so the two line up.{' '}
           <Button variant="outline" size="sm" onClick={() => void copyKey()}>
-            <i className="bi bi-clipboard mr-1" aria-hidden="true" />
+            <ClipboardIcon aria-hidden="true" className="mr-1" />
             {copied ? 'Copied' : 'Copy key'}
           </Button>
         </Alert>
@@ -292,25 +294,16 @@ export function AnonymisedExportDrawer({
               <div className="flex gap-2 mt-2">
                 {e.status === 'DONE' && (
                   <>
-                    <a
-                      className="btn btn-sm btn-outline-primary"
-                      href={anonymisedExportService.downloadUrl(e.id)}
-                    >
-                      <i className="bi bi-download mr-1" aria-hidden="true" />
+                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.downloadUrl(e.id)}>
+                      <DownloadIcon aria-hidden="true" className="mr-1" />
                       Download pcap
                     </a>
-                    <a
-                      className="btn btn-sm btn-outline-primary"
-                      href={anonymisedExportService.conversationsUrl(e.id)}
-                    >
-                      <i className="bi bi-filetype-csv mr-1" aria-hidden="true" />
+                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.conversationsUrl(e.id)}>
+                      <FileSpreadsheetIcon aria-hidden="true" className="mr-1" />
                       Conversations (CSV)
                     </a>
-                    <a
-                      className="btn btn-sm btn-outline-secondary"
-                      href={anonymisedExportService.mappingUrl(e.id)}
-                    >
-                      <i className="bi bi-key mr-1" aria-hidden="true" />
+                    <a className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} href={anonymisedExportService.mappingUrl(e.id)}>
+                      <KeyRoundIcon aria-hidden="true" className="mr-1" />
                       Mapping (keep it here)
                     </a>
                   </>
@@ -323,7 +316,7 @@ export function AnonymisedExportDrawer({
                     aria-label="Delete this export"
                     className="text-destructive"
                   >
-                    <i className="bi bi-trash" aria-hidden="true" />
+                    <Trash2Icon aria-hidden="true" />
                   </Button>
                 )}
               </div>

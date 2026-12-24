@@ -6,6 +6,7 @@ import { EntityDetailModal } from './EntityDetailModal';
 import { graphNodeEntity } from './graphNodeEntity';
 import { isPrivateIp } from '@/utils/ipClassification';
 import type { EntityDetailModalProps } from './types';
+import { Spinner } from '@components/common/Spinner/Spinner';
 
 /** Large enough that no host is dropped into the "hidden" overflow while we look one up. */
 const ALL_NODES = 100_000;
@@ -93,7 +94,7 @@ export function HostDetailModal({
           aria-describedby={undefined}
         >
           <div className="flex items-center gap-2 py-6 justify-center text-muted-foreground">
-            <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+            <Spinner size="sm" />
             Loading {label}…
           </div>
         </DialogContent>

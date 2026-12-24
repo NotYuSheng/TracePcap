@@ -12,6 +12,8 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
+import { CircleMinusIcon, RepeatIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /** Mirrors FileMetadataDto (the fields this tab shows). */
 interface FileVersion {
@@ -161,24 +163,21 @@ export function FileTabPage() {
               onClick={openModal}
               disabled={current.status !== 'completed' && current.status !== 'failed'}
             >
-              <i className="bi bi-arrow-repeat mr-1" aria-hidden="true" />
+              <RepeatIcon aria-hidden="true" className="mr-1" />
               Re-analyse with other options
             </Button>
           </div>
           <ul className="list-unstyled mb-0 text-sm">
             {OPTIONS.map(o => (
               <li key={o.key} className="py-1">
-                <i
-                  className={`bi ${current[o.key] ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'} mr-2`}
-                  aria-hidden="true"
-                />
+                <Icon name={current[o.key] ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'} aria-hidden="true" className="mr-2" />
                 {o.label}: <strong>{current[o.key] ? 'on' : 'off'}</strong>
               </li>
             ))}
             {!current.enableNdpi && (
               // Analysed before nDPI always ran (ADR 0001); a re-analysis adds it.
               <li className="py-1" data-testid="ndpi-skipped">
-                <i className="bi bi-dash-circle text-muted-foreground mr-2" aria-hidden="true" />
+                <CircleMinusIcon aria-hidden="true" className="text-muted-foreground mr-2" />
                 Application detection (nDPI): <strong>off</strong>
               </li>
             )}
@@ -195,7 +194,7 @@ export function FileTabPage() {
         <Card>
           <CardContent>
             <h5 className="mb-2">Versions</h5>
-            <table className="table table-sm text-sm align-middle mb-0">
+            <table className="data-table data-table-sm text-sm align-middle mb-0">
               <thead>
                 <tr>
                   <th scope="col">Analysed</th>
@@ -206,7 +205,7 @@ export function FileTabPage() {
               </thead>
               <tbody>
                 {versions.map(v => (
-                  <tr key={v.fileId} className={v.fileId === fileId ? 'table-active' : undefined}>
+                  <tr key={v.fileId} className={v.fileId === fileId ? 'bg-muted' : undefined}>
                     <td>
                       {v.uploadedAt ? formatDateTime(v.uploadedAt) : '—'}
                       <div className="text-muted-foreground">

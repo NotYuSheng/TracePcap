@@ -6,6 +6,7 @@ import type { GraphEdge, GraphNode } from '@/features/network/types';
 import { VolumeHeatmap, type VolumePair } from '@components/network/VolumeHeatmap';
 import { formatBytes } from '@/utils/formatters';
 import './TrafficCard.css';
+import { MaximizeIcon } from 'lucide-react';
 
 type View = 'pairs' | 'matrix' | null;
 const VIEW_KEY = 'tracepcap.trafficCard.view';
@@ -164,7 +165,7 @@ export function TrafficCard({
               onClick={() => setFullscreen(true)}
               aria-label="Show the matrix full screen"
             >
-              <i className="bi bi-fullscreen" aria-hidden="true" />
+              <MaximizeIcon aria-hidden="true" />
             </Button>
           )}
         </div>

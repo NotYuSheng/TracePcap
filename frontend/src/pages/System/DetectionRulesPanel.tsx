@@ -28,6 +28,10 @@ import {
 import { describeCriteria } from '@/features/detectionRules/describeCriteria';
 import { RuleSyncBanner } from '@/features/detectionRules/RuleSyncBanner';
 import { RuleEditorModal } from './RuleEditorModal';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { DownloadIcon, LockIcon, PlusIcon, Trash2Icon, UploadIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const PAGE_SIZE = 25;
 
@@ -132,7 +136,7 @@ export function DetectionRulesPanel() {
       </p>
       {!allowed && (
         <Alert variant="info" className="py-2" data-testid="rules-locked">
-          <i className="bi bi-lock mr-2" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-2" />
           You can view these rules but not change them: {reason ?? 'only admins can change them.'}
         </Alert>
       )}
@@ -167,7 +171,7 @@ export function DetectionRulesPanel() {
         />
         <div className="ml-auto flex gap-2">
           <Button variant="outline" size="sm" onClick={doExport}>
-            <i className="bi bi-download mr-1" aria-hidden="true" />
+            <DownloadIcon aria-hidden="true" className="mr-1" />
             Export
           </Button>
           <Button
@@ -176,7 +180,7 @@ export function DetectionRulesPanel() {
             onClick={() => setShowImport(true)}
             disabled={!allowed}
           >
-            <i className="bi bi-upload mr-1" aria-hidden="true" />
+            <UploadIcon aria-hidden="true" className="mr-1" />
             Import
           </Button>
           <Button
@@ -187,7 +191,7 @@ export function DetectionRulesPanel() {
             }}
             disabled={!allowed}
           >
-            <i className="bi bi-plus mr-1" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" className="mr-1" />
             Add rule
           </Button>
         </div>
@@ -198,8 +202,8 @@ export function DetectionRulesPanel() {
         <p className="text-sm text-muted-foreground">No rules match "{search}".</p>
       )}
       {shown.length > 0 && (
-        <div className="table-responsive">
-          <table className="table table-sm text-sm align-middle">
+        <div className="overflow-x-auto">
+          <table className="data-table data-table-sm text-sm align-middle">
             <thead>
               <tr>
                 <th scope="col">On</th>
@@ -226,7 +230,7 @@ export function DetectionRulesPanel() {
                   </td>
                   <td>
                     <div className="font-semibold font-mono">{r.name}</div>
-                    <span className={`badge ${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`}>
+                    <span className={cn(badgeVariants({ variant: 'secondary' }), `${SEVERITY_CLASS[r.severity] ?? 'bg-secondary'}`)}>
                       {r.severity}
                     </span>
                     {r.description && <div className="text-muted-foreground">{r.description}</div>}
@@ -249,7 +253,7 @@ export function DetectionRulesPanel() {
                         setShowEditor(true);
                       }}
                     >
-                      <i className={`bi ${allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
+                      <Icon name={allowed ? 'bi-pencil' : 'bi-eye'} aria-hidden="true" />
                     </Button>
                     <Button
                       variant="outline"
@@ -259,7 +263,7 @@ export function DetectionRulesPanel() {
                       disabled={!allowed}
                       className="text-destructive"
                     >
-                      <i className="bi bi-trash" aria-hidden="true" />
+                      <Trash2Icon aria-hidden="true" />
                     </Button>
                   </td>
                 </tr>

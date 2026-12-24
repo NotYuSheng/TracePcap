@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { monitorService } from '@/features/monitor/services/monitorService';
 import { detectionRulesService } from './detectionRulesService';
 import { useNetworkContext } from './useNetworkContext';
+import { ShieldCheckIcon } from 'lucide-react';
 
 interface NetworkRef {
   id: string;
@@ -43,7 +44,7 @@ export function NetworkContextPicker({ fileId }: { fileId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <Label htmlFor="network-context" className="mb-0 text-muted-foreground">
-        <i className="bi bi-shield-check mr-1" aria-hidden="true" />
+        <ShieldCheckIcon aria-hidden="true" className="mr-1" />
         Custom detection rules
       </Label>
       <NativeSelect

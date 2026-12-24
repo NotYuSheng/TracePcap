@@ -7,6 +7,9 @@ import { env } from '@/config/env';
 import { meService, type Paged, type Role, type SignedInUser } from '@/features/me/meService';
 import { signInTime } from './signInTime';
 import './PermissionsPanel.css';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ExternalLinkIcon, LockIcon, TriangleAlertIcon } from 'lucide-react';
 
 const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 300;
@@ -81,13 +84,8 @@ export function UsersPanel() {
           it, then Role mapping › Assign role › Filter by clients, and pick{' '}
           <code>{env.OIDC_CLIENT_ID}</code> and the role. What each role may do is on the Roles tab.
         </p>
-        <a
-          href={keycloakUsersUrl()}
-          target="_blank"
-          rel="noreferrer"
-          className="btn btn-outline-primary btn-sm whitespace-nowrap"
-        >
-          <i className="bi bi-box-arrow-up-right mr-1" aria-hidden="true" />
+        <a href={keycloakUsersUrl()} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'whitespace-nowrap')}>
+          <ExternalLinkIcon aria-hidden="true" className="mr-1" />
           Open Keycloak
         </a>
       </div>
@@ -106,7 +104,7 @@ export function UsersPanel() {
 
       {error && (
         <Alert variant="info" className="py-2 text-sm">
-          <i className="bi bi-lock mr-2" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-2" />
           {error}
         </Alert>
       )}
@@ -125,7 +123,7 @@ export function UsersPanel() {
       )}
       {result && result.total > 0 && (
         <>
-          <table className="table table-sm text-sm align-middle mb-0">
+          <table className="data-table data-table-sm text-sm align-middle mb-0">
             <thead>
               <tr>
                 <th scope="col">User</th>
@@ -154,7 +152,7 @@ export function UsersPanel() {
                     </div>
                     {u.unknownRoles.length > 0 && (
                       <div className="text-amber-700 dark:text-amber-300 mt-1" data-testid="unknown-roles">
-                        <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
+                        <TriangleAlertIcon aria-hidden="true" className="mr-1" />
                         Also carries {u.unknownRoles.map(r => `“${r}”`).join(', ')}, which TracePcap
                         has no role for, so {u.unknownRoles.length === 1 ? 'it gives' : 'they give'}{' '}
                         nothing.

@@ -18,6 +18,7 @@ import {
 } from '@/components/monitor/SnapshotTabs';
 import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import './CapturePane.css';
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 
 type Tab = 'map' | 'changes' | 'security' | 'subnets' | 'context' | 'insights';
 
@@ -191,7 +192,7 @@ export function CapturePane({
             onClick={() => onStep(-1)}
             aria-label="Earlier capture"
           >
-            <i className="bi bi-chevron-left" aria-hidden="true" />
+            <ChevronLeftIcon aria-hidden="true" />
           </Button>
           <span className="text-sm text-muted-foreground">
             {index + 1} of {total}
@@ -203,14 +204,14 @@ export function CapturePane({
             onClick={() => onStep(1)}
             aria-label="Later capture"
           >
-            <i className="bi bi-chevron-right" aria-hidden="true" />
+            <ChevronRightIcon aria-hidden="true" />
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => navigate(`/analysis/${snapshot.fileId}`)}
           >
-            Open the capture <i className="bi bi-box-arrow-up-right ml-1" aria-hidden="true" />
+            Open the capture <ExternalLinkIcon aria-hidden="true" className="ml-1" />
           </Button>
         </div>
       </div>

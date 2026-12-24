@@ -6,6 +6,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import type { EntityNote } from '@/features/notes/services/entityNotesService';
+import { SaveIcon, Trash2Icon } from 'lucide-react';
 
 interface NotesTabProps {
   entityLabel: string;
@@ -69,7 +70,7 @@ export function NotesTab({
             </>
           ) : (
             <>
-              <i className="bi bi-floppy mr-1" />
+              <SaveIcon className="mr-1" aria-hidden="true" />
               Save Note
             </>
           )}
@@ -87,7 +88,7 @@ export function NotesTab({
               <Spinner size="sm" />
             ) : (
               <>
-                <i className="bi bi-trash mr-1" />
+                <Trash2Icon className="mr-1" aria-hidden="true" />
                 Delete
               </>
             )}

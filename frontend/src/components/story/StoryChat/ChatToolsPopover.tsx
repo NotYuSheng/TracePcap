@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { chatService, toolCallingNote, type ChatTools } from '@/features/chat/chatService';
+import { WrenchIcon } from 'lucide-react';
 
 /** "Tools · 8" in the chat's header: what the chat can look up (#1161). */
 export function ChatToolsPopover() {
@@ -43,7 +44,7 @@ export function ChatToolsPopover() {
   return (
     <EscapableOverlayTrigger trigger="click" placement="bottom-end" overlay={popover}>
       <Button variant="outline" type="button" size="sm" className="chat-tools-button">
-        <i className="bi bi-tools mr-1" aria-hidden="true" />
+        <WrenchIcon aria-hidden="true" className="mr-1" />
         Tools · {tools.tools.length}
       </Button>
     </EscapableOverlayTrigger>

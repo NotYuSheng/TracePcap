@@ -29,6 +29,8 @@ import {
 import { nodeIdentityKey } from '@/utils/deviceType';
 import { formatBytes } from '@/utils/formatters';
 import { captureNetworkDiagrams } from '@/features/report/captureNetworkDiagrams';
+import { ArrowLeftIcon, FileCodeIcon, FileTextIcon, LayersIcon, WorkflowIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 // Distinct colours for up to ~8 files; cycles if more.
 const SOURCE_COLORS = [
@@ -397,11 +399,11 @@ export const ComparePage = () => {
       {/* Back link + header */}
       <div className="flex items-center gap-4 mb-4">
         <Link to="/" className="text-muted-foreground no-underline text-sm">
-          <i className="bi bi-arrow-left mr-1" />
+          <ArrowLeftIcon className="mr-1" aria-hidden="true" />
           Back
         </Link>
         <h4 className="mb-0 grow">
-          <i className="bi bi-diagram-3 mr-2" />
+          <WorkflowIcon className="mr-2" aria-hidden="true" />
           Compare Topology
         </h4>
         <div className="flex flex-col items-end gap-1">
@@ -418,7 +420,7 @@ export const ComparePage = () => {
               </>
             ) : (
               <>
-                <i className="bi bi-file-earmark-pdf mr-2"></i>
+                <FileTextIcon className="mr-2" aria-hidden="true" />
                 Download Report
               </>
             )}
@@ -438,7 +440,7 @@ export const ComparePage = () => {
                 backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
               }}
             >
-              <i className="bi bi-file-earmark-binary mr-1" />
+              <FileCodeIcon className="mr-1" aria-hidden="true" />
               {label}
             </Badge>
             {i < labels.length - 1 && <span className="text-muted-foreground text-sm ml-2">vs</span>}
@@ -543,7 +545,7 @@ export const ComparePage = () => {
                       All {totalNodes}
                     </Button>
                     <span className="text-muted-foreground text-sm ml-2 mr-1">or</span>
-                    <div className="input-group input-group-sm" style={{ width: 120 }}>
+                    <div className="tp-input-group" style={{ width: 120 }}>
                       <Input
                         type="number"
                         placeholder="Custom…"
@@ -632,13 +634,13 @@ export const ComparePage = () => {
               onClick={() => toggleSource(label)}
               title={hidden ? `Show ${label}` : `Hide ${label}`}
             >
-              <i className={`bi ${hidden ? 'bi-eye-slash' : 'bi-eye'} mr-1`} />
+              <Icon name={hidden ? 'bi-eye-slash' : 'bi-eye'} className="mr-1" aria-hidden="true" />
               {label}
             </Button>
           );
         })}
         <span className="text-sm text-muted-foreground ml-4">
-          <i className="bi bi-layers-fill mr-1" />
+          <LayersIcon className="mr-1" aria-hidden="true" />
           Layered badge = present in multiple files
         </span>
       </div>

@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -33,6 +33,7 @@ import { CreateNetworkModal } from '@/components/monitor/CreateNetworkModal/Crea
 import { EditNetworkModal } from '@/components/monitor/EditNetworkModal/EditNetworkModal';
 import { ImportNetworkDrawer } from '@/components/monitor/ImportNetworkDrawer/ImportNetworkDrawer';
 import { describeImport } from '@/components/monitor/ImportNetworkDrawer/describeImport';
+import { ArrowDownToLineIcon, EllipsisIcon, PlusIcon, WorkflowIcon } from 'lucide-react';
 
 const POLL_MS = 30_000;
 
@@ -161,10 +162,10 @@ export const MonitorPage = () => {
             onClick={() => setShowImport(true)}
             disabled={!create.allowed}
           >
-            <i className="bi bi-box-arrow-in-down mr-1" aria-hidden="true"></i>Import
+            <ArrowDownToLineIcon aria-hidden="true" className="mr-1" />Import
           </Button>
           <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
-            <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>New network
+            <PlusIcon aria-hidden="true" className="mr-1" />New network
           </Button>
           <PermissionLock action="NETWORK_CREATE" />
         </div>
@@ -200,14 +201,14 @@ export const MonitorPage = () => {
         </div>
       ) : networks.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
-          <i className="bi bi-diagram-3 display-4 block mb-4" aria-hidden="true"></i>
+          <WorkflowIcon aria-hidden="true" className="display-4 block mb-4" />
           <h2 className="h5">No networks yet</h2>
           <p>
             A network collects captures of the same place over time. TracePcap compares each one
             with the last and flags what changed.
           </p>
           <Button type="button" onClick={() => setShowCreate(true)}>
-            <i className="bi bi-plus-lg mr-1" aria-hidden="true"></i>Create your first network
+            <PlusIcon aria-hidden="true" className="mr-1" />Create your first network
           </Button>
         </div>
       ) : (
@@ -237,8 +238,8 @@ export const MonitorPage = () => {
           </div>
 
           <div className="monitor-table-card">
-            <div className="table-responsive">
-              <table className="table align-middle mb-0 monitor-table">
+            <div className="overflow-x-auto">
+              <table className="data-table align-middle mb-0 monitor-table">
                 <thead>
                   <tr>
                     <th scope="col">Network</th>
@@ -316,10 +317,7 @@ export const MonitorPage = () => {
                               {st.action}
                             </Button>
                           ) : (
-                            <Link
-                              to={st.to}
-                              className={`btn btn-sm ${st.key === 'review' || st.key === 'critical' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                            >
+                            <Link to={st.to} className={buttonVariants({ variant: st.key === 'review' || st.key === 'critical' ? 'default' : 'outline', size: 'sm' })}>
                               {st.action}
                             </Link>
                           )}
@@ -327,10 +325,7 @@ export const MonitorPage = () => {
                             (st.key === 'review' ||
                               st.key === 'critical' ||
                               st.key === 'clear') && (
-                              <Link
-                                to={`/monitor/${n.id}?add=1`}
-                                className="btn btn-sm btn-outline-secondary ml-2"
-                              >
+                              <Link to={`/monitor/${n.id}?add=1`} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-2')}>
                                 Add a capture
                               </Link>
                             )}
@@ -343,7 +338,7 @@ export const MonitorPage = () => {
                                 id={`network-more-${n.id}`}
                                 aria-label={`More for ${n.name}`}
                               >
-                                <i className="bi bi-three-dots" aria-hidden="true"></i>
+                                <EllipsisIcon aria-hidden="true" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">

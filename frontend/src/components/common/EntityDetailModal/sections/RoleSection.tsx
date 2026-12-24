@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,6 +9,8 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { staleTooltip } from '@/features/insights/utils/nodeRoleStaleness';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 import type { useEntityRole } from '../hooks/useEntityRole';
+import { cn } from '@/lib/utils';
+import { CheckIcon, InfoIcon, PencilIcon, SaveIcon, SparklesIcon, TagIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
 
 interface RoleSectionProps {
   fileId: string;
@@ -46,13 +48,13 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
               {r.role.roleLabel || <span className="text-muted-foreground italic">No label</span>}
               {r.role.llmSuggested && !r.role.confirmedByHuman && (
                 <Badge variant="warning" className="ml-2" style={{ fontSize: '0.65rem' }}>
-                  <i className="bi bi-stars mr-1" />
+                  <SparklesIcon className="mr-1" aria-hidden="true" />
                   AI suggested
                 </Badge>
               )}
               {r.role.confirmedByHuman && (
                 <Badge variant="secondary" className="ml-2" style={{ fontSize: '0.65rem' }}>
-                  <i className="bi bi-tag mr-1" />
+                  <TagIcon className="mr-1" aria-hidden="true" />
                   Manual label
                 </Badge>
               )}
@@ -63,7 +65,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                   style={{ fontSize: '0.65rem' }}
                   title={staleTooltip(r.role)}
                 >
-                  <i className="bi bi-exclamation-triangle mr-1" />
+                  <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                   Stale
                 </Badge>
               )}
@@ -84,20 +86,14 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
           <span className="text-muted-foreground font-normal" style={{ fontSize: '0.75rem' }}>
             · analyst-assigned name
           </span>
-          <button
-            type="button"
-            aria-label="What is a role label?"
-            className="btn btn-link p-0 ml-1 text-muted-foreground"
-            style={{ fontSize: '0.72rem', lineHeight: 1 }}
-            onClick={() => setShowRoleHelp(v => !v)}
-          >
-            <i className="bi bi-info-circle" aria-hidden="true" />
+          <button type="button" aria-label="What is a role label?" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')} style={{ fontSize: '0.72rem', lineHeight: 1 }} onClick={() => setShowRoleHelp(v => !v)}>
+            <InfoIcon aria-hidden="true" />
           </button>
         </span>
         {!r.roleEditing && !r.roleLoading && (
           <div className="role-actions">
             <Button variant="outline" size="sm" className="role-action-btn" onClick={r.openEdit}>
-              <i className="bi bi-pencil" aria-hidden="true" />
+              <PencilIcon aria-hidden="true" />
               Edit
             </Button>
             {/* Removal for a confirmed role — AI suggestions already have their own Discard. */}
@@ -110,7 +106,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 disabled={r.roleSaving}
                 title="Delete this role label and description"
               >
-                <i className="bi bi-trash" aria-hidden="true" />
+                <Trash2Icon aria-hidden="true" />
                 Remove
               </Button>
             )}
@@ -130,7 +126,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-stars" aria-hidden="true" />
+                      <SparklesIcon aria-hidden="true" />
                       Suggest with AI
                     </>
                   )}
@@ -189,7 +185,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
 
       {r.roleSuggestError && (
         <Alert variant="warning" className="flex items-start gap-2 p-2 mb-2 text-sm">
-          <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+          <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
           <span>{r.roleSuggestError}</span>
         </Alert>
       )}
@@ -212,7 +208,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
             {r.role.roleLabel || <span className="text-muted-foreground italic">No label</span>}
             {r.role.llmSuggested && !r.role.confirmedByHuman && (
               <Badge variant="warning" className="ml-2" style={{ fontSize: '0.65rem' }}>
-                <i className="bi bi-stars mr-1" />
+                <SparklesIcon className="mr-1" aria-hidden="true" />
                 AI suggested
               </Badge>
             )}
@@ -227,7 +223,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                     : 'Manually labelled by an analyst. Future deviating behaviour can still be flagged.'
                 }
               >
-                <i className="bi bi-tag mr-1" />
+                <TagIcon className="mr-1" aria-hidden="true" />
                 Manual label
                 {r.role.confirmedBy && r.role.confirmedBy !== 'system' && (
                   <span className="ml-1 font-normal">· {r.role.confirmedBy}</span>
@@ -241,7 +237,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 style={{ fontSize: '0.65rem' }}
                 title={staleTooltip(r.role)}
               >
-                <i className="bi bi-exclamation-triangle mr-1" />
+                <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                 Stale
               </Badge>
             )}
@@ -252,7 +248,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
           {r.role.confirmedByHuman && r.role.staleSince && (
             <Alert variant="warning" className="flex flex-col gap-2 p-2 mt-2 mb-0 text-sm">
               <div className="flex items-start gap-2">
-                <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+                <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
                 <span title={staleTooltip(r.role)}>{staleTooltip(r.role)}</span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -263,7 +259,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                   onClick={r.openEdit}
                   disabled={r.roleSaving}
                 >
-                  <i className="bi bi-pencil mr-1" />
+                  <PencilIcon className="mr-1" aria-hidden="true" />
                   Update label
                 </Button>
                 {fileId && (
@@ -283,7 +279,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                       </>
                     ) : (
                       <>
-                        <i className="bi bi-stars mr-1" />
+                        <SparklesIcon className="mr-1" aria-hidden="true" />
                         Suggest updated label
                       </>
                     )}
@@ -302,7 +298,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                       : 'Mark the label as still correct and reset the baseline'
                   }
                 >
-                  <i className="bi bi-check-lg mr-1" />
+                  <CheckIcon className="mr-1" aria-hidden="true" />
                   Dismiss — label is still correct
                 </Button>
               </div>
@@ -317,7 +313,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 onClick={r.accept}
                 disabled={r.roleSaving}
               >
-                <i className="bi bi-check-lg mr-1" />
+                <CheckIcon className="mr-1" aria-hidden="true" />
                 Accept
               </Button>
               <Button
@@ -328,7 +324,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 onClick={r.discard}
                 disabled={r.roleSaving}
               >
-                <i className="bi bi-x-lg mr-1" />
+                <XIcon className="mr-1" aria-hidden="true" />
                 Discard
               </Button>
             </div>
@@ -366,7 +362,7 @@ export function RoleSection({ fileId, role: r, readOnly }: RoleSectionProps) {
                 </>
               ) : (
                 <>
-                  <i className="bi bi-floppy mr-1" />
+                  <SaveIcon className="mr-1" aria-hidden="true" />
                   Save
                 </>
               )}

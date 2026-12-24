@@ -6,7 +6,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Check } from '@components/common/Check';
@@ -31,6 +31,9 @@ import {
 import { RoleFormModal, type RoleFormValues } from './RoleFormModal';
 import { signInTime } from './signInTime';
 import './PermissionsPanel.css';
+import { cn } from '@/lib/utils';
+import { CircleAlertIcon, CircleCheckIcon, LockIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /** The catalogue's rows, grouped under their headings, in the server's order. */
 function grouped(permissions: Permission[]): { label: string; items: Permission[] }[] {
@@ -174,7 +177,7 @@ export function PermissionsPanel() {
               className="w-full mb-4"
               onClick={() => setForm('new')}
             >
-              <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
+              <PlusIcon aria-hidden="true" className="mr-1" />
               New role
             </Button>
           )}
@@ -200,7 +203,7 @@ export function PermissionsPanel() {
                     <span className="font-semibold">
                       {r.label}
                       {!r.editable && (
-                        <i className="bi bi-lock-fill ml-1 text-sm" aria-label="can't be changed" />
+                        <LockIcon aria-label="can't be changed" className="ml-1 text-sm" />
                       )}
                     </span>
                     {r.description && <span className="roles-list-desc">{r.description}</span>}
@@ -280,7 +283,7 @@ export function PermissionsPanel() {
               {canManage && !role.builtIn && (
                 <>
                   <Button variant="outline" type="button" size="sm" onClick={() => setForm('edit')}>
-                    <i className="bi bi-pencil mr-1" aria-hidden="true" />
+                    <PencilIcon aria-hidden="true" className="mr-1" />
                     Edit
                   </Button>
                   <Button
@@ -290,7 +293,7 @@ export function PermissionsPanel() {
                     onClick={() => setConfirmDelete(true)}
                     className="text-destructive"
                   >
-                    <i className="bi bi-trash mr-1" aria-hidden="true" />
+                    <Trash2Icon aria-hidden="true" className="mr-1" />
                     Delete role
                   </Button>
                 </>
@@ -320,27 +323,20 @@ export function PermissionsPanel() {
               <div className="roles-signin mt-2" data-testid="role-signin">
                 {role.lastSignInAt ? (
                   <>
-                    <i className="bi bi-check-circle text-success mr-1" aria-hidden="true" />
+                    <CircleCheckIcon aria-hidden="true" className="text-success mr-1" />
                     Last carried by a sign-in: {signInTime(role.lastSignInAt)}.
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-exclamation-circle text-warning mr-1" aria-hidden="true" />
+                    <CircleAlertIcon aria-hidden="true" className="text-warning mr-1" />
                     No sign-in has carried this role yet.
                     {role.defaultRole &&
                       ' People with no role in Keycloak still get it, as the default.'}
                   </>
                 )}
               </div>
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm mt-2"
-                onClick={copyKey}
-              >
-                <i
-                  className={`bi ${copied ? 'bi-check2' : 'bi-clipboard'} mr-1`}
-                  aria-hidden="true"
-                />
+              <button type="button" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'mt-2')} onClick={copyKey}>
+                <Icon name={copied ? 'bi-check2' : 'bi-clipboard'} aria-hidden="true" className="mr-1" />
                 {copied ? 'Copied' : 'Copy role name'}
               </button>
             </div>
@@ -348,13 +344,13 @@ export function PermissionsPanel() {
 
           {!canManage && (
             <Alert variant="info" className="py-2 mt-4 mb-0 text-sm" data-testid="permissions-locked">
-              <i className="bi bi-lock mr-2" aria-hidden="true" />
+              <LockIcon aria-hidden="true" className="mr-2" />
               {manageReason}
             </Alert>
           )}
           {canManage && !role.editable && (
             <Alert variant="info" className="py-2 mt-4 mb-0 text-sm">
-              <i className="bi bi-lock mr-2" aria-hidden="true" />
+              <LockIcon aria-hidden="true" className="mr-2" />
               The admin role always has every permission, so no one can lock the admins out.
             </Alert>
           )}

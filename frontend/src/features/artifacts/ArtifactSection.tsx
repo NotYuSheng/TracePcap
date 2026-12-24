@@ -5,6 +5,7 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { formatNumber } from '@/utils/formatters';
 import { artifactsService, type ArtifactRow, type ArtifactSectionKey } from './artifactsService';
+import { InboxIcon, SearchIcon } from 'lucide-react';
 
 /** One column of a table of rows. */
 export interface TableColumn<Row> {
@@ -175,9 +176,9 @@ export function ArtifactTable<Row>({
   return (
     <div data-testid={testId}>
       <div className="artifacts-toolbar">
-        <div className="input-group input-group-sm tp-compact-search artifacts-search">
-          <span className="input-group-text">
-            <i className="bi bi-search" aria-hidden="true"></i>
+        <div className="tp-input-group tp-compact-search artifacts-search">
+          <span className="tp-input-group-text">
+            <SearchIcon aria-hidden="true" />
           </span>
           <Input
             type="search"
@@ -201,15 +202,12 @@ export function ArtifactTable<Row>({
         </div>
       ) : !error && rows.length === 0 ? (
         <div className="artifacts-empty">
-          <i className="bi bi-inbox text-4xl block mb-2" aria-hidden="true"></i>
+          <InboxIcon aria-hidden="true" className="text-4xl block mb-2" />
           {searching ? `Nothing matches “${debounced}”.` : emptyText}
         </div>
       ) : rows.length > 0 ? (
         <ScrollableTable>
-          <table
-            className="table table-hover mb-0 artifacts-table"
-            style={{ opacity: loading ? 0.6 : 1 }}
-          >
+          <table className="data-table data-table-hover mb-0 artifacts-table" style={{ opacity: loading ? 0.6 : 1 }}>
             <thead>
               <tr>
                 {columns.map(c => (

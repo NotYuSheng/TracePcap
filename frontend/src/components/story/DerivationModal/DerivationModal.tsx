@@ -1,6 +1,7 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Link } from 'react-router-dom';
 import type { Answer } from '@/types';
+import { ArrowRightIcon, CornerDownRightIcon } from 'lucide-react';
 
 /** Grade → chip colour and wording, as on the answer itself. */
 const GRADE: Record<string, { bg: string; label: string }> = {
@@ -66,7 +67,7 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
               </div>
               {s.rule && (
                 <div className="text-muted-foreground text-sm mt-1">
-                  <i className="bi bi-arrow-return-right mr-1" aria-hidden="true" />
+                  <CornerDownRightIcon aria-hidden="true" className="mr-1" />
                   <strong>Rule:</strong> {s.rule}
                 </div>
               )}
@@ -79,7 +80,7 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
                       onClick={onHide}
                     >
                       Conversation {j + 1}{' '}
-                      <i className="bi bi-arrow-right-short" aria-hidden="true" />
+                      <ArrowRightIcon aria-hidden="true" />
                     </Link>
                   ))}
                   {more > 0 && <span className="text-muted-foreground">and {more} more</span>}

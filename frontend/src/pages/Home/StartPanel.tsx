@@ -6,6 +6,8 @@ import { UploadQueue, type Rejected } from './UploadQueue';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { asSentence, usePermission } from '@/features/me/useMe';
 import type { AnalysisOptions } from '@features/upload/services/uploadService';
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import { UploadIcon } from 'lucide-react';
 
 const STAGES: {
   key: 'enableSuricata' | 'enableFileExtraction';
@@ -130,7 +132,7 @@ export function StartPanel({
       {/* The drop box is the button: click it to choose files, or drop them anywhere on the panel. */}
       <button type="button" className="home-drop" onClick={open} disabled={!upload.allowed}>
         <span className="home-drop-icon" aria-hidden="true">
-          <i className="bi bi-upload" />
+          <UploadIcon aria-hidden="true" />
         </span>
         <span className="home-drop-text">
           <span className="home-drop-title">
@@ -171,7 +173,7 @@ export function StartPanel({
           <label key={s.key} className="home-stage">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options[s.key]}
               onChange={e => onOptionsChange({ ...options, [s.key]: e.target.checked })}
             />
@@ -186,7 +188,7 @@ export function StartPanel({
           <label className="home-stage home-stage-story">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options.generateStory ?? false}
               onChange={e => onOptionsChange({ ...options, generateStory: e.target.checked })}
             />
@@ -206,7 +208,7 @@ export function StartPanel({
           <label className="home-stage home-retention-option">
             <input
               type="checkbox"
-              className="form-check-input"
+              className={CHECK_BOX_CLASS}
               checked={options.expires ?? true}
               onChange={e => onOptionsChange({ ...options, expires: e.target.checked })}
             />

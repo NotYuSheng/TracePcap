@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -24,6 +24,8 @@ import { ErrorMessage } from '@components/common/ErrorMessage';
 import { Pagination } from '@components/common/Pagination';
 import { formatIpPort } from '@/utils/formatters';
 import { AnonymisedExportDrawer } from '@components/conversation/AnonymisedExportDrawer/AnonymisedExportDrawer';
+import { cn } from '@/lib/utils';
+import { CirclePlayIcon, DownloadIcon, VenetianMaskIcon } from 'lucide-react';
 
 /** Produces a consistent export filename: tracepcap_<base>[_<ipSuffix>]_<timestamp>.<ext> */
 function makeExportFilename(base: string, ext: string, ipSuffix?: string): string {
@@ -390,39 +392,27 @@ export const ConversationPage = () => {
             <div className="flex gap-2 items-center">
               {exportPackets.allowed ? (
                 <>
-                  <a
-                    href={exportUrl}
-                    download={exportFilename}
-                    className="btn btn-sm btn-outline-secondary"
-                    role="button"
-                    aria-label="Export the filtered conversations as CSV"
-                  >
-                    <i className="bi bi-download mr-1"></i>
+                  <a href={exportUrl} download={exportFilename} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} role="button" aria-label="Export the filtered conversations as CSV">
+                    <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export CSV
                   </a>
-                  <a
-                    href={pcapExportUrl}
-                    download={pcapExportFilename}
-                    className="btn btn-sm btn-outline-secondary"
-                    role="button"
-                    aria-label="Export the filtered conversations as PCAP"
-                  >
-                    <i className="bi bi-download mr-1"></i>
+                  <a href={pcapExportUrl} download={pcapExportFilename} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} role="button" aria-label="Export the filtered conversations as PCAP">
+                    <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export PCAP
                   </a>
                   <Button variant="outline" size="sm" onClick={() => setShowAnonymised(true)}>
-                    <i className="bi bi-incognito mr-1" aria-hidden="true"></i>
+                    <VenetianMaskIcon aria-hidden="true" className="mr-1" />
                     Anonymised…
                   </Button>
                 </>
               ) : (
                 <>
                   <Button variant="outline" size="sm" disabled>
-                    <i className="bi bi-download mr-1"></i>
+                    <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export CSV
                   </Button>
                   <Button variant="outline" size="sm" disabled>
-                    <i className="bi bi-download mr-1"></i>
+                    <DownloadIcon className="mr-1" aria-hidden="true" />
                     Export PCAP
                   </Button>
                   <PermissionLock action="EXPORT_PACKETS" />
@@ -526,7 +516,7 @@ export const ConversationPage = () => {
                     }
                     title="Step through packets with AI explanations"
                   >
-                    <i className="bi bi-play-circle mr-1"></i>Trace
+                    <CirclePlayIcon className="mr-1" aria-hidden="true" />Trace
                   </Button>
                   <Button
                     variant="outline"
@@ -538,22 +528,17 @@ export const ConversationPage = () => {
                     }
                     title="Export this conversation as CSV"
                   >
-                    <i className="bi bi-download mr-1"></i>CSV
+                    <DownloadIcon className="mr-1" aria-hidden="true" />CSV
                   </Button>
                   {selectedConversation && (
-                    <a
-                      href={conversationService.getConversationPcapExportUrl(
+                    <a href={conversationService.getConversationPcapExportUrl(
                         selectedConversation.id
-                      )}
-                      download={makeExportFilename(
+                      )} download={makeExportFilename(
                         exportBase,
                         'pcap',
                         `${selectedConversation.endpoints[0].ip.replace(/[^a-zA-Z0-9.]/g, '_')}-${selectedConversation.endpoints[1].ip.replace(/[^a-zA-Z0-9.]/g, '_')}`
-                      )}
-                      className="btn btn-sm btn-outline-secondary ml-2"
-                      title="Export this conversation as PCAP"
-                    >
-                      <i className="bi bi-download mr-1"></i>PCAP
+                      )} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ml-2')} title="Export this conversation as PCAP">
+                      <DownloadIcon className="mr-1" aria-hidden="true" />PCAP
                     </a>
                   )}
                 </div>

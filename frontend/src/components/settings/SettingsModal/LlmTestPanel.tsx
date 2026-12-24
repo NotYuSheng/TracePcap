@@ -2,16 +2,23 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { settingsService, type LlmTestResult } from '@/features/settings';
+import { CircleCheckIcon, CircleMinusIcon, CircleXIcon, PlugIcon, TriangleAlertIcon, type LucideIcon } from 'lucide-react';
 
 function apiMessage(err: unknown): string | null {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? null;
 }
 
-const ICON: Record<string, string> = {
-  OK: 'bi-check-circle-fill text-success',
-  WARN: 'bi-exclamation-triangle-fill text-warning',
-  FAIL: 'bi-x-circle-fill text-destructive',
-  SKIPPED: 'bi-dash-circle text-muted-foreground',
+/** A check's result as its icon, in its colour. */
+function StatusIcon({ status }: { status: string }) {
+  const { icon: Glyph, tone } = ICON[status] ?? ICON.SKIPPED;
+  return <Glyph className={tone} aria-hidden="true" />;
+}
+
+const ICON: Record<string, { icon: LucideIcon; tone: string }> = {
+  OK: { icon: CircleCheckIcon, tone: 'text-success' },
+  WARN: { icon: TriangleAlertIcon, tone: 'text-warning' },
+  FAIL: { icon: CircleXIcon, tone: 'text-destructive' },
+  SKIPPED: { icon: CircleMinusIcon, tone: 'text-muted-foreground' },
 };
 
 /**
@@ -56,7 +63,7 @@ export function LlmTestPanel({
           </>
         ) : (
           <>
-            <i className="bi bi-plug mr-1" aria-hidden="true" />
+            <PlugIcon aria-hidden="true" className="mr-1" />
             {label}
           </>
         )}
@@ -85,7 +92,7 @@ export function LlmTestPanel({
           <ul className="list-unstyled text-sm mb-2">
             {result.steps.map(s => (
               <li key={s.key} className="flex gap-2 items-baseline">
-                <i className={`bi ${ICON[s.status]}`} aria-hidden="true" />
+                <StatusIcon status={s.status} />
                 <span>
                   <b>{s.label}</b>
                   <span className="sr-only"> {s.status.toLowerCase()}</span>: {s.detail}

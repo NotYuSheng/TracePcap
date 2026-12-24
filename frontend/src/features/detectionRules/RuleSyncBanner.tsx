@@ -9,6 +9,7 @@ import {
 } from './detectionRulesService';
 import { useReapplyJob } from './useReapplyJob';
 import { plural } from '@utils/formatters';
+import { ArrowLeftRightIcon, CircleAlertIcon, RepeatIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface RuleSyncBannerProps {
   /** One capture; omit for the whole install. */
@@ -36,7 +37,7 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
     <div className="w-full mt-1" data-testid="reapply-reclassified">
       {changed > 0 && (
         <div>
-          <i className="bi bi-arrow-left-right mr-1" aria-hidden="true" />
+          <ArrowLeftRightIcon aria-hidden="true" className="mr-1" />
           {changed} host{changed === 1 ? '' : 's'} changed device type, from the rules' new votes:
         </div>
       )}
@@ -57,7 +58,7 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
       )}
       {stale > 0 && (
         <div>
-          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />
           {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with
           the evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review
           them on the host.
@@ -197,7 +198,7 @@ export function RuleSyncBanner({
       {!running && stale > 0 && (
         <Alert variant="warning" className="py-2 text-sm flex flex-wrap items-center gap-2">
           <span className="mr-auto">
-            <i className="bi bi-arrow-repeat mr-1" aria-hidden="true" />
+            <RepeatIcon aria-hidden="true" className="mr-1" />
             {fileId ? (
               <>
                 {stale} detection rule{stale === 1 ? '' : 's'} changed or added since this capture
@@ -221,7 +222,7 @@ export function RuleSyncBanner({
       )}
       {uncheckable > 0 && (
         <Alert variant="secondary" className="py-2 text-sm">
-          <i className="bi bi-exclamation-circle mr-1" aria-hidden="true" />
+          <CircleAlertIcon aria-hidden="true" className="mr-1" />
           {fileId ? (
             <>
               Couldn't re-check <strong>{status.uncheckableRules.join(', ')}</strong>: these rules

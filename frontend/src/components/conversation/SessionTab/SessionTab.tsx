@@ -1,7 +1,7 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert } from '@components/common/Alert';
 import './SessionTab.css';
@@ -14,6 +14,8 @@ import type {
   MediaInfo,
 } from '@/features/conversation/services/conversationService';
 import { formatBytes } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { LockIcon, RotateCwIcon } from 'lucide-react';
 
 interface SessionTabProps {
   conversationId: string;
@@ -162,10 +164,7 @@ function HttpMessageBlock({
               {showHeaders ? '▾' : '▸'} Headers ({headerEntries.length})
             </Button>
             {showHeaders && (
-              <table
-                className="table table-sm table-borderless mb-0 mt-1"
-                style={{ fontSize: '0.75rem' }}
-              >
+              <table className="data-table data-table-sm data-table-borderless mb-0 mt-1" style={{ fontSize: '0.75rem' }}>
                 <tbody>
                   {headerEntries.map(([k, v]) => (
                     <tr key={k}>
@@ -275,10 +274,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
         style={{ fontSize: '0.8rem', textDecoration: 'none' }}
       >
         {collapsed ? '▸' : '▾'} #{index + 1}
-        <span
-          className="badge ml-2"
-          style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}
-        >
+        <span className={cn(badgeVariants({ variant: 'secondary' }), 'ml-2')} style={{ backgroundColor: color, color: '#fff', fontSize: '0.65rem' }}>
           {msg.direction}
         </span>
         <code className="ml-2" style={{ fontSize: '0.78rem' }}>
@@ -311,7 +307,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
             </span>
           </div>
           {attrEntries.length > 0 && (
-            <table className="table table-sm table-borderless mb-0" style={{ fontSize: '0.75rem' }}>
+            <table className="data-table data-table-sm data-table-borderless mb-0" style={{ fontSize: '0.75rem' }}>
               <tbody>
                 {attrEntries.map(([k, v]) => (
                   <tr key={k}>
@@ -369,7 +365,7 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
           {info.mediaType} stream detected — {info.containerFormat}
         </div>
         {rows.length > 0 && (
-          <table className="table table-sm table-borderless mb-0" style={{ fontSize: '0.8rem' }}>
+          <table className="data-table data-table-sm data-table-borderless mb-0" style={{ fontSize: '0.8rem' }}>
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k}>
@@ -512,19 +508,15 @@ export function SessionTab({ conversationId }: SessionTabProps) {
           </div>
         )}
 
-        <button
-          type="button"
-          className="btn btn-link btn-sm p-0 ml-auto session-refresh"
-          onClick={handleReconstruct}
-        >
-          <i className="bi bi-arrow-clockwise mr-1" aria-hidden="true" />
+        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto session-refresh')} onClick={handleReconstruct}>
+          <RotateCwIcon aria-hidden="true" className="mr-1" />
           Rebuild the session
         </button>
       </div>
 
       {isTls && (
         <p className="session-note">
-          <i className="bi bi-lock mr-1" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-1" />
           Encrypted with TLS: the payload can't be read without the private key.
         </p>
       )}

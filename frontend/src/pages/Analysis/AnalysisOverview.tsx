@@ -39,6 +39,9 @@ import { EntityDetailModal } from '@components/common/EntityDetailModal';
 import { ConfirmedFindingsPanel } from '@components/story/ConfirmedFindingsPanel/ConfirmedFindingsPanel';
 import { CaptureQualityNote } from '@components/common/CaptureQualityNote/CaptureQualityNote';
 import type { Answer, CategoryStatus, Considered } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** "Where the hosts are" lists this many groups per heading before "Show all". */
 const HOSTS_SHOWN = 6;
@@ -362,11 +365,7 @@ export const AnalysisOverview = () => {
                     directions together. These are the ones that carried the most bytes.
                   </p>
                 </SourceTag>
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm p-0 ml-auto"
-                  onClick={() => navigate(`/analysis/${fileId}/conversations`)}
-                >
+                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => navigate(`/analysis/${fileId}/conversations`)}>
                   All conversations
                 </button>
               </div>
@@ -443,21 +442,15 @@ export const AnalysisOverview = () => {
                     <h3>Risks flagged by nDPI</h3>
                     <div className="flex flex-wrap gap-2">
                       {riskTypes.map(risk => (
-                        <button
-                          key={risk}
-                          className="badge rounded-full border-0 ov-badge"
-                          style={{
+                        <button key={risk} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
                             backgroundColor: RISK_BADGE.bg,
                             color: RISK_BADGE.text,
                             cursor: 'pointer',
-                          }}
-                          title="Click to filter conversations by this risk flag"
-                          onClick={() =>
+                          }} title="Click to filter conversations by this risk flag" onClick={() =>
                             navigate(
                               `/analysis/${fileId}/conversations?riskTypes=${encodeURIComponent(risk)}`
                             )
-                          }
-                        >
+                          }>
                           {risk}
                         </button>
                       ))}
@@ -469,11 +462,7 @@ export const AnalysisOverview = () => {
                   {triggeredRules.length === 0 ? (
                     <p className="text-sm mb-0">
                       None.{' '}
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 align-baseline"
-                        onClick={() => navigate(`/analysis/${fileId}/file`)}
-                      >
+                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 align-baseline')} onClick={() => navigate(`/analysis/${fileId}/file`)}>
                         Add a rule for this capture
                       </button>
                     </p>
@@ -482,17 +471,11 @@ export const AnalysisOverview = () => {
                       {triggeredRules.map(rule => {
                         const { bg, text } = getSeverityColor(signatureSeverities[rule]);
                         return (
-                          <button
-                            key={rule}
-                            className="badge rounded-full border-0 ov-badge"
-                            style={{ backgroundColor: bg, color: text, cursor: 'pointer' }}
-                            title="Click to filter conversations by this rule"
-                            onClick={() =>
+                          <button key={rule} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{ backgroundColor: bg, color: text, cursor: 'pointer' }} title="Click to filter conversations by this rule" onClick={() =>
                               navigate(
                                 `/analysis/${fileId}/conversations?customSignatures=${encodeURIComponent(rule)}${ctxQuery}`
                               )
-                            }
-                          >
+                            }>
                             {rule.replace(/_/g, ' ')}
                             <RuleScopeTag scope={signatureScopes[rule]} />
                           </button>
@@ -504,11 +487,7 @@ export const AnalysisOverview = () => {
               </>
             )}
             {extractedFilesCount != null && extractedFilesCount > 0 && (
-              <button
-                type="button"
-                className="btn btn-link btn-sm p-0 mt-2"
-                onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
-              >
+              <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 mt-2')} onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}>
                 {extractedFilesCount} file{extractedFilesCount === 1 ? '' : 's'} found in the
                 traffic
               </button>
@@ -550,19 +529,13 @@ export const AnalysisOverview = () => {
                   {detectedApps.map(app => {
                       const appColor = getAppColor(app.name);
                       return (
-                        <button
-                          key={app.name}
-                          className="badge rounded-full border-0 ov-badge"
-                          style={{
+                        <button key={app.name} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
                             backgroundColor: appColor,
                             color: getTextColor(appColor),
                             cursor: 'pointer',
-                          }}
-                          title={`${(app.packetCount ?? 0).toLocaleString()} packets · ${((app.bytes ?? 0) / 1024).toFixed(1)} KB — click for details`}
-                          onClick={() =>
+                          }} title={`${(app.packetCount ?? 0).toLocaleString()} packets · ${((app.bytes ?? 0) / 1024).toFixed(1)} KB — click for details`} onClick={() =>
                             setEntityModal({ type: 'APPLICATION', key: app.name, name: app.name })
-                          }
-                        >
+                          }>
                           {app.name}
                         </button>
                       );
@@ -585,19 +558,13 @@ export const AnalysisOverview = () => {
                   {(data.detectedL7Protocols ?? []).map(proto => {
                       const bg = getL7ProtocolColor(proto);
                       return (
-                        <button
-                          key={proto}
-                          className="badge rounded-full border-0 ov-badge"
-                          style={{
+                        <button key={proto} className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full border-0 ov-badge')} style={{
                             backgroundColor: bg,
                             color: getTextColor(bg),
                             cursor: 'pointer',
-                          }}
-                          title="Click for details"
-                          onClick={() =>
+                          }} title="Click for details" onClick={() =>
                             setEntityModal({ type: 'PROTOCOL', key: proto, name: proto })
-                          }
-                        >
+                          }>
                           {proto}
                         </button>
                       );
@@ -619,11 +586,7 @@ export const AnalysisOverview = () => {
                     are grouped by the names they were looked up by.
                   </p>
                 </SourceTag>
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm p-0 ml-auto"
-                  onClick={() => navigate(`/analysis/${fileId}/network-diagram`)}
-                >
+                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 ml-auto')} onClick={() => navigate(`/analysis/${fileId}/network-diagram`)}>
                   Network map
                 </button>
               </div>
@@ -650,18 +613,14 @@ export const AnalysisOverview = () => {
                           ))}
                         </ul>
                         {rows.length > HOSTS_SHOWN && (
-                          <button
-                            type="button"
-                            className="btn btn-link btn-sm p-0"
-                            onClick={() =>
+                          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() =>
                               setHostsOpen(prev => {
                                 const next = new Set(prev);
                                 if (open) next.delete(top.id);
                                 else next.add(top.id);
                                 return next;
                               })
-                            }
-                          >
+                            }>
                             {open ? 'Show fewer' : `Show all ${rows.length}`}
                           </button>
                         )}
@@ -687,7 +646,7 @@ export const AnalysisOverview = () => {
           badge={
             entityModal.type === 'APPLICATION' ? (
               <span
-                className="badge rounded-full"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: getAppColor(entityModal.name),
                   color: getTextColor(getAppColor(entityModal.name)),
@@ -698,7 +657,7 @@ export const AnalysisOverview = () => {
               </span>
             ) : (
               <span
-                className="badge rounded-full"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: getL7ProtocolColor(entityModal.name),
                   color: getTextColor(getL7ProtocolColor(entityModal.name)),

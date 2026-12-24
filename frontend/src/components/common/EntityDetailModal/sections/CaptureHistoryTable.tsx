@@ -14,6 +14,7 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { useNavigate } from 'react-router-dom';
 import type { EntityHistoryEntry } from '@/features/notes/services/entityNotesService';
 import { formatBytes, formatNumber } from '../format';
+import { HistoryIcon } from 'lucide-react';
 
 interface CaptureHistoryTableProps {
   history: EntityHistoryEntry[];
@@ -44,7 +45,7 @@ export function CaptureHistoryTable({
   return (
     <div className="mt-6">
       <h6 className="text-muted-foreground font-semibold mb-2">
-        <i className="bi bi-clock-history mr-1" />
+        <HistoryIcon className="mr-1" aria-hidden="true" />
         Capture History
       </h6>
       {historyLoading && (
@@ -65,7 +66,7 @@ export function CaptureHistoryTable({
         <>
           <div className="rounded border overflow-hidden">
             <Table className="mb-0">
-              <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+              <TableHeader className="bg-muted/50" style={{ fontSize: '0.8rem' }}>
                 <TableRow>
                   <TableHead className="text-muted-foreground font-normal">File</TableHead>
                   <TableHead className="text-muted-foreground font-normal">Capture Start</TableHead>

@@ -2,7 +2,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { useState, useEffect, type CSSProperties } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
@@ -19,6 +19,14 @@ import type {
 import { isPrivateIp, ipInCidr, compareIps } from '@/utils/ipClassification';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { GlobeIcon, HouseIcon, InfoIcon, NetworkIcon, SlidersHorizontalIcon, Trash2Icon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
+import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
+import { InfoPopover } from '@components/common/InfoPopover';
 
 interface IpDriftPanelProps {
   /** The network: its ranges (own entries layered on the default, #915 phase 4) sort internal/external. */
@@ -48,14 +56,23 @@ const CLASSIFICATION_HINT =
 
 function ClassificationInfo() {
   return (
-    <i
-      className="bi bi-info-circle ml-1 text-muted-foreground"
-      style={{ fontSize: '0.75em', cursor: 'help' }}
-      title={CLASSIFICATION_HINT}
-      tabIndex={0}
-      role="img"
-      aria-label={CLASSIFICATION_HINT}
-    ></i>
+    <EscapableOverlayTrigger
+      trigger="click"
+      placement="bottom"
+      overlay={
+        <InfoPopover id="ip-classification-info" kind="How it works" title="Internal or external">
+          {CLASSIFICATION_HINT}
+        </InfoPopover>
+      }
+    >
+      <button
+        type="button"
+        className="ml-1 inline-flex items-center border-0 bg-transparent p-0 align-middle text-muted-foreground"
+        aria-label="How addresses are sorted"
+      >
+        <InfoIcon style={{ fontSize: '0.75em' }} aria-hidden="true" />
+      </button>
+    </EscapableOverlayTrigger>
   );
 }
 
@@ -241,17 +258,12 @@ function PrivateOverridesSection({
 
   return (
     <div className="mt-4 pt-2 border-t">
-      <button
-        type="button"
-        className="btn btn-link btn-sm p-0 text-muted-foreground no-underline flex items-center gap-1"
-        style={{ fontSize: '0.8rem' }}
-        onClick={() => setOpen(o => !o)}
-      >
-        <i className={`bi bi-chevron-${open ? 'up' : 'down'}`}></i>
-        <i className="bi bi-sliders ml-1"></i>
+      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-muted-foreground no-underline flex items-center gap-1')} style={{ fontSize: '0.8rem' }} onClick={() => setOpen(o => !o)}>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
+        <SlidersHorizontalIcon className="ml-1" aria-hidden="true" />
         Classification overrides
         {customRanges.length > 0 && (
-          <span className="badge bg-secondary ml-1" style={{ fontSize: '0.7rem' }}>
+          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary ml-1 text-secondary-foreground')} style={{ fontSize: '0.7rem' }}>
             {customRanges.length}
           </span>
         )}
@@ -272,39 +284,30 @@ function PrivateOverridesSection({
             )}
           </p>
           {customRanges.length > 0 && (
-            <table className="table table-sm table-borderless mb-2">
+            <table className="data-table data-table-sm data-table-borderless mb-2">
               <tbody>
                 {customRanges.map(r => (
                   <tr key={r.id}>
                     <td className="font-mono py-1 pl-0">{r.cidr}</td>
                     <td className="py-1">
-                      <span
-                        className={`badge ${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`}
-                        style={{ fontSize: '0.68rem' }}
-                      >
-                        <i
-                          className={`bi bi-${r.classification === 'PUBLIC' ? 'globe' : 'house'} mr-1`}
-                        ></i>
+                      <span className={cn(badgeVariants({ variant: 'secondary' }), `${r.classification === 'PUBLIC' ? 'bg-primary' : 'bg-secondary'}`)} style={{ fontSize: '0.68rem' }}>
+                        <Icon
+                          name={r.classification === 'PUBLIC' ? 'globe' : 'house'} className="mr-1" aria-hidden="true" />
                         {r.classification === 'PUBLIC' ? 'Public' : 'Private'}
                       </span>
                       {r.scope === 'network' && (
-                        <span className="badge bg-primary ml-1" style={{ fontSize: '0.62rem' }}>
+                        <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary ml-1')} style={{ fontSize: '0.62rem' }}>
                           {r.overridesDefault ? 'overridden here' : 'this network'}
                         </span>
                       )}
                     </td>
                     <td className="text-right py-1 pr-0">
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 text-destructive"
-                        onClick={() => handleDelete(r)}
-                        aria-label={
+                      <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 text-destructive')} onClick={() => handleDelete(r)} aria-label={
                           !networkId || r.scope === 'network'
                             ? `Remove the override for ${r.cidr}`
                             : `Switch off the default override for ${r.cidr} in this network`
-                        }
-                      >
-                        <i className="bi bi-trash"></i>
+                        }>
+                        <Trash2Icon aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
@@ -313,25 +316,11 @@ function PrivateOverridesSection({
             </table>
           )}
           <div className="flex gap-2 flex-wrap items-center">
-            <input
-              type="text"
-              className="form-control form-control-sm font-mono tp-compact-search"
-              style={{ maxWidth: 160 }}
-              placeholder="IP or CIDR"
-              value={cidr}
-              onChange={e => setCidr(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleAdd()}
-            />
-            <select
-              className="form-select form-select-sm tp-compact-search"
-              style={{ maxWidth: 120 }}
-              value={classification}
-              onChange={e => setClassification(e.target.value as IpClassification)}
-              aria-label="Treat as"
-            >
+            <Input type="text" className="h-8 text-sm font-mono tp-compact-search" style={{ maxWidth: 160 }} placeholder="IP or CIDR" value={cidr} onChange={e => setCidr(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAdd()} />
+            <NativeSelect className="tp-compact-search" style={{ maxWidth: 120 }} value={classification} onChange={e => setClassification(e.target.value as IpClassification)} aria-label="Treat as" size="sm">
               <option value="PRIVATE">Private</option>
               <option value="PUBLIC">Public</option>
-            </select>
+            </NativeSelect>
             <Button type="button" size="sm" onClick={handleAdd} disabled={adding || !cidr.trim()}>
               {adding ? 'Adding…' : 'Add'}
             </Button>
@@ -495,13 +484,7 @@ export const IpDriftPanel = ({
       {/* Search */}
       {hasData && (
         <div className="mb-4">
-          <input
-            type="search"
-            className="form-control form-control-sm"
-            placeholder="Search IP addresses…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <Input type="search" className="h-8 text-sm" placeholder="Search IP addresses…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
       )}
       {useSubnetGroups ? (
@@ -509,7 +492,7 @@ export const IpDriftPanel = ({
           {subnetGroups.map(({ subnet, active, absent }) => (
             <div key={subnet.cidr} className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-1">
-                <i className="bi bi-diagram-2 mr-1"></i>
+                <NetworkIcon className="mr-1" aria-hidden="true" />
                 {subnet.label ? (
                   <>
                     {subnet.label} <span className="font-normal font-mono">({subnet.cidr})</span>
@@ -537,7 +520,7 @@ export const IpDriftPanel = ({
           unmatchedAbsent.filter(e => isPrivateIp(e.key, customRanges)).length > 0 ? (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-1">
-                <i className="bi bi-house mr-1"></i>Private
+                <HouseIcon className="mr-1" aria-hidden="true" />Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -561,7 +544,7 @@ export const IpDriftPanel = ({
           unmatchedAbsent.filter(e => !isPrivateIp(e.key, customRanges)).length > 0 ? (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-1">
-                <i className="bi bi-globe mr-1"></i>Public
+                <GlobeIcon className="mr-1" aria-hidden="true" />Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -587,7 +570,7 @@ export const IpDriftPanel = ({
           {(privateIps.active.length > 0 || privateIps.absent.length > 0) && (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-2">
-                <i className="bi bi-house mr-1"></i>Private
+                <HouseIcon className="mr-1" aria-hidden="true" />Private
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -608,7 +591,7 @@ export const IpDriftPanel = ({
           {(publicIps.active.length > 0 || publicIps.absent.length > 0) && (
             <div className="mb-4">
               <small className="text-muted-foreground font-semibold block mb-2">
-                <i className="bi bi-globe mr-1"></i>Public
+                <GlobeIcon className="mr-1" aria-hidden="true" />Public
                 <ClassificationInfo />
               </small>
               <IpBadgeGroup
@@ -630,7 +613,7 @@ export const IpDriftPanel = ({
       )}
       {hasAbsent && (
         <small className="text-muted-foreground block mt-1">
-          <i className="bi bi-info-circle mr-1"></i>
+          <InfoIcon className="mr-1" aria-hidden="true" />
           Struck-through addresses are {describeRule(settings)}; dashed ones are quiet (not in the
           latest capture, but still within this network's rule). Click for details.
         </small>

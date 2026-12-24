@@ -8,6 +8,7 @@ import { SubnetSnapshotHistory } from '@components/monitor/SubnetsPanel/SubnetSn
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetDefinition, SubnetOverlapWarning } from '@/features/subnets/types/subnet.types';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
+import { CheckIcon, NetworkIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
 
 interface SubnetDetailModalProps {
   subnet: SubnetDefinition;
@@ -66,7 +67,7 @@ export function SubnetDetailModal({
       onHide={onClose}
       title={
         <>
-          <i className="bi bi-diagram-2 mr-2" />
+          <NetworkIcon className="mr-2" aria-hidden="true" />
           <span className="font-mono">{subnet.cidr}</span>
           {subnet.source === 'AUTO' ? (
             <Badge variant="info" className="ml-2" style={{ fontSize: '0.6rem' }}>
@@ -86,7 +87,7 @@ export function SubnetDetailModal({
       {overlap && (
         <Alert variant="danger" className="p-2 mb-4 text-sm">
           <div className="flex items-start gap-2">
-            <i className="bi bi-diagram-3-fill mt-1 shrink-0" />
+            <WorkflowIcon className="mt-1 shrink-0" aria-hidden="true" />
             <div>
               <strong>Possible overlapping networks.</strong> In snapshot{' '}
               <strong>{overlap.snapshotOrder + 1}</strong> ({overlap.snapshotFileName}),{' '}
@@ -115,7 +116,7 @@ export function SubnetDetailModal({
         {staleSince && (
           <Alert variant="warning" className="p-2 mb-2 text-sm">
             <div className="flex items-start gap-2">
-              <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+              <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
               <div>
                 <strong>This label may be stale.</strong> The subnet's composition has drifted since
                 it was labelled.
@@ -145,7 +146,7 @@ export function SubnetDetailModal({
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-check-lg mr-1" />
+                    <CheckIcon className="mr-1" aria-hidden="true" />
                     Dismiss — label is still correct
                   </>
                 )}
@@ -159,7 +160,7 @@ export function SubnetDetailModal({
               {presentDayLabel}
               {staleSince && (
                 <Badge variant="warning" className="ml-2" style={{ fontSize: '0.6rem' }}>
-                  <i className="bi bi-exclamation-triangle mr-1" />
+                  <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                   Stale
                 </Badge>
               )}

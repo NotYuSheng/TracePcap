@@ -4,6 +4,7 @@ import { Addresses, HashBadges, OutcomeBadge, When } from './ArtifactCells';
 import type { ArtifactColumn } from './ArtifactSection';
 import { SecretCell } from './SecretCell';
 import { formatBytes, formatDate, formatIpPort, formatNumber, toMs } from '@/utils/formatters';
+import { LockIcon } from 'lucide-react';
 
 /*
  * The columns of each Artifacts section (#1528), shared by a capture's Artifacts tab and a monitored
@@ -23,7 +24,7 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
       cell: r => (
         <span className="artifact-name">
           {r.encrypted && (
-            <i className="bi bi-lock-fill text-muted-foreground mr-1" aria-label="Encrypted (TLS)" />
+            <LockIcon aria-label="Encrypted (TLS)" className="text-muted-foreground mr-1" />
           )}
           {r.name}
         </span>

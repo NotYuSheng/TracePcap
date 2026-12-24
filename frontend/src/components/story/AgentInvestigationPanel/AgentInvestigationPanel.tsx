@@ -7,6 +7,8 @@ import { ChatSteps } from '@components/story/StoryChat/ChatSteps';
 import type { AgentHypothesis } from '@/types';
 import type { ChatStep } from '@/features/chat/chatService';
 import { plural } from '@/utils/formatters';
+import { InfoIcon, SearchIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface AgentInvestigationPanelProps {
   hypotheses: AgentHypothesis[];
@@ -71,7 +73,7 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
         style={{ lineHeight: 1 }}
         aria-label="About the investigation"
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
+        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -89,7 +91,7 @@ export function AgentInvestigationPanel({
     <Card data-testid="agent-investigation">
       <CardHeader className="flex items-center justify-between">
         <h6 className="mb-0 flex items-center">
-          <i className="bi bi-search mr-2" aria-hidden="true"></i>
+          <SearchIcon aria-hidden="true" className="mr-2" />
           LLM investigation
           <AgentInfo about={about} />
         </h6>
@@ -107,7 +109,7 @@ export function AgentInvestigationPanel({
               return (
                 <li key={i} className="mb-2">
                   <Badge variant={s.bg} className="mr-2">
-                    <i className={`bi ${s.icon} mr-1`} aria-hidden="true" />
+                    <Icon name={s.icon} aria-hidden="true" className="mr-1" />
                     {s.label}
                   </Badge>
                   <span className="text-muted-foreground text-sm mr-2">

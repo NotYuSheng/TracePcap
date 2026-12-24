@@ -3,6 +3,10 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
 import type { GraphEdge } from '@/features/network/types';
 import { severityHex } from '@/utils/severityColors';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { ShieldCheckIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /**
  * Absolute security posture of a single snapshot's capture. Aggregates the four analysis-mode
@@ -91,12 +95,9 @@ function SignalSectionView({
   return (
     <div className="mb-6">
       <div className="flex items-center gap-2 mb-1">
-        <i className={`bi ${section.icon}`} style={{ color: severityHex(section.severity) }} />
+        <Icon name={section.icon} style={{ color: severityHex(section.severity) }} aria-hidden="true" />
         <span className="font-semibold">{section.title}</span>
-        <span
-          className="badge rounded-full"
-          style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}
-        >
+        <span className={cn(badgeVariants({ variant: 'secondary' }), 'rounded-full')} style={{ fontSize: '0.7rem', background: severityHex(section.severity), color: '#fff' }}>
           {section.rows.length}
         </span>
       </div>
@@ -106,9 +107,9 @@ function SignalSectionView({
         <p className="text-muted-foreground text-sm mb-0 pl-1">None detected.</p>
       ) : (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
-              <thead className="table-light">
+          <div className="overflow-x-auto">
+            <table className="data-table data-table-sm data-table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
+              <thead className="bg-muted/50">
                 <tr>
                   <th style={{ width: '55%' }}>{section.title === 'Detected File Types' ? 'File type' : 'Signal'}</th>
                   <th>Flows</th>
@@ -245,7 +246,7 @@ export const SnapshotSecurityTab = ({ edges, loading, fileId, networkId }: Snaps
   if (totalSignals === 0) {
     return (
       <div className="text-center text-muted-foreground py-12">
-        <i className="bi bi-shield-check text-success block mb-2" style={{ fontSize: '2rem' }} />
+        <ShieldCheckIcon style={{ fontSize: '2rem' }} className="text-success block mb-2" aria-hidden="true" />
         No security signals detected in this capture.
       </div>
     );

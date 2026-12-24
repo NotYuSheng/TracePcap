@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { isRouteErrorResponse, useRouteError, useNavigate } from 'react-router-dom';
 import './RouteErrorBoundary.css';
+import { HouseIcon, OctagonAlertIcon, RotateCwIcon } from 'lucide-react';
 
 /**
  * Catch-all error UI rendered by React Router (`errorElement`) whenever a route
@@ -52,7 +53,7 @@ export const RouteErrorBoundary = () => {
     <div className="mx-auto w-full max-w-screen-xl px-3 route-error-boundary">
       <Alert variant="danger" role="alert">
         <div className="route-error-icon">
-          <i className="bi bi-exclamation-octagon-fill"></i>
+          <OctagonAlertIcon aria-hidden="true" />
         </div>
         <div className="route-error-content">
           <h5 className="route-error-title">{title}</h5>
@@ -60,7 +61,7 @@ export const RouteErrorBoundary = () => {
           {detail && import.meta.env.DEV && <pre className="route-error-detail">{detail}</pre>}
           <div className="route-error-actions">
             <Button variant="destructive" size="sm" onClick={() => window.location.reload()}>
-              <i className="bi bi-arrow-clockwise"></i> Reload page
+              <RotateCwIcon aria-hidden="true" /> Reload page
             </Button>
             <Button
               variant="outline"
@@ -68,7 +69,7 @@ export const RouteErrorBoundary = () => {
               onClick={() => navigate('/')}
               className="text-destructive"
             >
-              <i className="bi bi-house"></i> Go to home
+              <HouseIcon aria-hidden="true" /> Go to home
             </Button>
           </div>
         </div>

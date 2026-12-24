@@ -1,6 +1,7 @@
 import { formatCalendarDate } from '@/utils/formatters/time';
 import { Badge } from '@/components/ui/badge';
 import { useSuricataStatus } from '@/features/suricata/useSuricataStatus';
+import { OctagonAlertIcon, ShieldCheckIcon, TriangleAlertIcon } from 'lucide-react';
 
 function age(days: number): string {
   if (days <= 0) return 'today';
@@ -19,7 +20,7 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
   const date = s.rulesetDate ? formatCalendarDate(s.rulesetDate) : null;
   return (
     <div className={`text-sm text-muted-foreground ${className ?? ''}`} data-testid="suricata-ruleset">
-      <i className="bi bi-shield-check mr-1" aria-hidden="true" />
+      <ShieldCheckIcon aria-hidden="true" className="mr-1" />
       Suricata rules: Emerging Threats{s.source === 'imported' ? ', imported' : ''}
       {date ? `, from ${date}` : ''}
       {s.ageDays != null ? ` (${age(s.ageDays)})` : ''}.
@@ -30,14 +31,14 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
       )}
       {s.loadedRuleCount === 0 && (
         <span className="block text-destructive mt-1" data-testid="suricata-no-rules">
-          <i className="bi bi-exclamation-octagon mr-1" aria-hidden="true" />
+          <OctagonAlertIcon aria-hidden="true" className="mr-1" />
           Suricata loaded no rules on its last run, so captures get no IDS alerts. A clean result
           here doesn&apos;t mean the traffic is clean: check the backend log.
         </span>
       )}
       {s.importError && (
         <span className="block text-amber-700 dark:text-amber-300 mt-1" data-testid="suricata-import-error">
-          <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />A newer ruleset in the
+          <TriangleAlertIcon aria-hidden="true" className="mr-1" />A newer ruleset in the
           import folder wasn't used: {s.importError}.
         </span>
       )}

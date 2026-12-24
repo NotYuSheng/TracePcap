@@ -40,6 +40,8 @@ import { isPrivateIp } from '@/utils/ipClassification';
 import type { DeviceType } from '@/types';
 import './ConversationDetail.css';
 import { CONNECTION_OUTCOME_WORDS } from '@/features/conversation/connectionOutcome';
+import { ChevronRightIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface ConversationDetailProps {
   conversation: Conversation;
@@ -242,17 +244,14 @@ function HostFlowCard({
       {label && (
         <span className="cd-identity">
           <span className="cd-identity-ico" style={{ backgroundColor: iconColor }}>
-            <i
-              className={`bi ${deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'}`}
-              aria-hidden="true"
-            />
+            <Icon name={deviceType ? deviceTypeIcon(deviceType) : 'bi-question-circle'} aria-hidden="true" />
           </span>
           <span className="cd-identity-who">
             <strong>{label}</strong>
             <small className="text-muted-foreground">
               {contested ? (
                 <span className="cd-contested">
-                  <i className="bi bi-exclamation-triangle" aria-hidden="true" /> contested
+                  <TriangleAlertIcon aria-hidden="true" /> contested
                 </span>
               ) : identity?.basis === 'HUMAN' ? (
                 'Identity · confirmed'
@@ -460,7 +459,7 @@ function MetaGroup({
       <summary>
         <span>{title}</span>
         {note && <span className="cd-group-note">{note}</span>}
-        <i className="bi bi-chevron-right cd-group-chev" aria-hidden="true" />
+        <ChevronRightIcon aria-hidden="true" className="cd-group-chev" />
       </summary>
       <div className="cd-group-body">{children}</div>
     </details>
@@ -586,7 +585,7 @@ export const ConversationDetail = ({
               onClick={() => navigate(`/analysis/${fileId}/artifacts/files`)}
               title="Files extracted from this conversation's stream"
             >
-              <i className="bi bi-file-earmark-arrow-down mr-1"></i>
+              <FileDownIcon className="mr-1" aria-hidden="true" />
               {extractedCount} extracted file{extractedCount !== 1 ? 's' : ''}
             </Button>
           )}
@@ -659,7 +658,7 @@ export const ConversationDetail = ({
             (conversation.tlsNotAfter != null && conversation.tlsNotAfter < Date.now())) && (
             <div className="cd-sec-strip">
               <span className="cd-sec-lead">
-                <i className="bi bi-exclamation-triangle-fill" /> Security signals
+                <TriangleAlertIcon aria-hidden="true" /> Security signals
               </span>
               {conversation.flowRisks?.map(risk => (
                 <span

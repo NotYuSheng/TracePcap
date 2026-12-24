@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,6 +12,7 @@ import { AttackSourceBadge } from './AttackSourceBadge';
 import { STATE_LABEL, tacticState } from '@/features/attack/tacticState';
 import { TECHNIQUE_ID } from '@/features/attack/tactics';
 import './attack.css';
+import { cn } from '@/lib/utils';
 
 /** The override questions an analyst's calls are stored under (#1481); see AttackCalls. */
 const ADDED = 'attack-technique-added';
@@ -360,11 +361,7 @@ function TacticDrawerBody({ fileId, tactic, flows, onHide, onShowFlow, onChanged
                 {hosts.map(h => (
                   <li key={h.ip} className="flex flex-wrap gap-2 items-baseline">
                     <code>{h.ip}</code>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0"
-                      onClick={() => onShowFlow(h.ip)}
-                    >
+                    <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() => onShowFlow(h.ip)}>
                       Show its attack flow
                     </button>
                   </li>

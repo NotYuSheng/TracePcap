@@ -17,6 +17,7 @@ import {
 } from '@/features/artifacts/networkArtifactsService';
 import { formatBytes, formatDate, formatIpPort, formatNumber } from '@/utils/formatters';
 import '@/pages/Artifacts/ArtifactsPage.css';
+import { Icon } from '@components/common/Icon';
 
 /** Where a row was seen across the network's captures, and whether it's new in the latest. */
 function SeenCell({ seen }: { seen?: ArtifactSeen }) {
@@ -389,7 +390,7 @@ export function NetworkArtifacts({
                 onClick={() => setSection(s.key)}
                 className={`artifacts-nav-link${active ? ' active' : ''}`}
               >
-                <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
+                <Icon name={s.icon} aria-hidden="true" className="artifacts-nav-icon" />
                 <span className="grow text-left">{s.label}</span>
                 {s.key === 'files' && (summary?.maliciousFiles ?? 0) > 0 && (
                   <Badge

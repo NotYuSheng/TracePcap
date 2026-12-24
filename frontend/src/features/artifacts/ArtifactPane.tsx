@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { SourceTag } from '@components/common/SourceTag';
 import { formatNumber } from '@/utils/formatters';
 import './ArtifactPane.css';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   /** For the heading's id and the popover's. */
@@ -33,7 +34,7 @@ export function ArtifactPane({ id, icon, title, count, blurb, source, measured, 
       <header className="artifacts-pane-head">
         <div className="artifacts-pane-title-row">
           <h3 id={`${id}-title`} className="artifacts-pane-title">
-            <i className={`bi ${icon}`} aria-hidden="true" /> {title}
+            <Icon name={icon} aria-hidden="true" /> {title}
             {count != null && <span className="artifacts-pane-count">{formatNumber(count)}</span>}
           </h3>
           <SourceTag id={`${id}-measured`} source={source} title={measuredTitle} docs="features/artifacts">

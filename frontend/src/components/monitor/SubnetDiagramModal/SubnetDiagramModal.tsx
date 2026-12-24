@@ -21,6 +21,7 @@ import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import type { GraphNode } from '@/features/network/types';
 import type { ConversationFilters } from '@/features/conversation/types';
 import type { Conversation } from '@/types';
+import { InfoIcon, NetworkIcon } from 'lucide-react';
 
 interface SubnetDiagramModalProps {
   subnet: SubnetDefinition;
@@ -142,7 +143,7 @@ export function SubnetDiagramModal({
         <DialogContent className="sm:max-w-5xl" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              <i className="bi bi-diagram-2 mr-2" />
+              <NetworkIcon className="mr-2" aria-hidden="true" />
               {subnet.label ? (
                 <>
                   {subnet.label}{' '}
@@ -201,7 +202,7 @@ export function SubnetDiagramModal({
               )}
               {!loading && !error && nodes.length === 0 && (
                 <div className="flex items-center justify-center h-full flex-col gap-2">
-                  <i className="bi bi-diagram-2 text-muted-foreground" style={{ fontSize: '2rem' }} />
+                  <NetworkIcon style={{ fontSize: '2rem' }} className="text-muted-foreground" aria-hidden="true" />
                   <span className="text-muted-foreground text-sm">
                     No traffic found in {subnet.cidr} for this snapshot.
                   </span>
@@ -221,7 +222,7 @@ export function SubnetDiagramModal({
           <DialogFooter className="py-2">
             {subnet.description && (
               <small className="text-muted-foreground mr-auto">
-                <i className="bi bi-info-circle mr-1" />
+                <InfoIcon className="mr-1" aria-hidden="true" />
                 {subnet.description}
               </small>
             )}

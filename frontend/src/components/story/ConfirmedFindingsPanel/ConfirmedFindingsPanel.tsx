@@ -2,11 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Answer, Considered } from '@/types';
 import { DerivationModal } from '../DerivationModal/DerivationModal';
 import { QUESTION_META } from '@/features/story/questionMeta';
+import { cn } from '@/lib/utils';
+import { Spinner } from '@components/common/Spinner/Spinner';
+import { ArrowRightIcon, CircleHelpIcon, ClipboardCheckIcon, ClipboardXIcon, InfoIcon, SignpostIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface ConfirmedFindingsPanelProps {
   answers: Answer[];
@@ -59,7 +63,7 @@ function InvestigationSummaryInfoPopover() {
         style={{ lineHeight: 1 }}
         aria-label="About Investigation Summary"
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
+        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -136,7 +140,7 @@ function ConclusionChip({ kind, reason, id }: { kind: string; reason?: string; i
           style={{ lineHeight: 1 }}
           aria-label={`About ${meta.title}`}
         >
-          <i className="bi bi-info-circle" style={{ fontSize: '0.75rem' }} aria-hidden="true"></i>
+          <InfoIcon style={{ fontSize: '0.75rem' }} aria-hidden="true" />
         </Button>
       </EscapableOverlayTrigger>
     </span>
@@ -180,7 +184,7 @@ export function HowWeGotHere({
         style={{ fontSize: '0.72rem' }}
         onClick={() => setShow(true)}
       >
-        <i className="bi bi-signpost-split mr-1" aria-hidden="true" />
+        <SignpostIcon aria-hidden="true" className="mr-1" />
         How we got here
       </Button>
       <DerivationModal
@@ -211,10 +215,7 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
-        <i
-          className={`bi ${open ? 'bi-chevron-down' : 'bi-chevron-right'} mr-1`}
-          aria-hidden="true"
-        />
+        <Icon name={open ? 'bi-chevron-down' : 'bi-chevron-right'} aria-hidden="true" className="mr-1" />
         Considered and ruled out ({items.length})
       </Button>
       {open && (
@@ -245,7 +246,7 @@ function ConsideredList({ items, fileId }: { items: Considered[]; fileId?: strin
                   className="text-sm no-underline"
                   style={{ fontSize: '0.72rem' }}
                 >
-                  Conversation <i className="bi bi-arrow-right-short" aria-hidden="true" />
+                  Conversation <ArrowRightIcon aria-hidden="true" />
                 </Link>
               )}
             </li>
@@ -274,13 +275,7 @@ function Basis({ lines }: { lines: string[] }) {
       ))}
       {hidden > 0 && (
         <li className="list-unstyled">
-          <button
-            type="button"
-            className="btn btn-link btn-sm p-0 no-underline"
-            style={{ fontSize: '0.72rem' }}
-            aria-expanded={open}
-            onClick={() => setOpen(o => !o)}
-          >
+          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 no-underline')} style={{ fontSize: '0.72rem' }} aria-expanded={open} onClick={() => setOpen(o => !o)}>
             {open ? 'Show fewer' : `and ${hidden} more`}
           </button>
         </li>
@@ -325,7 +320,7 @@ export const ConfirmedFindingsPanel = ({
     <Card>
       <CardContent>
         <h5 className="mb-1 flex items-center">
-          <i className="bi bi-clipboard2-check mr-2" aria-hidden="true" />
+          <ClipboardCheckIcon aria-hidden="true" className="mr-2" />
           Investigation Summary
           <InvestigationSummaryInfoPopover />
         </h5>
@@ -336,16 +331,12 @@ export const ConfirmedFindingsPanel = ({
 
         {loading ? (
           <div className="text-muted-foreground text-sm flex items-center gap-2 py-2">
-            <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+            <Spinner size="sm" />
             Deriving answers…
           </div>
         ) : answers.length === 0 ? (
           <div className="text-center text-muted-foreground py-6">
-            <i
-              className="bi bi-clipboard-x block mb-2"
-              style={{ fontSize: '1.6rem' }}
-              aria-hidden="true"
-            />
+            <ClipboardXIcon style={{ fontSize: '1.6rem' }} aria-hidden="true" className="block mb-2" />
             <div className="text-sm">
               No deterministic answers for this capture — nothing matched the standard questions
               (victim, C2, malware, signed-in user). The narrative below still summarises the
@@ -362,7 +353,7 @@ export const ConfirmedFindingsPanel = ({
                   key={`${a.question}-${i}`}
                   className="border rounded p-2 flex items-start gap-2"
                 >
-                  <i className={`bi ${meta.icon} text-muted-foreground mt-1`} aria-hidden="true" />
+                  <Icon name={meta.icon} aria-hidden="true" className="text-muted-foreground mt-1" />
                   <div className="grow min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold" style={{ fontSize: '0.8rem' }}>
@@ -402,7 +393,7 @@ export const ConfirmedFindingsPanel = ({
                             style={{ fontSize: '0.72rem' }}
                           >
                             Conversations{' '}
-                            <i className="bi bi-arrow-right-short" aria-hidden="true" />
+                            <ArrowRightIcon aria-hidden="true" />
                           </Link>
                         )}
                       </span>
@@ -418,7 +409,7 @@ export const ConfirmedFindingsPanel = ({
             })}
             {unknowns.length > 0 && (
               <div className="text-muted-foreground text-sm flex items-start gap-2 px-1 pt-1">
-                <i className="bi bi-question-circle mt-1" aria-hidden="true" />
+                <CircleHelpIcon aria-hidden="true" className="mt-1" />
                 <span>
                   Not established for this capture:{' '}
                   {unknowns.map(u => GOAL_LABEL[u] ?? u.toLowerCase()).join(', ')}.

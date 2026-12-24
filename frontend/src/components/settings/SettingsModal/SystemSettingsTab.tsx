@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -8,6 +8,9 @@ import { EditSystemSettingModal } from './EditSystemSettingModal';
 import { LlmTestPanel } from './LlmTestPanel';
 import { LlmConnectionDrawer } from './LlmConnectionDrawer';
 import { LLM_CONNECTION_KEYS } from './llmConnection';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { HardDriveIcon, LockIcon } from 'lucide-react';
 
 const GROUPS: { key: SystemSetting['group']; title: string; blurb: string }[] = [
   {
@@ -54,19 +57,12 @@ function SettingRow({
   const detailId = `setting-detail-${setting.key}`;
   return (
     <li className="border-b py-1">
-      <button
-        type="button"
-        className="btn btn-link text-left no-underline w-full p-1 flex justify-between gap-4"
-        style={{ opacity: setting.editable ? 1 : 0.6, color: 'inherit' }}
-        aria-expanded={open}
-        aria-controls={detailId}
-        onClick={() => setOpen(o => !o)}
-      >
+      <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'text-left no-underline w-full p-1 flex justify-between gap-4')} style={{ opacity: setting.editable ? 1 : 0.6, color: 'inherit' }} aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(o => !o)}>
         <span>
-          {!setting.editable && <i className="bi bi-lock mr-1 text-muted-foreground" aria-hidden="true"></i>}
+          {!setting.editable && <LockIcon aria-hidden="true" className="mr-1 text-muted-foreground" />}
           {setting.label}
           {setting.overridden && (
-            <span className="badge bg-sky-500/10 text-sky-700 dark:text-sky-300 ml-2">changed in the app</span>
+            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-sky-500/10 text-sky-700 dark:text-sky-300 ml-2')}>changed in the app</span>
           )}
         </span>
         <span className="font-mono text-sm truncate" style={{ maxWidth: '45%' }}>
@@ -185,7 +181,7 @@ export function SystemSettingsTab() {
               <div className="mb-2 flex flex-wrap gap-2 items-start">
                 {canConnect && (
                   <Button size="sm" onClick={() => setConnecting(true)}>
-                    <i className="bi bi-hdd-network mr-1" aria-hidden="true" />
+                    <HardDriveIcon aria-hidden="true" className="mr-1" />
                     Change connection…
                   </Button>
                 )}

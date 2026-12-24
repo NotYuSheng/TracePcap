@@ -45,8 +45,8 @@ export function FilterPacketsDrawer({ fileId, filter, onHide }: { fileId: string
       {loading ? (
         <div className="text-muted-foreground text-sm"><Spinner animation="border" size="sm" className="mr-2" />Reading packets…</div>
       ) : (
-        <div className="table-responsive">
-        <table className="table table-sm text-sm chat-packets-table">
+        <div className="overflow-x-auto">
+        <table className="data-table data-table-sm text-sm chat-packets-table">
           <thead>
             <tr><th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th><th className="text-right">Size</th></tr>
           </thead>

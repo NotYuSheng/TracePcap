@@ -12,6 +12,7 @@ import {
 } from '@/features/artifacts/artifactsService';
 import { formatNumber } from '@/utils/formatters';
 import './ArtifactsPage.css';
+import { Icon } from '@components/common/Icon';
 
 type SectionKey = 'files' | ArtifactSectionKey;
 
@@ -276,7 +277,7 @@ export const ArtifactsPage = () => {
                 onClick={() => navigate(`/analysis/${fileId}/artifacts/${s.key}`)}
                 className={`artifacts-nav-link${active ? ' active' : ''}`}
               >
-                <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
+                <Icon name={s.icon} aria-hidden="true" className="artifacts-nav-icon" />
                 <span className="grow text-left">{s.label}</span>
                 {n != null && <span className="artifacts-count">{formatNumber(n)}</span>}
               </button>

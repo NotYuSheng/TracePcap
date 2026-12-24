@@ -7,6 +7,8 @@ import { apiClient } from '@/services/api/client';
 import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
+import { Input } from '@/components/ui/input';
+import { InfoIcon } from 'lucide-react';
 
 /** Deterministic hue (0–360) from any string. */
 function stringHue(s: string): number {
@@ -149,16 +151,10 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
   return (
     <>
       <div className="mb-4">
-        <input
-          type="search"
-          className="form-control form-control-sm"
-          placeholder="Search MAC addresses…"
-          value={search}
-          onChange={e => {
+        <Input type="search" className="h-8 text-sm" placeholder="Search MAC addresses…" value={search} onChange={e => {
             setSearch(e.target.value);
             setPage(1);
-          }}
-        />
+          }} />
       </div>
       <div className="flex flex-wrap gap-2">
         {pageItems.map(item =>
@@ -211,7 +207,7 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
       )}
       {absentMacs.length > 0 && (
         <small className="text-muted-foreground block mt-2">
-          <i className="bi bi-info-circle mr-1"></i>
+          <InfoIcon className="mr-1" aria-hidden="true" />
           Struck-through devices are {describeRule(settings)}; dashed ones are quiet (not in the
           latest capture, but still within this network's rule). Click for details.
         </small>

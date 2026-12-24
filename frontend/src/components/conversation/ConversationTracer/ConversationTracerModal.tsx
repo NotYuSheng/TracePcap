@@ -20,6 +20,8 @@ import {
 import { aiJobsService } from '@/features/aiJobs/aiJobsService';
 import { useAiJob } from '@/features/aiJobs/useAiJob';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
+import { InfoIcon, SparklesIcon, X } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 function AiExplanationInfoPopover() {
   const popover = (
@@ -50,7 +52,7 @@ function AiExplanationInfoPopover() {
         style={{ lineHeight: 1, flexShrink: 0 }}
         aria-label="About AI Explanation"
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.85rem' }}></i>
+        <InfoIcon style={{ fontSize: '0.85rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -423,7 +425,9 @@ export const ConversationTracerModal = ({
                 </Badge>
               )}
             </div>
-            <button className="btn-close" onClick={onClose} />
+            <button type="button" aria-label="Close" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" onClick={onClose}>
+<X className="size-4" aria-hidden="true" />
+</button>
           </div>
 
           {loading && (
@@ -629,7 +633,7 @@ export const ConversationTracerModal = ({
                       gap: 8,
                     }}
                   >
-                    <i className="bi bi-stars" style={{ color: '#6c757d', flexShrink: 0 }} />
+                    <SparklesIcon style={{ color: '#6c757d', flexShrink: 0 }} aria-hidden="true" />
                     {explainLoading ? (
                       explainJob.active && explainJob.job ? (
                         <AiJobStatus
@@ -694,10 +698,7 @@ export const ConversationTracerModal = ({
                   disabled={currentStep >= tracer.steps.length - 1}
                   aria-label={isPlaying ? 'Pause' : 'Auto-play'}
                 >
-                  <i
-                    className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`}
-                    aria-hidden="true"
-                  />
+                  <Icon name={isPlaying ? 'bi-pause-fill' : 'bi-play-fill'} aria-hidden="true" />
                 </Button>
                 <NativeSelect
                   size="sm"
@@ -720,8 +721,8 @@ export const ConversationTracerModal = ({
 
               {/* Packet list */}
               <div ref={listRef} style={{ overflowY: 'auto', flex: 1, maxHeight: 200 }}>
-                <table className="table table-sm table-hover mb-0" style={{ fontSize: 11 }}>
-                  <thead className="table-light sticky top-0">
+                <table className="data-table data-table-sm data-table-hover mb-0" style={{ fontSize: 11 }}>
+                  <thead className="bg-muted/50 sticky top-0">
                     <tr>
                       <th>#</th>
                       <th>Dir</th>
@@ -738,7 +739,7 @@ export const ConversationTracerModal = ({
                         data-step={s.stepIndex}
                         onClick={() => goTo(s.stepIndex)}
                         style={{ cursor: 'pointer' }}
-                        className={s.stepIndex === currentStep ? 'table-primary' : ''}
+                        className={s.stepIndex === currentStep ? 'bg-primary/10' : ''}
                       >
                         <td className="text-muted-foreground">{s.stepIndex + 1}</td>
                         <td>

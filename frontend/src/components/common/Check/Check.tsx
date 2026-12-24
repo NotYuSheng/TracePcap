@@ -11,9 +11,11 @@ export interface CheckProps extends Omit<ComponentProps<'input'>, 'type'> {
   isInvalid?: boolean;
 }
 
-const BOX =
+/** A native checkbox or radio's look, for an <input> written by hand. */
+export const CHECK_BOX_CLASS =
   'size-4 shrink-0 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50';
-const SWITCH =
+/** A native checkbox drawn as an on/off switch (give it role="switch"). */
+export const CHECK_SWITCH_CLASS =
   'relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-input transition-colors ' +
   'before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-background ' +
   'before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-4 ' +
@@ -35,7 +37,7 @@ export const Check = forwardRef<HTMLInputElement, CheckProps>(function Check(
       type={type === 'switch' ? 'checkbox' : type}
       role={type === 'switch' ? 'switch' : undefined}
       aria-invalid={isInvalid || undefined}
-      className={type === 'switch' ? SWITCH : BOX}
+      className={type === 'switch' ? CHECK_SWITCH_CLASS : CHECK_BOX_CLASS}
       {...input}
     />
   );

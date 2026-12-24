@@ -15,6 +15,7 @@ import { hashBadgeStyle } from '@components/common/EntityDetailModal/format';
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetCompositionHistoryEntry } from '@/features/subnets/types/subnet.types';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
+import { HistoryIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
 
 interface SubnetSnapshotHistoryProps {
   subnetId: number;
@@ -80,7 +81,7 @@ export function SubnetSnapshotHistory({
   return (
     <div className="mt-4">
       <h6 className="text-muted-foreground font-semibold mb-2">
-        <i className="bi bi-clock-history mr-1" />
+        <HistoryIcon className="mr-1" aria-hidden="true" />
         Snapshot History
       </h6>
       {loading && (
@@ -91,7 +92,7 @@ export function SubnetSnapshotHistory({
       )}
       {!loading && error && (
         <p className="text-destructive text-sm mb-0">
-          <i className="bi bi-exclamation-triangle mr-1" />
+          <TriangleAlertIcon className="mr-1" aria-hidden="true" />
           Failed to load snapshot history.
         </p>
       )}
@@ -101,7 +102,7 @@ export function SubnetSnapshotHistory({
       {!loading && rows.length > 0 && (
         <div className="rounded border overflow-hidden">
           <Table className="mb-0">
-            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+            <TableHeader className="bg-muted/50" style={{ fontSize: '0.8rem' }}>
               <TableRow>
                 <TableHead className="text-muted-foreground font-normal">#</TableHead>
                 <TableHead className="text-muted-foreground font-normal">Snapshot</TableHead>
@@ -186,7 +187,7 @@ export function SubnetSnapshotHistory({
                             title="Edit this subnet's label for this snapshot"
                             onClick={() => setEditSnap(snap)}
                           >
-                            <i className="bi bi-pencil" />
+                            <PencilIcon aria-hidden="true" />
                           </Button>
                         )}
                       </div>

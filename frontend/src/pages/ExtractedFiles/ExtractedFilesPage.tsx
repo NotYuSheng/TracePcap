@@ -16,7 +16,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -32,6 +32,9 @@ import { SideDrawer, FilterDrawerFooter, FilterPillCount } from '@components/com
 import { Alert } from '@components/common/Alert';
 import { formatBytes } from '@/utils/formatters';
 import '@components/conversation/ConversationFilterPanel/ConversationFilterPanel.css';
+import { cn } from '@/lib/utils';
+import { AppWindowIcon, BanIcon, CirclePlayIcon, DownloadIcon, FunnelIcon, HourglassIcon, InboxIcon, OctagonAlertIcon, OctagonXIcon, SearchIcon, ShieldAlertIcon, TriangleAlertIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface AnalysisOutletContext {
   data: AnalysisData;
@@ -233,7 +236,7 @@ const CopyHash = ({ hash }: { hash: string }) => {
         onClick={copy}
         title={copied ? 'Copied!' : 'Copy full hash'}
       >
-        <i className={`bi ${copied ? 'bi-check text-success' : 'bi-clipboard'}`}></i>
+        <Icon name={copied ? 'bi-check text-success' : 'bi-clipboard'} aria-hidden="true" />
       </Button>
     </span>
   );
@@ -348,7 +351,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
         onClick={() => handleSort(field)}
         style={{ cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
       >
-        {label} <i className={`bi ${icon} ml-1`}></i>
+        {label} <Icon name={icon} className="ml-1" aria-hidden="true" />
       </th>
     );
   };
@@ -443,9 +446,9 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
         measuredTitle={pane.measuredTitle}
       >
         <div className="artifacts-toolbar">
-          <div className="input-group input-group-sm tp-compact-search artifacts-search">
-            <span className="input-group-text">
-              <i className="bi bi-search" aria-hidden="true"></i>
+          <div className="tp-input-group tp-compact-search artifacts-search">
+            <span className="tp-input-group-text">
+              <SearchIcon aria-hidden="true" />
             </span>
             <Input
               type="search"
@@ -462,7 +465,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               onClick={() => setFilterOpen(true)}
               aria-haspopup="dialog"
             >
-              <i className="bi bi-funnel mr-1" aria-hidden="true"></i>
+              <FunnelIcon aria-hidden="true" className="mr-1" />
               Filters
               {activeFilterCount > 0 && (
                 <Badge variant="primary" className="ml-2">
@@ -481,7 +484,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           <div className="artifacts-notes">
             {extracting && (
               <Alert variant="info" className="mb-4 text-sm" data-testid="extraction-running">
-                <i className="bi bi-hourglass-split mr-2" aria-hidden="true"></i>
+                <HourglassIcon aria-hidden="true" className="mr-2" />
                 Still extracting files from this capture. The rest of the analysis is ready; this
                 list fills in when extraction finishes.
                 {slow && ' This is taking a while; reload the page to check again.'}
@@ -489,7 +492,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             )}
             {failed && (
               <Alert variant="danger" className="mb-4 text-sm" data-testid="extraction-failed">
-                <i className="bi bi-x-octagon mr-2" aria-hidden="true"></i>
+                <OctagonXIcon aria-hidden="true" className="mr-2" />
                 File extraction failed{warnings.error ? `: ${warnings.error}` : '.'} The rest of the
                 analysis is complete. Re-run the analysis to try extracting again.
               </Alert>
@@ -497,7 +500,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             {warnings && incomplete && (
               <Alert variant="warning" className="mb-4">
                 <Alert.Heading className="h6 mb-2">
-                  <i className="bi bi-exclamation-triangle-fill mr-2"></i>
+                  <TriangleAlertIcon className="mr-2" aria-hidden="true" />
                   Extraction may be incomplete
                 </Alert.Heading>
                 <p className="mb-2 text-sm">
@@ -589,19 +592,19 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           </div>
         ) : error ? (
           <div className="artifacts-empty text-destructive" role="alert">
-            <i className="bi bi-exclamation-octagon text-4xl block mb-2" aria-hidden="true"></i>
+            <OctagonAlertIcon aria-hidden="true" className="text-4xl block mb-2" />
             Failed to load extracted files: {error}
           </div>
         ) : sorted.length === 0 ? (
           <div className="artifacts-empty">
-            <i className="bi bi-inbox text-4xl block mb-2" aria-hidden="true"></i>
+            <InboxIcon aria-hidden="true" className="text-4xl block mb-2" />
             {activeFilterCount > 0 || q
               ? 'No files match.'
               : 'No files were extracted from this capture.'}
           </div>
         ) : (
           <ScrollableTable>
-            <table className="table table-hover mb-0 artifacts-table">
+            <table className="data-table data-table-hover mb-0 artifacts-table">
               <thead>
                 <tr>
                   <SortableHeader field="filename" label="Filename" />
@@ -619,13 +622,13 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                   return (
                     <tr key={file.id} className={isSkipped ? 'text-muted-foreground' : undefined}>
                       <td>
-                        <i className={`bi ${mimeIcon(file.mimeType)} mr-2 text-muted-foreground`}></i>
+                        <Icon name={mimeIcon(file.mimeType)} className="mr-2 text-muted-foreground" aria-hidden="true" />
                         <span className="font-mono" style={{ fontSize: '0.85em' }}>
                           {file.filename ?? '(unnamed)'}
                         </span>
                         {file.scanVerdict === 'malicious' && (
                           <Badge variant="danger" className="ml-2" data-testid="file-malicious">
-                            <i className="bi bi-shield-exclamation mr-1" aria-hidden="true" />
+                            <ShieldAlertIcon aria-hidden="true" className="mr-1" />
                             Malicious
                           </Badge>
                         )}
@@ -708,7 +711,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                                 : 'File exceeds the configured size limit and was not stored'
                             }
                           >
-                            <i className="bi bi-slash-circle mr-1"></i>
+                            <BanIcon className="mr-1" aria-hidden="true" />
                             Too large
                           </Badge>
                         ) : (
@@ -721,7 +724,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                                 onClick={() => setPreviewFile(file)}
                                 title="Preview in browser"
                               >
-                                <i className="bi bi-play-circle mr-1"></i>
+                                <CirclePlayIcon className="mr-1" aria-hidden="true" />
                                 Preview
                               </Button>
                             )}
@@ -735,7 +738,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                                   disabled={!viewRendered.allowed}
                                   aria-label={`Show ${renderableKind(file) === 'email' ? 'the email' : 'the page'} as it was shown`}
                                 >
-                                  <i className="bi bi-window mr-1" aria-hidden="true"></i>
+                                  <AppWindowIcon aria-hidden="true" className="mr-1" />
                                   As shown
                                 </Button>
                                 <PermissionLock
@@ -751,7 +754,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
                               onClick={() => handleDownloadRequest(file)}
                               disabled={!exportPackets.allowed}
                             >
-                              <i className="bi bi-download mr-1"></i>
+                              <DownloadIcon className="mr-1" aria-hidden="true" />
                               Download
                             </Button>
                             <PermissionLock action="EXPORT_PACKETS" className="self-center" />
@@ -807,14 +810,8 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
           />
           <div className="flex flex-wrap gap-1">
             {allMimeTypes.map(mt => (
-              <button
-                key={mt}
-                type="button"
-                className={`badge rounded-full border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`}
-                aria-pressed={mimeTypeFilter.includes(mt)}
-                onClick={() => setMimeTypeFilter(prev => toggleIn(prev, mt))}
-              >
-                <i className={`bi ${mimeIcon(mt)} mr-1`} aria-hidden="true"></i>
+              <button key={mt} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${mimeTypeFilter.includes(mt) ? 'active' : ''}`)} aria-pressed={mimeTypeFilter.includes(mt)} onClick={() => setMimeTypeFilter(prev => toggleIn(prev, mt))}>
+                <Icon name={mimeIcon(mt)} aria-hidden="true" className="mr-1" />
                 {mt}
                 <FilterPillCount n={mimeCounts.get(mt) ?? 0} />
               </button>
@@ -830,13 +827,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             />
             <div className="flex flex-wrap gap-1">
               {allMethods.map(m => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`badge rounded-full border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`}
-                  aria-pressed={methodFilter.includes(m)}
-                  onClick={() => setMethodFilter(prev => toggleIn(prev, m))}
-                >
+                <button key={m} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${methodFilter.includes(m) ? 'active' : ''}`)} aria-pressed={methodFilter.includes(m)} onClick={() => setMethodFilter(prev => toggleIn(prev, m))}>
                   {METHOD_LABEL[m] ?? m}
                   <FilterPillCount n={methodCounts.get(m) ?? 0} />
                 </button>
@@ -853,13 +844,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
             />
             <div className="flex flex-wrap gap-1">
               {(['stored', 'skipped'] as StoredKey[]).map(k => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`badge rounded-full border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`}
-                  aria-pressed={storedFilter.includes(k)}
-                  onClick={() => setStoredFilter(prev => toggleIn(prev, k))}
-                >
+                <button key={k} type="button" className={cn(badgeVariants({ variant: 'secondary' }), `rounded-full border-0 filter-pill ${storedFilter.includes(k) ? 'active' : ''}`)} aria-pressed={storedFilter.includes(k)} onClick={() => setStoredFilter(prev => toggleIn(prev, k))}>
                   {k === 'stored' ? 'Stored' : 'Too large, not stored'}
                   <FilterPillCount n={storedCounts.get(k) ?? 0} />
                 </button>
@@ -874,7 +859,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
         onHide={() => setPreviewFile(null)}
         title={
           <>
-            <i className="bi bi-play-circle mr-2"></i>
+            <CirclePlayIcon className="mr-2" aria-hidden="true" />
             Preview — {previewFile?.filename ?? '(unnamed)'}
           </>
         }
@@ -893,7 +878,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               }}
               disabled={!exportPackets.allowed}
             >
-              <i className="bi bi-download mr-1"></i>
+              <DownloadIcon className="mr-1" aria-hidden="true" />
               Download
             </Button>
           </>
@@ -930,7 +915,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               return null;
             })()}
           <Alert variant="warning" className="mt-4 mb-0 text-left" style={{ fontSize: '0.8rem' }}>
-            <i className="bi bi-exclamation-triangle-fill mr-1"></i>
+            <TriangleAlertIcon className="mr-1" aria-hidden="true" />
             Content rendered from a packet capture. Do not interact with active content on a
             production system.
           </Alert>
@@ -947,7 +932,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
         <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
-              <i className="bi bi-exclamation-triangle-fill text-warning mr-2"></i>
+              <TriangleAlertIcon className="text-warning mr-2" aria-hidden="true" />
               Download Warning
             </DialogTitle>
           </DialogHeader>
@@ -971,7 +956,7 @@ export const ExtractedFilesPage = ({ pane }: { pane: FilesPaneText }) => {
               Cancel
             </Button>
             <Button onClick={confirmDownload}>
-              <i className="bi bi-download mr-1"></i>
+              <DownloadIcon className="mr-1" aria-hidden="true" />
               Download anyway
             </Button>
           </DialogFooter>

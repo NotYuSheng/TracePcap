@@ -3,6 +3,7 @@ import type { AiJob } from '@/features/aiJobs/aiJobs.types';
 import { clock, placeInLine, runningFor, shortDuration } from '@/features/aiJobs/aiJobText';
 import { useNow } from '@/features/aiJobs/useNow';
 import './AiJobStatus.css';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   job: AiJob;
@@ -34,10 +35,7 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         role="status"
         data-testid="ai-job-status"
       >
-        <i
-          className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} mr-1`}
-          aria-hidden="true"
-        />
+        <Icon name={waiting ? 'bi-hourglass-split' : 'bi-stars'} aria-hidden="true" className="mr-1" />
         {waiting ? (
           <>Waiting for the model · {placeInLine(job.position)}.</>
         ) : (
@@ -67,10 +65,7 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   return (
     <div className="ai-job-status" role="status" data-testid="ai-job-status">
-      <i
-        className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} ai-job-status-icon`}
-        aria-hidden="true"
-      />
+      <Icon name={waiting ? 'bi-hourglass-split' : 'bi-stars'} aria-hidden="true" className="ai-job-status-icon" />
       <div className="ai-job-status-text">
         {waiting ? (
           <>

@@ -20,6 +20,10 @@ import {
   type DetectionRule,
 } from './detectionRulesService';
 import { RuleSyncBanner } from './RuleSyncBanner';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { LockIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NetworkRulesModalProps {
   show: boolean;
@@ -102,7 +106,7 @@ export function NetworkRulesModal({
         </p>
         {!perm.allowed && (
           <Alert variant="info" className="py-2 text-sm">
-            <i className="bi bi-lock mr-2" aria-hidden="true" />
+            <LockIcon aria-hidden="true" className="mr-2" />
             You can view these rules but not change them:{' '}
             {perm.reason ?? 'only admins can change them.'}
           </Alert>
@@ -127,7 +131,7 @@ export function NetworkRulesModal({
               setShowEditor(true);
             }}
           >
-            <i className="bi bi-plus mr-1" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" className="mr-1" />
             Add rule
           </Button>
         </div>
@@ -166,7 +170,7 @@ export function NetworkRulesModal({
                     setShowEditor(true);
                   }}
                 >
-                  <i className={`bi ${perm.allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
+                  <Icon name={perm.allowed ? 'bi-pencil' : 'bi-eye'} aria-hidden="true" />
                 </Button>
                 <Button
                   variant="outline"
@@ -176,7 +180,7 @@ export function NetworkRulesModal({
                   onClick={() => setDeleting(r)}
                   className="text-destructive"
                 >
-                  <i className="bi bi-trash" aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </li>
             ))}
@@ -209,7 +213,7 @@ export function NetworkRulesModal({
                       <span className="text-muted-foreground font-mono">{describeCriteria(g)}</span>
                     </span>
                     {!applies && (
-                      <span className="badge bg-muted text-muted-foreground ml-auto">
+                      <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-muted-foreground ml-auto')}>
                         off here
                       </span>
                     )}

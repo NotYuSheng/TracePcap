@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Alert } from '@components/common/Alert';
 import type { ServiceTabConfig, ServiceLogCellContext } from '@/features/network/serviceTabs';
 import './ServiceLogTab.css';
+import { Spinner } from '@components/common/Spinner/Spinner';
+import { ShieldAlertIcon } from 'lucide-react';
 
 interface ServiceLogTabProps {
   fileId: string;
@@ -45,13 +47,13 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
   if (loading) {
     return (
       <div className="text-center py-6">
-        <div className="spinner-border spinner-border-sm text-primary" role="status" />
+        <Spinner size="sm" className="text-primary" />
         <p className="text-muted-foreground mt-2 text-sm">Loading {config.label} activity…</p>
       </div>
     );
   }
   if (error) {
-    return <div className="alert alert-warning py-2 text-sm mb-0">{error}</div>;
+    return <Alert variant="warning" className="py-2 text-sm mb-0">{error}</Alert>;
   }
   if (!detail) return null;
 
@@ -70,7 +72,7 @@ export function ServiceLogTab({ fileId, ip, config }: ServiceLogTabProps) {
     <div>
       {banner && (
         <Alert variant="danger" className="py-2">
-          <i className="bi bi-shield-exclamation mr-2" />
+          <ShieldAlertIcon className="mr-2" aria-hidden="true" />
           {banner}
         </Alert>
       )}

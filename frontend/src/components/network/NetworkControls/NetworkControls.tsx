@@ -14,8 +14,12 @@ import { FilterPillCount } from '@components/common/SideDrawer';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { useEscapeLayer } from '@/utils/useEscapeLayer';
 import './NetworkControls.css';
+
+import { CHECK_BOX_CLASS } from '@components/common/Check';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CircleXIcon, FunnelIcon, InfoIcon, PaletteIcon, SearchIcon, TagIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 function InfoPopover({ id, title, body }: { id: string; title: string; body: ReactNode }) {
   const popover = (
@@ -33,7 +37,7 @@ function InfoPopover({ id, title, body }: { id: string; title: string; body: Rea
         style={{ lineHeight: 1 }}
         aria-label={`About ${title}`}
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
+        <InfoIcon style={{ fontSize: '0.8rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -188,10 +192,8 @@ export function NetworkControls({
   const countOf = (facet: keyof NetworkFilterCounts, key: string) => counts?.[facet]?.[key];
   const [isOpen, setIsOpen] = useState(!defaultCollapsed);
   const [showColorInfo, setShowColorInfo] = useState(false);
-  const colorInfoRef = useRef<HTMLDivElement>(null);
   // This explainer is a hand-rolled overlay nested inside the filter modal, so Escape has to be
   // routed through the shared stack or it would close the filter modal along with it (#535).
-  useEscapeLayer(() => setShowColorInfo(false), { enabled: showColorInfo, ref: colorInfoRef });
 
   const [ipInput, setIpInput] = useState(ipFilter);
   const [portInput, setPortInput] = useState(portFilter);
@@ -236,10 +238,10 @@ export function NetworkControls({
   const allNodeKeys = orderedIdentities.map(k => `id:${k}`);
 
   const legendPillClass = (isActive: boolean) =>
-    `badge rounded-full border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
+    `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap border-0 nc-legend-pill filter-pill${isActive ? ' active' : ''}`;
 
   const filterPillClass = (isActive: boolean) =>
-    `badge rounded-full border-0 filter-pill${isActive ? ' active' : ''}`;
+    `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap border-0 filter-pill${isActive ? ' active' : ''}`;
 
   return (
     <>
@@ -248,14 +250,14 @@ export function NetworkControls({
         <div className="flex items-center gap-2">
           {!embedded && (
             <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
-              <i className="bi bi-funnel mr-1"></i>
+              <FunnelIcon className="mr-1" aria-hidden="true" />
               Filters
               {activeFilterCount > 0 && (
                 <Badge variant="primary" className="ml-2">
                   {activeFilterCount}
                 </Badge>
               )}
-              <i className={`bi ml-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+              <Icon name={isOpen ? 'bi-chevron-up' : 'bi-chevron-down'} className="ml-2" aria-hidden="true" />
             </Button>
           )}
           <Button
@@ -265,7 +267,7 @@ export function NetworkControls({
             onClick={() => setShowColorInfo(true)}
             title="How are node colours determined?"
           >
-            <i className="bi bi-info-circle mr-1"></i>Node colours
+            <InfoIcon className="mr-1" aria-hidden="true" />Node colours
           </Button>
         </div>
 
@@ -277,9 +279,9 @@ export function NetworkControls({
                 {/* IP / Hostname */}
                 <div className="col-span-12 md:col-span-3">
                   <label className="filter-section-label block mb-2">IP / Hostname</label>
-                  <div className="input-group input-group-sm tp-compact-search">
-                    <span className="input-group-text">
-                      <i className="bi bi-search" />
+                  <div className="tp-input-group tp-compact-search">
+                    <span className="tp-input-group-text">
+                      <SearchIcon aria-hidden="true" />
                     </span>
                     <Input
                       type="text"
@@ -298,7 +300,7 @@ export function NetworkControls({
                 {/* Port */}
                 <div className="col-span-12 md:col-span-2">
                   <label className="filter-section-label block mb-2">Port</label>
-                  <div className="input-group input-group-sm tp-compact-search">
+                  <div className="tp-input-group tp-compact-search">
                     <Input
                       type="text"
                       inputMode="numeric"
@@ -316,16 +318,16 @@ export function NetworkControls({
 
                 {/* Has risks */}
                 <div className="col-span-12 md:col-span-3 flex items-end">
-                  <div className="form-check mb-0">
+                  <div className="flex items-center gap-2 mb-0">
                     <input
                       type="checkbox"
-                      className="form-check-input"
+                      className={CHECK_BOX_CLASS}
                       id="ncHasRisks"
                       checked={hasRisksOnly}
                       onChange={e => onHasRisksOnlyChange(e.target.checked)}
                     />
                     <label
-                      className="form-check-label whitespace-nowrap"
+                      className="flex items-center gap-2 -label whitespace-nowrap"
                       style={{ fontSize: '0.8rem' }}
                       htmlFor="ncHasRisks"
                     >
@@ -429,7 +431,7 @@ export function NetworkControls({
                                   : `Click to hide ${label} nodes`
                               }
                             >
-                              <i className={`bi ${icon} mr-1`} style={{ fontSize: '0.75rem' }} />
+                              <Icon name={icon} style={{ fontSize: '0.75rem' }} className="mr-1" aria-hidden="true" />
                               {label}
                             </button>
                           );
@@ -851,7 +853,7 @@ export function NetworkControls({
                             }
                             onClick={() => onNetLabelClick(label)}
                           >
-                            <i className="bi bi-tag mr-1" />
+                            <TagIcon className="mr-1" aria-hidden="true" />
                             {label}
                           </button>
                         );
@@ -905,7 +907,7 @@ export function NetworkControls({
               {!embedded && activeFilterCount > 0 && (
                 <div className="mt-4 pt-2 border-t">
                   <Button variant="outline" size="sm" onClick={onClearAllFilters}>
-                    <i className="bi bi-x-circle mr-1" />
+                    <CircleXIcon className="mr-1" aria-hidden="true" />
                     Clear filters
                   </Button>
                 </div>
@@ -915,33 +917,16 @@ export function NetworkControls({
         )}
       </div>
 
-      {/* Node colour priority modal */}
-      {showColorInfo && (
-        <div
-          ref={colorInfoRef}
-          className="modal fade show block"
-          style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Node Colour Priority"
-          onClick={e => {
-            if (e.target === e.currentTarget) setShowColorInfo(false);
-          }}
-        >
-          <div className="modal-dialog modal-dialog-scrollable">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">
-                  <i className="bi bi-palette mr-2" />
-                  Node Colour Priority
-                </h5>
-                <button
-                  type="button"
-                  className="btn-close"
-                  onClick={() => setShowColorInfo(false)}
-                />
-              </div>
-              <div className="modal-body">
+      {/* Node colour priority: an explainer, so a centred dialog. */}
+      <Dialog open={showColorInfo} onOpenChange={open => !open && setShowColorInfo(false)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <PaletteIcon aria-hidden="true" />
+              Node Colour Priority
+            </DialogTitle>
+          </DialogHeader>
+          <div>
                 <p className="text-muted-foreground text-sm mb-4">
                   A node's colour and icon are its <strong>Identity</strong>: what the host is, as
                   decided from all its evidence, or as you set it. The same identity looks the same
@@ -964,7 +949,7 @@ export function NetworkControls({
                         className="mr-2"
                         style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
                       >
-                        <i className={`bi ${deviceTypeIcon(dt)} mr-1`} aria-hidden="true" />
+                        <Icon name={deviceTypeIcon(dt)} aria-hidden="true" className="mr-1" />
                         {deviceTypeLabel(dt)}
                       </Badge>
                     ))}
@@ -979,11 +964,9 @@ export function NetworkControls({
                     way, so the identity is a best guess.
                   </li>
                 </ul>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

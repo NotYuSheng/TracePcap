@@ -5,6 +5,9 @@ import {
 } from '@/features/cluster/services/clusterApi';
 import type { ServiceTabConfig, ServiceLogInfoField } from './types';
 import { wholePercent } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ExternalLinkIcon } from 'lucide-react';
 
 
 function statusClass(status: number | null): string {
@@ -78,23 +81,13 @@ export const webServiceTab: ServiceTabConfig<WebServerDetail, HttpEndpoint> = {
         return (
           <span className="flex gap-2">
             {row.requestFrame != null && (
-              <button
-                type="button"
-                className="btn btn-link btn-sm p-0"
-                title="View the request packet"
-                onClick={() => ctx.openPacket(row.requestFrame!)}
-              >
-                <i className="bi bi-box-arrow-up-right mr-1" />Req
+              <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} title="View the request packet" onClick={() => ctx.openPacket(row.requestFrame!)}>
+                <ExternalLinkIcon className="mr-1" aria-hidden="true" />Req
               </button>
             )}
             {row.responseFrame != null && (
-              <button
-                type="button"
-                className="btn btn-link btn-sm p-0"
-                title="View the response packet"
-                onClick={() => ctx.openPacket(row.responseFrame!)}
-              >
-                <i className="bi bi-box-arrow-up-right mr-1" />Resp
+              <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} title="View the response packet" onClick={() => ctx.openPacket(row.responseFrame!)}>
+                <ExternalLinkIcon className="mr-1" aria-hidden="true" />Resp
               </button>
             )}
           </span>

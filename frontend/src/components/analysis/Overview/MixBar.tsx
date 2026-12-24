@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { formatBytes } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export interface MixRow {
   name: string;
@@ -56,11 +58,7 @@ export function MixBar({
               <td>
                 <span className="ov-swatch" style={{ background: r.color }} aria-hidden="true" />
                 {onPick ? (
-                  <button
-                    type="button"
-                    className="btn btn-link p-0 align-baseline ov-mix-name"
-                    onClick={() => onPick(r.name)}
-                  >
+                  <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 align-baseline ov-mix-name')} onClick={() => onPick(r.name)}>
                     {r.name}
                   </button>
                 ) : (
@@ -75,7 +73,7 @@ export function MixBar({
         </tbody>
       </table>
       {limit !== undefined && rows.length > limit && (
-        <button type="button" className="btn btn-link btn-sm p-0 mt-1" onClick={() => setAll(a => !a)}>
+        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 mt-1')} onClick={() => setAll(a => !a)}>
           {all ? 'Show fewer' : `Show all ${rows.length}`}
         </button>
       )}

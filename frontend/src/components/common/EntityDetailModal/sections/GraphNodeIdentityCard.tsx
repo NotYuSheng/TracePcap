@@ -20,6 +20,8 @@ import {
 import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { HostnameSourceBadge } from '@components/common/HostnameSourceBadge/HostnameSourceBadge';
 import { LoggedInUserSourceBadge } from '@components/common/LoggedInUserSourceBadge/LoggedInUserSourceBadge';
+import { MessageCircleMoreIcon, X } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   node: GraphNode;
@@ -112,7 +114,7 @@ export function GraphNodeIdentityCard({
             background: `color-mix(in srgb, ${deviceTypeColor(kind)} 14%, transparent)`,
           }}
         >
-          <i className={`bi ${deviceTypeIcon(kind)}`} />
+          <Icon name={deviceTypeIcon(kind)} aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <h2 id={titleId} className="node-card-title">
@@ -133,7 +135,7 @@ export function GraphNodeIdentityCard({
               <span className="text-muted-foreground">Serves</span>
               {orderedServiceRoles(d.serviceRoles).map(role => (
                 <Badge key={role} variant="light" className="border font-normal">
-                  <i className={`bi ${serviceRoleIcon(role)} mr-1`} aria-hidden="true" />
+                  <Icon name={serviceRoleIcon(role)} aria-hidden="true" className="mr-1" />
                   {serviceRoleLabel(role)}
                   <span className="sr-only">: {serviceRoleDetail(role)}</span>
                 </Badge>
@@ -144,10 +146,11 @@ export function GraphNodeIdentityCard({
         </div>
         <button
           type="button"
-          className="btn-close ml-auto self-start lg:hidden"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground ml-auto self-start lg:hidden"
           aria-label="Close (Esc)"
-          onClick={onClose}
-        />
+          onClick={onClose}>
+<X className="size-4" aria-hidden="true" />
+</button>
       </div>
 
       <dl className="node-card-facts">
@@ -251,7 +254,7 @@ export function GraphNodeIdentityCard({
       <div className="node-card-actions">
         {!isL2 && (
           <Button onClick={onShowConversations}>
-            <i className="bi bi-chat-dots mr-2" aria-hidden="true" />
+            <MessageCircleMoreIcon aria-hidden="true" className="mr-2" />
             Show its conversations
           </Button>
         )}

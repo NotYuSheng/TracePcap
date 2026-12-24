@@ -9,6 +9,8 @@ import { parseDateTime } from '@/utils/dateUtils';
 import { severityHex, severityIcon } from '@/utils/severityColors';
 import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { describeEvent } from '@/features/monitor/utils/describeChange';
+import { MessageSquareTextIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface ChangeEventBadgeProps {
   event: ChangeEvent;
@@ -78,10 +80,7 @@ export const ChangeEventBadge = ({
         className={`flex items-start gap-4${localReviewed ? ' opacity-50' : ''}`}
         style={{ transition: 'opacity 0.2s' }}
       >
-        <i
-          className={`bi ${severityIcon(event.severity)} shrink-0 mt-1`}
-          style={{ color: severityHex(event.severity) }}
-        />
+        <Icon name={severityIcon(event.severity)} style={{ color: severityHex(event.severity) }} className="shrink-0 mt-1" aria-hidden="true" />
         <div className="grow min-w-0">
           <div className="break-words" style={{ overflowWrap: 'anywhere' }}>
             {describeEvent(event)}
@@ -93,7 +92,7 @@ export const ChangeEventBadge = ({
           )}
           {localNotes && !showNotes && (
             <small className="text-muted-foreground italic block mt-1">
-              <i className="bi bi-chat-left-text mr-1"></i>
+              <MessageSquareTextIcon className="mr-1" aria-hidden="true" />
               {localNotes}
             </small>
           )}
@@ -112,7 +111,7 @@ export const ChangeEventBadge = ({
                 setDraftNotes(localNotes);
               }}
             >
-              <i className={`bi bi-chat-left-text${localNotes ? '-fill' : ''}`}></i>
+              <Icon name={localNotes ? 'chat-left-text-fill' : 'chat-left-text'} aria-hidden="true" />
             </Button>
           </IconTooltip>
           <IconTooltip text={localReviewed ? 'Mark as unreviewed' : 'Mark as reviewed'}>
@@ -124,7 +123,7 @@ export const ChangeEventBadge = ({
               onClick={handleReviewToggle}
               disabled={saving}
             >
-              <i className={`bi bi-check-circle${localReviewed ? '-fill' : ''}`}></i>
+              <Icon name={localReviewed ? 'check-circle-fill' : 'check-circle'} aria-hidden="true" />
             </Button>
           </IconTooltip>
         </div>

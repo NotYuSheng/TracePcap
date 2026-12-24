@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { insightsService } from '@/features/insights/services/insightsService';
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetDefinition } from '@/features/subnets/types/subnet.types';
 import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import type { NetworkSnapshot, SubnetOverrideInput } from '@/features/monitor/types/monitor.types';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { NetworkIcon, PencilIcon, PlusIcon, RotateCcwIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 
 interface Props {
   networkId: string;
@@ -138,7 +142,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
 
       {!subnetOverridesActive ? (
         <div className="text-center py-6 border rounded bg-muted">
-          <i className="bi bi-diagram-2 text-muted-foreground block mb-2" style={{ fontSize: '2rem' }} />
+          <NetworkIcon style={{ fontSize: '2rem' }} className="text-muted-foreground block mb-2" aria-hidden="true" />
           <p className="text-muted-foreground text-sm mb-4">
             Using global subnet definitions for change detection.
           </p>
@@ -155,7 +159,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               </>
             ) : (
               <>
-                <i className="bi bi-pencil mr-1" />
+                <PencilIcon className="mr-1" aria-hidden="true" />
                 Customize for this snapshot
               </>
             )}
@@ -182,15 +186,15 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               title="Remove all overrides and fall back to global definitions"
               className="text-destructive"
             >
-              <i className="bi bi-arrow-counterclockwise mr-1" />
+              <RotateCcwIcon className="mr-1" aria-hidden="true" />
               Reset to global
             </Button>
           </div>
 
           {subnetDraft.length > 0 ? (
-            <div className="table-responsive mb-4">
-              <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
-                <thead className="table-light">
+            <div className="overflow-x-auto mb-4">
+              <table className="data-table data-table-sm data-table-bordered mb-0" style={{ fontSize: '0.82rem' }}>
+                <thead className="bg-muted/50">
                   <tr>
                     <th style={{ width: '38%' }}>CIDR</th>
                     <th>Label</th>
@@ -201,36 +205,19 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
                   {subnetDraft.map((o, i) => (
                     <tr key={i}>
                       <td>
-                        <input
-                          className="form-control form-control-sm font-mono"
-                          value={o.cidr}
-                          onChange={e => updateSubnetRow(i, 'cidr', e.target.value)}
-                          style={{ fontSize: '0.8rem' }}
-                        />
+                        <Input className="h-8 text-sm font-mono" value={o.cidr} onChange={e => updateSubnetRow(i, 'cidr', e.target.value)} style={{ fontSize: '0.8rem' }} />
                       </td>
                       <td>
-                        <input
-                          className="form-control form-control-sm"
-                          value={o.label ?? ''}
-                          onChange={e => updateSubnetRow(i, 'label', e.target.value || null)}
-                          placeholder="Optional"
-                          style={{ fontSize: '0.8rem' }}
-                        />
+                        <Input className="h-8 text-sm" value={o.label ?? ''} onChange={e => updateSubnetRow(i, 'label', e.target.value || null)} placeholder="Optional" style={{ fontSize: '0.8rem' }} />
                       </td>
                       <td className="text-center align-middle">
                         {o.inherited && (
-                          <span className="badge bg-secondary mr-1" style={{ fontSize: '0.6rem' }}>
+                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary mr-1 text-secondary-foreground')} style={{ fontSize: '0.6rem' }}>
                             Inherited
                           </span>
                         )}
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-danger p-0"
-                          style={{ width: 22, height: 22, lineHeight: 1 }}
-                          onClick={() => removeSubnetRow(i)}
-                          title="Remove"
-                        >
-                          <i className="bi bi-trash" style={{ fontSize: '0.7rem' }} />
+                        <button type="button" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'text-destructive p-0')} style={{ width: 22, height: 22, lineHeight: 1 }} onClick={() => removeSubnetRow(i)} title="Remove">
+                          <Trash2Icon style={{ fontSize: '0.7rem' }} aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
@@ -246,39 +233,25 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
           )}
 
           <div className="flex gap-2 items-center mb-4 flex-wrap">
-            <input
-              className="form-control form-control-sm font-mono"
-              placeholder="e.g. 192.168.1.0/24"
-              value={subnetNewCidr}
-              onChange={e => setSubnetNewCidr(e.target.value)}
-              onKeyDown={e => {
+            <Input className="h-8 text-sm font-mono" placeholder="e.g. 192.168.1.0/24" value={subnetNewCidr} onChange={e => setSubnetNewCidr(e.target.value)} onKeyDown={e => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   addSubnetRow();
                 }
-              }}
-              style={{ maxWidth: 200, fontSize: '0.82rem' }}
-            />
-            <input
-              className="form-control form-control-sm"
-              placeholder="Label (optional)"
-              value={subnetNewLabel}
-              onChange={e => setSubnetNewLabel(e.target.value)}
-              onKeyDown={e => {
+              }} style={{ maxWidth: 200, fontSize: '0.82rem' }} />
+            <Input className="h-8 text-sm" placeholder="Label (optional)" value={subnetNewLabel} onChange={e => setSubnetNewLabel(e.target.value)} onKeyDown={e => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   addSubnetRow();
                 }
-              }}
-              style={{ maxWidth: 200, fontSize: '0.82rem' }}
-            />
+              }} style={{ maxWidth: 200, fontSize: '0.82rem' }} />
             <Button
               variant="outline"
               size="sm"
               onClick={addSubnetRow}
               disabled={!subnetNewCidr.trim()}
             >
-              <i className="bi bi-plus mr-1" />
+              <PlusIcon className="mr-1" aria-hidden="true" />
               Add CIDR
             </Button>
           </div>
@@ -291,7 +264,7 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               </>
             ) : (
               <>
-                <i className="bi bi-floppy mr-1" />
+                <SaveIcon className="mr-1" aria-hidden="true" />
                 Save subnet overrides
               </>
             )}

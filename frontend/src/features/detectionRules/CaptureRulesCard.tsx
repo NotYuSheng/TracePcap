@@ -21,6 +21,8 @@ import {
   toInput,
   type DetectionRule,
 } from './detectionRulesService';
+import { CircleArrowUpIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface CaptureRulesCardProps {
   fileId: string;
@@ -82,7 +84,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
       <CardContent className="py-4">
         <div className="flex items-center gap-2 mb-1">
           <h6 className="mb-0 mr-auto">
-            <i className="bi bi-shield-check mr-2" aria-hidden="true" />
+            <ShieldCheckIcon aria-hidden="true" className="mr-2" />
             Rules for this capture{' '}
             {rules.length > 0 && <span className="text-muted-foreground">({rules.length})</span>}
           </h6>
@@ -95,7 +97,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
               setShowEditor(true);
             }}
           >
-            <i className="bi bi-plus mr-1" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" className="mr-1" />
             Add rule
           </Button>
         </div>
@@ -162,7 +164,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     setPromoting(r);
                   }}
                 >
-                  <i className="bi bi-arrow-up-circle mr-1" aria-hidden="true" />
+                  <CircleArrowUpIcon aria-hidden="true" className="mr-1" />
                   Promote
                 </Button>
                 <Button
@@ -174,7 +176,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                     setShowEditor(true);
                   }}
                 >
-                  <i className={`bi ${canEdit ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
+                  <Icon name={canEdit ? 'bi-pencil' : 'bi-eye'} aria-hidden="true" />
                 </Button>
                 <Button
                   variant="outline"
@@ -184,7 +186,7 @@ export function CaptureRulesCard({ fileId, onChanged }: CaptureRulesCardProps) {
                   onClick={() => setDeleting(r)}
                   className="text-destructive"
                 >
-                  <i className="bi bi-trash" aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </li>
             ))}

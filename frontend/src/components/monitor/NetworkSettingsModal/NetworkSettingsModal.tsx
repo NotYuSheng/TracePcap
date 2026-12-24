@@ -10,6 +10,7 @@ import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
 import { DEFAULT_NETWORK_SETTINGS, describeRule } from '@/features/monitor/utils/presence';
 import { staleEditMessage } from '@/features/monitor/utils/staleEdit';
 import { usePermission } from '@/features/me/useMe';
+import { LockIcon } from 'lucide-react';
 
 interface NetworkSettingsModalProps {
   show: boolean;
@@ -162,7 +163,7 @@ export const NetworkSettingsModal = ({
         )}
         {!allowed && (
           <Alert variant="info" className="py-2" data-testid="settings-locked">
-            <i className="bi bi-lock mr-2" aria-hidden="true" />
+            <LockIcon aria-hidden="true" className="mr-2" />
             You can view these settings but not change them:{' '}
             {reason ?? 'only admins can change this.'}
           </Alert>

@@ -10,6 +10,8 @@ import {
   type NodeLabelConfig,
   type NodeLabelFieldOption,
 } from '@/store/slices/nodeLabelSlice';
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, MonitorIcon, XIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NodeLabelSettingsModalProps {
   show: boolean;
@@ -122,7 +124,7 @@ export const NodeLabelSettingsModal = ({
               checked={f.enabled}
               onChange={() => toggleField(i)}
             />
-            <i className={`bi ${NODE_LABEL_FIELD_META[f.field].icon} text-muted-foreground`} />
+            <Icon name={NODE_LABEL_FIELD_META[f.field].icon} className="text-muted-foreground" aria-hidden="true" />
             <span className="grow">{NODE_LABEL_FIELD_META[f.field].label}</span>
             <Button
               variant="outline"
@@ -132,7 +134,7 @@ export const NodeLabelSettingsModal = ({
               disabled={i === 0}
               onClick={() => moveField(i, -1)}
             >
-              <i className="bi bi-arrow-up" />
+              <ArrowUpIcon aria-hidden="true" />
             </Button>
             <Button
               variant="outline"
@@ -142,7 +144,7 @@ export const NodeLabelSettingsModal = ({
               disabled={i === fields.length - 1}
               onClick={() => moveField(i, 1)}
             >
-              <i className="bi bi-arrow-down" />
+              <ArrowDownIcon aria-hidden="true" />
             </Button>
           </div>
         ))}
@@ -167,13 +169,13 @@ export const NodeLabelSettingsModal = ({
                 title="Remove line"
                 onClick={() => removeCustomLine(i)}
               >
-                <i className="bi bi-x-lg" />
+                <XIcon aria-hidden="true" />
               </Button>
             </div>
           ))}
         </div>
         <Button variant="link" size="sm" className="p-0 mt-1" onClick={addCustomLine}>
-          <i className="bi bi-plus-circle mr-1" />
+          <CirclePlusIcon className="mr-1" aria-hidden="true" />
           Add custom line
         </Button>
         <p className="mt-1 block text-xs text-muted-foreground text-muted-foreground block">
@@ -186,7 +188,7 @@ export const NodeLabelSettingsModal = ({
         style={{ background: 'var(--tp-bg-subtle)', color: 'var(--tp-text)' }}
       >
         <div className="text-muted-foreground text-sm mb-2">Preview</div>
-        <i className="bi bi-pc-display-horizontal" style={{ fontSize: 24 }} />
+        <MonitorIcon style={{ fontSize: 24 }} aria-hidden="true" />
         {previewLines.length > 0 ? (
           previewLines.map((line, i) => (
             <div key={i} style={{ fontSize: 11, fontWeight: 500, lineHeight: '13px' }}>

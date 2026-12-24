@@ -2,7 +2,7 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,6 +19,9 @@ import {
   type HostOccupancy,
   type Occupancy,
 } from '@/features/occupancy/occupancyService';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { CpuIcon, InfoIcon, ScissorsIcon, UserIcon } from 'lucide-react';
 
 function fmt(dt: ApiDateTime | null | undefined): string {
   return dt ? formatDateTime(dt) : '';
@@ -135,14 +138,8 @@ export function HostOccupancySection({
             ? `Devices on this address (${data.occupancies.length})`
             : 'Devices on this address'}
         </span>
-        <button
-          type="button"
-          aria-label="How devices on an address are worked out"
-          className="btn btn-link p-0 ml-1 text-muted-foreground"
-          style={{ fontSize: '0.8rem', lineHeight: 1 }}
-          onClick={() => setInfoOpen(true)}
-        >
-          <i className="bi bi-info-circle" aria-hidden="true" />
+        <button type="button" aria-label="How devices on an address are worked out" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground')} style={{ fontSize: '0.8rem', lineHeight: 1 }} onClick={() => setInfoOpen(true)}>
+          <InfoIcon aria-hidden="true" />
         </button>
       </h6>
 
@@ -157,27 +154,19 @@ export function HostOccupancySection({
               <div>
                 <strong>{o.network ? `On ${o.network}` : range(o)}</strong>
                 {focusIdx === o.idx && (
-                  <span
-                    className="badge bg-primary/10 text-primary ml-2"
-                    data-testid="occupancy-this-node"
-                  >
+                  <span className={cn(badgeVariants({ variant: 'default' }), 'bg-primary/10 text-primary ml-2')} data-testid="occupancy-this-node">
                     {focusLabel}
                   </span>
                 )}
                 {onSelect && focusIdx !== o.idx && (
-                  <button
-                    type="button"
-                    className="btn btn-link p-0 ml-2 align-baseline"
-                    style={{ fontSize: '0.75rem' }}
-                    onClick={() => onSelect(o, deviceKey(ip, o))}
-                  >
+                  <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')} style={{ fontSize: '0.75rem' }} onClick={() => onSelect(o, deviceKey(ip, o))}>
                     Show this device
                   </button>
                 )}
               </div>
               {verdictLine(o) && (
                 <div data-testid="occupancy-verdict">
-                  <i className="bi bi-cpu mr-1 text-muted-foreground" aria-hidden="true" />
+                  <CpuIcon aria-hidden="true" className="mr-1 text-muted-foreground" />
                   {verdictLine(o)}
                 </div>
               )}
@@ -194,19 +183,14 @@ export function HostOccupancySection({
               {o.startEvidence && (
                 <div className="text-muted-foreground" style={{ fontSize: '0.72rem' }}>
                   {o.startSource === 'manual' && (
-                    <i className="bi bi-person mr-1" aria-hidden="true" />
+                    <UserIcon aria-hidden="true" className="mr-1" />
                   )}
                   {o.startEvidence}
                   {o.automatic && data.canEdit && (
-                    <button
-                      type="button"
-                      className="btn btn-link p-0 ml-2 align-baseline"
-                      style={{ fontSize: '0.72rem' }}
-                      onClick={() => {
+                    <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')} style={{ fontSize: '0.72rem' }} onClick={() => {
                         setActionError(null);
                         setMergeTarget(o);
-                      }}
-                    >
+                      }}>
                       Not a different device?
                     </button>
                   )}
@@ -243,12 +227,7 @@ export function HostOccupancySection({
               {d.action === 'split' ? 'Split' : 'Merged'} at {fmt(d.at)}
               {d.actor && <> by {d.actor}</>}: {d.reason}
               {data.canEdit && (
-                <button
-                  type="button"
-                  className="btn btn-link p-0 ml-2 align-baseline"
-                  style={{ fontSize: '0.72rem' }}
-                  onClick={() => undo(d.id)}
-                >
+                <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-2 align-baseline')} style={{ fontSize: '0.72rem' }} onClick={() => undo(d.id)}>
                   Undo
                 </button>
               )}
@@ -273,7 +252,7 @@ export function HostOccupancySection({
             setSplitOpen(true);
           }}
         >
-          <i className="bi bi-scissors mr-1" aria-hidden="true" />
+          <ScissorsIcon aria-hidden="true" className="mr-1" />
           Split by time…
         </Button>
       )}

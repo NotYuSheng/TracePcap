@@ -30,6 +30,11 @@ import { ServiceLogTab } from '@components/network/ServiceLogTab/ServiceLogTab';
 import { getServiceTab, type ServiceTabConfig } from '@/features/network/serviceTabs';
 import type { EntityDetailModalProps, Tab } from './types';
 import './EntityDetailModal.css';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { ArrowLeftRightIcon, ChartColumnIcon, ClapperboardIcon, MessageCircleMoreIcon, StickyNoteIcon, X } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 export function EntityDetailModal({
   entityType,
@@ -119,7 +124,7 @@ export function EntityDetailModal({
       ? (() => {
           if (isActive) {
             return (
-              <span className="badge bg-success ml-2" style={{ fontSize: '0.7rem' }}>
+              <span className={cn(badgeVariants({ variant: 'default' }), 'bg-success ml-2')} style={{ fontSize: '0.7rem' }}>
                 Active
               </span>
             );
@@ -132,15 +137,11 @@ export function EntityDetailModal({
           const agoText = days != null && days > 0 ? ` · ${days}d ago` : '';
           const tooltip = lastSeenFileName ? `Last seen in ${lastSeenFileName}` : undefined;
           return (
-            <span
-              className="badge bg-secondary ml-2 inline-flex items-center"
-              style={{ fontSize: '0.7rem', gap: '0.5rem' }}
-              title={tooltip}
-            >
+            <span className={cn(badgeVariants({ variant: 'default' }), 'bg-secondary ml-2 inline-flex items-center text-secondary-foreground')} style={{ fontSize: '0.7rem', gap: '0.5rem' }} title={tooltip}>
               <span>Inactive{agoText}</span>
               {lastSeenFileName && (
                 <span className="font-normal opacity-75 pl-2 border-l border-border">
-                  <i className="bi bi-camera-reels mr-1"></i>
+                  <ClapperboardIcon className="mr-1" aria-hidden="true" />
                   {lastSeenFileName}
                 </span>
               )}
@@ -160,7 +161,7 @@ export function EntityDetailModal({
       className="flex items-start gap-2 p-2 mb-4 text-sm"
       data-testid="node-moves"
     >
-      <i className="bi bi-arrow-left-right mt-1 shrink-0" aria-hidden="true" />
+      <ArrowLeftRightIcon aria-hidden="true" className="mt-1 shrink-0" />
       <div>
         {(graphNode?.data.deviceAddresses?.length ?? 0) > 0 && (
           <div data-testid="node-device-addresses">
@@ -291,13 +292,10 @@ export function EntityDetailModal({
                         className={`node-detail-tab${activeTab === t.id ? ' active' : ''}`}
                         onClick={() => setActiveTab(t.id)}
                       >
-                        <i className={`bi ${t.icon} mr-1`} aria-hidden="true" />
+                        <Icon name={t.icon} aria-hidden="true" className="mr-1" />
                         {t.label}
                         {t.id === 'notes' && note.savedNote && (
-                          <span
-                            className="badge bg-warning text-foreground ml-1"
-                            style={{ fontSize: '0.6rem' }}
-                          >
+                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground ml-1')} style={{ fontSize: '0.6rem' }}>
                             1
                           </span>
                         )}
@@ -306,10 +304,11 @@ export function EntityDetailModal({
                   </div>
                   <button
                     type="button"
-                    className="btn-close hidden lg:block"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground hidden lg:block"
                     aria-label="Close (Esc)"
-                    onClick={onClose}
-                  />
+                    onClick={onClose}>
+<X className="size-4" aria-hidden="true" />
+</button>
                 </div>
                 <div className="node-detail-body" role="tabpanel">
                   {activeTab === 'details' && (
@@ -459,24 +458,28 @@ export function EntityDetailModal({
           </SheetHeader>
 
           {/* Tabs — graph context adds a History tab (cross-capture role trail) and service-role tabs. */}
-          <div className="modal-header py-0 border-b-0">
-            <ul className="nav nav-pills gap-1" style={{ paddingTop: '4px', paddingBottom: '4px' }}>
+          <div className="px-5">
+            <ul className="m-0 flex list-none gap-1 p-0 py-1" role="tablist">
               {(['details', 'notes'] as Tab[]).map(tab => (
-                <li key={tab} className="nav-item">
+                <li key={tab} role="presentation">
                   <button
-                    className={`nav-link py-1 px-4${activeTab === tab ? ' active' : ''}`}
-                    style={{ fontSize: '0.875rem' }}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab}
+                    className={cn(
+                      'inline-flex items-center rounded-md px-3 py-1 text-sm font-medium',
+                      activeTab === tab
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
                     onClick={() => setActiveTab(tab)}
                   >
-                    {tab === 'details' && <i className="bi bi-bar-chart mr-1" />}
+                    {tab === 'details' && <ChartColumnIcon className="mr-1" aria-hidden="true" />}
                     {tab === 'notes' && (
                       <>
-                        <i className="bi bi-sticky mr-1" />
+                        <StickyNoteIcon className="mr-1" aria-hidden="true" />
                         {note.savedNote && (
-                          <span
-                            className="badge bg-warning text-foreground ml-1"
-                            style={{ fontSize: '0.6rem' }}
-                          >
+                          <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-foreground ml-1')} style={{ fontSize: '0.6rem' }}>
                             1
                           </span>
                         )}
@@ -580,14 +583,11 @@ export function EntityDetailModal({
 
                 {onViewConversations && (
                   <div className="mt-4">
-                    <button
-                      className="btn btn-outline-primary btn-sm"
-                      onClick={() => {
+                    <button className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))} onClick={() => {
                         onClose();
                         onViewConversations();
-                      }}
-                    >
-                      <i className="bi bi-chat-dots mr-1" />
+                      }}>
+                      <MessageCircleMoreIcon className="mr-1" aria-hidden="true" />
                       View Conversations
                     </button>
                   </div>

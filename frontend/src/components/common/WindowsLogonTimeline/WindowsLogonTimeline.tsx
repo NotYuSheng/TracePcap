@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { WindowsLogon } from '@/features/conversation/types';
 import { parseDateTime } from '@/utils/dateUtils';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** Device types where an LDAP lookup is not taken as a sign-in (mirrors AnalysisService, #812). */
 const NO_LDAP_SIGN_IN = new Set(['SERVER', 'ROUTER', 'DNS_SERVER', 'WEB_SERVER', 'API_SERVER']);
@@ -88,7 +90,7 @@ export function WindowsLogonTimeline({ fileId, ip, deviceType }: Props) {
                 <span className="text-muted-foreground font-mono">{first ?? 'time unknown'}</span>
                 <strong>{l.username}</strong>
                 <span>{evidenceWords(l)}</span>
-                {l.candidateOnly && <span className="badge bg-muted text-foreground border">Not used by default</span>}
+                {l.candidateOnly && <span className={cn(badgeVariants({ variant: 'default' }), 'bg-muted text-foreground border')}>Not used by default</span>}
               </div>
               {folder && <div className="text-muted-foreground">{folder}</div>}
               {l.directoryEntry && (

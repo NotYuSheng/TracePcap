@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { usePermission } from '@/features/me/useMe';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { artifactsService } from './artifactsService';
+import { EyeIcon } from 'lucide-react';
 
 /**
  * A captured password: masked, with a Reveal button for those allowed to (#1528). Each reveal is a
@@ -66,7 +67,7 @@ export function SecretCell({
           onClick={show}
           aria-label={`Reveal the ${noun} for ${username || 'this login'}`}
         >
-          <i className="bi bi-eye mr-1" aria-hidden="true" />
+          <EyeIcon aria-hidden="true" className="mr-1" />
           Reveal
         </Button>
       ) : (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { formatBytes, formatDuration } from '@/utils/formatters';
+import { CpuIcon, FileCodeIcon, TimerIcon } from 'lucide-react';
 
 interface FileMetadata {
   fileName: string;
@@ -125,17 +126,14 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
       <div className="text-center" style={{ maxWidth: 480, width: '100%' }}>
         {/* Animated icon */}
         <div className="mb-6">
-          <i
-            className="bi bi-cpu"
-            style={{ fontSize: '3rem', color: 'var(--sgds-primary, #5925DC)', opacity: 0.85 }}
-          />
+          <CpuIcon style={{ fontSize: '3rem', color: 'var(--sgds-primary, #5925DC)', opacity: 0.85 }} aria-hidden="true" />
         </div>
 
         <h5 className="mb-1">Analysing file…</h5>
 
         {fileMeta ? (
           <p className="text-muted-foreground mb-6" style={{ fontSize: '0.9rem' }}>
-            <i className="bi bi-file-earmark-binary mr-1" />
+            <FileCodeIcon className="mr-1" aria-hidden="true" />
             <strong>{fileMeta.fileName}</strong>
             <span className="ml-2 text-muted-foreground">({formatBytes(fileMeta.fileSize)})</span>
           </p>
@@ -157,9 +155,9 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
 
         {/* Progress bar */}
         {barPct != null && (
-          <div className="progress mb-4" style={{ height: 8 }}>
+          <div className="flex overflow-hidden rounded-full bg-primary/15 mb-4" style={{ height: 8 }}>
             <div
-              className="progress-bar progress-bar-striped progress-bar-animated"
+              className="flex overflow-hidden rounded-full bg-primary/15 -bar progress-bar-striped progress-bar-animated"
               role="progressbar"
               aria-valuenow={Math.round(barPct)}
               aria-valuemin={0}
@@ -172,7 +170,7 @@ export const AnalysisLoadingView = ({ fileId }: Props) => {
         {/* Timer row */}
         <div className="flex justify-between text-muted-foreground" style={{ fontSize: '0.82rem' }}>
           <span>
-            <i className="bi bi-stopwatch mr-1" />
+            <TimerIcon className="mr-1" aria-hidden="true" />
             Elapsed: <strong className="text-foreground">{tick(elapsed)}</strong>
           </span>
           {estimatedSeconds != null && (

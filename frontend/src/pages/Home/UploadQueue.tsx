@@ -4,6 +4,8 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import type { UploadEntry } from '@features/upload/hooks/useFileUpload';
 import { formatBytes } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** A file the drop zone turned away, with why in plain words. */
 export interface Rejected {
@@ -117,7 +119,7 @@ function UploadRow({ u }: { u: UploadEntry }) {
             Ready{analysis.packets != null ? ` · ${analysis.packets.toLocaleString()} packets` : ''}
           </div>
         </div>
-        <Link to={to!} className="btn btn-primary btn-sm">
+        <Link to={to!} className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}>
           Open
         </Link>
       </li>
@@ -190,7 +192,7 @@ export function UploadQueue({
         ))}
       </ol>
       {!busy && (
-        <button type="button" className="btn btn-link btn-sm p-0 self-start text-muted-foreground" onClick={onClear}>
+        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 self-start text-muted-foreground')} onClick={onClear}>
           Clear these
         </button>
       )}

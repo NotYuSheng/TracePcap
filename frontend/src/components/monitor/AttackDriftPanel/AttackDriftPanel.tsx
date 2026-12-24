@@ -8,6 +8,8 @@ import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
 import { ATTACK_TACTICS } from '@/features/attack/tactics';
 import { formatDate, formatDateTime } from '@/utils/formatters';
 import './AttackDriftPanel.css';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** Mirrors SnapshotTechniquesDto. */
 interface SnapshotTechniques {
@@ -191,7 +193,7 @@ export function AttackDriftPanel({ networkId, snapshots }: Props) {
                 <code>{r.techniqueId}</code>
                 {r.techniqueName && <span>{r.techniqueName}</span>}
                 {r.firstSeen === true && pickedSnap && pickedSnap.snapshotOrder > 0 && (
-                  <span className="badge bg-warning text-black">New to the network</span>
+                  <span className={cn(badgeVariants({ variant: 'default' }), 'bg-warning text-black')}>New to the network</span>
                 )}
               </li>
             ))}

@@ -2,6 +2,7 @@ import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrig
 import type { ReactNode, CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
+import { InfoIcon } from 'lucide-react';
 
 interface HelpPopoverProps {
   /** DOM id for the popover (also its a11y handle). */
@@ -54,7 +55,7 @@ export const HelpPopover = ({
       title={buttonTitle}
       aria-label={buttonTitle ?? title}
     >
-      <i className="bi bi-info-circle"></i>
+      <InfoIcon aria-hidden="true" />
     </Button>
   </EscapableOverlayTrigger>
 );

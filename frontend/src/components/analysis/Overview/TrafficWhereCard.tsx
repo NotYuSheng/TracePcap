@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
@@ -14,6 +14,8 @@ import { formatBytes } from '@/utils/formatters';
 import { CountryMapView } from './CountryMapView';
 import { SourceTag } from '@components/common/SourceTag';
 import { groupName, groupNames, hosts as hostsText, squarify } from './layouts';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 type View = 'asn' | 'country' | 'map';
 
@@ -341,14 +343,10 @@ function GroupDrawer({
                 {shown.map(m => (
                   <tr key={m.ip}>
                     <td>
-                      <button
-                        type="button"
-                        className="btn btn-link p-0 font-mono ov-group-ip"
-                        onClick={() => setHost(m.ip)}
-                      >
+                      <button type="button" className={cn(buttonVariants({ variant: 'link' }), 'p-0 font-mono ov-group-ip')} onClick={() => setHost(m.ip)}>
                         {m.ip}
                       </button>
-                      {m.risks > 0 && <span className="badge bg-destructive ml-1">{m.risks}</span>}
+                      {m.risks > 0 && <span className={cn(badgeVariants({ variant: 'default' }), 'bg-destructive ml-1')}>{m.risks}</span>}
                     </td>
                     <td>
                       <span className="ov-bar" aria-hidden="true">

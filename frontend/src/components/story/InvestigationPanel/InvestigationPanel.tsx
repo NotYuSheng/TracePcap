@@ -3,10 +3,13 @@ import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { InvestigationStep } from '@/types';
 import { formatBytes } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { InfoIcon, LightbulbIcon, SearchIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface InvestigationPanelProps {
   steps: InvestigationStep[];
@@ -46,7 +49,7 @@ function InvestigationInfo() {
         style={{ lineHeight: 1 }}
         aria-label="About Investigation"
       >
-        <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }}></i>
+        <InfoIcon style={{ fontSize: '0.9rem' }} aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -77,9 +80,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
           </Badge>
           <span className="font-semibold text-sm">{step.query.label}</span>
           {step.hypothesis && (
-            <span
-              className={`badge ${confidenceBadge[step.hypothesis.confidence] ?? 'bg-secondary'}`}
-            >
+            <span className={cn(badgeVariants({ variant: 'secondary' }), `${confidenceBadge[step.hypothesis.confidence] ?? 'bg-secondary'}`)}>
               {step.hypothesis.confidence}
             </span>
           )}
@@ -88,7 +89,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
           <span>
             {step.conversationCount} conversation{step.conversationCount !== 1 ? 's' : ''}
           </span>
-          <i className={`bi bi-chevron-${expanded ? 'up' : 'down'}`}></i>
+          <Icon name={expanded ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
         </div>
       </Button>
 
@@ -96,7 +97,7 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
         <div className="px-4 pb-4">
           {step.hypothesis && (
             <p className="text-muted-foreground text-sm mb-2 italic">
-              <i className="bi bi-lightbulb mr-1"></i>
+              <LightbulbIcon className="mr-1" aria-hidden="true" />
               {step.hypothesis.hypothesis}
             </p>
           )}
@@ -105,9 +106,9 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
 
           {hasResults && (
             <>
-              <div className="table-responsive">
-                <table className="table table-sm table-hover mb-0" style={{ fontSize: '0.78rem' }}>
-                  <thead className="table-light">
+              <div className="overflow-x-auto">
+                <table className="data-table data-table-sm data-table-hover mb-0" style={{ fontSize: '0.78rem' }}>
+                  <thead className="bg-muted/50">
                     <tr>
                       <th>Source</th>
                       <th>Destination</th>
@@ -174,7 +175,7 @@ export const InvestigationPanel = ({ steps }: InvestigationPanelProps) => {
     <Card>
       <CardHeader className="flex items-center justify-between">
         <h6 className="mb-0 flex items-center">
-          <i className="bi bi-search mr-2"></i>
+          <SearchIcon className="mr-2" aria-hidden="true" />
           LLM Investigation
           <InvestigationInfo />
         </h6>

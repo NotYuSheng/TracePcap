@@ -38,6 +38,7 @@ import { plural } from '@/utils/formatters';
 import { TrafficTimeline } from '@components/timeline/TrafficTimeline';
 import { ErrorMessage } from '@components/common/ErrorMessage';
 import './StoryPage.css';
+import { RepeatIcon, RotateCwIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 const written = (ms: number) => formatDateTime(ms, { year: false, seconds: false });
 
@@ -296,7 +297,7 @@ export const StoryPage = () => {
       <div className="py-6">
         <Alert variant="danger" className="mb-4">
           <Alert.Heading>
-            <i className="bi bi-exclamation-triangle-fill mr-2"></i>
+            <TriangleAlertIcon className="mr-2" aria-hidden="true" />
             Prompt Too Large for Model
           </Alert.Heading>
           <p className="mb-0">
@@ -318,7 +319,7 @@ export const StoryPage = () => {
         />
         <div className="flex gap-2">
           <Button onClick={() => handleGenerateStory(editablePrompt)} disabled={generating}>
-            <i className="bi bi-arrow-repeat mr-2"></i>
+            <RepeatIcon className="mr-2" aria-hidden="true" />
             Retry with edited prompt
           </Button>
           <Button
@@ -415,7 +416,7 @@ export const StoryPage = () => {
               </p>
               {settings}
               <Button className="mt-4" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
-                <i className="bi bi-stars mr-2" aria-hidden="true"></i>
+                <SparklesIcon aria-hidden="true" className="mr-2" />
                 Write the story
               </Button>
               <PermissionLock action="ASK_AI" className="ml-2 mt-4" />
@@ -460,17 +461,14 @@ export const StoryPage = () => {
           onClick={() => setShowRegenerate(true)}
           disabled={generating || !ai.allowed}
         >
-          <i
-            className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} mr-1`}
-            aria-hidden="true"
-          ></i>
+          <RotateCwIcon className={generating ? 'mr-1 animate-spin' : 'mr-1'} aria-hidden="true" />
           {generating ? 'Writing…' : 'Regenerate…'}
         </Button>
         <PermissionLock action="ASK_AI" />
       </div>
       {error && (
         <Alert variant="danger" className="py-2 mb-4">
-          <i className="bi bi-exclamation-triangle-fill mr-2" aria-hidden="true"></i>
+          <TriangleAlertIcon aria-hidden="true" className="mr-2" />
           {error}
         </Alert>
       )}

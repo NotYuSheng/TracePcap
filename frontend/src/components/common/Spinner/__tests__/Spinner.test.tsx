@@ -1,9 +1,4 @@
-/**
- * The loading indicator used across the app. Small, but it carries an accessibility
- * contradiction worth recording: it sets role="status" and aria-hidden="true" at the same time,
- * so the role it advertises is unreachable to assistive technology — and to any test that looks
- * for it by role.
- */
+/** The loading indicator used across the app: a decorative graphic and an announced status (#723). */
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -21,37 +16,34 @@ describe('Spinner', () => {
   it('renders a border spinner by default', () => {
     const { container } = render(<Spinner />)
 
-    expect(graphic(container)).toHaveClass('spinner-border')
+    expect(graphic(container)).toHaveAttribute('data-animation', 'border')
   })
 
   it('renders a grow spinner when asked', () => {
     const { container } = render(<Spinner animation="grow" />)
 
-    expect(graphic(container)).toHaveClass('spinner-grow')
-    expect(graphic(container)).not.toHaveClass('spinner-border')
+    expect(graphic(container)).toHaveAttribute('data-animation', 'grow')
   })
 
   it('applies the small modifier alongside the animation class', () => {
     const { container } = render(<Spinner animation="grow" size="sm" />)
 
-    // The modifier is derived from the animation, so `spinner-border-sm` on a grow spinner
-    // would size nothing.
-    expect(graphic(container)).toHaveClass('spinner-grow', 'spinner-grow-sm')
+    expect(graphic(container)).toHaveAttribute('data-animation', 'grow')
+    expect(graphic(container)).toHaveClass('size-3')
   })
 
   it('keeps a caller-supplied className rather than replacing it', () => {
     const { container } = render(<Spinner className="text-primary mr-2" />)
 
     // Callers position the spinner with utility classes; dropping them collapses layouts.
-    expect(graphic(container)).toHaveClass('spinner-border', 'text-primary', 'mr-2')
+    expect(graphic(container)).toHaveClass('animate-spin', 'text-primary', 'mr-2')
   })
 
-  it('omits the size modifier entirely at default size', () => {
+  it('is full size unless asked to be small', () => {
     const { container } = render(<Spinner />)
 
-    // Not an empty class token: `.filter(Boolean)` exists to stop "spinner-border  " reaching
-    // the DOM with a stray gap.
-    expect((graphic(container) as HTMLElement).className).toBe('spinner-border')
+    expect(graphic(container)).toHaveClass('size-7')
+    expect(graphic(container)).not.toHaveClass('size-4')
   })
 
   describe('accessibility', () => {

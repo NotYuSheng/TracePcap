@@ -117,7 +117,7 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
       )}
       {items && items.length > 0 && (
         <>
-          <table className="table table-sm text-sm align-middle" data-testid="indicators-table">
+          <table className="data-table data-table-sm text-sm align-middle" data-testid="indicators-table">
             <thead>
               <tr>
                 <th scope="col">Type</th>

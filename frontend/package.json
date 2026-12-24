@@ -50,6 +50,7 @@
     "graphology-types": "^0.24.8",
     "html-to-image": "^1.11.13",
     "html2canvas": "^1.4.1",
+    "lucide": "^0.563.0",
     "lucide-react": "^0.563.0",
     "oidc-client-ts": "^3.5.0",
     "radix-ui": "^1.9.1",

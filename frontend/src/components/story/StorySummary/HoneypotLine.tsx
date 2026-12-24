@@ -9,6 +9,7 @@ import {
   honeypotText,
   isHoneypot,
 } from '@/features/insights/honeypots';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   fileId: string;
@@ -37,10 +38,7 @@ export function HoneypotLine({ fileId, honeypots, onChanged }: Props) {
           className="story-summary-context"
           data-testid={`story-honeypot-${h.host}`}
         >
-          <i
-            className={`bi ${isHoneypot(h) ? 'bi-bug' : h.label ? 'bi-check-circle' : 'bi-question-circle'}`}
-            aria-hidden="true"
-          />
+          <Icon name={isHoneypot(h) ? 'bi-bug' : h.label ? 'bi-check-circle' : 'bi-question-circle'} aria-hidden="true" />
           <span>
             <b>{honeypotText(h)}</b>
             <span className="story-summary-meta"> · {honeypotGrade(h)}</span>

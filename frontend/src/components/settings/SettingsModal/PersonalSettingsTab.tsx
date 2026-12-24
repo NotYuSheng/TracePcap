@@ -7,6 +7,7 @@ import { useStore, type ThemeMode } from '@/store';
 import { NodeLabelSettingsModal } from '@components/network/NodeLabelSettingsModal';
 import { preferencesService } from '@/features/preferences/preferencesService';
 import { BROWSER_ZONE, formatDateTime, isTimeZone, knownTimeZones } from '@/utils/formatters/time';
+import { UsersIcon } from 'lucide-react';
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'Match my device' },
@@ -48,7 +49,7 @@ export function PersonalSettingsTab() {
     <div>
       {shared === true && (
         <Alert variant="info" className="text-sm py-2" data-testid="shared-notice">
-          <i className="bi bi-people mr-1" aria-hidden="true"></i>
+          <UsersIcon aria-hidden="true" className="mr-1" />
           Login is off on this install, so these preferences are <strong>
             shared by everyone
           </strong>{' '}

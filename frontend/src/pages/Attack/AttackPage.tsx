@@ -14,6 +14,7 @@ import { STATE_ORDER, STATE_SWATCH, summarise } from '@/features/attack/tacticSt
 import { TacticDrawer } from '@components/attack/TacticDrawer';
 import { AttackFlowTimeline } from '@components/attack/AttackFlowTimeline';
 import '@components/attack/attack.css';
+import { DownloadIcon, InfoIcon } from 'lucide-react';
 
 function AboutSources() {
   const popover = (
@@ -51,7 +52,7 @@ function AboutSources() {
         style={{ lineHeight: 1 }}
         aria-label="About ATT&CK tags"
       >
-        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
+        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -152,7 +153,7 @@ function AttackView({ fileId }: { fileId?: string }) {
             disabled={exporting}
             onClick={exportLayer}
           >
-            <i className="bi bi-download mr-1" aria-hidden="true" />
+            <DownloadIcon aria-hidden="true" className="mr-1" />
             Navigator layer
           </Button>
         </div>

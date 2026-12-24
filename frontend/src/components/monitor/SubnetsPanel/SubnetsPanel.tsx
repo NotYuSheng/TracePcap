@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -12,6 +12,8 @@ import { subnetService } from '@/features/subnets/services/subnetService';
 import { networkAddressService } from '@/features/networkAddress/networkAddressService';
 import type { SubnetDefinition, SubnetOverlapWarning } from '@/features/subnets/types/subnet.types';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
+import { cn } from '@/lib/utils';
+import { LayersIcon, NetworkIcon, PlusIcon, SearchIcon, Trash2Icon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
 
 interface SubnetsPanelProps {
   networkId: string;
@@ -194,7 +196,7 @@ export const SubnetsPanel = ({
         {/* Saved subnets table */}
         {subnets.length > 0 && (
           <div className="border rounded overflow-hidden mb-4">
-            <table className="table table-sm table-hover align-middle mb-0">
+            <table className="data-table data-table-sm data-table-hover align-middle mb-0">
               <thead>
                 <tr>
                   <th className="text-muted-foreground font-normal">CIDR</th>
@@ -234,7 +236,7 @@ export const SubnetsPanel = ({
                               style={{ fontSize: '0.6rem' }}
                               title="Composition drifted since this label was set — open to review"
                             >
-                              <i className="bi bi-exclamation-triangle mr-1" />
+                              <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                               Stale
                             </Badge>
                           )}
@@ -244,7 +246,7 @@ export const SubnetsPanel = ({
                               style={{ fontSize: '0.6rem' }}
                               title={`${warning.conflictingIp} is claimed by ${warning.macs.length} MACs — this CIDR may be two overlapping networks. Open for details.`}
                             >
-                              <i className="bi bi-diagram-3 mr-1" />
+                              <WorkflowIcon className="mr-1" aria-hidden="true" />
                               Overlap?
                             </Badge>
                           )}
@@ -252,10 +254,7 @@ export const SubnetsPanel = ({
                       </td>
                       <td className="text-sm text-muted-foreground">{subnet.description || '—'}</td>
                       <td>
-                        <span
-                          className={`badge ${subnet.source === 'AUTO' ? 'bg-info text-dark' : 'bg-secondary'}`}
-                          style={{ fontSize: '0.65rem' }}
-                        >
+                        <span className={cn(badgeVariants({ variant: 'secondary' }), `${subnet.source === 'AUTO' ? 'bg-info text-dark' : 'bg-secondary'}`)} style={{ fontSize: '0.65rem' }}>
                           {subnet.source === 'AUTO' ? 'Detected' : 'Manual'}
                         </span>
                       </td>
@@ -271,7 +270,7 @@ export const SubnetsPanel = ({
                                 setDiagramSubnet(subnet);
                               }}
                             >
-                              <i className="bi bi-diagram-2" />
+                              <NetworkIcon aria-hidden="true" />
                             </Button>
                           )}
                           <Button
@@ -291,7 +290,7 @@ export const SubnetsPanel = ({
                             {deletingId === subnet.id ? (
                               <Spinner animation="border" size="sm" />
                             ) : (
-                              <i className="bi bi-trash" />
+                              <Trash2Icon aria-hidden="true" />
                             )}
                           </Button>
                         </div>
@@ -324,11 +323,11 @@ export const SubnetsPanel = ({
         {candidates.length > 0 && (
           <div className="mb-4">
             <p className="text-sm font-semibold mb-2">
-              <i className="bi bi-search mr-1" />
+              <SearchIcon className="mr-1" aria-hidden="true" />
               Detected subnets — click Save to add:
             </p>
             <div className="border rounded overflow-hidden">
-              <table className="table table-sm table-hover align-middle mb-0">
+              <table className="data-table data-table-sm data-table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th className="text-muted-foreground font-normal">CIDR</th>
@@ -351,10 +350,7 @@ export const SubnetsPanel = ({
                       </td>
                       <td className="text-sm">
                         {c.snapshotsSeen != null && c.totalSnapshots != null ? (
-                          <span
-                            className={`badge ${c.snapshotsSeen === c.totalSnapshots ? 'bg-success' : c.snapshotsSeen === 1 ? 'bg-warning text-dark' : 'bg-secondary'}`}
-                            style={{ fontSize: '0.65rem' }}
-                          >
+                          <span className={cn(badgeVariants({ variant: 'secondary' }), `${c.snapshotsSeen === c.totalSnapshots ? 'bg-success' : c.snapshotsSeen === 1 ? 'bg-warning text-dark' : 'bg-secondary'}`)} style={{ fontSize: '0.65rem' }}>
                             {c.snapshotsSeen}/{c.totalSnapshots} snapshots
                           </span>
                         ) : (
@@ -372,7 +368,7 @@ export const SubnetsPanel = ({
                               setDiagramSubnet(c);
                             }}
                           >
-                            <i className="bi bi-diagram-2" />
+                            <NetworkIcon aria-hidden="true" />
                           </Button>
                           <Button
                             variant="outline"
@@ -384,7 +380,7 @@ export const SubnetsPanel = ({
                               <Spinner animation="border" size="sm" />
                             ) : (
                               <>
-                                <i className="bi bi-plus-lg mr-1" />
+                                <PlusIcon className="mr-1" aria-hidden="true" />
                                 Save
                               </>
                             )}
@@ -427,7 +423,7 @@ export const SubnetsPanel = ({
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-layers mr-1" />
+                    <LayersIcon className="mr-1" aria-hidden="true" />
                     Scan All Snapshots
                   </>
                 )}
@@ -459,7 +455,7 @@ export const SubnetsPanel = ({
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-search mr-1" />
+                    <SearchIcon className="mr-1" aria-hidden="true" />
                     Detect
                   </>
                 )}
@@ -469,7 +465,7 @@ export const SubnetsPanel = ({
 
           {!showAddForm && (
             <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
-              <i className="bi bi-plus-lg mr-1" />
+              <PlusIcon className="mr-1" aria-hidden="true" />
               Add Manually
             </Button>
           )}

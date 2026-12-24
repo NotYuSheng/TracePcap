@@ -5,6 +5,8 @@ import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type { NetworkAnnotation } from '@/features/insights/types/insights.types';
+import { Textarea } from '@/components/ui/textarea';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 interface NetworkAnnotationsPanelProps {
   annotations: NetworkAnnotation[];
@@ -50,13 +52,7 @@ function AnnotationRow({
   if (editing) {
     return (
       <div className="border rounded p-2 mb-2 bg-muted">
-        <textarea
-          className="form-control form-control-sm mb-2"
-          rows={3}
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          autoFocus
-        />
+        <Textarea className="h-8 text-sm mb-2" rows={3} value={draft} onChange={e => setDraft(e.target.value)} autoFocus />
         <div className="flex gap-2">
           <Button size="sm" onClick={handleSave} disabled={saving || !draft.trim()}>
             {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
@@ -91,7 +87,7 @@ function AnnotationRow({
       </div>
       <div className="flex gap-1 ml-2 shrink-0">
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-          <i className="bi bi-pencil" />
+          <PencilIcon aria-hidden="true" />
         </Button>
         <Button
           variant="outline"
@@ -100,7 +96,7 @@ function AnnotationRow({
           disabled={deleting}
           className="text-destructive"
         >
-          {deleting ? <Spinner animation="border" size="sm" /> : <i className="bi bi-trash" />}
+          {deleting ? <Spinner animation="border" size="sm" /> : <Trash2Icon aria-hidden="true" />}
         </Button>
       </div>
     </div>
@@ -175,13 +171,7 @@ export const NetworkAnnotationsPanel = ({
             {error}
           </Alert>
         )}
-        <textarea
-          className="form-control form-control-sm mb-2"
-          rows={3}
-          placeholder="Write an analyst annotation… (e.g. 'New PLC installed on 192.168.1.45 during maintenance window')"
-          value={body}
-          onChange={e => setBody(e.target.value)}
-        />
+        <Textarea className="h-8 text-sm mb-2" rows={3} placeholder="Write an analyst annotation… (e.g. 'New PLC installed on 192.168.1.45 during maintenance window')" value={body} onChange={e => setBody(e.target.value)} />
         <Button variant="outline" size="sm" type="submit" disabled={saving || !body.trim()}>
           {saving ? <Spinner animation="border" size="sm" className="mr-1" /> : null}
           Add Annotation

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -10,6 +10,8 @@ import {
 } from '@/features/extractedFiles/services/extractedFilesService';
 import { errorMessage } from '@/features/detectionRules/detectionRulesService';
 import { formatBytes, plural } from '@/utils/formatters';
+import { cn } from '@/lib/utils';
+import { PaperclipIcon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -105,12 +107,7 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
             {view.missing.length > 0 && (
               <>
                 {plural(view.missing.length, 'resource')} not in the capture, left out.{' '}
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm p-0 align-baseline"
-                  onClick={() => setShowMissing(missingShown ? null : view.extractionId)}
-                  aria-expanded={missingShown}
-                >
+                <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 align-baseline')} onClick={() => setShowMissing(missingShown ? null : view.extractionId)} aria-expanded={missingShown}>
                   {missingShown ? 'Hide' : 'Show'} them
                 </button>
               </>
@@ -129,7 +126,7 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
               <ul className="list-unstyled text-sm" data-testid="rendered-attachments">
                 {view.attachments.map((a, i) => (
                   <li key={`${a.name}-${i}`} className="mb-1">
-                    <i className="bi bi-paperclip mr-1" aria-hidden="true" />
+                    <PaperclipIcon aria-hidden="true" className="mr-1" />
                     {a.name}
                     <span className="text-muted-foreground">
                       {a.mimeType ? ` · ${a.mimeType}` : ''}

@@ -6,6 +6,9 @@ import {
 import type { ServiceTabConfig } from './types';
 import { IpList } from './IpList';
 import { wholePercent } from '@/utils/formatters';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { ExternalLinkIcon } from 'lucide-react';
 
 
 /**
@@ -54,13 +57,8 @@ export const dnsServiceTab: ServiceTabConfig<DnsQueryLogResponse, DnsQueryEntry>
       header: 'Packet',
       cell: (row, ctx) =>
         row.frame != null ? (
-          <button
-            type="button"
-            className="btn btn-link btn-sm p-0"
-            title="View this DNS response packet"
-            onClick={() => ctx.openPacket(row.frame!)}
-          >
-            #{row.frame}<i className="bi bi-box-arrow-up-right ml-1" aria-hidden="true" />
+          <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} title="View this DNS response packet" onClick={() => ctx.openPacket(row.frame!)}>
+            #{row.frame}<ExternalLinkIcon aria-hidden="true" className="ml-1" />
           </button>
         ) : (
           <span className="text-muted-foreground">—</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { captureQualityService, type CaptureQuality } from '@/features/captureQuality/captureQualityService';
+import { ClipboardPlusIcon, TriangleAlertIcon } from 'lucide-react';
 
 /**
  * How complete the capture is (#1268): gaps, connections already open when it began, sessions
@@ -22,7 +23,7 @@ export function CaptureQualityNote({ fileId }: { fileId: string }) {
   return (
     <div className="text-sm mt-2" data-testid="capture-quality">
       <div className="font-semibold text-muted-foreground mb-1">
-        <i className="bi bi-clipboard-pulse mr-1" aria-hidden="true" />
+        <ClipboardPlusIcon aria-hidden="true" className="mr-1" />
         Capture completeness
       </div>
       <ul className="mb-0 pl-4">
@@ -32,7 +33,7 @@ export function CaptureQualityNote({ fileId }: { fileId: string }) {
             className={n.level === 'warning' ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}
             data-testid={`capture-quality-${n.kind}`}
           >
-            {n.level === 'warning' && <i className="bi bi-exclamation-triangle mr-1" aria-hidden="true" />}
+            {n.level === 'warning' && <TriangleAlertIcon aria-hidden="true" className="mr-1" />}
             {n.text}
           </li>
         ))}

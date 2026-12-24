@@ -42,6 +42,8 @@ import {
 import './FileList.css';
 import '@/features/captureKeep/captureKeep.css';
 import { SYSTEM_ACTOR, uploaderWords } from '@utils/actorWords';
+import { EllipsisIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 // Exported so contractConformance.test-d.ts can check it against the backend's
 // FileMetadataDto. It is a deliberate subset — this list renders only these fields.
@@ -444,8 +446,8 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             : 'No captures yet. Drop one in the panel to start.'}
         </p>
       ) : (
-        <div className="table-responsive">
-          <table className="table align-middle mb-0 captures-table">
+        <div className="overflow-x-auto">
+          <table className="data-table align-middle mb-0 captures-table">
             <thead>
               <tr>
                 <th scope="col" className="captures-check">
@@ -497,10 +499,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         aria-label={`${file.favourite ? 'Unfavourite' : 'Favourite'} ${file.fileName}`}
                         onClick={() => setFavourite(file, !file.favourite)}
                       >
-                        <i
-                          className={`bi ${file.favourite ? 'bi-star-fill' : 'bi-star'}`}
-                          aria-hidden="true"
-                        />
+                        <Icon name={file.favourite ? 'bi-star-fill' : 'bi-star'} aria-hidden="true" />
                       </button>
                       <Link to={`/analysis/${file.fileId}`} className="captures-name">
                         {file.fileName}
@@ -584,7 +583,7 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                             id={`capture-more-${file.fileId}`}
                             aria-label={`More for ${file.fileName}`}
                           >
-                            <i className="bi bi-three-dots" aria-hidden="true"></i>
+                            <EllipsisIcon aria-hidden="true" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -797,14 +796,14 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           stay as they are. To look at them side by side instead, use Compare.
         </p>
         <Label htmlFor="merge-name">Name</Label>
-        <div className="input-group input-group-sm">
+        <div className="tp-input-group">
           <Input
             id="merge-name"
             value={mergeName}
             onChange={e => setMergeName(e.target.value)}
             disabled={merging}
           />
-          <span className="input-group-text">.pcap</span>
+          <span className="tp-input-group-text">.pcap</span>
         </div>
       </SideDrawer>
     </section>

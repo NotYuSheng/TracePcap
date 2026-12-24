@@ -7,6 +7,8 @@ import {
   type NetworkSegmentOverlap,
   type NetworkSegments,
 } from './networkSegmentService';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const CLIENTS_SHOWN = 8;
 
@@ -161,7 +163,7 @@ function Clients({ segment }: { segment: NetworkSegment }) {
         ))}
       </ul>
       {segment.clients.length > CLIENTS_SHOWN && (
-        <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setAll(a => !a)}>
+        <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} onClick={() => setAll(a => !a)}>
           {all ? 'Show fewer' : `Show all ${segment.clients.length}`}
         </button>
       )}

@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import type { BaselineDefinition, BaselineEntryType } from '@/features/monitor/types/monitor.types';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 
 const ENTRY_TYPES: BaselineEntryType[] = [
   'DEVICE',
@@ -146,8 +147,8 @@ export const BaselineDefinitionPanel = ({
       )}
 
       {definitions.length > 0 && (
-        <div className="table-responsive mb-4">
-          <table className="table table-sm mb-0">
+        <div className="overflow-x-auto mb-4">
+          <table className="data-table data-table-sm mb-0">
             <thead>
               <tr>
                 <th>Type</th>
@@ -186,7 +187,7 @@ export const BaselineDefinitionPanel = ({
                       {deletingId === def.id ? (
                         <Spinner animation="border" size="sm" />
                       ) : (
-                        <i className="bi bi-trash"></i>
+                        <Trash2Icon aria-hidden="true" />
                       )}
                     </Button>
                   </td>
@@ -286,7 +287,7 @@ export const BaselineDefinitionPanel = ({
         </form>
       ) : (
         <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-          <i className="bi bi-plus-lg mr-1"></i>Add Entry
+          <PlusIcon className="mr-1" aria-hidden="true" />Add Entry
         </Button>
       )}
     </div>

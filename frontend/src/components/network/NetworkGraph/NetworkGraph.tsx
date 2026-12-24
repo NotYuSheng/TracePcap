@@ -24,9 +24,11 @@ import { makeVolumeEdgeColor } from '@/utils/volumeColor';
 import { deviceTypeColor, deviceTypeIcon, deviceTypeLabel, DEVICE_TYPES, nodeIdentityKey } from '@/utils/deviceType';
 import { orderedServiceRoles, serviceRoleIcon, serviceRoleLabel, SERVICE_ROLES } from '@/utils/serviceRoles';
 import { useStore } from '@/store';
-import { getNodeIcon, SERVICE_ROLE_ICONS } from './nodeIcons';
+import { drawIcon, getNodeIcon, getServiceIcon } from './nodeIcons';
 import { buildNodeLines } from './nodeLines';
 import './NetworkGraph.css';
+import { BoxSelectIcon, FunnelIcon, LayoutDashboardIcon, NetworkIcon, RotateCcwIcon, WorkflowIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -212,17 +214,12 @@ function drawNodeLabel(
     ctx.setLineDash([]);
   }
 
-  // Bootstrap Icon: the Identity verdict's, as getNodeColor's colour is (#499)
-  const cp = getNodeIcon(identityKey, nodeType === 'cluster');
-  ctx.font = `${size * 0.9}px "bootstrap-icons"`;
-  ctx.fillStyle = accentColor;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(cp, x, y);
+  // The Identity verdict's icon, as getNodeColor's colour is (#499)
+  drawIcon(ctx, getNodeIcon(identityKey, nodeType === 'cluster'), x, y, size, accentColor);
 
   // A service it runs, as a badge on the rim: what it serves, not what it is.
-  const glyph = service ? SERVICE_ROLE_ICONS[service] : undefined;
-  if (glyph) {
+  const badge = getServiceIcon(service);
+  if (badge) {
     const r = Math.max(4, size * 0.42);
     const bx = x + size * 0.72;
     const by = y - size * 0.72;
@@ -233,9 +230,7 @@ function drawNodeLabel(
     ctx.lineWidth = Math.max(1, size * 0.06);
     ctx.strokeStyle = labelColor;
     ctx.stroke();
-    ctx.font = `${r * 1.15}px "bootstrap-icons"`;
-    ctx.fillStyle = labelColor;
-    ctx.fillText(glyph, bx, by);
+    drawIcon(ctx, badge, bx, by, r * 1.25, labelColor);
   }
 
   // Text label(s) below — one line per configured field.
@@ -1418,7 +1413,7 @@ export const NetworkGraph = memo(function NetworkGraph({
       {/* Empty-state overlay — sits on top when there is nothing to show */}
       {nodes.length === 0 && (
         <div className="network-graph-empty" style={{ position: 'absolute', inset: 0 }}>
-          <i className="bi bi-diagram-3" style={{ fontSize: '4rem', opacity: 0.3 }} />
+          <WorkflowIcon style={{ fontSize: '4rem', opacity: 0.3 }} aria-hidden="true" />
           <h5 className="mt-4 text-muted-foreground">No Network Data Available</h5>
           <p className="text-muted-foreground">
             {activeFilterCount > 0
@@ -1439,11 +1434,11 @@ export const NetworkGraph = memo(function NetworkGraph({
             aria-label="Reset positions: put dragged nodes back"
             onClick={() => resetLayoutRef.current?.()}
           >
-            <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
+            <RotateCcwIcon aria-hidden="true" />
           </button>
         )}
         <button className="ng-ctrl-btn" title="Fit view" aria-label="Fit view" onClick={handleFitView}>
-          <i className="bi bi-bounding-box-circles" aria-hidden="true" />
+          <BoxSelectIcon aria-hidden="true" />
         </button>
         {onLayoutChange && (
           <>
@@ -1453,7 +1448,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Circular layout: devices around a ring, spread out so none overlap"
               onClick={() => onLayoutChange('circular')}
             >
-              <i className="bi bi-diagram-2" aria-hidden="true" />
+              <NetworkIcon aria-hidden="true" />
             </button>
             <button
               className={`ng-ctrl-btn${layoutType === 'hierarchicalTd' ? ' active' : ''}`}
@@ -1461,7 +1456,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Hierarchical layout: layered top to bottom by who talks to whom"
               onClick={() => onLayoutChange('hierarchicalTd')}
             >
-              <i className="bi bi-diagram-3" aria-hidden="true" />
+              <WorkflowIcon aria-hidden="true" />
             </button>
             <button
               className={`ng-ctrl-btn${layoutType === 'grouped' ? ' active' : ''}`}
@@ -1469,7 +1464,7 @@ export const NetworkGraph = memo(function NetworkGraph({
               aria-label="Network map: grouped by network. Drag a device onto another box to move it there"
               onClick={() => onLayoutChange('grouped')}
             >
-              <i className="bi bi-grid-1x2" aria-hidden="true" />
+              <LayoutDashboardIcon aria-hidden="true" />
             </button>
           </>
         )}
@@ -1479,7 +1474,7 @@ export const NetworkGraph = memo(function NetworkGraph({
             title="Filters"
             onClick={onFilterClick}
           >
-            <i className="bi bi-funnel" />
+            <FunnelIcon aria-hidden="true" />
             {activeFilterCount > 0 && (
               <span className="ng-filter-badge">{activeFilterCount}</span>
             )}
@@ -1525,7 +1520,7 @@ export const NetworkGraph = memo(function NetworkGraph({
           .filter(key => nodes.some(n => !n.data.isCluster && nodeIdentityKey(n.data) === key))
           .map(key => (
             <LegendButton key={key} focus={legendFocus} value={{ kind: 'node', key: `id:${key}` }} onPick={setLegendFocus}>
-              <i className={`bi ${deviceTypeIcon(key)} ng-legend-icon`} style={{ color: deviceTypeColor(key) }} aria-hidden="true" />
+              <Icon name={deviceTypeIcon(key)} style={{ color: deviceTypeColor(key) }} aria-hidden="true" className="ng-legend-icon" />
               <span className="ng-legend-label">{deviceTypeLabel(key)}</span>
             </LegendButton>
           ))}
@@ -1536,7 +1531,7 @@ export const NetworkGraph = memo(function NetworkGraph({
             <div className="ng-legend-heading">Services</div>
             {SERVICE_ROLES.filter(role => nodes.some(n => n.data.serviceRoles?.includes(role))).map(role => (
               <LegendButton key={role} focus={legendFocus} value={{ kind: 'node', key: `svc:${role}` }} onPick={setLegendFocus}>
-                <i className={`bi ${serviceRoleIcon(role)} ng-legend-icon`} style={{ color: 'var(--tp-text-muted)' }} aria-hidden="true" />
+                <Icon name={serviceRoleIcon(role)} style={{ color: 'var(--tp-text-muted)' }} aria-hidden="true" className="ng-legend-icon" />
                 <span className="ng-legend-label">{serviceRoleLabel(role)}</span>
               </LegendButton>
             ))}

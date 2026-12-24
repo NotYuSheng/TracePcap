@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import type { CaptureContext } from '@/types';
 import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import { contextParts, vantageDescribed } from '@/features/insights/captureContext';
+import { MapPinIcon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -23,7 +24,7 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
   const v = context.vantage;
   return (
     <div className="story-summary-context" data-testid="story-summary-context">
-      <i className="bi bi-geo-alt" aria-hidden="true" />
+      <MapPinIcon aria-hidden="true" />
       <span>
         <b>{vantage}</b>
         {grade && <span className="story-summary-meta"> · {grade}</span>}

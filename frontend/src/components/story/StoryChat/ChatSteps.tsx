@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { stepArgs, type ChatStep } from '@/features/chat/chatService';
+import { CheckIcon, XIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 /** "Used 3 tools · 6 s": what an answer looked up, collapsible; open while it is still working. */
 export function ChatSteps({ steps, running, elapsedMs }: { steps: ChatStep[]; running: boolean; elapsedMs: number }) {
@@ -17,7 +19,7 @@ export function ChatSteps({ steps, running, elapsedMs }: { steps: ChatStep[]; ru
         onClick={() => setOpen(o => !o)}
         disabled={running}
       >
-        <i className={`bi ${shown ? 'bi-chevron-down' : 'bi-chevron-right'} mr-1`} aria-hidden="true" />
+        <Icon name={shown ? 'bi-chevron-down' : 'bi-chevron-right'} aria-hidden="true" className="mr-1" />
         {running ? 'Looking things up…' : `Used ${steps.length} ${steps.length === 1 ? 'tool' : 'tools'} · ${secs} s`}
       </button>
       {shown && (
@@ -28,9 +30,9 @@ export function ChatSteps({ steps, running, elapsedMs }: { steps: ChatStep[]; ru
                 {s.status === 'RUNNING' ? (
                   <Spinner animation="border" size="sm" style={{ width: '0.7rem', height: '0.7rem' }} />
                 ) : s.status === 'DONE' ? (
-                  <i className="bi bi-check-lg" />
+                  <CheckIcon aria-hidden="true" />
                 ) : (
-                  <i className="bi bi-x-lg" />
+                  <XIcon aria-hidden="true" />
                 )}
               </span>
               <span>

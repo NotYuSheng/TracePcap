@@ -15,6 +15,8 @@ import { formatBytes, formatDuration, formatNumber, formatSpan, plural } from '@
 import { findingSeverityHex } from '@/utils/severityColors';
 import { bySeverity } from './matchFindings';
 import { eventClock } from './eventClock';
+import { Input } from '@/components/ui/input';
+import { InfoIcon } from 'lucide-react';
 
 const FINDING_LABEL: Record<Finding['severity'], string> = {
   CRITICAL: 'Critical',
@@ -75,7 +77,7 @@ function Explainer({
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
       <Button variant="link" type="button" className="briefing-info p-0" aria-label={label}>
-        <i className="bi bi-info-circle" aria-hidden="true"></i>
+        <InfoIcon aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>
   );
@@ -218,17 +220,10 @@ export function EveryFinding({
   return (
     <div>
       <div className="briefing-filters">
-        <input
-          type="search"
-          className="form-control form-control-sm briefing-search"
-          placeholder="Search a host, a type, a word…"
-          aria-label="Search the findings"
-          value={query}
-          onChange={e => {
+        <Input type="search" className="h-8 text-sm briefing-search" placeholder="Search a host, a type, a word…" aria-label="Search the findings" value={query} onChange={e => {
             setQuery(e.target.value);
             reset();
-          }}
-        />
+          }} />
         <div className="briefing-chips" role="group" aria-label="Severity">
           <button
             type="button"

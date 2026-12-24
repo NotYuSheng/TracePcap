@@ -109,8 +109,8 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
         <p className="text-sm text-muted-foreground mb-0">No traffic inside the network.</p>
       )}
       {current?.rows && current.rows.length > 0 && (
-        <div className="table-responsive">
-          <table className="table table-sm mb-1 align-middle">
+        <div className="overflow-x-auto">
+          <table className="data-table data-table-sm mb-1 align-middle">
             <thead>
               <tr>
                 <th>Host</th>

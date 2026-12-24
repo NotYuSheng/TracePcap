@@ -11,6 +11,7 @@ import { HowWeGotHere } from '@components/story/ConfirmedFindingsPanel/Confirmed
 import { CaptureContextLine } from './CaptureContextLine';
 import { HoneypotLine } from './HoneypotLine';
 import './StorySummary.css';
+import { Icon } from '@components/common/Icon';
 
 type Status = CategoryStatus['status'];
 
@@ -302,7 +303,7 @@ export function StorySummary({
           const rows = cats.filter(c => c.axis === axis);
           if (rows.length === 0) return null;
           return (
-            <table key={axis} className="table table-sm story-summary-grid">
+            <table key={axis} className="data-table data-table-sm story-summary-grid">
               <caption>{AXIS_LABEL[axis]}</caption>
               <colgroup>
                 <col style={{ width: '38%' }} />
@@ -372,7 +373,7 @@ function Fold({
         <span className={`story-summary-tag tag-${tag}`}>{count}</span>
         <b>{label}</b>
         <span className="story-summary-why truncate">{summary}</span>
-        <i className={`bi bi-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
       </button>
       {open && (
         <div id={id} className="story-summary-fold-body">

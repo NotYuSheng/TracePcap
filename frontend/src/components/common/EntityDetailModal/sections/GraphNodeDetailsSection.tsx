@@ -5,6 +5,10 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { WindowsLogonTimeline } from '@components/common/WindowsLogonTimeline';
 import { Alert } from '@components/common/Alert';
 import { formatBytes, formatNumber } from '../format';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { BanIcon, CircleArrowRightIcon } from 'lucide-react';
 
 const PEERS_PAGE_SIZE = 15;
 
@@ -87,7 +91,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
       {/* Ghost node warning */}
       {node.data.ghostFlags && node.data.ghostFlags.length > 0 && (
         <Alert variant="warning" className="flex items-start gap-2 p-2 mb-4 text-sm">
-          <i className="bi bi-slash-circle mt-1 shrink-0" aria-hidden="true" />
+          <BanIcon aria-hidden="true" className="mt-1 shrink-0" />
           <div>
             <span className="font-semibold">Phantom node</span>
             <span className="ml-2">{ghostMessages(node.data.ghostFlags).join(' ')}</span>
@@ -95,11 +99,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
               {node.data.ghostFlags.map(flag => {
                 const { label, color } = GHOST_META[flag] ?? { label: flag, color: '#6c757d' };
                 return (
-                  <span
-                    key={flag}
-                    className="badge"
-                    style={{ backgroundColor: color, color: '#fff', fontSize: '0.7rem' }}
-                  >
+                  <span key={flag} className={cn(badgeVariants({ variant: 'secondary' }))} style={{ backgroundColor: color, color: '#fff', fontSize: '0.7rem' }}>
                     {label}
                   </span>
                 );
@@ -138,11 +138,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
       <div className="flex flex-wrap items-center gap-1 mb-4 text-sm">
         <span className="text-muted-foreground mr-1">Protocols</span>
         {node.data.protocols.map(p => (
-          <span
-            key={p}
-            className="badge"
-            style={{ backgroundColor: getProtocolColor(p), color: '#fff' }}
-          >
+          <span key={p} className={cn(badgeVariants({ variant: 'secondary' }))} style={{ backgroundColor: getProtocolColor(p), color: '#fff' }}>
             {p}
           </span>
         ))}
@@ -153,8 +149,8 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
         <h6 className="mb-2">
           Peers <span className="text-muted-foreground font-normal text-sm">· click an address to inspect it</span>
         </h6>
-        <div className="table-responsive">
-          <table className="table table-sm mb-0 text-sm align-middle node-peers">
+        <div className="overflow-x-auto">
+          <table className="data-table data-table-sm mb-0 text-sm align-middle node-peers">
             <thead>
               <tr>
                 <th scope="col">Peer</th>
@@ -174,12 +170,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
               {visiblePeers.map(([ip, info]) => (
                 <tr key={ip}>
                   <td>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 font-mono text-left"
-                      style={{ fontSize: 'inherit' }}
-                      onClick={() => onOpenPeer(ip)}
-                    >
+                    <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0 font-mono text-left')} style={{ fontSize: 'inherit' }} onClick={() => onOpenPeer(ip)}>
                       {ip}
                     </button>
                   </td>
@@ -197,17 +188,12 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
                   </td>
                   <td className="text-right text-muted-foreground">{formatNumber(info.packets)}</td>
                   <td className="text-right">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0"
-                      aria-label={`Conversations with ${ip}`}
-                      onClick={() =>
+                    <button type="button" className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')} aria-label={`Conversations with ${ip}`} onClick={() =>
                         onNavigate?.(
                           `/analysis/${fileId}/conversations?srcIp=${node.data.ip}&peerIp=${ip}`
                         )
-                      }
-                    >
-                      <i className="bi bi-arrow-right-circle" aria-hidden="true" />
+                      }>
+                      <CircleArrowRightIcon aria-hidden="true" />
                     </button>
                   </td>
                 </tr>

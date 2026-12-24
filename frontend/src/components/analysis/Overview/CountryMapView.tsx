@@ -9,6 +9,8 @@ import { makeVolumeColor } from '@/utils/volumeColor';
 import { useResolvedDark } from '@/utils/useResolvedDark';
 import worldTopojson from 'virtual:world-map';
 import centroids from '@/assets/geo/country-centroids.json';
+import { ArrowLeftIcon, MapPinIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const CENTROID_MAP = centroids as unknown as Record<string, [number, number]>;
 
@@ -209,11 +211,11 @@ export function CountryMapView({
             style={{ fontSize: 12 }}
             onClick={exitDrillDown}
           >
-            <i className="bi bi-arrow-left" />
+            <ArrowLeftIcon aria-hidden="true" />
             World
           </Button>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--tp-text, #212529)' }}>
-            <i className="bi bi-geo-alt mr-1" />
+            <MapPinIcon className="mr-1" aria-hidden="true" />
             {clusterById.get(drilledCountryId!)?.label ?? drilledCC}
           </span>
           {cityLoading && (
@@ -439,10 +441,7 @@ export function CountryMapView({
                   onClick={() => onSelectCluster(selectedClusterId === c.id ? null : c)}
                 >
                   <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                    <i
-                      className={`bi ${c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'} mr-1 text-muted-foreground`}
-                      style={{ fontSize: 10 }}
-                    />
+                    <Icon name={c.id === 'cluster:internal' ? 'bi-hdd-network' : 'bi-question-circle'} style={{ fontSize: 10 }} className="mr-1 text-muted-foreground" aria-hidden="true" />
                     {c.label}
                   </div>
                   <div className="text-muted-foreground" style={{ fontSize: 10 }}>

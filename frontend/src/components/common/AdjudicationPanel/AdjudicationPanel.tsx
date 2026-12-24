@@ -1,6 +1,6 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,6 +15,9 @@ import {
   type AdjudicationEvidence,
 } from '@/features/insights/services/adjudicationService';
 import { currentUsername } from '@/auth/tokenStore';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { CheckIcon, CirclePlusIcon, LockIcon, PencilIcon, RotateCcwIcon, SaveIcon, Trash2Icon, TriangleAlertIcon, UserCheckIcon } from 'lucide-react';
 
 /** One candidate answer with the reasons that voted for it. */
 export interface AdjudicationCandidate {
@@ -324,13 +327,13 @@ export function AdjudicationPanel({
             }}
             disabled={locked}
           >
-            <i className="bi bi-pencil mr-1" />I disagree
+            <PencilIcon className="mr-1" aria-hidden="true" />I disagree
           </Button>
         )}
       </h6>
       {locked && (
         <p className="text-sm text-muted-foreground mb-2" data-testid="override-locked">
-          <i className="bi bi-lock mr-1" aria-hidden="true" />
+          <LockIcon aria-hidden="true" className="mr-1" />
           You can see this answer and its evidence but not change them.
           <PermissionLock action="OVERRIDE_ANSWERS" />
         </p>
@@ -340,7 +343,7 @@ export function AdjudicationPanel({
 
       {actionError && (
         <Alert variant="danger" className="flex items-start gap-2 p-2 mb-2 text-sm">
-          <i className="bi bi-exclamation-triangle-fill mt-1 shrink-0" />
+          <TriangleAlertIcon className="mt-1 shrink-0" aria-hidden="true" />
           <span>{actionError}</span>
         </Alert>
       )}
@@ -349,9 +352,7 @@ export function AdjudicationPanel({
         <>
           {/* Verdict badge */}
           <div className="mb-2">
-            <span
-              className={`badge ${override ? 'bg-primary' : verdict.contested ? 'bg-warning text-dark' : verdict.basis === 'HUMAN' ? 'bg-primary' : 'bg-secondary'}`}
-              title={
+            <span className={cn(badgeVariants({ variant: 'secondary' }), `${override ? 'bg-primary' : verdict.contested ? 'bg-warning text-dark' : verdict.basis === 'HUMAN' ? 'bg-primary' : 'bg-secondary'}`)} title={
                 override
                   ? `Overridden by ${attributed(override.actor)}`
                   : verdict.contested
@@ -361,8 +362,7 @@ export function AdjudicationPanel({
                       : verdict.confidence != null
                         ? `${basisNote} (confidence ${verdict.confidence}%)`
                         : basisNote
-              }
-            >
+              }>
               {override || verdict.basis === 'HUMAN' ? '✓ ' : ''}
               {/* An override wins the label outright — show what the analyst chose, not the stale
                   machine verdict (the per-axis panels don't re-fetch their verdict). */}
@@ -381,7 +381,7 @@ export function AdjudicationPanel({
           {verdict.contested && !override && (
             <Alert variant="warning" className="p-2 mb-2 text-sm">
               <div className="mb-1">
-                <i className="bi bi-exclamation-triangle mr-1" />
+                <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                 <strong>Contested</strong> — the signals disagree. Confirm the correct answer:
               </div>
               <div className="flex flex-wrap gap-1">
@@ -398,7 +398,7 @@ export function AdjudicationPanel({
                     onClick={() => handleResolve(label)}
                     disabled={busy || locked}
                   >
-                    <i className="bi bi-check2 mr-1" />
+                    <CheckIcon className="mr-1" aria-hidden="true" />
                     {label}
                   </Button>
                 ))}
@@ -414,7 +414,7 @@ export function AdjudicationPanel({
                   }}
                   disabled={busy || locked}
                 >
-                  <i className="bi bi-pencil mr-1" />
+                  <PencilIcon className="mr-1" aria-hidden="true" />
                   Other…
                 </Button>
               </div>
@@ -426,7 +426,7 @@ export function AdjudicationPanel({
           {override?.staleSince && (
             <Alert variant="warning" className="p-2 mb-2 text-sm">
               <div>
-                <i className="bi bi-exclamation-triangle mr-1" />
+                <TriangleAlertIcon className="mr-1" aria-hidden="true" />
                 <strong>Stale</strong> — evidence changed since this was set
                 {override.staleFields && override.staleFields.length > 0 && (
                   <>: {override.staleFields.join('; ')}</>
@@ -455,7 +455,7 @@ export function AdjudicationPanel({
                 }
                 disabled={busy || locked}
               >
-                <i className="bi bi-check-lg mr-1" />
+                <CheckIcon className="mr-1" aria-hidden="true" />
                 Re-affirm “{override.label}”
               </Button>
             </Alert>
@@ -465,7 +465,7 @@ export function AdjudicationPanel({
           {override && (
             <Alert variant="info" className="p-2 mb-2 text-sm">
               <div>
-                <i className="bi bi-person-check mr-1" />
+                <UserCheckIcon className="mr-1" aria-hidden="true" />
                 Overridden by <strong>{attributed(override.actor)}</strong>
                 {override.rationale && <>: {override.rationale}</>}
               </div>
@@ -477,7 +477,7 @@ export function AdjudicationPanel({
                 onClick={handleClearOverride}
                 disabled={busy || locked}
               >
-                <i className="bi bi-arrow-counterclockwise mr-1" />
+                <RotateCcwIcon className="mr-1" aria-hidden="true" />
                 Revert to machine verdict
               </Button>
             </Alert>
@@ -514,7 +514,7 @@ export function AdjudicationPanel({
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-floppy mr-1" />
+                      <SaveIcon className="mr-1" aria-hidden="true" />
                       Save override
                     </>
                   )}
@@ -577,7 +577,7 @@ export function AdjudicationPanel({
                     }}
                     disabled={locked}
                   >
-                    <i className="bi bi-plus-circle mr-1" />
+                    <CirclePlusIcon className="mr-1" aria-hidden="true" />
                     Add evidence
                   </Button>
                 )}
@@ -592,23 +592,11 @@ export function AdjudicationPanel({
                       {ev.actor === me && !locked && (
                         <>
                           {' '}
-                          <button
-                            type="button"
-                            aria-label="Edit evidence"
-                            className="btn btn-link p-0 ml-1 text-muted-foreground align-baseline"
-                            style={{ fontSize: 'inherit' }}
-                            onClick={() => handleEditEvidence(ev)}
-                          >
-                            <i className="bi bi-pencil" aria-hidden="true" />
+                          <button type="button" aria-label="Edit evidence" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground align-baseline')} style={{ fontSize: 'inherit' }} onClick={() => handleEditEvidence(ev)}>
+                            <PencilIcon aria-hidden="true" />
                           </button>
-                          <button
-                            type="button"
-                            aria-label="Delete evidence"
-                            className="btn btn-link p-0 ml-1 text-muted-foreground align-baseline"
-                            style={{ fontSize: 'inherit' }}
-                            onClick={() => handleDeleteEvidence(ev)}
-                          >
-                            <i className="bi bi-trash" aria-hidden="true" />
+                          <button type="button" aria-label="Delete evidence" className={cn(buttonVariants({ variant: 'link' }), 'p-0 ml-1 text-muted-foreground align-baseline')} style={{ fontSize: 'inherit' }} onClick={() => handleDeleteEvidence(ev)}>
+                            <Trash2Icon aria-hidden="true" />
                           </button>
                         </>
                       )}
@@ -656,7 +644,7 @@ export function AdjudicationPanel({
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-check-lg mr-1" />
+                      <CheckIcon className="mr-1" aria-hidden="true" />
                       {editingEvidenceId != null ? 'Save changes' : 'Add evidence'}
                     </>
                   )}
@@ -678,7 +666,7 @@ export function AdjudicationPanel({
               max={100}
               value={evWeight}
               onChange={e => setEvWeight(Number(e.target.value))}
-              className="form-range mb-1"
+              className="mb-1 w-full accent-[var(--primary)]"
             />
             <div className="text-muted-foreground mb-4" style={{ fontSize: '0.7rem' }}>
               Scale it against the scores in “Why” above: a weak or secondhand hint is usually under

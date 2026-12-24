@@ -7,6 +7,7 @@ import { conversationService } from '@/features/conversation/services/conversati
 import type { LinkAnnouncement } from '@/features/conversation/types';
 import { formatDateTime } from '@/utils/formatters/time';
 import { plural } from '@/utils/formatters';
+import { InfoIcon } from 'lucide-react';
 
 interface Props {
   fileId: string;
@@ -53,7 +54,7 @@ function AboutButton() {
         style={{ lineHeight: 1 }}
         aria-label="About LLDP and CDP"
       >
-        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
+        <InfoIcon aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
   );

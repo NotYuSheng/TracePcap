@@ -15,6 +15,8 @@ import { RoleEditModal } from '@components/common/RoleEditModal';
 import type { EntityType } from '@/features/notes/services/entityNotesService';
 import { formatSnapTime, hashBadgeStyle } from '../format';
 import type { IpSnapshotEntry } from '../types';
+import { HistoryIcon, PencilIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 const HISTORY_PAGE_SIZE = 10;
 
@@ -90,7 +92,7 @@ export function SnapshotHistoryTable({
   return (
     <div className="mt-6">
       <h6 className="text-muted-foreground font-semibold mb-2">
-        <i className="bi bi-clock-history mr-1" />
+        <HistoryIcon className="mr-1" aria-hidden="true" />
         Snapshot History
       </h6>
       {ipHistoryLoading && (
@@ -105,7 +107,7 @@ export function SnapshotHistoryTable({
       {!ipHistoryLoading && ipSnapHistory.length > 0 && (
         <div className="rounded border overflow-hidden">
           <Table className="mb-0">
-            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+            <TableHeader className="bg-muted/50" style={{ fontSize: '0.8rem' }}>
               <TableRow>
                 <TableHead className="text-muted-foreground font-normal">#</TableHead>
                 <TableHead
@@ -116,7 +118,7 @@ export function SnapshotHistoryTable({
                   aria-sort={sortDir === 'desc' ? 'descending' : 'ascending'}
                 >
                   Snapshot
-                  <i className={`bi ml-1 ${sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'}`} />
+                  <Icon name={sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'} className="ml-1" aria-hidden="true" />
                 </TableHead>
                 <TableHead className="text-muted-foreground font-normal">
                   {entityType === 'DEVICE' ? 'IP(s)' : 'MAC Address'}
@@ -159,7 +161,7 @@ export function SnapshotHistoryTable({
                             style={{ fontSize: '0.6rem' }}
                             title="This MAC claimed more than one IP in this snapshot — a device using multiple addresses (router/NAT, or spoofing)"
                           >
-                            <i className="bi bi-diagram-3 mr-1" />
+                            <WorkflowIcon className="mr-1" aria-hidden="true" />
                             conflict — {ips.length} IPs
                           </Badge>
                         )}
@@ -184,7 +186,7 @@ export function SnapshotHistoryTable({
                             style={{ fontSize: '0.6rem' }}
                             title="This IP was claimed by more than one MAC in this snapshot — possible overlapping networks"
                           >
-                            <i className="bi bi-diagram-3 mr-1" />
+                            <WorkflowIcon className="mr-1" aria-hidden="true" />
                             conflict — {macs.length} MACs
                           </Badge>
                         )}
@@ -227,7 +229,7 @@ export function SnapshotHistoryTable({
                             style={{ fontSize: '0.6rem' }}
                             title="Label flagged stale in this snapshot"
                           >
-                            <i className="bi bi-exclamation-triangle" />
+                            <TriangleAlertIcon aria-hidden="true" />
                           </Badge>
                         )}
                         <Button
@@ -238,7 +240,7 @@ export function SnapshotHistoryTable({
                           title="Edit role for this snapshot"
                           onClick={() => setEditing({ fileId: snap.fileId, name: snap.fileName })}
                         >
-                          <i className="bi bi-pencil" />
+                          <PencilIcon aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>
