@@ -70,9 +70,15 @@ export function LlmConnectionDrawer({
       settingsService
         .listLlmModels(candidate)
         .then(r => id === asked.current && setList(r))
-        .catch(err =>
-          id === asked.current &&
-          setList({ ok: false, baseUrl, models: [], detail: apiMessage(err) ?? "Couldn't list the models." })
+        .catch(
+          err =>
+            id === asked.current &&
+            setList({
+              ok: false,
+              baseUrl,
+              models: [],
+              detail: apiMessage(err) ?? "Couldn't list the models.",
+            })
         )
         .finally(() => id === asked.current && setListing(false));
     }, LIST_DELAY_MS);
@@ -85,7 +91,8 @@ export function LlmConnectionDrawer({
   const offered = models.some(m => m.id === model);
 
   const changes: Record<string, string> = {};
-  if (urlSetting?.editable && urlChanged && baseUrl.trim()) changes.LLM_API_BASE_URL = baseUrl.trim();
+  if (urlSetting?.editable && urlChanged && baseUrl.trim())
+    changes.LLM_API_BASE_URL = baseUrl.trim();
   if (keySetting?.editable && apiKey.trim()) changes.LLM_API_KEY = apiKey.trim();
   if (modelSetting?.editable && model.trim() && model.trim() !== (modelSetting?.value ?? ''))
     changes.LLM_MODEL = model.trim();
@@ -118,7 +125,11 @@ export function LlmConnectionDrawer({
     });
 
   const locked = (s?: SystemSetting) =>
-    s && !s.editable ? <p className="mt-1 block text-xs text-muted-foreground">{s.lockedReason ?? "You can't change this here."}</p> : null;
+    s && !s.editable ? (
+      <p className="mt-1 block text-xs text-muted-foreground">
+        {s.lockedReason ?? "You can't change this here."}
+      </p>
+    ) : null;
 
   return (
     <SideDrawer
@@ -129,14 +140,24 @@ export function LlmConnectionDrawer({
       footer={
         <>
           {overridden.length > 0 && (
-            <Button variant="link" type="button" className="me-auto" disabled={saving} onClick={reset}>
+            <Button
+              variant="link"
+              type="button"
+              className="me-auto"
+              disabled={saving}
+              onClick={reset}
+            >
               Reset to the deployment's values
             </Button>
           )}
           <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="llm-connection-form" disabled={saving || !changed || incomplete}>
+          <Button
+            type="submit"
+            form="llm-connection-form"
+            disabled={saving || !changed || incomplete}
+          >
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -167,24 +188,55 @@ export function LlmConnectionDrawer({
         </p>
         <div className="mb-3">
           <Label htmlFor="llm-base-url">Server URL</Label>
-          <Input id="llm-base-url" type="url" value={baseUrl} placeholder="http://host:1234/v1" autoComplete="off" onChange={e => setBaseUrl(e.target.value)} disabled={saving || !urlSetting?.editable} />
-          {locked(urlSetting) ?? <p className="mt-1 block text-xs text-muted-foreground">The API's base URL; it usually ends in /v1.</p>}
+          <Input
+            id="llm-base-url"
+            type="url"
+            value={baseUrl}
+            placeholder="http://host:1234/v1"
+            autoComplete="off"
+            onChange={e => setBaseUrl(e.target.value)}
+            disabled={saving || !urlSetting?.editable}
+          />
+          {locked(urlSetting) ?? (
+            <p className="mt-1 block text-xs text-muted-foreground">
+              The API's base URL; it usually ends in /v1.
+            </p>
+          )}
         </div>
         <div className="mb-3">
           <Label htmlFor="llm-api-key">API key</Label>
-          <Input id="llm-api-key" type="password" value={apiKey} autoComplete="new-password" placeholder={keySetting?.set ? 'Leave blank to keep the current key' : 'Blank if the server needs none'} onChange={e => setApiKey(e.target.value)} disabled={saving || !keySetting?.editable} />
+          <Input
+            id="llm-api-key"
+            type="password"
+            value={apiKey}
+            autoComplete="new-password"
+            placeholder={
+              keySetting?.set
+                ? 'Leave blank to keep the current key'
+                : 'Blank if the server needs none'
+            }
+            onChange={e => setApiKey(e.target.value)}
+            disabled={saving || !keySetting?.editable}
+          />
           {locked(keySetting)}
         </div>
         <div className="mb-3">
           <Label htmlFor="llm-model">Model</Label>
           {picking ? (
-            <NativeSelect id="llm-model" value={offered ? model : UNLISTED} onChange={e =>
+            <NativeSelect
+              id="llm-model"
+              value={offered ? model : UNLISTED}
+              onChange={e =>
                 e.target.value === OTHER
                   ? setTyping(true)
                   : e.target.value !== UNLISTED && setModel(e.target.value)
-              } disabled={saving || !modelSetting?.editable}>
+              }
+              disabled={saving || !modelSetting?.editable}
+            >
               {!offered && (
-                <option value={UNLISTED}>{model ? `${model} (not on this server)` : 'Pick a model'}</option>
+                <option value={UNLISTED}>
+                  {model ? `${model} (not on this server)` : 'Pick a model'}
+                </option>
               )}
               {models.map(m => (
                 <option key={m.id} value={m.id}>
@@ -195,7 +247,13 @@ export function LlmConnectionDrawer({
               <option value={OTHER}>Type another name…</option>
             </NativeSelect>
           ) : (
-            <Input id="llm-model" value={model} autoComplete="off" onChange={e => setModel(e.target.value)} disabled={saving || !modelSetting?.editable} />
+            <Input
+              id="llm-model"
+              value={model}
+              autoComplete="off"
+              onChange={e => setModel(e.target.value)}
+              disabled={saving || !modelSetting?.editable}
+            />
           )}
           {locked(modelSetting) ?? (
             <p aria-live="polite" className="mt-1 block text-xs text-muted-foreground">
@@ -223,7 +281,10 @@ export function LlmConnectionDrawer({
             // Only what differs from the saved values: testing those needs no permission.
             candidate={{
               ...candidate,
-              model: model.trim() && model.trim() !== (modelSetting?.value ?? '') ? model.trim() : undefined,
+              model:
+                model.trim() && model.trim() !== (modelSetting?.value ?? '')
+                  ? model.trim()
+                  : undefined,
             }}
             label="Test these values"
           />

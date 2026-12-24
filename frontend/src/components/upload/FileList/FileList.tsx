@@ -4,12 +4,25 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { Dropdown } from '@govtechsg/sgds-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Check } from '@components/common/Check';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { PermissionLock } from '@components/common/PermissionLock';
@@ -368,7 +381,14 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           Your captures
         </h2>
         {counts.all != null && <span className="captures-count">{counts.all}</span>}
-        <Input type="search" className="h-8 text-sm captures-search" placeholder="Search by name" aria-label="Search captures" value={search} onChange={e => setSearch(e.target.value)} />
+        <Input
+          type="search"
+          className="h-8 text-sm captures-search"
+          placeholder="Search by name"
+          aria-label="Search captures"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
       <div className="captures-filters">
         <div role="group" aria-label="Show" className="d-flex flex-wrap gap-2">
@@ -388,14 +408,26 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             </button>
           ))}
         </div>
-        <Check type="checkbox" id="captures-show-monitor" className="captures-monitor" label="Show monitor uploads" checked={showMonitor} onChange={e => {
+        <Check
+          type="checkbox"
+          id="captures-show-monitor"
+          className="captures-monitor"
+          label="Show monitor uploads"
+          checked={showMonitor}
+          onChange={e => {
             setShowMonitor(e.target.checked);
             setPage(1);
-          }} />
+          }}
+        />
       </div>
 
       {keepError && (
-        <Alert variant="warning" className="py-2 small" onClose={() => setKeepError(null)} dismissible>
+        <Alert
+          variant="warning"
+          className="py-2 small"
+          onClose={() => setKeepError(null)}
+          dismissible
+        >
           {keepError}
         </Alert>
       )}
@@ -417,7 +449,12 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
             <thead>
               <tr>
                 <th scope="col" className="captures-check">
-                  <Check type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={toggleAllOnPage} />
+                  <Check
+                    type="checkbox"
+                    aria-label="Select all on this page"
+                    checked={allOnPage}
+                    onChange={toggleAllOnPage}
+                  />
                 </th>
                 <th scope="col">Capture</th>
                 <th scope="col" className="captures-status-col">
@@ -445,7 +482,12 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                 return (
                   <tr key={file.fileId} className={isSel ? 'captures-row-selected' : undefined}>
                     <td className="captures-check">
-                      <Check type="checkbox" aria-label={`Select ${file.fileName}`} checked={isSel} onChange={() => toggle(file)} />
+                      <Check
+                        type="checkbox"
+                        aria-label={`Select ${file.fileName}`}
+                        checked={isSel}
+                        onChange={() => toggle(file)}
+                      />
                     </td>
                     <td>
                       <button
@@ -455,7 +497,10 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         aria-label={`${file.favourite ? 'Unfavourite' : 'Favourite'} ${file.fileName}`}
                         onClick={() => setFavourite(file, !file.favourite)}
                       >
-                        <i className={`bi ${file.favourite ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />
+                        <i
+                          className={`bi ${file.favourite ? 'bi-star-fill' : 'bi-star'}`}
+                          aria-hidden="true"
+                        />
                       </button>
                       <Link to={`/analysis/${file.fileId}`} className="captures-name">
                         {file.fileName}
@@ -475,7 +520,11 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                         {ago(uploaded, now)}
                         <span
                           data-testid="capture-uploader"
-                          className={file.uploadedBy && file.uploadedBy !== SYSTEM_ACTOR ? undefined : 'text-muted'}
+                          className={
+                            file.uploadedBy && file.uploadedBy !== SYSTEM_ACTOR
+                              ? undefined
+                              : 'text-muted'
+                          }
                         >
                           {' · '}
                           {uploaderWords(file.uploadedBy)}
@@ -513,66 +562,83 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                     <td className="text-end text-nowrap">
                       {/* The capture's name opens it; a button here only when there's something else to do. */}
                       {status.key === 'expiring' && keep.allowed && (
-                        <Button variant="outline" size="sm" onClick={() => changeExpiry(file, { keepForever: false, expiresAt: extendedTo(expiry, 7, now) })}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            changeExpiry(file, {
+                              keepForever: false,
+                              expiresAt: extendedTo(expiry, 7, now),
+                            })
+                          }
+                        >
                           Keep 7 days longer
                         </Button>
                       )}
-                      <Dropdown align="end" className="d-inline-block ms-2">
-                        <Dropdown.Toggle
-                          variant="outline-secondary"
-                          size="sm"
-                          className="captures-more"
-                          id={`capture-more-${file.fileId}`}
-                          aria-label={`More for ${file.fileName}`}
-                        >
-                          <i className="bi bi-three-dots" aria-hidden="true"></i>
-                        </Dropdown.Toggle>
-                        <Dropdown.Menu popperConfig={{ strategy: 'fixed' }} renderOnMount>
-                          <Dropdown.Item as={Link} to={`/analysis/${file.fileId}`}>
-                            Open
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            as={Link}
-                            to={`/analysis/${file.fileId}/file`}
-                            disabled={!upload.allowed}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="captures-more"
+                            id={`capture-more-${file.fileId}`}
+                            aria-label={`More for ${file.fileName}`}
                           >
-                            Re-analyse…
-                          </Dropdown.Item>
+                            <i className="bi bi-three-dots" aria-hidden="true"></i>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link to={`/analysis/${file.fileId}`}>Open</Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild disabled={!upload.allowed}>
+                            <Link to={`/analysis/${file.fileId}/file`}>Re-analyse…</Link>
+                          </DropdownMenuItem>
                           {keep.allowed &&
                             file.source !== 'MONITOR' &&
                             (memberships.get(file.fileId) ?? []).length === 0 &&
                             retentionHours != null &&
                             retentionHours > 0 && (
                               <>
-                                <Dropdown.Divider />
+                                <DropdownMenuSeparator />
                                 {file.keepForever ? (
-                                  <Dropdown.Item onClick={() => changeExpiry(file, { keepForever: false })}>
+                                  <DropdownMenuItem
+                                    onSelect={() => changeExpiry(file, { keepForever: false })}
+                                  >
                                     Let it expire
-                                  </Dropdown.Item>
+                                  </DropdownMenuItem>
                                 ) : (
                                   <>
                                     {EXTEND_DAYS.map(d => (
-                                      <Dropdown.Item
+                                      <DropdownMenuItem
                                         key={d}
-                                        onClick={() =>
-                                          changeExpiry(file, { keepForever: false, expiresAt: extendedTo(expiry, d, now) })
+                                        onSelect={() =>
+                                          changeExpiry(file, {
+                                            keepForever: false,
+                                            expiresAt: extendedTo(expiry, d, now),
+                                          })
                                         }
                                       >
                                         Keep {d} {d === 1 ? 'day' : 'days'} longer
-                                      </Dropdown.Item>
+                                      </DropdownMenuItem>
                                     ))}
-                                    <Dropdown.Item onClick={() => changeExpiry(file, { keepForever: true })}>
+                                    <DropdownMenuItem
+                                      onSelect={() => changeExpiry(file, { keepForever: true })}
+                                    >
                                       Keep forever
-                                    </Dropdown.Item>
+                                    </DropdownMenuItem>
                                   </>
                                 )}
                               </>
                             )}
-                          <Dropdown.Divider />
-                          <Dropdown.Item
-                            className={canDelete(file) ? 'text-danger' : undefined}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className={cn(
+                              'flex-col items-start gap-0.5',
+                              canDelete(file) && 'text-destructive'
+                            )}
                             disabled={!canDelete(file)}
-                            onClick={() => setPendingDelete([file])}
+                            onSelect={() => setPendingDelete([file])}
                           >
                             Delete
                             {!canDelete(file) && (
@@ -582,9 +648,9 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
                                   : "Your roles can't delete it"}
                               </span>
                             )}
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 );
@@ -597,23 +663,39 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
       {selectedCount > 0 && (
         <div className="captures-selection" role="region" aria-label="Selected captures">
           <b>{selectedCount} selected</b>
-          <Button size="sm" disabled={selectedCount < 2} onClick={() => navigate(`/compare?files=${[...selected.keys()].join(',')}`)}>
+          <Button
+            size="sm"
+            disabled={selectedCount < 2}
+            onClick={() => navigate(`/compare?files=${[...selected.keys()].join(',')}`)}
+          >
             Compare
           </Button>
-          <Button size="sm" disabled={selectedCount < 2 || !upload.allowed} onClick={() => {
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white"
+            disabled={selectedCount < 2 || !upload.allowed}
+            onClick={() => {
               setMergeName(autoMergeName());
               setShowMerge(true);
-            }}>
+            }}
+          >
             Merge into one
           </Button>
           <PermissionLock action="UPLOAD_CAPTURES" className="text-white" />
-          <Button variant="outline" size="sm" className="text-destructive captures-delete-selected" disabled={!deleteOwn.allowed && !deleteAny.allowed} onClick={() =>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive captures-delete-selected"
+            disabled={!deleteOwn.allowed && !deleteAny.allowed}
+            onClick={() =>
               setPendingDelete(
                 [...selected.entries()].map(
                   ([fileId, fileName]) => ({ fileId, fileName }) as FileMetadata
                 )
               )
-            }>
+            }
+          >
             Delete {selectedCount}
           </Button>
           {selectedCount < 2 && (
@@ -644,36 +726,43 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         </div>
       )}
 
-      <Dialog open={!!pendingDelete} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>
-            Delete{' '}
-            {pendingDelete && pendingDelete.length > 1
-              ? `${pendingDelete.length} captures`
-              : 'capture'}
-          </DialogTitle>
-        </DialogHeader>
-        <div>
-          {pendingDelete?.length === 1 ? (
-            <p className="mb-0">
-              Delete <strong>{pendingDelete[0].fileName}</strong> and its analysis?
-            </p>
-          ) : (
-            <p className="mb-0">
-              Delete these {pendingDelete?.length} captures and their analyses? A capture kept with
-              a network leaves that network too.
-            </p>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" type="button" onClick={() => setPendingDelete(null)}>
-            Cancel
-          </Button>
-          <Button variant="destructive" type="button" onClick={doDelete}>
-            Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
+      <Dialog
+        open={!!pendingDelete}
+        onOpenChange={open => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>
+              Delete{' '}
+              {pendingDelete && pendingDelete.length > 1
+                ? `${pendingDelete.length} captures`
+                : 'capture'}
+            </DialogTitle>
+          </DialogHeader>
+          <div>
+            {pendingDelete?.length === 1 ? (
+              <p className="mb-0">
+                Delete <strong>{pendingDelete[0].fileName}</strong> and its analysis?
+              </p>
+            ) : (
+              <p className="mb-0">
+                Delete these {pendingDelete?.length} captures and their analyses? A capture kept
+                with a network leaves that network too.
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" type="button" onClick={doDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <SideDrawer
         show={showMerge}
@@ -683,7 +772,12 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
         titleId="merge-captures-title"
         footer={
           <>
-            <Button variant="outline" type="button" onClick={() => setShowMerge(false)} disabled={merging}>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setShowMerge(false)}
+              disabled={merging}
+            >
               Cancel
             </Button>
             <Button type="button" onClick={doMerge} disabled={merging || !mergeName.trim()}>
@@ -699,12 +793,17 @@ export const FileList = ({ defaultPageSize = 25 }: FileListProps = {}) => {
           </Alert>
         )}
         <p className="small text-muted">
-          The packets of all of them go into one new capture, which is then analysed. The
-          originals stay as they are. To look at them side by side instead, use Compare.
+          The packets of all of them go into one new capture, which is then analysed. The originals
+          stay as they are. To look at them side by side instead, use Compare.
         </p>
         <Label htmlFor="merge-name">Name</Label>
         <div className="input-group input-group-sm">
-          <Input id="merge-name" value={mergeName} onChange={e => setMergeName(e.target.value)} disabled={merging} />
+          <Input
+            id="merge-name"
+            value={mergeName}
+            onChange={e => setMergeName(e.target.value)}
+            disabled={merging}
+          />
           <span className="input-group-text">.pcap</span>
         </div>
       </SideDrawer>

@@ -27,11 +27,17 @@ export interface InfoPopoverProps extends Omit<ComponentProps<'div'>, 'title' | 
  */
 export const InfoPopover = forwardRef<HTMLDivElement, InfoPopoverProps>(function InfoPopover(
   { id, kind, title, source, docs, docsAnchor, width = 330, className, style, children, ...rest },
-  ref,
+  ref
 ) {
   const link = docs ? docsUrl(docs, docsAnchor) : null;
   return (
-    <div ref={ref} id={id} className={cn('info-popover', className)} style={{ maxWidth: width, ...style }} {...rest}>
+    <div
+      ref={ref}
+      id={id}
+      className={cn('info-popover', className)}
+      style={{ maxWidth: width, ...style }}
+      {...rest}
+    >
       <div className="info-popover-body">
         {kind && <div className="info-popover-kind">{kind}</div>}
         {title && <div className="info-popover-title">{title}</div>}

@@ -45,9 +45,9 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
       {about === 'network' ? (
         <p className="mb-2">
           Before writing the insight, the model forms hypotheses about what changed across the
-          snapshots, then tests them with read-only lookups: the changes, the snapshots, the devices,
-          and a look inside one snapshot's capture (a host, its conversations, IDS alerts, files).
-          Each result decides its next look.
+          snapshots, then tests them with read-only lookups: the changes, the snapshots, the
+          devices, and a look inside one snapshot's capture (a host, its conversations, IDS alerts,
+          files). Each result decides its next look.
         </p>
       ) : (
         <p className="mb-2">
@@ -64,7 +64,13 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About the investigation">
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted ms-2"
+        style={{ lineHeight: 1 }}
+        aria-label="About the investigation"
+      >
         <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }} aria-hidden="true"></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -72,7 +78,12 @@ function AgentInfo({ about }: { about: 'story' | 'network' }) {
 }
 
 /** The story's investigation (#622): the hypotheses the agent tested, what it concluded, its lookups. */
-export function AgentInvestigationPanel({ hypotheses, steps, stopped, about = 'story' }: AgentInvestigationPanelProps) {
+export function AgentInvestigationPanel({
+  hypotheses,
+  steps,
+  stopped,
+  about = 'story',
+}: AgentInvestigationPanelProps) {
   const totalMs = steps.reduce((sum, s) => sum + (s.ms ?? 0), 0);
   return (
     <Card data-testid="agent-investigation">
@@ -99,7 +110,9 @@ export function AgentInvestigationPanel({ hypotheses, steps, stopped, about = 's
                     <i className={`bi ${s.icon} me-1`} aria-hidden="true" />
                     {s.label}
                   </Badge>
-                  <span className="text-muted small me-2">{h.confidence.toLowerCase()} confidence</span>
+                  <span className="text-muted small me-2">
+                    {h.confidence.toLowerCase()} confidence
+                  </span>
                   <span>{h.hypothesis}</span>
                   {h.evidence && <div className="small text-muted ms-1 mt-1">{h.evidence}</div>}
                 </li>

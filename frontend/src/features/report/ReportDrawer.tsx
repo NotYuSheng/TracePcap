@@ -86,7 +86,9 @@ export function ReportDrawer({
   const why: Partial<Record<ReportSection, string>> = {
     STORY: 'Not written yet',
     EXTRACTED_FILES: 'Extraction was off',
-    RENDERED: !viewRendered.allowed ? 'Needs “See pages and emails as rendered”' : 'Extraction was off',
+    RENDERED: !viewRendered.allowed
+      ? 'Needs “See pages and emails as rendered”'
+      : 'Extraction was off',
   };
 
   // Opening starts from the briefing, the map as left when the Network tab was used.
@@ -133,7 +135,11 @@ export function ReportDrawer({
           networkId,
           summary,
           shown: asLeft
-            ? { nodes: state.filteredNodes, edges: state.filteredEdges, deviceLinks: state.deviceLinks }
+            ? {
+                nodes: state.filteredNodes,
+                edges: state.filteredEdges,
+                deviceLinks: state.deviceLinks,
+              }
             : undefined,
         });
         caption = mapCaption(asLeft, state.activeFilterLabels, state.nodeLimitNote);
@@ -173,7 +179,9 @@ export function ReportDrawer({
           recommendedAppMemoryMb: (data.recommendedAppMemoryMb as number | null) ?? null,
         });
       } else {
-        setError(e instanceof Error && !raw ? e.message : 'The report couldn’t be built. Try again.');
+        setError(
+          e instanceof Error && !raw ? e.message : 'The report couldn’t be built. Try again.'
+        );
       }
     } finally {
       setStep(null);
@@ -253,7 +261,14 @@ export function ReportDrawer({
           const off = unavailable.has(r.key);
           return (
             <div key={r.key} className={`report-drawer-row${off ? ' is-off' : ''}`}>
-              <Check type="checkbox" id={`report-${r.key}`} label={r.label} checked={chosen.has(r.key)} disabled={off} onChange={() => toggle(r.key)} />
+              <Check
+                type="checkbox"
+                id={`report-${r.key}`}
+                label={r.label}
+                checked={chosen.has(r.key)}
+                disabled={off}
+                onChange={() => toggle(r.key)}
+              />
               <span className="report-drawer-hint">{off ? why[r.key] : r.hint}</span>
             </div>
           );

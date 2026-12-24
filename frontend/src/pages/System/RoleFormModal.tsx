@@ -107,14 +107,29 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
       <form id="role-form" onSubmit={submit}>
         <div className="mb-3">
           <Label htmlFor="role-label">Name</Label>
-          <Input id="role-label" value={label} maxLength={60} autoFocus placeholder="Incident responder" onChange={e => setLabel(e.target.value)} />
+          <Input
+            id="role-label"
+            value={label}
+            maxLength={60}
+            autoFocus
+            placeholder="Incident responder"
+            onChange={e => setLabel(e.target.value)}
+          />
         </div>
         <div className="mb-3">
           <Label htmlFor="role-key">Keycloak client role</Label>
-          <Input id="role-key" className="font-monospace" value={effectiveKey} maxLength={100} disabled={!!editing} aria-invalid={taken || keyInvalid} onChange={e => {
+          <Input
+            id="role-key"
+            className="font-monospace"
+            value={effectiveKey}
+            maxLength={100}
+            disabled={!!editing}
+            aria-invalid={taken || keyInvalid}
+            onChange={e => {
               setKeyTouched(true);
               setKey(e.target.value.trim());
-            }} />
+            }}
+          />
           <p className="field-feedback mt-1 text-sm text-destructive">
             {taken
               ? 'There is already a role with this name.'
@@ -134,12 +149,23 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
         </div>
         <div className="mb-3">
           <Label htmlFor="role-description">Description</Label>
-          <Textarea id="role-description" rows={2} maxLength={255} value={description} placeholder="Who it's for and what they do" onChange={e => setDescription(e.target.value)} />
+          <Textarea
+            id="role-description"
+            rows={2}
+            maxLength={255}
+            value={description}
+            placeholder="Who it's for and what they do"
+            onChange={e => setDescription(e.target.value)}
+          />
         </div>
         {!editing && (
           <div>
             <Label htmlFor="role-copy-from">Start from</Label>
-            <NativeSelect id="role-copy-from" value={copyFrom} onChange={e => setCopyFrom(e.target.value)}>
+            <NativeSelect
+              id="role-copy-from"
+              value={copyFrom}
+              onChange={e => setCopyFrom(e.target.value)}
+            >
               <option value="">Nothing: seeing captures only</option>
               {roles.map(r => (
                 <option key={r.key} value={r.key}>
@@ -147,7 +173,9 @@ export function RoleFormModal({ show, editing, roles, onHide, onSubmit }: Props)
                 </option>
               ))}
             </NativeSelect>
-            <p className="mt-1 block text-xs text-muted-foreground">You can change any permission afterwards.</p>
+            <p className="mt-1 block text-xs text-muted-foreground">
+              You can change any permission afterwards.
+            </p>
           </div>
         )}
         {error && (

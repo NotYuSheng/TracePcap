@@ -7,10 +7,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
-import type {
-  BaselineDefinition,
-  BaselineEntryType,
-} from '@/features/monitor/types/monitor.types';
+import type { BaselineDefinition, BaselineEntryType } from '@/features/monitor/types/monitor.types';
 
 const ENTRY_TYPES: BaselineEntryType[] = [
   'DEVICE',
@@ -32,12 +29,15 @@ const ENTRY_TYPE_LABELS: Record<BaselineEntryType, string> = {
 
 // Per-type field config: what to label/placeholder the key and value fields,
 // and whether the value field is used at all.
-const FIELD_CONFIG: Record<BaselineEntryType, {
-  keyLabel: string;
-  keyPlaceholder: string;
-  valueLabel?: string;
-  valuePlaceholder?: string;
-}> = {
+const FIELD_CONFIG: Record<
+  BaselineEntryType,
+  {
+    keyLabel: string;
+    keyPlaceholder: string;
+    valueLabel?: string;
+    valuePlaceholder?: string;
+  }
+> = {
   DEVICE: {
     keyLabel: 'MAC Address',
     keyPlaceholder: 'e.g. aa:bb:cc:dd:ee:ff',
@@ -75,7 +75,7 @@ interface BaselineDefinitionPanelProps {
     entryType: BaselineEntryType,
     entityKey: string,
     entityValue?: string,
-    notes?: string,
+    notes?: string
   ) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -110,7 +110,12 @@ export const BaselineDefinitionPanel = ({
     setSaving(true);
     setError(null);
     try {
-      await onAdd(entryType, entityKey.trim(), entityValue.trim() || undefined, notes.trim() || undefined);
+      await onAdd(
+        entryType,
+        entityKey.trim(),
+        entityValue.trim() || undefined,
+        notes.trim() || undefined
+      );
       setEntityKey('');
       setEntityValue('');
       setNotes('');
@@ -171,7 +176,13 @@ export const BaselineDefinitionPanel = ({
                     <small className="text-muted">{def.notes ?? '—'}</small>
                   </td>
                   <td>
-                    <Button variant="outline" size="sm" onClick={() => handleDelete(def.id)} disabled={deletingId === def.id} className="text-destructive">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(def.id)}
+                      disabled={deletingId === def.id}
+                      className="text-destructive"
+                    >
                       {deletingId === def.id ? (
                         <Spinner animation="border" size="sm" />
                       ) : (
@@ -198,17 +209,27 @@ export const BaselineDefinitionPanel = ({
 
       {showForm ? (
         <form onSubmit={handleAdd} className="border rounded p-3 bg-light">
-          {error && <Alert variant="danger" className="py-2 small">{error}</Alert>}
+          {error && (
+            <Alert variant="danger" className="py-2 small">
+              {error}
+            </Alert>
+          )}
           <div className="row g-2">
             <div className="col-sm-3">
               <Label className="small fw-semibold">Type</Label>
-              <NativeSelect size="sm" value={entryType} onChange={e => {
+              <NativeSelect
+                size="sm"
+                value={entryType}
+                onChange={e => {
                   setEntryType(e.target.value as BaselineEntryType);
                   setEntityKey('');
                   setEntityValue('');
-                }}>
+                }}
+              >
                 {ENTRY_TYPES.map(t => (
-                  <option key={t} value={t}>{ENTRY_TYPE_LABELS[t]}</option>
+                  <option key={t} value={t}>
+                    {ENTRY_TYPE_LABELS[t]}
+                  </option>
                 ))}
               </NativeSelect>
             </div>
@@ -216,19 +237,36 @@ export const BaselineDefinitionPanel = ({
               <Label className="small fw-semibold">
                 {FIELD_CONFIG[entryType].keyLabel} <span className="text-danger">*</span>
               </Label>
-              <Input type="text" placeholder={FIELD_CONFIG[entryType].keyPlaceholder} value={entityKey} onChange={e => setEntityKey(e.target.value)} required className="h-8 text-sm" />
+              <Input
+                type="text"
+                placeholder={FIELD_CONFIG[entryType].keyPlaceholder}
+                value={entityKey}
+                onChange={e => setEntityKey(e.target.value)}
+                required
+                className="h-8 text-sm"
+              />
             </div>
             {FIELD_CONFIG[entryType].valueLabel && (
               <div className="col-sm-3">
-                <Label className="small fw-semibold">
-                  {FIELD_CONFIG[entryType].valueLabel}
-                </Label>
-                <Input type="text" placeholder={FIELD_CONFIG[entryType].valuePlaceholder} value={entityValue} onChange={e => setEntityValue(e.target.value)} className="h-8 text-sm" />
+                <Label className="small fw-semibold">{FIELD_CONFIG[entryType].valueLabel}</Label>
+                <Input
+                  type="text"
+                  placeholder={FIELD_CONFIG[entryType].valuePlaceholder}
+                  value={entityValue}
+                  onChange={e => setEntityValue(e.target.value)}
+                  className="h-8 text-sm"
+                />
               </div>
             )}
             <div className={FIELD_CONFIG[entryType].valueLabel ? 'col-sm-3' : 'col-sm-4'}>
               <Label className="small fw-semibold">Notes</Label>
-              <Input type="text" placeholder="Optional" value={notes} onChange={e => setNotes(e.target.value)} className="h-8 text-sm" />
+              <Input
+                type="text"
+                placeholder="Optional"
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                className="h-8 text-sm"
+              />
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">
@@ -236,7 +274,12 @@ export const BaselineDefinitionPanel = ({
               {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
               Add Entry
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setShowForm(false)} disabled={saving}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowForm(false)}
+              disabled={saving}
+            >
               Cancel
             </Button>
           </div>

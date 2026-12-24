@@ -79,13 +79,28 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
             <Label className="fw-semibold" htmlFor="network-name">
               Name <span className="text-danger">*</span>
             </Label>
-            <Input id="network-name" type="text" placeholder="e.g. Office LAN, OT Segment A" value={name} onChange={e => setName(e.target.value)} maxLength={255} required autoFocus />
+            <Input
+              id="network-name"
+              type="text"
+              placeholder="e.g. Office LAN, OT Segment A"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              maxLength={255}
+              required
+              autoFocus
+            />
           </div>
           <div className="mb-3">
             <Label className="fw-semibold" htmlFor="network-desc">
               Description
             </Label>
-            <Textarea id="network-desc" rows={3} placeholder="Optional description of this network segment" value={description} onChange={e => setDescription(e.target.value)} />
+            <Textarea
+              id="network-desc"
+              rows={3}
+              placeholder="Optional description of this network segment"
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+            />
           </div>
         </div>
       </form>

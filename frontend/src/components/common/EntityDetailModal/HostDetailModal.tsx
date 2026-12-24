@@ -23,7 +23,10 @@ interface HostDetailModalProps {
   /** Where peer/history links go; defaults to the router. */
   onNavigate?: (path: string) => void;
   /** Opened from a monitored network: whether it's still there, when it was last seen, and its captures. */
-  monitor?: Pick<EntityDetailModalProps, 'isActive' | 'lastSeenTime' | 'lastSeenFileName' | 'snapshots'>;
+  monitor?: Pick<
+    EntityDetailModalProps,
+    'isActive' | 'lastSeenTime' | 'lastSeenFileName' | 'snapshots'
+  >;
 }
 
 /**
@@ -32,9 +35,20 @@ interface HostDetailModalProps {
  * view the network map shows for that host. Falls back to the plain detail when the host isn't on
  * the graph (e.g. it only appears in filtered-out traffic).
  */
-export function HostDetailModal({ fileId, ip, mac, onClose, onNavigate, monitor }: HostDetailModalProps) {
+export function HostDetailModal({
+  fileId,
+  ip,
+  mac,
+  onClose,
+  onNavigate,
+  monitor,
+}: HostDetailModalProps) {
   const navigate = useNavigate();
-  const { nodes, edges, hiddenNodesList, crossEdges, loading } = useNetworkData(fileId, undefined, ALL_NODES);
+  const { nodes, edges, hiddenNodesList, crossEdges, loading } = useNetworkData(
+    fileId,
+    undefined,
+    ALL_NODES
+  );
   const label = ip ?? mac ?? '';
 
   const node = useMemo(() => {
@@ -67,17 +81,30 @@ export function HostDetailModal({ fileId, ip, mac, onClose, onNavigate, monitor 
 
   if (loading) {
     return (
-      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent aria-label={`Loading ${label}`} className="side-drawer side-drawer-host side-drawer-content" aria-describedby={undefined}>
-        <div className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
-          <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-          Loading {label}…
-        </div>
-      </DialogContent></Dialog>
+      <Dialog
+        open
+        onOpenChange={open => {
+          if (!open) onClose();
+        }}
+      >
+        <DialogContent
+          aria-label={`Loading ${label}`}
+          className="side-drawer side-drawer-host side-drawer-content"
+          aria-describedby={undefined}
+        >
+          <div className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
+            <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+            Loading {label}…
+          </div>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   if (!node) {
-    return entity ? <EntityDetailModal {...entity} fileId={fileId} {...monitor} onClose={onClose} /> : null;
+    return entity ? (
+      <EntityDetailModal {...entity} fileId={fileId} {...monitor} onClose={onClose} />
+    ) : null;
   }
 
   return (

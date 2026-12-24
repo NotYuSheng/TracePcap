@@ -1,6 +1,13 @@
 import { formatDateTime } from '@/utils/formatters/time';
 import { useEffect, useState } from 'react';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -18,7 +25,12 @@ interface CaptureHistoryTableProps {
 const PAGE_SIZE = 10;
 
 /** Generic capture history: which uploaded files this entity appeared in. */
-export function CaptureHistoryTable({ history, historyLoading, historyError, onClose }: CaptureHistoryTableProps) {
+export function CaptureHistoryTable({
+  history,
+  historyLoading,
+  historyError,
+  onClose,
+}: CaptureHistoryTableProps) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const totalPages = Math.ceil(history.length / PAGE_SIZE);
@@ -32,65 +44,80 @@ export function CaptureHistoryTable({ history, historyLoading, historyError, onC
   return (
     <div className="mt-4">
       <h6 className="text-muted fw-semibold mb-2">
-        <i className="bi bi-clock-history me-1" />Capture History
+        <i className="bi bi-clock-history me-1" />
+        Capture History
       </h6>
       {historyLoading && (
         <div className="text-muted small py-2">
-          <Spinner size="sm" className="me-2" />Loading…
+          <Spinner size="sm" className="me-2" />
+          Loading…
         </div>
       )}
       {historyError && (
-        <Alert variant="warning" className="py-2 small">{historyError}</Alert>
+        <Alert variant="warning" className="py-2 small">
+          {historyError}
+        </Alert>
       )}
       {!historyLoading && !historyError && history.length === 0 && (
         <p className="text-muted small fst-italic">Not seen in any uploaded files.</p>
       )}
       {!historyLoading && !historyError && history.length > 0 && (
         <>
-        <div className="rounded border overflow-hidden">
-          <Table className="mb-0">
-            <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
-              <TableRow>
-                <TableHead className="text-muted fw-normal">File</TableHead>
-                <TableHead className="text-muted fw-normal">Capture Start</TableHead>
-                <TableHead className="text-end text-muted fw-normal">Packets</TableHead>
-                <TableHead className="text-end text-muted fw-normal">Bytes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map(entry => (
-                <TableRow key={entry.fileId} style={{ cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => { onClose(); navigate(`/analysis/${entry.fileId}`); }} onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
+          <div className="rounded border overflow-hidden">
+            <Table className="mb-0">
+              <TableHeader className="table-light" style={{ fontSize: '0.8rem' }}>
+                <TableRow>
+                  <TableHead className="text-muted fw-normal">File</TableHead>
+                  <TableHead className="text-muted fw-normal">Capture Start</TableHead>
+                  <TableHead className="text-end text-muted fw-normal">Packets</TableHead>
+                  <TableHead className="text-end text-muted fw-normal">Bytes</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map(entry => (
+                  <TableRow
+                    key={entry.fileId}
+                    style={{ cursor: 'pointer' }}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
                       onClose();
                       navigate(`/analysis/${entry.fileId}`);
-                    }
-                  }} title="Open in analysis">
-                  <TableCell className="small">{entry.fileName}</TableCell>
-                  <TableCell className="small text-muted">
-                    {entry.startTime ? formatDateTime(entry.startTime) : '—'}
-                  </TableCell>
-                  <TableCell className="text-end small text-muted">
-                    {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}
-                  </TableCell>
-                  <TableCell className="text-end small text-muted">
-                    {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        {totalPages > 1 && (
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            totalItems={history.length}
-            pageSize={PAGE_SIZE}
-            onPageChange={setPage}
-            showPageSizeSelector={false}
-          />
-        )}
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onClose();
+                        navigate(`/analysis/${entry.fileId}`);
+                      }
+                    }}
+                    title="Open in analysis"
+                  >
+                    <TableCell className="small">{entry.fileName}</TableCell>
+                    <TableCell className="small text-muted">
+                      {entry.startTime ? formatDateTime(entry.startTime) : '—'}
+                    </TableCell>
+                    <TableCell className="text-end small text-muted">
+                      {entry.packetCount != null ? formatNumber(entry.packetCount) : '—'}
+                    </TableCell>
+                    <TableCell className="text-end small text-muted">
+                      {entry.totalBytes != null ? formatBytes(entry.totalBytes) : '—'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              totalItems={history.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+              showPageSizeSelector={false}
+            />
+          )}
         </>
       )}
     </div>

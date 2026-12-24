@@ -33,15 +33,15 @@ export function WorthALookCard({
         <h2 id="ov-worth">Worth a look</h2>
         <SourceTag id="src-worth" source="this capture's protocols" title="How this is chosen">
           <p className="mb-2">
-            Each investigation category has protocols that speak to it: Kerberos and LDAP name who is
-            signed in, SMB and DCE-RPC show one machine acting on another, DNS and TLS show the
+            Each investigation category has protocols that speak to it: Kerberos and LDAP name who
+            is signed in, SMB and DCE-RPC show one machine acting on another, DNS and TLS show the
             servers a host reached. This lists the ones present in this capture, by category.
           </p>
           <p className="mb-0">
-            <strong>Answered</strong>: the Investigation Summary has an answer. <strong>Ruled
-            out</strong>: candidates were tested and ruled out (listed in the Summary).{' '}
-            <strong>Open</strong>: nothing was concluded, so these are where to look. Categories
-            without any of their protocols here are left out.
+            <strong>Answered</strong>: the Investigation Summary has an answer.{' '}
+            <strong>Ruled out</strong>: candidates were tested and ruled out (listed in the
+            Summary). <strong>Open</strong>: nothing was concluded, so these are where to look.
+            Categories without any of their protocols here are left out.
           </p>
         </SourceTag>
       </div>
@@ -51,15 +51,23 @@ export function WorthALookCard({
           return (
             <div key={g.key} data-testid={`worth-${g.key}`}>
               <div className="d-flex align-items-center gap-2 mb-1">
-                <span className="fw-semibold" style={{ fontSize: '0.85rem' }}>{g.label}</span>
+                <span className="fw-semibold" style={{ fontSize: '0.85rem' }}>
+                  {g.label}
+                </span>
                 <Badge variant={s.bg} style={{ fontSize: 9 }}>
                   {s.label}
                 </Badge>
               </div>
-              <ul className="list-unstyled mb-0 ps-4 d-flex flex-column gap-1" style={{ fontSize: '0.8rem' }}>
+              <ul
+                className="list-unstyled mb-0 ps-4 d-flex flex-column gap-1"
+                style={{ fontSize: '0.8rem' }}
+              >
                 {g.leads.map(l => (
                   <li key={l.label}>
-                    <Link to={`/analysis/${fileId}/conversations?${l.query}`} className="fw-semibold text-decoration-none">
+                    <Link
+                      to={`/analysis/${fileId}/conversations?${l.query}`}
+                      className="fw-semibold text-decoration-none"
+                    >
                       {l.label}
                     </Link>
                     <span className="text-muted"> — {l.shows}</span>

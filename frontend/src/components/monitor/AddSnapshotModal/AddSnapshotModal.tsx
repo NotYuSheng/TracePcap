@@ -32,18 +32,20 @@ async function pollUntilComplete(fileId: string, signal: AbortSignal): Promise<v
 }
 
 function globalToInput(s: SubnetDefinition): SubnetOverrideInput {
-  return { cidr: s.cidr, label: s.label ?? null, description: s.description ?? null, inherited: true };
+  return {
+    cidr: s.cidr,
+    label: s.label ?? null,
+    description: s.description ?? null,
+    inherited: true,
+  };
 }
 
-export const AddSnapshotModal = ({
-  show,
-  onHide,
-  networkId,
-  onAdd,
-}: AddSnapshotModalProps) => {
+export const AddSnapshotModal = ({ show, onHide, networkId, onAdd }: AddSnapshotModalProps) => {
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadPhase, setUploadPhase] = useState<'idle' | 'uploading' | 'analyzing' | 'adding' | 'done' | 'error'>('idle');
+  const [uploadPhase, setUploadPhase] = useState<
+    'idle' | 'uploading' | 'analyzing' | 'adding' | 'done' | 'error'
+  >('idle');
   const [uploadCurrent, setUploadCurrent] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -100,12 +102,16 @@ export const AddSnapshotModal = ({
   const updateOverride = (index: number, field: 'cidr' | 'label', value: string | null) => {
     if (field === 'cidr') {
       const nextCidr = (value ?? '').trim().toLowerCase();
-      if (nextCidr && subnetOverrides.some((o, i) => i !== index && o.cidr.trim().toLowerCase() === nextCidr)) return;
+      if (
+        nextCidr &&
+        subnetOverrides.some((o, i) => i !== index && o.cidr.trim().toLowerCase() === nextCidr)
+      )
+        return;
     }
     setSubnetOverridesActive(true);
-    setSubnetOverrides(prev => prev.map((o, i) =>
-      i === index ? { ...o, [field]: value, inherited: false } : o
-    ));
+    setSubnetOverrides(prev =>
+      prev.map((o, i) => (i === index ? { ...o, [field]: value, inherited: false } : o))
+    );
   };
 
   const removeOverride = (index: number) => {
@@ -119,7 +125,10 @@ export const AddSnapshotModal = ({
     const normalized = cidr.toLowerCase();
     if (subnetOverrides.some(o => o.cidr.trim().toLowerCase() === normalized)) return;
     setSubnetOverridesActive(true);
-    setSubnetOverrides(prev => [...prev, { cidr, label: newLabel.trim() || null, description: null, inherited: false }]);
+    setSubnetOverrides(prev => [
+      ...prev,
+      { cidr, label: newLabel.trim() || null, description: null, inherited: false },
+    ]);
     setNewCidr('');
     setNewLabel('');
   };
@@ -127,11 +136,21 @@ export const AddSnapshotModal = ({
   // Warn before discarding unsaved work (selected files, edited subnet overrides, or analysis
   // options changed away from their defaults).
   const analysisOptionsChanged = enableSuricata || !enableFileExtraction;
-  const hasUnsavedChanges = uploadFiles.length > 0 || subnetOverridesActive || analysisOptionsChanged || newCidr.trim().length > 0 || newLabel.trim().length > 0;
+  const hasUnsavedChanges =
+    uploadFiles.length > 0 ||
+    subnetOverridesActive ||
+    analysisOptionsChanged ||
+    newCidr.trim().length > 0 ||
+    newLabel.trim().length > 0;
 
   const handleClose = () => {
     if (isBusy) return;
-    if (hasUnsavedChanges && !window.confirm('Discard unsaved changes? Your selected file and subnet overrides will be lost.')) {
+    if (
+      hasUnsavedChanges &&
+      !window.confirm(
+        'Discard unsaved changes? Your selected file and subnet overrides will be lost.'
+      )
+    ) {
       return;
     }
     onHide();
@@ -141,7 +160,9 @@ export const AddSnapshotModal = ({
     accept: { 'application/vnd.tcpdump.pcap': ['.pcap', '.pcapng', '.cap'] },
     multiple: true,
     disabled: uploadPhase !== 'idle',
-    onDrop: accepted => { if (accepted.length > 0) setUploadFiles(accepted); },
+    onDrop: accepted => {
+      if (accepted.length > 0) setUploadFiles(accepted);
+    },
   });
 
   const handleUploadAndAdd = async () => {
@@ -161,16 +182,12 @@ export const AddSnapshotModal = ({
 
         let fileId: string;
         try {
-          const result = await uploadService.uploadPcap(
-            file,
-            p => setUploadProgress(p),
-            {
-              enableNdpi: true,
-              enableSuricata,
-              enableFileExtraction,
-              source: 'MONITOR',
-            },
-          );
+          const result = await uploadService.uploadPcap(file, p => setUploadProgress(p), {
+            enableNdpi: true,
+            enableSuricata,
+            enableFileExtraction,
+            source: 'MONITOR',
+          });
           fileId = result.fileId;
         } catch (uploadErr: any) {
           if (uploadErr?.response?.status === 409 && uploadErr.response.data?.existingFileId) {
@@ -197,7 +214,8 @@ export const AddSnapshotModal = ({
     }
   };
 
-  const isBusy = uploadPhase === 'uploading' || uploadPhase === 'analyzing' || uploadPhase === 'adding';
+  const isBusy =
+    uploadPhase === 'uploading' || uploadPhase === 'analyzing' || uploadPhase === 'adding';
   const totalFiles = uploadFiles.length;
 
   const phaseLabel: Record<typeof uploadPhase, string> = {
@@ -249,7 +267,8 @@ export const AddSnapshotModal = ({
                   <small className="text-muted">
                     {uploadFiles[0].size >= 1024 * 1024
                       ? `${(uploadFiles[0].size / 1024 / 1024).toFixed(1)} MB`
-                      : `${(uploadFiles[0].size / 1024).toFixed(1)} KB`} — click to change
+                      : `${(uploadFiles[0].size / 1024).toFixed(1)} KB`}{' '}
+                    — click to change
                   </small>
                 </>
               ) : (
@@ -262,7 +281,9 @@ export const AddSnapshotModal = ({
               <p className="mb-0 fw-semibold text-primary">Drop here</p>
             ) : (
               <>
-                <p className="mb-1"><strong>Click to browse</strong> or drag &amp; drop</p>
+                <p className="mb-1">
+                  <strong>Click to browse</strong> or drag &amp; drop
+                </p>
                 <small className="text-muted">.pcap / .pcapng / .cap</small>
               </>
             )}
@@ -278,14 +299,19 @@ export const AddSnapshotModal = ({
               <span className="d-flex align-items-center gap-2">
                 <i className="bi bi-sliders text-secondary" />
                 <span className="fw-semibold small">Analysis options</span>
-                <span className="text-muted" style={{ fontSize: '0.75rem' }}>optional</span>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  optional
+                </span>
                 {enableSuricata && (
                   <Badge variant="warning" style={{ fontSize: '0.65rem' }}>
                     Suricata on
                   </Badge>
                 )}
               </span>
-              <i className={`bi bi-chevron-${showAnalysisOptions ? 'up' : 'down'} text-muted`} style={{ fontSize: '0.75rem' }} />
+              <i
+                className={`bi bi-chevron-${showAnalysisOptions ? 'up' : 'down'} text-muted`}
+                style={{ fontSize: '0.75rem' }}
+              />
             </button>
 
             {showAnalysisOptions && (
@@ -310,7 +336,9 @@ export const AddSnapshotModal = ({
                     <span>
                       <span className="fw-semibold small d-block">
                         Suricata IDS threat detection
-                        <span className="badge bg-secondary ms-2" style={{ fontSize: '0.6rem' }}>Optional</span>
+                        <span className="badge bg-secondary ms-2" style={{ fontSize: '0.6rem' }}>
+                          Optional
+                        </span>
                       </span>
                       <span className="text-muted d-block" style={{ fontSize: '0.78rem' }}>
                         Flags known malware, exploits, and suspicious activity as IDS alerts.
@@ -351,14 +379,24 @@ export const AddSnapshotModal = ({
               <span className="d-flex align-items-center gap-2">
                 <i className="bi bi-diagram-2 text-secondary" />
                 <span className="fw-semibold small">Subnet Overrides</span>
-                <span className="text-muted" style={{ fontSize: '0.75rem' }}>optional</span>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  optional
+                </span>
                 {subnetOverridesActive && (
-                  <Badge variant={subnetOverrides.length > 0 ? 'primary' : 'secondary'} style={{ fontSize: '0.65rem' }}>
-                    {subnetOverrides.length > 0 ? `${subnetOverrides.length} ranges` : 'empty — no subnets'}
+                  <Badge
+                    variant={subnetOverrides.length > 0 ? 'primary' : 'secondary'}
+                    style={{ fontSize: '0.65rem' }}
+                  >
+                    {subnetOverrides.length > 0
+                      ? `${subnetOverrides.length} ranges`
+                      : 'empty — no subnets'}
                   </Badge>
                 )}
               </span>
-              <i className={`bi bi-chevron-${showSubnets ? 'up' : 'down'} text-muted`} style={{ fontSize: '0.75rem' }} />
+              <i
+                className={`bi bi-chevron-${showSubnets ? 'up' : 'down'} text-muted`}
+                style={{ fontSize: '0.75rem' }}
+              />
             </button>
 
             {showSubnets && (
@@ -371,14 +409,18 @@ export const AddSnapshotModal = ({
                 ) : (
                   <>
                     <p className="text-muted mb-2 mt-2" style={{ fontSize: '0.8rem' }}>
-                      Pre-populated from global subnet definitions.
-                      Modify to override internal/external classification for this snapshot only.
-                      <strong className="d-block mt-1">Inherited</strong> ranges came from the global config; you can remove or edit them.
+                      Pre-populated from global subnet definitions. Modify to override
+                      internal/external classification for this snapshot only.
+                      <strong className="d-block mt-1">Inherited</strong> ranges came from the
+                      global config; you can remove or edit them.
                     </p>
 
                     {subnetOverrides.length > 0 ? (
                       <div className="table-responsive mb-2">
-                        <table className="table table-sm table-bordered mb-0" style={{ fontSize: '0.8rem' }}>
+                        <table
+                          className="table table-sm table-bordered mb-0"
+                          style={{ fontSize: '0.8rem' }}
+                        >
                           <thead className="table-light">
                             <tr>
                               <th style={{ width: '38%' }}>CIDR</th>
@@ -401,14 +443,21 @@ export const AddSnapshotModal = ({
                                   <input
                                     className="form-control form-control-sm"
                                     value={o.label ?? ''}
-                                    onChange={e => updateOverride(i, 'label', e.target.value || null)}
+                                    onChange={e =>
+                                      updateOverride(i, 'label', e.target.value || null)
+                                    }
                                     placeholder="Optional"
                                     style={{ fontSize: '0.78rem' }}
                                   />
                                 </td>
                                 <td className="text-center align-middle">
                                   {o.inherited && (
-                                    <span className="badge bg-secondary me-1" style={{ fontSize: '0.6rem' }}>Inherited</span>
+                                    <span
+                                      className="badge bg-secondary me-1"
+                                      style={{ fontSize: '0.6rem' }}
+                                    >
+                                      Inherited
+                                    </span>
                                   )}
                                   <button
                                     type="button"
@@ -437,7 +486,12 @@ export const AddSnapshotModal = ({
                         placeholder="e.g. 192.168.1.0/24"
                         value={newCidr}
                         onChange={e => setNewCidr(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOverride(); } }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addOverride();
+                          }
+                        }}
                         style={{ maxWidth: 200, fontSize: '0.8rem' }}
                       />
                       <input
@@ -445,11 +499,22 @@ export const AddSnapshotModal = ({
                         placeholder="Label (optional)"
                         value={newLabel}
                         onChange={e => setNewLabel(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addOverride(); } }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addOverride();
+                          }
+                        }}
                         style={{ maxWidth: 200, fontSize: '0.8rem' }}
                       />
-                      <Button variant="outline" size="sm" onClick={addOverride} disabled={!newCidr.trim()}>
-                        <i className="bi bi-plus me-1" />Add CIDR
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addOverride}
+                        disabled={!newCidr.trim()}
+                      >
+                        <i className="bi bi-plus me-1" />
+                        Add CIDR
                       </Button>
                     </div>
                   </>
@@ -458,7 +523,11 @@ export const AddSnapshotModal = ({
             )}
           </div>
 
-          {uploadError && <Alert variant="danger" className="py-2">{uploadError}</Alert>}
+          {uploadError && (
+            <Alert variant="danger" className="py-2">
+              {uploadError}
+            </Alert>
+          )}
         </>
       ) : (
         <div className="text-center py-4">

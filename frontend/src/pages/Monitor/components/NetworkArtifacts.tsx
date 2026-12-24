@@ -392,7 +392,11 @@ export function NetworkArtifacts({
                 <i className={`bi ${s.icon} artifacts-nav-icon`} aria-hidden="true" />
                 <span className="flex-grow-1 text-start">{s.label}</span>
                 {s.key === 'files' && (summary?.maliciousFiles ?? 0) > 0 && (
-                  <Badge variant="danger" className="me-1" aria-label={`${summary?.maliciousFiles} malicious`}>
+                  <Badge
+                    variant="danger"
+                    className="me-1"
+                    aria-label={`${summary?.maliciousFiles} malicious`}
+                  >
                     {formatNumber(summary?.maliciousFiles ?? 0)} malicious
                   </Badge>
                 )}
@@ -451,7 +455,14 @@ export function NetworkArtifacts({
               }
               noun={meta.noun}
               toolbarExtra={
-                <Check type="switch" id="network-artifacts-new-only" className="ms-3 mb-0 small" label="New in the latest capture" checked={newOnly} onChange={e => setNewOnly(e.target.checked)} />
+                <Check
+                  type="switch"
+                  id="network-artifacts-new-only"
+                  className="ms-3 mb-0 small"
+                  label="New in the latest capture"
+                  checked={newOnly}
+                  onChange={e => setNewOnly(e.target.checked)}
+                />
               }
             />
           </ArtifactPane>

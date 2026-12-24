@@ -1,8 +1,20 @@
 import { usePermission } from '@/features/me/useMe';
-import { EMPTY_MAP_EDITS, groupingEdits, networkMapEditsService, newSinceArranged, withKnown, type MapEditsCarriedFrom, type NetworkMapEdits } from '@/features/network/services/networkMapEdits';
+import {
+  EMPTY_MAP_EDITS,
+  groupingEdits,
+  networkMapEditsService,
+  newSinceArranged,
+  withKnown,
+  type MapEditsCarriedFrom,
+  type NetworkMapEdits,
+} from '@/features/network/services/networkMapEdits';
 import { NetworkMapGroupsModal } from '@/features/network/components/NetworkMapGroupsModal';
 import { useStore } from '@/store';
-import { buildGroupTree, layoutGroups, leafGroups } from '@/features/network/services/networkGroups';
+import {
+  buildGroupTree,
+  layoutGroups,
+  leafGroups,
+} from '@/features/network/services/networkGroups';
 import { downloadDrawio, toDrawio } from '@components/network/NetworkGraph/drawioExport';
 import { buildNodeLines } from '@components/network/NetworkGraph/nodeLines';
 import { usePacketReplay } from '@/features/network/hooks/usePacketReplay';
@@ -12,7 +24,11 @@ import { flightsFor, type ConversationEnds } from '@/features/network/services/p
 import { getProtocolColor } from '@/features/network/constants';
 import { clusterApi } from '@/features/cluster/services/clusterApi';
 import { dnsNamesByIp } from '@/features/network/services/networkGroups';
-import { networkSegmentService, unansweredNames, type NetworkSegment } from '@/features/networkSegments/networkSegmentService';
+import {
+  networkSegmentService,
+  unansweredNames,
+  type NetworkSegment,
+} from '@/features/networkSegments/networkSegmentService';
 import { customPrivateRangeService } from '@/features/cluster/services/customPrivateRangeService';
 import type { CustomPrivateRange } from '@/features/cluster/types/customPrivateRange.types';
 import type { GraphLayoutType } from '@/features/network/types';
@@ -26,7 +42,13 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Check } from '@components/common/Check';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import type { GraphNode } from '@/features/network/types';
 import {
@@ -39,8 +61,17 @@ import { edgeMatchesLegendKey } from '@/features/network/services/networkService
 import { nodeIdentityKey } from '@/utils/deviceType';
 import { NetworkGraph } from '@components/network/NetworkGraph';
 import { TimeScrubber } from '@/features/network/components/TimeScrubber';
-import { activeInWindow, timeBounds, unseenByWindowEnd, type TimeWindow } from '@/features/network/services/timeWindow';
-import type { EdgeColorMode, EdgeRouting, NodeHighlight } from '@components/network/NetworkGraph/NetworkGraph';
+import {
+  activeInWindow,
+  timeBounds,
+  unseenByWindowEnd,
+  type TimeWindow,
+} from '@/features/network/services/timeWindow';
+import type {
+  EdgeColorMode,
+  EdgeRouting,
+  NodeHighlight,
+} from '@components/network/NetworkGraph/NetworkGraph';
 import { edgeBytesRange } from '@components/network/NetworkGraph/NetworkGraph';
 import type { VolumePair } from '@components/network/VolumeHeatmap';
 import { VolumeLegend } from '@components/network/VolumeLegend';
@@ -105,23 +136,37 @@ export const NetworkDiagramView = ({
   compact = false,
   monitor,
 }: NetworkDiagramViewProps) => {
-
   const {
-    nodeLimit, setNodeLimit,
-    ipFilter, setIpFilter,
-    portFilter, setPortFilter,
-    hasRisksOnly, setHasRisksOnly,
-    activeLegendProtocols, setActiveLegendProtocols,
-    activeNodeFilters, setActiveNodeFilters,
-    activeAppFilters, setActiveAppFilters,
-    activeL7Protocols, setActiveL7Protocols,
-    activeCategories, setActiveCategories,
-    activeRiskTypes, setActiveRiskTypes,
-    activeCustomSigs, setActiveCustomSigs,
-    activeFileTypes, setActiveFileTypes,
-    activeCountries, setActiveCountries,
-    activeGhostFilters, setActiveGhostFilters,
-    focus, setFocus,
+    nodeLimit,
+    setNodeLimit,
+    ipFilter,
+    setIpFilter,
+    portFilter,
+    setPortFilter,
+    hasRisksOnly,
+    setHasRisksOnly,
+    activeLegendProtocols,
+    setActiveLegendProtocols,
+    activeNodeFilters,
+    setActiveNodeFilters,
+    activeAppFilters,
+    setActiveAppFilters,
+    activeL7Protocols,
+    setActiveL7Protocols,
+    activeCategories,
+    setActiveCategories,
+    activeRiskTypes,
+    setActiveRiskTypes,
+    activeCustomSigs,
+    setActiveCustomSigs,
+    activeFileTypes,
+    setActiveFileTypes,
+    activeCountries,
+    setActiveCountries,
+    activeGhostFilters,
+    setActiveGhostFilters,
+    focus,
+    setFocus,
   } = networkDiagramFilters;
 
   // Draft value for the custom node count input — only applied on Enter/blur
@@ -153,7 +198,11 @@ export const NetworkDiagramView = ({
     return all.map(n => {
       const name = n.data.isL2 ? askedNames.get(n.id.toLowerCase()) : undefined;
       if (!name || n.data.hostname) return n;
-      return { ...n, label: name, data: { ...n.data, hostname: name, hostnameSource: 'dhcp' as const } };
+      return {
+        ...n,
+        label: name,
+        data: { ...n.data, hostname: name, hostnameSource: 'dhcp' as const },
+      };
     });
   }, [capturedNodes, ghostNodes, askedNames]);
 
@@ -221,7 +270,12 @@ export const NetworkDiagramView = ({
   // Each save records the devices on the map, so the next load can list those new since (#649).
   // The capture's own devices: not the faint ones a monitor adds for devices gone since.
   const stampKnown = (e: NetworkMapEdits) =>
-    capturedNodes.length > 0 ? withKnown(e, capturedNodes.map(n => n.id)) : e;
+    capturedNodes.length > 0
+      ? withKnown(
+          e,
+          capturedNodes.map(n => n.id)
+        )
+      : e;
   const editMap = (edited: NetworkMapEdits) => {
     const next = stampKnown(edited);
     const previous = mapEdits;
@@ -240,7 +294,9 @@ export const NetworkDiagramView = ({
   const baseGrouping = { segments: networkSegments, customRanges: customPrivateRanges, dnsNames };
   const moveDevice = (nodeId: string, groupId: string) => {
     // Back into its automatic group: no placement needed.
-    const auto = leafGroups(buildGroupTree(filteredNodes, { ...baseGrouping, userGroups: mapEdits.groups }));
+    const auto = leafGroups(
+      buildGroupTree(filteredNodes, { ...baseGrouping, userGroups: mapEdits.groups })
+    );
     const automatic = [...auto.values()].find(g => g.nodeIds.includes(nodeId))?.id;
     const placements = { ...mapEdits.placements };
     if (groupId === automatic) delete placements[nodeId];
@@ -273,14 +329,20 @@ export const NetworkDiagramView = ({
   };
   // Devices on the map that weren't when it was arranged: placed automatically, listed to check.
   const newDevices = useMemo(() => {
-    const ids = new Set(newSinceArranged(capturedNodes.map(n => n.id), mapEdits));
+    const ids = new Set(
+      newSinceArranged(
+        capturedNodes.map(n => n.id),
+        mapEdits
+      )
+    );
     // Broadcast and multicast addresses are on the map, but there's no device to place.
     return nodes.filter(n => ids.has(n.id) && isHostAddress(n.data.ip));
   }, [capturedNodes, nodes, mapEdits]);
   const mapEdited =
-    Object.keys(mapEdits.placements).length > 0 || mapEdits.groups.length > 0 ||
-    Object.keys(mapEdits.names).length > 0 || Object.keys(mapEdits.notes).length > 0;
-
+    Object.keys(mapEdits.placements).length > 0 ||
+    mapEdits.groups.length > 0 ||
+    Object.keys(mapEdits.names).length > 0 ||
+    Object.keys(mapEdits.notes).length > 0;
 
   // The network map, as a draw.io diagram: grouped the same way, whatever layout is showing.
   const nodeLabelConfig = useStore(st => st.nodeLabelConfig);
@@ -289,10 +351,25 @@ export const NetworkDiagramView = ({
   const edgeRouting: EdgeRouting = nodeLabelConfig.edgeRouting ?? 'bend';
   const downloadMap = () => {
     const layout = layoutGroups(
-      buildGroupTree(filteredNodes, { segments: networkSegments, customRanges: customPrivateRanges, dnsNames, deviceLinks: shownDeviceLinks, ...groupingEdits(mapEdits) }),
+      buildGroupTree(filteredNodes, {
+        segments: networkSegments,
+        customRanges: customPrivateRanges,
+        dnsNames,
+        deviceLinks: shownDeviceLinks,
+        ...groupingEdits(mapEdits),
+      })
     );
     const name = (data?.fileName ?? 'capture').replace(/\.(pcapng|pcap|cap)$/i, '');
-    downloadDrawio(toDrawio(layout, filteredNodes, filteredEdges, n => buildNodeLines(n, nodeLabelConfig), `${name} — network map`), `${name}-network-map`);
+    downloadDrawio(
+      toDrawio(
+        layout,
+        filteredNodes,
+        filteredEdges,
+        n => buildNodeLines(n, nodeLabelConfig),
+        `${name} — network map`
+      ),
+      `${name}-network-map`
+    );
   };
 
   const navigate = useNavigate();
@@ -412,8 +489,15 @@ export const NetworkDiagramView = ({
       if (k) m[k] = (m[k] ?? 0) + 1;
     };
     const c: NetworkFilterCounts = {
-      identities: {}, legend: {}, apps: {}, l7Protocols: {}, categories: {},
-      riskTypes: {}, customSigs: {}, fileTypes: {}, countries: {},
+      identities: {},
+      legend: {},
+      apps: {},
+      l7Protocols: {},
+      categories: {},
+      riskTypes: {},
+      customSigs: {},
+      fileTypes: {},
+      countries: {},
     };
     nodes.forEach(n => bump(c.identities, nodeIdentityKey(n.data)));
     edges.forEach(e => {
@@ -428,7 +512,9 @@ export const NetworkDiagramView = ({
       new Set(e.data.flowRisks ?? []).forEach(r => bump(c.riskTypes, r));
       new Set(e.data.customSignatures ?? []).forEach(r => bump(c.customSigs, r));
       new Set(e.data.detectedFileTypes ?? []).forEach(r => bump(c.fileTypes, r));
-      new Set([e.data.srcCountry, e.data.dstCountry].filter(Boolean)).forEach(r => bump(c.countries, r));
+      new Set([e.data.srcCountry, e.data.dstCountry].filter(Boolean)).forEach(r =>
+        bump(c.countries, r)
+      );
     });
     return c;
   }, [nodes, edges, presentEdgeLegendKeys]);
@@ -534,7 +620,9 @@ export const NetworkDiagramView = ({
         : []
     );
     if (hiddenGhostIds.size > 0) {
-      filtered = filtered.filter(e => !hiddenGhostIds.has(e.source) && !hiddenGhostIds.has(e.target));
+      filtered = filtered.filter(
+        e => !hiddenGhostIds.has(e.source) && !hiddenGhostIds.has(e.target)
+      );
     }
 
     const hasActiveFilters =
@@ -574,7 +662,9 @@ export const NetworkDiagramView = ({
         visibleNodeIds.add(e.target);
       });
       visibleNodes = nodes.filter(
-        n => !hiddenGhostIds.has(n.id) && (visibleNodeIds.has(n.id) || (ipFilter && matchedByIp.has(n.id)))
+        n =>
+          !hiddenGhostIds.has(n.id) &&
+          (visibleNodeIds.has(n.id) || (ipFilter && matchedByIp.has(n.id)))
       );
     }
 
@@ -605,9 +695,17 @@ export const NetworkDiagramView = ({
     const hostIds = new Set(attributeNodes.filter(n => isHostAddress(n.data.ip)).map(n => n.id));
     const r = applyFocus(focus, attributeNodes, attributeEdges, id => hostIds.has(id));
     const shown = new Set(r.nodes.map(n => n.id));
-    const moved = new Set(deviceLinks.filter(l => shown.has(l.from) && shown.has(l.to)).map(l => l.mac)).size;
+    const moved = new Set(
+      deviceLinks.filter(l => shown.has(l.from) && shown.has(l.to)).map(l => l.mac)
+    ).size;
     const c = oneNodePerDevice && moved > 0 ? collapseDevices(r.nodes, r.edges, deviceLinks) : r;
-    return { filteredNodes: c.nodes, filteredEdges: c.edges, focusEmpty: r.empty, routeHops: r.hops, movedDevices: moved };
+    return {
+      filteredNodes: c.nodes,
+      filteredEdges: c.edges,
+      focusEmpty: r.empty,
+      routeHops: r.hops,
+      movedDevices: moved,
+    };
   }, [focus, attributeNodes, attributeEdges, deviceLinks, oneNodePerDevice]);
 
   const activeFilterCount =
@@ -634,7 +732,11 @@ export const NetworkDiagramView = ({
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null);
   // Traffic dots along the edges: on unless the system asks for reduced motion.
   const [animateTraffic, setAnimateTraffic] = useState(
-    () => !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    () =>
+      !(
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      )
   );
   const bounds = useMemo(() => timeBounds(edges), [edges]);
   useEffect(() => setTimeWindow(null), [fileId]);
@@ -649,8 +751,13 @@ export const NetworkDiagramView = ({
   // In replay, the graph shows the instant of the current moment: the conversations open then.
   const replayT = axisMode === 'packets' ? replay.moment?.t : undefined;
   const axisWindow = useMemo<TimeWindow | null>(
-    () => (axisMode === 'packets' ? (replayT != null ? { from: replayT, to: replayT } : null) : timeWindow),
-    [axisMode, replayT, timeWindow],
+    () =>
+      axisMode === 'packets'
+        ? replayT != null
+          ? { from: replayT, to: replayT }
+          : null
+        : timeWindow,
+    [axisMode, replayT, timeWindow]
   );
   const windowActive = useMemo(() => {
     const ghostIds = ghostNodes?.length ? new Set(ghostNodes.map(n => n.id)) : null;
@@ -677,14 +784,22 @@ export const NetworkDiagramView = ({
     const ipOf = new Map(filteredNodes.map(n => [n.id, n.data.ip]));
     const m = new Map<string, ConversationEnds>();
     for (const e of filteredEdges) {
-      m.set(e.data.conversationId, { source: e.source, target: e.target, sourceIp: ipOf.get(e.source) ?? '' });
+      m.set(e.data.conversationId, {
+        source: e.source,
+        target: e.target,
+        sourceIp: ipOf.get(e.source) ?? '',
+      });
     }
     return m;
   }, [filteredEdges, filteredNodes]);
   const replayFlights = useMemo(() => {
     const m = replay.moment;
     if (axisMode !== 'packets' || !m) return null;
-    const flights = flightsFor(m, conversationEnds).map(f => ({ from: f.from, to: f.to, color: getProtocolColor(f.protocol) }));
+    const flights = flightsFor(m, conversationEnds).map(f => ({
+      from: f.from,
+      to: f.to,
+      color: getProtocolColor(f.protocol),
+    }));
     return {
       key: m.packets[0].number,
       flights,
@@ -698,12 +813,14 @@ export const NetworkDiagramView = ({
     return deviceLinks.filter(l => ids.has(l.from) && ids.has(l.to));
   }, [deviceLinks, filteredNodes]);
   const windowedEdges = useMemo(
-    () => (windowActive ? filteredEdges.filter(e => windowActive.edgeIds.has(e.id)) : filteredEdges),
-    [filteredEdges, windowActive],
+    () =>
+      windowActive ? filteredEdges.filter(e => windowActive.edgeIds.has(e.id)) : filteredEdges,
+    [filteredEdges, windowActive]
   );
   const windowedNodes = useMemo(
-    () => (windowActive ? filteredNodes.filter(n => windowActive.nodeIds.has(n.id)) : filteredNodes),
-    [filteredNodes, windowActive],
+    () =>
+      windowActive ? filteredNodes.filter(n => windowActive.nodeIds.has(n.id)) : filteredNodes,
+    [filteredNodes, windowActive]
   );
 
   // Cross-filter: a selected heatmap cell highlights that pair in the diagram.
@@ -714,8 +831,10 @@ export const NetworkDiagramView = ({
     const map = new Map<string, NodeHighlight>();
     const src = labelById.get(selectedPair.source);
     const dst = labelById.get(selectedPair.target);
-    if (src) map.set(src, { color: '#0d6efd', label: 'src', description: 'Selected pair — source' });
-    if (dst) map.set(dst, { color: '#0d6efd', label: 'dst', description: 'Selected pair — destination' });
+    if (src)
+      map.set(src, { color: '#0d6efd', label: 'src', description: 'Selected pair — source' });
+    if (dst)
+      map.set(dst, { color: '#0d6efd', label: 'dst', description: 'Selected pair — destination' });
     return map.size > 0 ? map : undefined;
   }, [selectedPair, filteredNodes]);
   // A Monitor capture's change highlights, with the heatmap pair on top.
@@ -730,10 +849,18 @@ export const NetworkDiagramView = ({
   useEffect(() => {
     if (!networkGraphStateRef) return;
     const labels = buildActiveFilterLabels({
-      ipFilter, portFilter, hasRisksOnly,
-      activeLegendProtocols, activeNodeFilters, activeAppFilters,
-      activeL7Protocols, activeCategories, activeRiskTypes,
-      activeCustomSigs, activeFileTypes, activeCountries,
+      ipFilter,
+      portFilter,
+      hasRisksOnly,
+      activeLegendProtocols,
+      activeNodeFilters,
+      activeAppFilters,
+      activeL7Protocols,
+      activeCategories,
+      activeRiskTypes,
+      activeCustomSigs,
+      activeFileTypes,
+      activeCountries,
       activeGhostFilters,
     });
     const nodeLimitNote =
@@ -741,7 +868,11 @@ export const NetworkDiagramView = ({
         ? `Showing the ${nodeLimit} most significant nodes (${hiddenNodes} hidden). Ranked by traffic volume, risk signals, and connectivity.`
         : null;
     networkGraphStateRef.current = {
-      filteredNodes, filteredEdges, activeFilterLabels: labels, nodeLimitNote, deviceLinks: shownDeviceLinks,
+      filteredNodes,
+      filteredEdges,
+      activeFilterLabels: labels,
+      nodeLimitNote,
+      deviceLinks: shownDeviceLinks,
     };
   });
 
@@ -757,12 +888,12 @@ export const NetworkDiagramView = ({
     <div className="network-diagram-page">
       {/* Page title */}
       {showTitle && (
-      <div className="mb-3">
-        <h4 className="mb-0">
-          <i className="bi bi-diagram-3 me-2"></i>
-          Network Topology Diagram
-        </h4>
-      </div>
+        <div className="mb-3">
+          <h4 className="mb-0">
+            <i className="bi bi-diagram-3 me-2"></i>
+            Network Topology Diagram
+          </h4>
+        </div>
       )}
 
       {CONVERSATION_LIMIT_ENABLED &&
@@ -778,7 +909,12 @@ export const NetworkDiagramView = ({
 
       {/* Traffic: the totals, with the busiest pairs and the node-to-node matrix as tabs. */}
       <TrafficCard
-        totals={{ nodes: stats.totalNodes, edges: stats.totalEdges, packets: stats.totalPackets, bytes: stats.totalBytes }}
+        totals={{
+          nodes: stats.totalNodes,
+          edges: stats.totalEdges,
+          packets: stats.totalPackets,
+          bytes: stats.totalBytes,
+        }}
         shown={{ nodes: filteredNodes.length, edges: filteredEdges.length }}
         nodes={windowedNodes}
         edges={windowedEdges}
@@ -796,7 +932,8 @@ export const NetworkDiagramView = ({
           <span>
             {hiddenNodes > 0 ? (
               <>
-                <b>{nodeLimit.toLocaleString()}</b> of {stats.totalNodes.toLocaleString()} hosts, the most significant
+                <b>{nodeLimit.toLocaleString()}</b> of {stats.totalNodes.toLocaleString()} hosts,
+                the most significant
               </>
             ) : (
               <>
@@ -804,9 +941,16 @@ export const NetworkDiagramView = ({
               </>
             )}
           </span>
-          <NativeSelect size="sm" aria-label="How many hosts to show" value={nodeLimit >= stats.totalNodes ? 'all' : String(nodeLimit)} onChange={e =>
-              setNodeLimit(e.target.value === 'all' ? stats.totalNodes : parseInt(e.target.value, 10))
-            }>
+          <NativeSelect
+            size="sm"
+            aria-label="How many hosts to show"
+            value={nodeLimit >= stats.totalNodes ? 'all' : String(nodeLimit)}
+            onChange={e =>
+              setNodeLimit(
+                e.target.value === 'all' ? stats.totalNodes : parseInt(e.target.value, 10)
+              )
+            }
+          >
             {NODE_LIMIT_PRESETS.filter(p => p < stats.totalNodes).map(p => (
               <option key={p} value={p}>
                 Top {p.toLocaleString()}
@@ -817,7 +961,13 @@ export const NetworkDiagramView = ({
             )}
             <option value="all">All {stats.totalNodes.toLocaleString()}</option>
           </NativeSelect>
-          <Button variant="link" size="sm" className="p-0" onClick={() => setShowSignificanceModal(true)} aria-label="How significance is decided">
+          <Button
+            variant="link"
+            size="sm"
+            className="p-0"
+            onClick={() => setShowSignificanceModal(true)}
+            aria-label="How significance is decided"
+          >
             <i className="bi bi-info-circle" aria-hidden="true" />
           </Button>
         </div>
@@ -836,7 +986,13 @@ export const NetworkDiagramView = ({
                     identified protocol (HTTPS, DNS, QUIC…). */}
                 <div className="d-flex align-items-center gap-2">
                   <Label className="mb-0 text-muted small">Edges</Label>
-                  <NativeSelect size="sm" aria-label="Edges" style={{ width: 150 }} value={edgeColorMode} onChange={e => setEdgeColorMode(e.target.value as EdgeColorMode)}>
+                  <NativeSelect
+                    size="sm"
+                    aria-label="Edges"
+                    style={{ width: 150 }}
+                    value={edgeColorMode}
+                    onChange={e => setEdgeColorMode(e.target.value as EdgeColorMode)}
+                  >
                     <option value="transport">By transport</option>
                     <option value="application">By application</option>
                     <option value="volume">By volume</option>
@@ -845,8 +1001,22 @@ export const NetworkDiagramView = ({
                 </div>
                 {layoutType === 'grouped' && edgeColorMode !== 'hidden' && (
                   <div className="d-flex align-items-center gap-2">
-                    <Label className="mb-0 text-muted small" htmlFor="edge-routing">Route</Label>
-                    <NativeSelect id="edge-routing" size="sm" aria-label="How edges avoid devices" style={{ width: 190 }} value={edgeRouting} onChange={e => setNodeLabelConfig({ ...nodeLabelConfig, edgeRouting: e.target.value as EdgeRouting })}>
+                    <Label className="mb-0 text-muted small" htmlFor="edge-routing">
+                      Route
+                    </Label>
+                    <NativeSelect
+                      id="edge-routing"
+                      size="sm"
+                      aria-label="How edges avoid devices"
+                      style={{ width: 190 }}
+                      value={edgeRouting}
+                      onChange={e =>
+                        setNodeLabelConfig({
+                          ...nodeLabelConfig,
+                          edgeRouting: e.target.value as EdgeRouting,
+                        })
+                      }
+                    >
                       <option value="bend">Bend around devices</option>
                       <option value="lanes">Along the gaps</option>
                       <option value="straight">Straight lines</option>
@@ -863,7 +1033,12 @@ export const NetworkDiagramView = ({
                   />
                 )}
                 {layoutType === 'grouped' && (
-                  <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setGroupsDialog({})}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-muted"
+                    onClick={() => setGroupsDialog({})}
+                  >
                     <i className="bi bi-collection me-1" aria-hidden="true" />
                     Groups
                   </Button>
@@ -875,47 +1050,92 @@ export const NetworkDiagramView = ({
                   </Button>
                 )}
                 {layoutType === 'grouped' && mapEdited && mapPermission.allowed && (
-                  <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setConfirmMapReset(true)}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-muted"
+                    onClick={() => setConfirmMapReset(true)}
+                  >
                     Reset map
                   </Button>
                 )}
-                <Button variant="link" size="sm" className="p-0 text-muted" onClick={downloadMap} disabled={filteredNodes.length === 0} title="Download the network map as a draw.io diagram" aria-label="Download the network map as a draw.io diagram">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0 text-muted"
+                  onClick={downloadMap}
+                  disabled={filteredNodes.length === 0}
+                  title="Download the network map as a draw.io diagram"
+                  aria-label="Download the network map as a draw.io diagram"
+                >
                   <i className="bi bi-download" aria-hidden="true" />
                 </Button>
-                <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowLabelModal(true)} title="Customize node labels">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="p-0 text-muted"
+                  onClick={() => setShowLabelModal(true)}
+                  title="Customize node labels"
+                >
                   <i className="bi bi-tags" />
                 </Button>
-                <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} hintSignal={fullscreenHint} hintId="fullscreen-hint-diagram" />
+                <FullscreenToggle
+                  isFullscreen={isFullscreen}
+                  onToggle={toggleFullscreen}
+                  hintSignal={fullscreenHint}
+                  hintId="fullscreen-hint-diagram"
+                />
               </div>
             </CardHeader>
             {mapError && (
-              <Alert variant="danger" className="m-2 mb-0" dismissible onClose={() => setMapError(null)}>
+              <Alert
+                variant="danger"
+                className="m-2 mb-0"
+                dismissible
+                onClose={() => setMapError(null)}
+              >
                 {mapError}
               </Alert>
             )}
             {mapCarriedFrom && layoutType === 'grouped' && (
               <Alert variant="info" className="m-2 mb-0 small">
-                This map is arranged as in snapshot {mapCarriedFrom.snapshot} ({mapCarriedFrom.fileName}); devices new
-                since then are grouped automatically. Your first change saves the arrangement for this capture.
+                This map is arranged as in snapshot {mapCarriedFrom.snapshot} (
+                {mapCarriedFrom.fileName}); devices new since then are grouped automatically. Your
+                first change saves the arrangement for this capture.
               </Alert>
             )}
             {newDevices.length > 0 && layoutType === 'grouped' && (
               <Alert variant="info" className="m-2 mb-0 small" data-testid="map-new-devices">
                 <div className="d-flex flex-wrap align-items-center gap-2">
                   <span>
-                    {plural(newDevices.length, 'device')} {newDevices.length === 1 ? 'is' : 'are'} new since this map was
-                    arranged, placed in {newDevices.length === 1 ? 'its' : 'their'} automatic group:
+                    {plural(newDevices.length, 'device')} {newDevices.length === 1 ? 'is' : 'are'}{' '}
+                    new since this map was arranged, placed in{' '}
+                    {newDevices.length === 1 ? 'its' : 'their'} automatic group:
                   </span>
                   {newDevices.slice(0, NEW_DEVICES_SHOWN).map(n => (
-                    <Button variant="outline" key={n.id} size="sm" className="py-0 px-2" onClick={() => setSelectedNode(n)} aria-label={`Open ${n.data.hostname || n.data.ip}`}>
+                    <Button
+                      variant="outline"
+                      key={n.id}
+                      size="sm"
+                      className="py-0 px-2"
+                      onClick={() => setSelectedNode(n)}
+                      aria-label={`Open ${n.data.hostname || n.data.ip}`}
+                    >
                       {n.data.hostname ? `${n.data.hostname} · ${n.data.ip}` : n.data.ip}
                     </Button>
                   ))}
                   {newDevices.length > NEW_DEVICES_SHOWN && (
-                    <span className="text-muted">and {newDevices.length - NEW_DEVICES_SHOWN} more</span>
+                    <span className="text-muted">
+                      and {newDevices.length - NEW_DEVICES_SHOWN} more
+                    </span>
                   )}
                   {mapPermission.allowed && (
-                    <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => editMap(mapEdits)}>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="p-0 ms-auto"
+                      onClick={() => editMap(mapEdits)}
+                    >
                       Mark as placed
                     </Button>
                   )}
@@ -935,12 +1155,23 @@ export const NetworkDiagramView = ({
               </div>
             )}
             {movedDevices > 0 && (
-              <div className="d-flex align-items-center gap-3 px-2 pt-2 small" data-testid="one-node-per-device">
+              <div
+                className="d-flex align-items-center gap-3 px-2 pt-2 small"
+                data-testid="one-node-per-device"
+              >
                 <span className="text-muted">
                   {plural(movedDevices, 'device')} moved address during this capture
-                  {oneNodePerDevice ? ': each is drawn once, on its last address.' : ', drawn on each address it used.'}
+                  {oneNodePerDevice
+                    ? ': each is drawn once, on its last address.'
+                    : ', drawn on each address it used.'}
                 </span>
-                <Check type="switch" id="one-node-per-device" label="One node per device" checked={oneNodePerDevice} onChange={e => setOneNodePerDevice(e.target.checked)} />
+                <Check
+                  type="switch"
+                  id="one-node-per-device"
+                  label="One node per device"
+                  checked={oneNodePerDevice}
+                  onChange={e => setOneNodePerDevice(e.target.checked)}
+                />
               </div>
             )}
             <CardContent className="p-0 network-diagram-graph-body">
@@ -951,7 +1182,9 @@ export const NetworkDiagramView = ({
                 customPrivateRanges={customPrivateRanges}
                 dnsNames={dnsNames}
                 mapEdits={mapEdits}
-                onGroupClick={layoutType === 'grouped' ? id => setGroupsDialog({ focus: id }) : undefined}
+                onGroupClick={
+                  layoutType === 'grouped' ? id => setGroupsDialog({ focus: id }) : undefined
+                }
                 onMoveToGroup={mapPermission.allowed ? moveDevice : undefined}
                 nodes={filteredNodes}
                 edges={filteredEdges}
@@ -1017,31 +1250,42 @@ export const NetworkDiagramView = ({
           onClose={() => setSelectedNode(null)}
           graphActions={
             <>
-              <Button variant="outline" onClick={() => {
+              <Button
+                variant="outline"
+                onClick={() => {
                   setFocus({ kind: 'hops', ids: [selectedNode.id], depth: 1 });
                   setSelectedNode(null);
-                }}>
+                }}
+              >
                 <i className="bi bi-bullseye me-2" aria-hidden="true" />
                 Focus on this host
               </Button>
               {focus?.kind === 'hops' && !focus.ids.includes(selectedNode.id) && (
-                <Button variant="outline" onClick={() => {
+                <Button
+                  variant="outline"
+                  onClick={() => {
                     setFocus({ ...focus, ids: [...focus.ids, selectedNode.id] });
                     setSelectedNode(null);
-                  }}>
+                  }}
+                >
                   <i className="bi bi-arrows-angle-expand me-2" aria-hidden="true" />
                   Expand its neighbours
                 </Button>
               )}
-              {focus?.kind === 'hops' && focus.ids.length === 1 && focus.ids[0] !== selectedNode.id && (
-                <Button variant="outline" onClick={() => {
-                    setFocus({ kind: 'path', from: focus.ids[0], to: selectedNode.id });
-                    setSelectedNode(null);
-                  }}>
-                  <i className="bi bi-signpost-split me-2" aria-hidden="true" />
-                  Route from the focus to here
-                </Button>
-              )}
+              {focus?.kind === 'hops' &&
+                focus.ids.length === 1 &&
+                focus.ids[0] !== selectedNode.id && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setFocus({ kind: 'path', from: focus.ids[0], to: selectedNode.id });
+                      setSelectedNode(null);
+                    }}
+                  >
+                    <i className="bi bi-signpost-split me-2" aria-hidden="true" />
+                    Route from the focus to here
+                  </Button>
+                )}
             </>
           }
         />
@@ -1049,7 +1293,11 @@ export const NetworkDiagramView = ({
 
       {groupsDialog && (
         <NetworkMapGroupsModal
-          tops={buildGroupTree(filteredNodes, { ...baseGrouping, deviceLinks: shownDeviceLinks, ...groupingEdits(mapEdits) })}
+          tops={buildGroupTree(filteredNodes, {
+            ...baseGrouping,
+            deviceLinks: shownDeviceLinks,
+            ...groupingEdits(mapEdits),
+          })}
           edits={mapEdits}
           focus={groupsDialog.focus}
           canEdit={mapPermission.allowed}
@@ -1058,23 +1306,28 @@ export const NetworkDiagramView = ({
           onHide={() => setGroupsDialog(null)}
         />
       )}
-      <Dialog open={confirmMapReset} onOpenChange={(open) => { if (!open) setConfirmMapReset(false); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Reset the network map?</DialogTitle>
-        </DialogHeader>
-        <div>
-          Every device you moved goes back to its automatic group, for everyone who opens this capture.
-          This can't be undone.
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setConfirmMapReset(false)}>
-            Cancel
-          </Button>
-          <Button onClick={resetMap}>
-            Reset map
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
+      <Dialog
+        open={confirmMapReset}
+        onOpenChange={open => {
+          if (!open) setConfirmMapReset(false);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Reset the network map?</DialogTitle>
+          </DialogHeader>
+          <div>
+            Every device you moved goes back to its automatic group, for everyone who opens this
+            capture. This can't be undone.
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmMapReset(false)}>
+              Cancel
+            </Button>
+            <Button onClick={resetMap}>Reset map</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <NodeLabelSettingsModal
         show={showLabelModal}
@@ -1099,113 +1352,120 @@ export const NetworkDiagramView = ({
           />
         }
       >
-          <NetworkControls
-            embedded
-            counts={filterCounts}
-            activeLegendProtocols={activeLegendProtocols}
-            onLegendProtocolClick={toggleLegendProtocol}
-            onLegendProtocolClear={() => setActiveLegendProtocols([])}
-            activeNodeFilters={activeNodeFilters}
-            onNodeFilterClick={toggleNodeFilter}
-            onNodeFilterClear={() => setActiveNodeFilters([])}
-            presentIdentities={presentIdentities}
-            presentEdgeLegendKeys={presentEdgeLegendKeys}
-            ipFilter={ipFilter}
-            onIpFilterChange={setIpFilter}
-            portFilter={portFilter}
-            onPortFilterChange={setPortFilter}
-            activeAppFilters={activeAppFilters}
-            onAppFilterClick={toggleAppFilter}
-            onAppFilterClear={() => setActiveAppFilters([])}
-            presentAppNames={presentAppNames}
-            activeL7Protocols={activeL7Protocols}
-            onL7ProtocolClick={toggleL7Protocol}
-            onL7ProtocolClear={() => setActiveL7Protocols([])}
-            presentL7Protocols={presentL7Protocols}
-            activeCategories={activeCategories}
-            onCategoryClick={toggleCategory}
-            onCategoryClear={() => setActiveCategories([])}
-            presentCategories={presentCategories}
-            activeRiskTypes={activeRiskTypes}
-            onRiskTypeClick={toggleRiskType}
-            onRiskTypeClear={() => setActiveRiskTypes([])}
-            presentRiskTypes={presentRiskTypes}
-            activeCustomSigs={activeCustomSigs}
-            onCustomSigClick={toggleCustomSig}
-            onCustomSigClear={() => setActiveCustomSigs([])}
-            presentCustomSigs={presentCustomSigs}
-            activeFileTypes={activeFileTypes}
-            onFileTypeClick={toggleFileType}
-            onFileTypeClear={() => setActiveFileTypes([])}
-            presentFileTypes={presentFileTypes}
-            activeCountries={activeCountries}
-            onCountryClick={toggleCountry}
-            onCountryClear={() => setActiveCountries([])}
-            presentCountries={presentCountries}
-            hasRisksOnly={hasRisksOnly}
-            onHasRisksOnlyChange={setHasRisksOnly}
-            activeGhostFilters={activeGhostFilters}
-            onGhostFilterClick={toggleGhostFilter}
-            onGhostFilterClear={() => setActiveGhostFilters([])}
-            presentGhostFlags={presentGhostFlags}
-            activeFilterCount={activeFilterCount}
-            onClearAllFilters={clearAllFilters}
-          />
+        <NetworkControls
+          embedded
+          counts={filterCounts}
+          activeLegendProtocols={activeLegendProtocols}
+          onLegendProtocolClick={toggleLegendProtocol}
+          onLegendProtocolClear={() => setActiveLegendProtocols([])}
+          activeNodeFilters={activeNodeFilters}
+          onNodeFilterClick={toggleNodeFilter}
+          onNodeFilterClear={() => setActiveNodeFilters([])}
+          presentIdentities={presentIdentities}
+          presentEdgeLegendKeys={presentEdgeLegendKeys}
+          ipFilter={ipFilter}
+          onIpFilterChange={setIpFilter}
+          portFilter={portFilter}
+          onPortFilterChange={setPortFilter}
+          activeAppFilters={activeAppFilters}
+          onAppFilterClick={toggleAppFilter}
+          onAppFilterClear={() => setActiveAppFilters([])}
+          presentAppNames={presentAppNames}
+          activeL7Protocols={activeL7Protocols}
+          onL7ProtocolClick={toggleL7Protocol}
+          onL7ProtocolClear={() => setActiveL7Protocols([])}
+          presentL7Protocols={presentL7Protocols}
+          activeCategories={activeCategories}
+          onCategoryClick={toggleCategory}
+          onCategoryClear={() => setActiveCategories([])}
+          presentCategories={presentCategories}
+          activeRiskTypes={activeRiskTypes}
+          onRiskTypeClick={toggleRiskType}
+          onRiskTypeClear={() => setActiveRiskTypes([])}
+          presentRiskTypes={presentRiskTypes}
+          activeCustomSigs={activeCustomSigs}
+          onCustomSigClick={toggleCustomSig}
+          onCustomSigClear={() => setActiveCustomSigs([])}
+          presentCustomSigs={presentCustomSigs}
+          activeFileTypes={activeFileTypes}
+          onFileTypeClick={toggleFileType}
+          onFileTypeClear={() => setActiveFileTypes([])}
+          presentFileTypes={presentFileTypes}
+          activeCountries={activeCountries}
+          onCountryClick={toggleCountry}
+          onCountryClear={() => setActiveCountries([])}
+          presentCountries={presentCountries}
+          hasRisksOnly={hasRisksOnly}
+          onHasRisksOnlyChange={setHasRisksOnly}
+          activeGhostFilters={activeGhostFilters}
+          onGhostFilterClick={toggleGhostFilter}
+          onGhostFilterClear={() => setActiveGhostFilters([])}
+          presentGhostFlags={presentGhostFlags}
+          activeFilterCount={activeFilterCount}
+          onClearAllFilters={clearAllFilters}
+        />
       </SideDrawer>
 
-      <Dialog open={showSignificanceModal} onOpenChange={(open) => { if (!open) setShowSignificanceModal(false); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>How node significance is determined</DialogTitle>
-        </DialogHeader>
-        <div>
-          <p className="text-muted small mb-3">
-            When a PCAP has more nodes than the current display limit, TracePcap ranks every host by
-            a significance score and shows only the top-ranked ones. The score is a weighted sum of
-            three signals:
-          </p>
-          <table className="table table-sm table-bordered mb-3">
-            <thead>
-              <tr>
-                <th>Signal</th>
-                <th style={{ width: 70 }}>Weight</th>
-                <th>What it measures</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <i className="bi bi-graph-up me-1 text-primary"></i>Traffic volume
-                </td>
-                <td>50%</td>
-                <td>Bytes transferred relative to the busiest node in the capture</td>
-              </tr>
-              <tr>
-                <td>
-                  <i className="bi bi-shield-exclamation me-1 text-danger"></i>Risk signals
-                </td>
-                <td>30%</td>
-                <td>
-                  Whether any conversation involving this host has a flagged{' '}
-                  <strong>flow risk</strong> (nDPI risk flags) or a <strong>custom rule</strong>{' '}
-                  match
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <i className="bi bi-diagram-2 me-1 text-success"></i>Connectivity
-                </td>
-                <td>20%</td>
-                <td>Number of distinct peers relative to the most-connected node</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setShowSignificanceModal(false)}>
-            Close
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
+      <Dialog
+        open={showSignificanceModal}
+        onOpenChange={open => {
+          if (!open) setShowSignificanceModal(false);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>How node significance is determined</DialogTitle>
+          </DialogHeader>
+          <div>
+            <p className="text-muted small mb-3">
+              When a PCAP has more nodes than the current display limit, TracePcap ranks every host
+              by a significance score and shows only the top-ranked ones. The score is a weighted
+              sum of three signals:
+            </p>
+            <table className="table table-sm table-bordered mb-3">
+              <thead>
+                <tr>
+                  <th>Signal</th>
+                  <th style={{ width: 70 }}>Weight</th>
+                  <th>What it measures</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <i className="bi bi-graph-up me-1 text-primary"></i>Traffic volume
+                  </td>
+                  <td>50%</td>
+                  <td>Bytes transferred relative to the busiest node in the capture</td>
+                </tr>
+                <tr>
+                  <td>
+                    <i className="bi bi-shield-exclamation me-1 text-danger"></i>Risk signals
+                  </td>
+                  <td>30%</td>
+                  <td>
+                    Whether any conversation involving this host has a flagged{' '}
+                    <strong>flow risk</strong> (nDPI risk flags) or a <strong>custom rule</strong>{' '}
+                    match
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <i className="bi bi-diagram-2 me-1 text-success"></i>Connectivity
+                  </td>
+                  <td>20%</td>
+                  <td>Number of distinct peers relative to the most-connected node</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setShowSignificanceModal(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

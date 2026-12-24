@@ -24,7 +24,11 @@ interface Props {
  */
 export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
   // What the last request answered, and for which file: loading is "the answer is for another".
-  const [answer, setAnswer] = useState<{ forId: string; view?: RenderedView; error?: string } | null>(null);
+  const [answer, setAnswer] = useState<{
+    forId: string;
+    view?: RenderedView;
+    error?: string;
+  } | null>(null);
   const [showMissing, setShowMissing] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,7 +36,10 @@ export function RenderedViewDrawer({ fileId, file, onHide }: Props) {
     let alive = true;
     getRenderedView(fileId, file.id)
       .then(v => alive && setAnswer({ forId: file.id, view: v }))
-      .catch(e => alive && setAnswer({ forId: file.id, error: errorMessage(e, 'Couldn’t show this file') }));
+      .catch(
+        e =>
+          alive && setAnswer({ forId: file.id, error: errorMessage(e, 'Couldn’t show this file') })
+      );
     return () => {
       alive = false;
     };

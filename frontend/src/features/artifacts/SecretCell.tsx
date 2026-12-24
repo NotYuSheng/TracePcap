@@ -58,7 +58,14 @@ export function SecretCell({
         {masked}
       </span>
       {reveal.allowed ? (
-        <Button variant="outline" size="sm" className="py-0 text-nowrap" disabled={busy} onClick={show} aria-label={`Reveal the ${noun} for ${username || 'this login'}`}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="py-0 text-nowrap"
+          disabled={busy}
+          onClick={show}
+          aria-label={`Reveal the ${noun} for ${username || 'this login'}`}
+        >
           <i className="bi bi-eye me-1" aria-hidden="true" />
           Reveal
         </Button>

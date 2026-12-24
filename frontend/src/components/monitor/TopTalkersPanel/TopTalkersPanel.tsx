@@ -38,7 +38,9 @@ interface Props {
 export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
   const [snapshotId, setSnapshotId] = useState<string>(snapshots[snapshots.length - 1]?.id ?? '');
   const [by, setBy] = useState<By>('TOTAL');
-  const [answer, setAnswer] = useState<{ key: string; rows?: TopTalker[]; error?: string } | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; rows?: TopTalker[]; error?: string } | null>(
+    null
+  );
   const spike = settings?.volumeSpikeRatio ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeRatio ?? 5;
   // The same rule as the VOLUME_SPIKE events: the ratio, and the floor, so the two agree.
   const floor = settings?.volumeSpikeMinBytes ?? DEFAULT_NETWORK_SETTINGS.volumeSpikeMinBytes ?? 0;
@@ -48,9 +50,15 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
     if (!snapshotId) return;
     let alive = true;
     apiClient
-      .get<TopTalker[]>(MONITOR_ENDPOINTS.TOP_TALKERS(networkId, snapshotId), { params: { by, limit: 10 } })
+      .get<TopTalker[]>(MONITOR_ENDPOINTS.TOP_TALKERS(networkId, snapshotId), {
+        params: { by, limit: 10 },
+      })
       .then(r => alive && setAnswer({ key: `${snapshotId}|${by}`, rows: r.data }))
-      .catch(() => alive && setAnswer({ key: `${snapshotId}|${by}`, error: 'Couldn’t load the top talkers.' }));
+      .catch(
+        () =>
+          alive &&
+          setAnswer({ key: `${snapshotId}|${by}`, error: 'Couldn’t load the top talkers.' })
+      );
     return () => {
       alive = false;
     };
@@ -62,8 +70,15 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
     <div data-testid="top-talkers">
       <div className="d-flex gap-2 flex-wrap align-items-end mb-2">
         <div>
-          <Label htmlFor="top-talkers-capture" className="small mb-1">Capture</Label>
-          <NativeSelect id="top-talkers-capture" size="sm" value={snapshotId} onChange={e => setSnapshotId(e.target.value)}>
+          <Label htmlFor="top-talkers-capture" className="small mb-1">
+            Capture
+          </Label>
+          <NativeSelect
+            id="top-talkers-capture"
+            size="sm"
+            value={snapshotId}
+            onChange={e => setSnapshotId(e.target.value)}
+          >
             {[...snapshots].reverse().map(s => (
               <option key={s.id} value={s.id}>
                 {s.fileName ?? 'capture'}
@@ -73,8 +88,15 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
           </NativeSelect>
         </div>
         <div>
-          <Label htmlFor="top-talkers-by" className="small mb-1">Most</Label>
-          <NativeSelect id="top-talkers-by" size="sm" value={by} onChange={e => setBy(e.target.value as By)}>
+          <Label htmlFor="top-talkers-by" className="small mb-1">
+            Most
+          </Label>
+          <NativeSelect
+            id="top-talkers-by"
+            size="sm"
+            value={by}
+            onChange={e => setBy(e.target.value as By)}
+          >
             <option value="TOTAL">traffic</option>
             <option value="SENT">sent (uploads)</option>
             <option value="FLOWS">conversations</option>
@@ -83,7 +105,9 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
       </div>
       {!current && <p className="small text-muted mb-0">Loading…</p>}
       {current?.error && <p className="small text-danger mb-0">{current.error}</p>}
-      {current?.rows && current.rows.length === 0 && <p className="small text-muted mb-0">No traffic inside the network.</p>}
+      {current?.rows && current.rows.length === 0 && (
+        <p className="small text-muted mb-0">No traffic inside the network.</p>
+      )}
       {current?.rows && current.rows.length > 0 && (
         <div className="table-responsive">
           <table className="table table-sm mb-1 align-middle">
@@ -103,18 +127,28 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
                 return (
                   <tr key={t.ip}>
                     <td className="font-monospace">{t.ip}</td>
-                    <td className={`text-end${sentHigh ? ' text-danger fw-semibold' : ''}`}>{formatBytes(t.sent)}</td>
+                    <td className={`text-end${sentHigh ? ' text-danger fw-semibold' : ''}`}>
+                      {formatBytes(t.sent)}
+                    </td>
                     <td className="text-end">{formatBytes(t.received)}</td>
                     <td className="text-end">{formatNumber(t.flows)}</td>
                     <td className="small">
                       {t.usualTotal == null ? (
-                        <span className="text-muted">no usual yet (needs two earlier captures)</span>
+                        <span className="text-muted">
+                          no usual yet (needs two earlier captures)
+                        </span>
                       ) : sentHigh ? (
-                        <span className="text-danger">sent {t.sentRatio}× its usual {formatBytes(t.usualSent ?? 0)}</span>
+                        <span className="text-danger">
+                          sent {t.sentRatio}× its usual {formatBytes(t.usualSent ?? 0)}
+                        </span>
                       ) : totalHigh ? (
-                        <span className="text-warning-emphasis">{t.totalRatio}× its usual {formatBytes(t.usualTotal)}</span>
+                        <span className="text-warning-emphasis">
+                          {t.totalRatio}× its usual {formatBytes(t.usualTotal)}
+                        </span>
                       ) : (
-                        <span className="text-muted">{t.totalRatio ?? '—'}× its usual {formatBytes(t.usualTotal)}</span>
+                        <span className="text-muted">
+                          {t.totalRatio ?? '—'}× its usual {formatBytes(t.usualTotal)}
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -125,8 +159,8 @@ export function TopTalkersPanel({ networkId, snapshots, settings }: Props) {
         </div>
       )}
       <p className="small text-muted mb-0">
-        Its usual is the median of its earlier captures. Marked, as a spike is: {spike}× or more, and at
-        least {formatBytes(floor)} (the network’s settings).
+        Its usual is the median of its earlier captures. Marked, as a spike is: {spike}× or more,
+        and at least {formatBytes(floor)} (the network’s settings).
       </p>
     </div>
   );

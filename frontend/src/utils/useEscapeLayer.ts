@@ -190,7 +190,7 @@ interface EscapeLayerOptions {
  */
 export function useEscapeLayer(
   onEscape: () => void,
-  { enabled = true, ref }: EscapeLayerOptions = {},
+  { enabled = true, ref }: EscapeLayerOptions = {}
 ): void {
   // The handler is read through a ref so re-renders never unregister/re-register the layer —
   // that would silently promote a parent past its own child in the registration tiebreak.

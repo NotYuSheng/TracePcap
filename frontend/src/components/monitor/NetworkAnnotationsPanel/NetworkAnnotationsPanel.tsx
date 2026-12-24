@@ -62,7 +62,15 @@ function AnnotationRow({
             {saving ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Save
           </Button>
-          <Button variant="outline" size="sm" onClick={() => { setEditing(false); setDraft(annotation.body); }} disabled={saving}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditing(false);
+              setDraft(annotation.body);
+            }}
+            disabled={saving}
+          >
             Cancel
           </Button>
         </div>
@@ -73,7 +81,9 @@ function AnnotationRow({
   return (
     <div className="d-flex justify-content-between align-items-start border rounded p-2 mb-2 bg-light">
       <div style={{ flex: 1 }}>
-        <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{annotation.body}</div>
+        <div className="small" style={{ whiteSpace: 'pre-wrap' }}>
+          {annotation.body}
+        </div>
         <div className="text-muted mt-1" style={{ fontSize: '0.7rem' }}>
           {formatDateTime(annotation.createdAt)}
           {annotation.updatedAt !== annotation.createdAt && ' (edited)'}
@@ -83,7 +93,13 @@ function AnnotationRow({
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           <i className="bi bi-pencil" />
         </Button>
-        <Button variant="outline" size="sm" onClick={handleDelete} disabled={deleting} className="text-destructive">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleDelete}
+          disabled={deleting}
+          className="text-destructive"
+        >
           {deleting ? <Spinner animation="border" size="sm" /> : <i className="bi bi-trash" />}
         </Button>
       </div>
@@ -138,12 +154,7 @@ export const NetworkAnnotationsPanel = ({
       {annotations.length > 0 && (
         <div className="mb-3">
           {visibleAnnotations.map(a => (
-            <AnnotationRow
-              key={a.id}
-              annotation={a}
-              onUpdate={onUpdate}
-              onDelete={onDelete}
-            />
+            <AnnotationRow key={a.id} annotation={a} onUpdate={onUpdate} onDelete={onDelete} />
           ))}
           {totalPages > 1 && (
             <Pagination
@@ -159,7 +170,11 @@ export const NetworkAnnotationsPanel = ({
       )}
 
       <form onSubmit={handleAdd}>
-        {error && <Alert variant="danger" className="py-2 small">{error}</Alert>}
+        {error && (
+          <Alert variant="danger" className="py-2 small">
+            {error}
+          </Alert>
+        )}
         <textarea
           className="form-control form-control-sm mb-2"
           rows={3}

@@ -1,4 +1,3 @@
-import { Container } from '@govtechsg/sgds-react';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { isRouteErrorResponse, useRouteError, useNavigate } from 'react-router-dom';
@@ -50,7 +49,7 @@ export const RouteErrorBoundary = () => {
   }
 
   return (
-    <Container className="route-error-boundary">
+    <div className="mx-auto w-full max-w-screen-xl px-3 route-error-boundary">
       <Alert variant="danger" role="alert">
         <div className="route-error-icon">
           <i className="bi bi-exclamation-octagon-fill"></i>
@@ -58,19 +57,22 @@ export const RouteErrorBoundary = () => {
         <div className="route-error-content">
           <h5 className="route-error-title">{title}</h5>
           <p className="route-error-text">{message}</p>
-          {detail && import.meta.env.DEV && (
-            <pre className="route-error-detail">{detail}</pre>
-          )}
+          {detail && import.meta.env.DEV && <pre className="route-error-detail">{detail}</pre>}
           <div className="route-error-actions">
             <Button variant="destructive" size="sm" onClick={() => window.location.reload()}>
               <i className="bi bi-arrow-clockwise"></i> Reload page
             </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate('/')} className="text-destructive">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/')}
+              className="text-destructive"
+            >
               <i className="bi bi-house"></i> Go to home
             </Button>
           </div>
         </div>
       </Alert>
-    </Container>
+    </div>
   );
 };

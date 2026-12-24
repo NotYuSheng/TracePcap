@@ -4,7 +4,10 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
-import { monitorService, type NetworkBundleImport } from '@/features/monitor/services/monitorService';
+import {
+  monitorService,
+  type NetworkBundleImport,
+} from '@/features/monitor/services/monitorService';
 import { readTar } from '@/features/monitor/services/bundleTar';
 import { uploadService } from '@/features/upload/services/uploadService';
 
@@ -39,15 +42,22 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
     setBusy(true);
     setError(null);
     try {
-      const bundle = file.name.toLowerCase().endsWith('.tar') ? await withCaptures(file, setStep) : await jsonBundle(file);
+      const bundle = file.name.toLowerCase().endsWith('.tar')
+        ? await withCaptures(file, setStep)
+        : await jsonBundle(file);
       setStep('Making the network…');
       const result = await monitorService.importNetwork(bundle);
       setFile(null);
       onImported(result);
     } catch (err) {
       // The backend says why it refused (not a bundle, a newer format); else the parse error's own words.
-      const fromApi = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
-      setError(fromApi || (err instanceof Error ? err.message : null) || "The network couldn't be imported.");
+      const fromApi = (err as { response?: { data?: { message?: string } } }).response?.data
+        ?.message;
+      setError(
+        fromApi ||
+          (err instanceof Error ? err.message : null) ||
+          "The network couldn't be imported."
+      );
     } finally {
       setBusy(false);
       setStep(null);
@@ -74,15 +84,24 @@ export function ImportNetworkDrawer({ show, onHide, onImported }: ImportNetworkD
     >
       <form id="import-network-form" onSubmit={submit}>
         <p className="small text-muted">
-          Choose a bundle exported from a network on another TracePcap (<strong>Export bundle</strong> in the network's ··· menu).
-          It comes in as a new network with its settings, baseline, subnet labels, address ranges, organisation rules,
-          detection rules, device links, timeline events and notes. A bundle <strong>with captures</strong> (a .tar) also
-          brings each capture: they're uploaded and analysed here first, then added with their reviews, notes and role
-          labels. That takes as long as analysing them would.
+          Choose a bundle exported from a network on another TracePcap (
+          <strong>Export bundle</strong> in the network's ··· menu). It comes in as a new network
+          with its settings, baseline, subnet labels, address ranges, organisation rules, detection
+          rules, device links, timeline events and notes. A bundle <strong>with captures</strong> (a
+          .tar) also brings each capture: they're uploaded and analysed here first, then added with
+          their reviews, notes and role labels. That takes as long as analysing them would.
         </p>
         <div>
           <Label htmlFor="import-network-file">Bundle file</Label>
-          <Input id="import-network-file" type="file" accept=".json,.tar,application/json,application/x-tar" disabled={busy} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)} />
+          <Input
+            id="import-network-file"
+            type="file"
+            accept=".json,.tar,application/json,application/x-tar"
+            disabled={busy}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              setFile(e.target.files?.[0] ?? null)
+            }
+          />
         </div>
         {step && (
           <p className="small mt-3 mb-0" role="status">
@@ -136,12 +155,21 @@ async function withCaptures(archive: File, setStep: (s: string) => void): Promis
       const result = await uploadService.uploadPcap(
         new File([entry.blob], name),
         p => setStep(`${label} · ${p}%`),
-        { enableNdpi: true, enableSuricata: true, enableFileExtraction: true, source: 'MONITOR', expires: false },
+        {
+          enableNdpi: true,
+          enableSuricata: true,
+          enableFileExtraction: true,
+          source: 'MONITOR',
+          expires: false,
+        }
       );
       snap.fileId = result.fileId;
     } catch (err) {
-      const existing = (err as { response?: { status?: number; data?: { existingFileId?: string } } }).response;
-      if (existing?.status === 409 && existing.data?.existingFileId) snap.fileId = existing.data.existingFileId;
+      const existing = (
+        err as { response?: { status?: number; data?: { existingFileId?: string } } }
+      ).response;
+      if (existing?.status === 409 && existing.data?.existingFileId)
+        snap.fileId = existing.data.existingFileId;
       else throw err;
     }
   }
@@ -149,7 +177,10 @@ async function withCaptures(archive: File, setStep: (s: string) => void): Promis
   for (;;) {
     const statuses = await Promise.all(snaps.map(s => uploadService.getUploadStatus(s.fileId!)));
     const failed = statuses.findIndex(st => String(st.status).toLowerCase() === 'failed');
-    if (failed >= 0) throw new Error(`${snaps[failed].fileName ?? 'A capture'} couldn't be analysed, so the network wasn't made.`);
+    if (failed >= 0)
+      throw new Error(
+        `${snaps[failed].fileName ?? 'A capture'} couldn't be analysed, so the network wasn't made.`
+      );
     const done = statuses.filter(st => String(st.status).toLowerCase() === 'completed').length;
     if (done === snaps.length) break;
     setStep(`Analysing the captures: ${done} of ${snaps.length} done…`);

@@ -29,8 +29,15 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   if (compact) {
     return (
-      <div className="ai-job-status-line small text-muted" role="status" data-testid="ai-job-status">
-        <i className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} me-1`} aria-hidden="true" />
+      <div
+        className="ai-job-status-line small text-muted"
+        role="status"
+        data-testid="ai-job-status"
+      >
+        <i
+          className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} me-1`}
+          aria-hidden="true"
+        />
         {waiting ? (
           <>Waiting for the model · {placeInLine(job.position)}.</>
         ) : (
@@ -43,7 +50,13 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         {waiting && onCancel && (
           <>
             {' '}
-            <Button variant="link" size="sm" className="p-0 align-baseline" onClick={onCancel} disabled={cancelling}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 align-baseline"
+              onClick={onCancel}
+              disabled={cancelling}
+            >
               Cancel
             </Button>
           </>
@@ -54,21 +67,29 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   return (
     <div className="ai-job-status" role="status" data-testid="ai-job-status">
-      <i className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} ai-job-status-icon`} aria-hidden="true" />
+      <i
+        className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} ai-job-status-icon`}
+        aria-hidden="true"
+      />
       <div className="ai-job-status-text">
         {waiting ? (
           <>
             <strong>Waiting for the model</strong>
-            <span className="text-muted"> · {placeInLine(job.position)} · asked {clock(job.createdAt)}</span>
+            <span className="text-muted">
+              {' '}
+              · {placeInLine(job.position)} · asked {clock(job.createdAt)}
+            </span>
             <div className="text-muted small">
-              It starts as soon as the model is free. You can leave this page or reload it. {whenDone}
+              It starts as soon as the model is free. You can leave this page or reload it.{' '}
+              {whenDone}
             </div>
           </>
         ) : (
           <>
             <strong>{doing} in the background</strong>
             <span className="text-muted">
-              {' '}· started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
+              {' '}
+              · started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
               {typical ? `, usually about ${shortDuration(typical)}` : ''}
             </span>
             <div className="text-muted small">You can leave this page or reload it. {whenDone}</div>

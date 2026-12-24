@@ -16,9 +16,16 @@ interface Props {
 /** This capture's own subnet list, overriding the network's for its change detection. */
 export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: Props) {
   const [subnetDraft, setSubnetDraft] = useState<SubnetOverrideInput[]>(
-    (snapshot.subnetOverrides ?? []).map(o => ({ cidr: o.cidr, label: o.label, description: o.description, inherited: o.inherited }))
+    (snapshot.subnetOverrides ?? []).map(o => ({
+      cidr: o.cidr,
+      label: o.label,
+      description: o.description,
+      inherited: o.inherited,
+    }))
   );
-  const [subnetCustomizeMode, setSubnetCustomizeMode] = useState((snapshot.subnetOverrides ?? []).length > 0);
+  const [subnetCustomizeMode, setSubnetCustomizeMode] = useState(
+    (snapshot.subnetOverrides ?? []).length > 0
+  );
   const [subnetNewCidr, setSubnetNewCidr] = useState('');
   const [subnetNewLabel, setSubnetNewLabel] = useState('');
   const [loadingGlobals, setLoadingGlobals] = useState(false);
@@ -27,8 +34,9 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   const subnetOverridesActive = subnetCustomizeMode;
 
   // Detect unsaved subnet edits by comparing the draft against the persisted overrides.
-  const serializeOverrides = (rows: { cidr: string; label: string | null; description: string | null }[]) =>
-    rows.map(o => `${o.cidr}|${o.label ?? ''}|${o.description ?? ''}`).join(',');
+  const serializeOverrides = (
+    rows: { cidr: string; label: string | null; description: string | null }[]
+  ) => rows.map(o => `${o.cidr}|${o.label ?? ''}|${o.description ?? ''}`).join(',');
   const subnetChanged =
     serializeOverrides(subnetDraft) !== serializeOverrides(snapshot.subnetOverrides ?? []);
 
@@ -37,20 +45,30 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   // Keep draft in sync when parent updates the snapshot (e.g. after save), without resetting on every poll
   useEffect(() => {
     const saved = snapshot.subnetOverrides ?? [];
-    setSubnetDraft(saved.map(o => ({
-      cidr: o.cidr, label: o.label, description: o.description, inherited: o.inherited,
-    })));
+    setSubnetDraft(
+      saved.map(o => ({
+        cidr: o.cidr,
+        label: o.label,
+        description: o.description,
+        inherited: o.inherited,
+      }))
+    );
     setSubnetCustomizeMode(saved.length > 0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot.id, savedOverrideKey]);
 
   const handleLoadGlobalSubnets = useCallback(async () => {
     setLoadingGlobals(true);
     try {
       const globals = await subnetService.list(networkId);
-      setSubnetDraft(globals.map((s: SubnetDefinition) => ({
-        cidr: s.cidr, label: s.label ?? null, description: s.description ?? null, inherited: true,
-      })));
+      setSubnetDraft(
+        globals.map((s: SubnetDefinition) => ({
+          cidr: s.cidr,
+          label: s.label ?? null,
+          description: s.description ?? null,
+          inherited: true,
+        }))
+      );
     } catch {
       // fetch failed — user can still add CIDRs manually
     } finally {
@@ -60,9 +78,9 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   }, [networkId]);
 
   const updateSubnetRow = (i: number, field: 'cidr' | 'label', value: string | null) => {
-    setSubnetDraft(prev => prev.map((o, idx) =>
-      idx === i ? { ...o, [field]: value, inherited: false } : o
-    ));
+    setSubnetDraft(prev =>
+      prev.map((o, idx) => (idx === i ? { ...o, [field]: value, inherited: false } : o))
+    );
   };
 
   const removeSubnetRow = (i: number) => setSubnetDraft(prev => prev.filter((_, idx) => idx !== i));
@@ -70,7 +88,10 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   const addSubnetRow = () => {
     const cidr = subnetNewCidr.trim();
     if (!cidr) return;
-    setSubnetDraft(prev => [...prev, { cidr, label: subnetNewLabel.trim() || null, description: null, inherited: false }]);
+    setSubnetDraft(prev => [
+      ...prev,
+      { cidr, label: subnetNewLabel.trim() || null, description: null, inherited: false },
+    ]);
     setSubnetNewCidr('');
     setSubnetNewLabel('');
   };
@@ -111,18 +132,33 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
   return (
     <div>
       <p className="text-muted small mb-3">
-        Override which CIDR ranges are treated as <strong>internal</strong> for this snapshot's change detection.
-        If no overrides are set, the global subnet definitions apply.
+        Override which CIDR ranges are treated as <strong>internal</strong> for this snapshot's
+        change detection. If no overrides are set, the global subnet definitions apply.
       </p>
 
       {!subnetOverridesActive ? (
         <div className="text-center py-4 border rounded bg-light">
           <i className="bi bi-diagram-2 text-muted d-block mb-2" style={{ fontSize: '2rem' }} />
-          <p className="text-muted small mb-3">Using global subnet definitions for change detection.</p>
-          <Button variant="outline" size="sm" disabled={loadingGlobals} onClick={handleLoadGlobalSubnets}>
-            {loadingGlobals
-              ? <><Spinner animation="border" size="sm" className="me-1" />Loading…</>
-              : <><i className="bi bi-pencil me-1" />Customize for this snapshot</>}
+          <p className="text-muted small mb-3">
+            Using global subnet definitions for change detection.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loadingGlobals}
+            onClick={handleLoadGlobalSubnets}
+          >
+            {loadingGlobals ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Loading…
+              </>
+            ) : (
+              <>
+                <i className="bi bi-pencil me-1" />
+                Customize for this snapshot
+              </>
+            )}
           </Button>
         </div>
       ) : (
@@ -130,11 +166,24 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
           <div className="d-flex align-items-center justify-content-between mb-2">
             <span className="small text-muted">
               {subnetDraft.length} range{subnetDraft.length !== 1 ? 's' : ''}&nbsp;—&nbsp;
-              <span className="text-success">{subnetDraft.filter(o => o.inherited).length} inherited</span>,&nbsp;
-              <span className="text-primary">{subnetDraft.filter(o => !o.inherited).length} custom</span>
+              <span className="text-success">
+                {subnetDraft.filter(o => o.inherited).length} inherited
+              </span>
+              ,&nbsp;
+              <span className="text-primary">
+                {subnetDraft.filter(o => !o.inherited).length} custom
+              </span>
             </span>
-            <Button variant="outline" size="sm" disabled={savingSubnets} onClick={handleResetSubnets} title="Remove all overrides and fall back to global definitions" className="text-destructive">
-              <i className="bi bi-arrow-counterclockwise me-1" />Reset to global
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={savingSubnets}
+              onClick={handleResetSubnets}
+              title="Remove all overrides and fall back to global definitions"
+              className="text-destructive"
+            >
+              <i className="bi bi-arrow-counterclockwise me-1" />
+              Reset to global
             </Button>
           </div>
 
@@ -170,7 +219,9 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
                       </td>
                       <td className="text-center align-middle">
                         {o.inherited && (
-                          <span className="badge bg-secondary me-1" style={{ fontSize: '0.6rem' }}>Inherited</span>
+                          <span className="badge bg-secondary me-1" style={{ fontSize: '0.6rem' }}>
+                            Inherited
+                          </span>
                         )}
                         <button
                           type="button"
@@ -189,7 +240,8 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
             </div>
           ) : (
             <p className="text-muted text-center small py-2 mb-3 border rounded">
-              No ranges configured. Saving an empty list reverts this snapshot to global definitions.
+              No ranges configured. Saving an empty list reverts this snapshot to global
+              definitions.
             </p>
           )}
 
@@ -199,7 +251,12 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               placeholder="e.g. 192.168.1.0/24"
               value={subnetNewCidr}
               onChange={e => setSubnetNewCidr(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSubnetRow(); } }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addSubnetRow();
+                }
+              }}
               style={{ maxWidth: 200, fontSize: '0.82rem' }}
             />
             <input
@@ -207,20 +264,43 @@ export function SnapshotSubnetsTab({ networkId, snapshot, onSnapshotUpdated }: P
               placeholder="Label (optional)"
               value={subnetNewLabel}
               onChange={e => setSubnetNewLabel(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSubnetRow(); } }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addSubnetRow();
+                }
+              }}
               style={{ maxWidth: 200, fontSize: '0.82rem' }}
             />
-            <Button variant="outline" size="sm" onClick={addSubnetRow} disabled={!subnetNewCidr.trim()}>
-              <i className="bi bi-plus me-1" />Add CIDR
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={addSubnetRow}
+              disabled={!subnetNewCidr.trim()}
+            >
+              <i className="bi bi-plus me-1" />
+              Add CIDR
             </Button>
           </div>
 
           <Button size="sm" onClick={handleSaveSubnets} disabled={savingSubnets || !subnetChanged}>
-            {savingSubnets
-              ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
-              : <><i className="bi bi-floppy me-1" />Save subnet overrides</>}
+            {savingSubnets ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-1" />
+                Saving…
+              </>
+            ) : (
+              <>
+                <i className="bi bi-floppy me-1" />
+                Save subnet overrides
+              </>
+            )}
           </Button>
-          {saveError && <div className="small text-danger mt-2" role="alert">{saveError}</div>}
+          {saveError && (
+            <div className="small text-danger mt-2" role="alert">
+              {saveError}
+            </div>
+          )}
         </>
       )}
     </div>

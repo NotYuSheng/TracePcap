@@ -51,7 +51,15 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
                 <span style={{ overflowWrap: 'anywhere' }}>{s.found}</span>
                 <span
                   className="flex-shrink-0"
-                  style={{ fontSize: 9, fontWeight: 600, color: '#fff', background: g.bg, borderRadius: 3, padding: '1px 5px', marginTop: 3 }}
+                  style={{
+                    fontSize: 9,
+                    fontWeight: 600,
+                    color: '#fff',
+                    background: g.bg,
+                    borderRadius: 3,
+                    padding: '1px 5px',
+                    marginTop: 3,
+                  }}
                 >
                   {g.label}
                 </span>
@@ -65,8 +73,13 @@ export function DerivationModal({ answer, label, show, onHide, fileId }: Derivat
               {links.length > 0 && (
                 <div className="small mt-1 d-flex flex-wrap gap-2">
                   {links.map((id, j) => (
-                    <Link key={`${id}-${j}`} to={`/analysis/${fileId}/conversations?highlight=${encodeURIComponent(id)}`} onClick={onHide}>
-                      Conversation {j + 1} <i className="bi bi-arrow-right-short" aria-hidden="true" />
+                    <Link
+                      key={`${id}-${j}`}
+                      to={`/analysis/${fileId}/conversations?highlight=${encodeURIComponent(id)}`}
+                      onClick={onHide}
+                    >
+                      Conversation {j + 1}{' '}
+                      <i className="bi bi-arrow-right-short" aria-hidden="true" />
                     </Link>
                   ))}
                   {more > 0 && <span className="text-muted">and {more} more</span>}

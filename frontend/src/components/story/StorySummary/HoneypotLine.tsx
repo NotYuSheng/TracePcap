@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { HoneypotHost, Honeypots } from '@/types';
 import { AdjudicationPanel } from '@components/common/AdjudicationPanel/AdjudicationPanel';
-import { honeypotGrade, honeypotLines, honeypotText, isHoneypot } from '@/features/insights/honeypots';
+import {
+  honeypotGrade,
+  honeypotLines,
+  honeypotText,
+  isHoneypot,
+} from '@/features/insights/honeypots';
 
 interface Props {
   fileId: string;
@@ -27,8 +32,15 @@ export function HoneypotLine({ fileId, honeypots, onChanged }: Props) {
   return (
     <>
       {lines.map(h => (
-        <div key={h.host} className="story-summary-context" data-testid={`story-honeypot-${h.host}`}>
-          <i className={`bi ${isHoneypot(h) ? 'bi-bug' : h.label ? 'bi-check-circle' : 'bi-question-circle'}`} aria-hidden="true" />
+        <div
+          key={h.host}
+          className="story-summary-context"
+          data-testid={`story-honeypot-${h.host}`}
+        >
+          <i
+            className={`bi ${isHoneypot(h) ? 'bi-bug' : h.label ? 'bi-check-circle' : 'bi-question-circle'}`}
+            aria-hidden="true"
+          />
           <span>
             <b>{honeypotText(h)}</b>
             <span className="story-summary-meta"> · {honeypotGrade(h)}</span>
@@ -45,7 +57,14 @@ export function HoneypotLine({ fileId, honeypots, onChanged }: Props) {
         titleId="honeypot-host-title"
         wide
       >
-        {shown && <HoneypotHostBody fileId={fileId} honeypots={honeypots} host={shown} onChanged={onChanged} />}
+        {shown && (
+          <HoneypotHostBody
+            fileId={fileId}
+            honeypots={honeypots}
+            host={shown}
+            onChanged={onChanged}
+          />
+        )}
       </SideDrawer>
     </>
   );
@@ -73,8 +92,11 @@ export function HoneypotHostBody({
       entityKey={host.host}
       title="Honeypot"
       verdict={{
-        label: host.label ? (host.honeypot && isHoneypot(host) && host.label === 'Honeypot'
-          ? `Honeypot (${host.honeypot})` : host.label) : 'Not settled',
+        label: host.label
+          ? host.honeypot && isHoneypot(host) && host.label === 'Honeypot'
+            ? `Honeypot (${host.honeypot})`
+            : host.label
+          : 'Not settled',
         basis: host.basis,
         confidence: host.label ? host.confidence : undefined,
         contested: host.contested,
@@ -112,8 +134,8 @@ export function HoneypotHostBody({
         <>
           <p className="small text-muted">
             A stock honeypot gives itself away: a default banner, a default certificate, a Windows
-            SMB server on a Linux stack. One signal is never enough, since a real server can send the
-            same banner: TracePcap needs two, one of them a match in its signature file
+            SMB server on a Linux stack. One signal is never enough, since a real server can send
+            the same banner: TracePcap needs two, one of them a match in its signature file
             {honeypots.signaturesVersion ? ` (version ${honeypots.signaturesVersion})` : ''}. If you
             know better, say so: your answer replaces the inference, and evidence you add counts
             toward it.
@@ -123,26 +145,30 @@ export function HoneypotHostBody({
         </>
       )}
       <h6 className="border-bottom pb-1 mb-2">Signals</h6>
-      {host.signals.length === 0
-        ? (
-          <p className="small text-muted mb-0">
-            {host.label ? 'None: only an analyst\u2019s word.' : 'None: nothing it sent or did points at a honeypot.'}
-          </p>
-        )
-        : (
-          <ul className="small mb-0" data-testid="honeypot-signals">
-            {host.signals.map(s => (
-              <li key={`${s.source}-${s.id}-${s.text}`}>
-                <span className="story-summary-meta">
-                  {s.source === 'signature' ? 'Signature' : s.source === 'behaviour' ? 'Behaviour' : 'Analyst'}
-                  {s.strength ? `, ${STRENGTH_LABEL[s.strength] ?? s.strength.toLowerCase()}` : ''}
-                  {' · '}
-                </span>
-                {s.text}
-              </li>
-            ))}
-          </ul>
-        )}
+      {host.signals.length === 0 ? (
+        <p className="small text-muted mb-0">
+          {host.label
+            ? 'None: only an analyst\u2019s word.'
+            : 'None: nothing it sent or did points at a honeypot.'}
+        </p>
+      ) : (
+        <ul className="small mb-0" data-testid="honeypot-signals">
+          {host.signals.map(s => (
+            <li key={`${s.source}-${s.id}-${s.text}`}>
+              <span className="story-summary-meta">
+                {s.source === 'signature'
+                  ? 'Signature'
+                  : s.source === 'behaviour'
+                    ? 'Behaviour'
+                    : 'Analyst'}
+                {s.strength ? `, ${STRENGTH_LABEL[s.strength] ?? s.strength.toLowerCase()}` : ''}
+                {' · '}
+              </span>
+              {s.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

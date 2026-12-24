@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useEscapeLayer } from '@utils/useEscapeLayer';
-import { Overlay } from '@govtechsg/sgds-react';
+import { useEffect, useState } from 'react';
+import { Maximize, Minimize } from 'lucide-react';
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import './FullscreenToggle.css';
 
@@ -25,8 +25,6 @@ export function FullscreenToggle({
   hintSignal = 0,
   hintId = 'fullscreen-hint',
 }: Props) {
-  // The hint anchors on a wrapper: SGDS Button doesn't forward its ref.
-  const target = useRef<HTMLSpanElement>(null);
   const [hint, setHint] = useState(false);
 
   useEffect(() => {
@@ -36,57 +34,49 @@ export function FullscreenToggle({
     return () => clearTimeout(hide);
   }, [hintSignal]);
 
-  const layerRef = useMemo(
-    () =>
-      ({
-        get current() {
-          return document.getElementById(hintId);
-        },
-      }) as RefObject<HTMLElement | null>,
-    [hintId]
-  );
-  useEscapeLayer(() => setHint(false), { enabled: hint, ref: layerRef });
-
   const label = isFullscreen ? 'Exit fullscreen' : 'Fullscreen';
   return (
-    <>
-      <span ref={target} className="d-inline-flex">
-        <Button variant="link" size="sm" className={`p-0 text-muted${hint ? ' fullscreen-toggle-pulse' : ''}`} onClick={() => {
-            setHint(false);
-            onToggle();
-          }} aria-label={label} title={label}>
-          <i
-            className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'}`}
-            aria-hidden="true"
-          />
-        </Button>
-      </span>
-      {/* A status note, not a popover: no rootClose, so further clicks (another Fit view press)
-          don't dismiss it. It goes on a timer, on Escape (the shared layer stack) or on pressing
-          the button. */}
-      <Overlay target={target} show={hint} placement="bottom-end">
-        {overlay => (
-          <div
-            ref={overlay.ref}
-            style={overlay.style}
-            id={hintId}
-            role="status"
-            className="fullscreen-hint"
+    <Popover open={hint} onOpenChange={open => !open && setHint(false)}>
+      <PopoverAnchor asChild>
+        <span className="inline-flex">
+          <Button
+            variant="link"
+            size="sm"
+            className={`p-0 text-muted-foreground${hint ? ' fullscreen-toggle-pulse' : ''}`}
+            onClick={() => {
+              setHint(false);
+              onToggle();
+            }}
+            aria-label={label}
+            title={label}
           >
-            {isFullscreen ? (
-              <>
-                To leave fullscreen, use this button. <strong>Fit view</strong> only re-centres the
-                graph.
-              </>
-            ) : (
-              <>
-                Looking for fullscreen? It's this button. <strong>Fit view</strong>, at the bottom
-                right of the graph, only re-centres it.
-              </>
-            )}
-          </div>
+            {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+          </Button>
+        </span>
+      </PopoverAnchor>
+      {/* A status note, not a menu: clicks elsewhere (another Fit view press) don't dismiss it. It
+          goes on a timer, on Escape, or on pressing the button. */}
+      <PopoverContent
+        id={hintId}
+        role="status"
+        side="bottom"
+        align="end"
+        className="fullscreen-hint w-auto max-w-[260px] p-2.5 text-[13px] leading-snug"
+        onOpenAutoFocus={e => e.preventDefault()}
+        onInteractOutside={e => e.preventDefault()}
+      >
+        {isFullscreen ? (
+          <>
+            To leave fullscreen, use this button. <strong>Fit view</strong> only re-centres the
+            graph.
+          </>
+        ) : (
+          <>
+            Looking for fullscreen? It's this button. <strong>Fit view</strong>, at the bottom right
+            of the graph, only re-centres it.
+          </>
         )}
-      </Overlay>
-    </>
+      </PopoverContent>
+    </Popover>
   );
 }

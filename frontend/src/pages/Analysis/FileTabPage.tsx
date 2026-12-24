@@ -156,7 +156,11 @@ export function FileTabPage() {
         <CardContent>
           <div className="d-flex align-items-start mb-2">
             <h5 className="mb-0 me-auto">How this capture was analysed</h5>
-            <Button size="sm" onClick={openModal} disabled={current.status !== 'completed' && current.status !== 'failed'}>
+            <Button
+              size="sm"
+              onClick={openModal}
+              disabled={current.status !== 'completed' && current.status !== 'failed'}
+            >
               <i className="bi bi-arrow-repeat me-1" aria-hidden="true" />
               Re-analyse with other options
             </Button>
@@ -182,9 +186,7 @@ export function FileTabPage() {
           <p className="small text-muted mt-2 mb-0">
             {current.fileName}
             {current.packetCount != null && <> · {current.packetCount.toLocaleString()} packets</>}
-            {current.uploadedAt && (
-              <> · analysed {formatDateTime(current.uploadedAt)}</>
-            )}
+            {current.uploadedAt && <> · analysed {formatDateTime(current.uploadedAt)}</>}
           </p>
         </CardContent>
       </Card>
@@ -222,7 +224,11 @@ export function FileTabPage() {
                       {v.fileId === fileId ? (
                         <span className="text-muted">viewing</span>
                       ) : (
-                        <Button variant="outline" size="sm" onClick={() => navigate(`/analysis/${v.fileId}`)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/analysis/${v.fileId}`)}
+                        >
                           Open
                         </Button>
                       )}
@@ -274,12 +280,21 @@ export function FileTabPage() {
           </Alert>
         )}
         {OPTIONS.map(o => (
-          <Check key={o.key} type="switch" id={`reanalyse-${o.key}`} className="mb-2" label={
+          <Check
+            key={o.key}
+            type="switch"
+            id={`reanalyse-${o.key}`}
+            className="mb-2"
+            label={
               <>
                 {o.label}
                 <div className="small text-muted">{o.help}</div>
               </>
-            } checked={opts[o.key]} onChange={e => setOpts(p => ({ ...p, [o.key]: e.target.checked }))} disabled={busy} />
+            }
+            checked={opts[o.key]}
+            onChange={e => setOpts(p => ({ ...p, [o.key]: e.target.checked }))}
+            disabled={busy}
+          />
         ))}
       </SideDrawer>
     </div>

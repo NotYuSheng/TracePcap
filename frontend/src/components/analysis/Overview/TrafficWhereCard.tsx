@@ -60,7 +60,11 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
     clusterApi
       .getClusters(fileId, 'country', {}, networkId)
       .then(r => alive && setByCountry(r))
-      .catch(() => alive && setByCountry({ groupType: 'country', clusters: [], edges: [], hiddenClusters: 0 }));
+      .catch(
+        () =>
+          alive &&
+          setByCountry({ groupType: 'country', clusters: [], edges: [], hiddenClusters: 0 })
+      );
     return () => {
       alive = false;
     };
@@ -76,7 +80,9 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
   const noun = view === 'asn' ? 'organisations' : 'countries';
 
   const tiles = useMemo(() => {
-    const shown = groups.slice(0, TILES).map(c => ({ value: c.totalBytes, item: c as ClusterNode | null }));
+    const shown = groups
+      .slice(0, TILES)
+      .map(c => ({ value: c.totalBytes, item: c as ClusterNode | null }));
     const rest = groups.slice(TILES);
     const restBytes = rest.reduce((s, c) => s + c.totalBytes, 0);
     if (restBytes > 0) shown.push({ value: restBytes, item: null });
@@ -104,7 +110,12 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
         </SourceTag>
         <div className="inline-flex items-center gap-1 ms-auto" aria-label="Group by" role="group">
           {(Object.keys(VIEW_LABEL) as View[]).map(v => (
-            <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>
+            <Button
+              key={v}
+              variant={view === v ? 'default' : 'outline'}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+            >
               {VIEW_LABEL[v]}
             </Button>
           ))}
@@ -141,7 +152,9 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
           >
             {tiles.map((t, i) => {
               const c = t.item;
-              const name = c ? (names.get(c.id) ?? groupName(c.label)) : `${t.restCount} smaller ${noun}`;
+              const name = c
+                ? (names.get(c.id) ?? groupName(c.label))
+                : `${t.restCount} smaller ${noun}`;
               const hosts = c ? c.hostCount : t.restHosts;
               const fit = Math.max(4, Math.floor(t.w / 7.4));
               const label = name.length > fit ? `${name.slice(0, fit - 1)}…` : name;
@@ -161,9 +174,20 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
                     }
                   }}
                 >
-                  <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, t.w - 2)} height={Math.max(0, t.h - 2)} rx={6} />
+                  <rect
+                    x={t.x + 1}
+                    y={t.y + 1}
+                    width={Math.max(0, t.w - 2)}
+                    height={Math.max(0, t.h - 2)}
+                    rx={6}
+                  />
                   {t.w > 64 && t.h > 30 && (
-                    <text x={t.x + 9} y={t.y + 19} className="ov-tile-name" fontSize={t.w > 150 ? 12.5 : 11}>
+                    <text
+                      x={t.x + 9}
+                      y={t.y + 19}
+                      className="ov-tile-name"
+                      fontSize={t.w > 150 ? 12.5 : 11}
+                    >
                       {label}
                     </text>
                   )}
@@ -177,9 +201,15 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
             })}
           </svg>
           <div className="ov-legend small text-muted">
-            <span><i className="ov-tile-internal" /> your networks</span>
-            <span><i className="ov-tile-outside" /> outside</span>
-            <span><i className="ov-tile-unknown" /> unknown or smaller</span>
+            <span>
+              <i className="ov-tile-internal" /> your networks
+            </span>
+            <span>
+              <i className="ov-tile-outside" /> outside
+            </span>
+            <span>
+              <i className="ov-tile-unknown" /> unknown or smaller
+            </span>
           </div>
         </>
       )}
@@ -268,29 +298,54 @@ function GroupDrawer({
           <div className="ov-group">
             <p className="small text-muted mb-3">{groupMeta(group)}</p>
             <div className="ov-group-stats">
-              <div><b>{group.hostCount.toLocaleString()}</b><span>hosts</span></div>
-              <div><b>{formatBytes(group.totalBytes)}</b><span>traffic</span></div>
-              <div><b>{group.conversationCount.toLocaleString()}</b><span>conversations</span></div>
-              <div><b>{group.riskCount.toLocaleString()}</b><span>risks</span></div>
+              <div>
+                <b>{group.hostCount.toLocaleString()}</b>
+                <span>hosts</span>
+              </div>
+              <div>
+                <b>{formatBytes(group.totalBytes)}</b>
+                <span>traffic</span>
+              </div>
+              <div>
+                <b>{group.conversationCount.toLocaleString()}</b>
+                <span>conversations</span>
+              </div>
+              <div>
+                <b>{group.riskCount.toLocaleString()}</b>
+                <span>risks</span>
+              </div>
             </div>
 
             <h3 className="ov-group-h">Hosts</h3>
             {members.length > MEMBERS_SHOWN && (
-              <Input type="search" placeholder="Search addresses" aria-label="Search this group's hosts" value={query} onChange={e => setQuery(e.target.value)} className="h-8 text-sm mb-2" />
+              <Input
+                type="search"
+                placeholder="Search addresses"
+                aria-label="Search this group's hosts"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                className="h-8 text-sm mb-2"
+              />
             )}
             <table className="ov-group-table">
               <thead>
                 <tr>
                   <th scope="col">Address</th>
                   <th scope="col">Traffic</th>
-                  <th scope="col" className="text-end">Conv.</th>
+                  <th scope="col" className="text-end">
+                    Conv.
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map(m => (
                   <tr key={m.ip}>
                     <td>
-                      <button type="button" className="btn btn-link p-0 font-monospace ov-group-ip" onClick={() => setHost(m.ip)}>
+                      <button
+                        type="button"
+                        className="btn btn-link p-0 font-monospace ov-group-ip"
+                        onClick={() => setHost(m.ip)}
+                      >
                         {m.ip}
                       </button>
                       {m.risks > 0 && <span className="badge bg-danger ms-1">{m.risks}</span>}
@@ -306,7 +361,9 @@ function GroupDrawer({
                 ))}
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="text-muted small">No address matches “{query}”.</td>
+                    <td colSpan={3} className="text-muted small">
+                      No address matches “{query}”.
+                    </td>
                   </tr>
                 )}
               </tbody>

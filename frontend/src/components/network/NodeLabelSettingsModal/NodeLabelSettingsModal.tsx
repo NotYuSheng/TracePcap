@@ -104,9 +104,7 @@ export const NodeLabelSettingsModal = ({
           <Button variant="secondary" onClick={onHide}>
             Cancel
           </Button>
-          <Button onClick={handleSave}>
-            Apply
-          </Button>
+          <Button onClick={handleSave}>Apply</Button>
         </>
       }
     >
@@ -118,13 +116,32 @@ export const NodeLabelSettingsModal = ({
       <div className="d-flex flex-column gap-1 mb-3">
         {fields.map((f, i) => (
           <div key={f.field} className="d-flex align-items-center gap-2 border rounded px-2 py-1">
-            <Check type="checkbox" id={`node-label-${f.field}`} checked={f.enabled} onChange={() => toggleField(i)} />
+            <Check
+              type="checkbox"
+              id={`node-label-${f.field}`}
+              checked={f.enabled}
+              onChange={() => toggleField(i)}
+            />
             <i className={`bi ${NODE_LABEL_FIELD_META[f.field].icon} text-muted`} />
             <span className="flex-grow-1">{NODE_LABEL_FIELD_META[f.field].label}</span>
-            <Button variant="outline" size="sm" className="py-0 px-1" title="Move up" disabled={i === 0} onClick={() => moveField(i, -1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="py-0 px-1"
+              title="Move up"
+              disabled={i === 0}
+              onClick={() => moveField(i, -1)}
+            >
               <i className="bi bi-arrow-up" />
             </Button>
-            <Button variant="outline" size="sm" className="py-0 px-1" title="Move down" disabled={i === fields.length - 1} onClick={() => moveField(i, 1)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="py-0 px-1"
+              title="Move down"
+              disabled={i === fields.length - 1}
+              onClick={() => moveField(i, 1)}
+            >
               <i className="bi bi-arrow-down" />
             </Button>
           </div>
@@ -136,8 +153,20 @@ export const NodeLabelSettingsModal = ({
         <div className="d-flex flex-column gap-1">
           {customText.map((line, i) => (
             <div key={i} className="d-flex align-items-center gap-2">
-              <Input type="text" placeholder="e.g. Lab segment" value={line} maxLength={40} onChange={e => setCustomLine(i, e.target.value)} />
-              <Button variant="outline" size="sm" className="py-0 px-1" title="Remove line" onClick={() => removeCustomLine(i)}>
+              <Input
+                type="text"
+                placeholder="e.g. Lab segment"
+                value={line}
+                maxLength={40}
+                onChange={e => setCustomLine(i, e.target.value)}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="py-0 px-1"
+                title="Remove line"
+                onClick={() => removeCustomLine(i)}
+              >
                 <i className="bi bi-x-lg" />
               </Button>
             </div>

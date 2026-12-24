@@ -64,14 +64,24 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
       footer={
         <>
           {setting.overridden && (
-            <Button variant="link" type="button" className="me-auto" disabled={saving} onClick={() => run(() => settingsService.resetSystemSetting(setting.key))}>
+            <Button
+              variant="link"
+              type="button"
+              className="me-auto"
+              disabled={saving}
+              onClick={() => run(() => settingsService.resetSystemSetting(setting.key))}
+            >
               Reset to the deployment's value
             </Button>
           )}
           <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="edit-setting-form" disabled={saving || unchanged || value.trim() === ''}>
+          <Button
+            type="submit"
+            form="edit-setting-form"
+            disabled={saving || unchanged || value.trim() === ''}
+          >
             {saving ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -100,7 +110,12 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
         <div className="mb-3">
           <Label htmlFor={inputId}>Value</Label>
           {setting.type === 'CHOICE' ? (
-            <NativeSelect id={inputId} value={value} onChange={e => setValue(e.target.value)} disabled={saving}>
+            <NativeSelect
+              id={inputId}
+              value={value}
+              onChange={e => setValue(e.target.value)}
+              disabled={saving}
+            >
               {(setting.choices ?? []).map(c => (
                 <option key={c} value={c}>
                   {c}
@@ -108,17 +123,27 @@ export function EditSystemSettingModal({ setting, onHide, onSaved }: EditSystemS
               ))}
             </NativeSelect>
           ) : (
-            <Input id={inputId} value={value} type={setting.secret ? 'password' : setting.type === 'URL' ? 'url' : 'text'} autoComplete={setting.secret ? 'new-password' : 'off'} placeholder={
+            <Input
+              id={inputId}
+              value={value}
+              type={setting.secret ? 'password' : setting.type === 'URL' ? 'url' : 'text'}
+              autoComplete={setting.secret ? 'new-password' : 'off'}
+              placeholder={
                 setting.secret
                   ? setting.set
                     ? 'Enter a new key to replace the current one'
                     : 'Enter the key'
                   : undefined
-              } inputMode={
+              }
+              inputMode={
                 setting.type === 'INT' || setting.type === 'RATIO' || setting.type === 'DECIMAL'
                   ? 'decimal'
                   : undefined
-              } onChange={e => setValue(e.target.value)} disabled={saving} autoFocus />
+              }
+              onChange={e => setValue(e.target.value)}
+              disabled={saving}
+              autoFocus
+            />
           )}
           <p className="mt-1 block text-xs text-muted-foreground">
             {setting.secret ? (

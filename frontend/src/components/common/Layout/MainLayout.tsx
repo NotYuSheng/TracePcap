@@ -1,9 +1,10 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Container, Navbar, Nav } from '@govtechsg/sgds-react';
 import { Button } from '@/components/ui/button';
-import { Activity } from 'lucide-react';
+import { Toaster } from '@/components/ui/sonner';
+import { Activity, Moon, Search, Settings, Sun, SunMoon, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { usePreferencesSync } from '@/features/preferences/usePreferencesSync';
 import { AuthMenu } from '@/auth/AuthMenu';
 import { AiWorkChip } from '@components/common/AiWorkChip/AiWorkChip';
@@ -59,11 +60,40 @@ function useBackendReady() {
   return ready;
 }
 
-const THEME_ICONS: Record<ThemeMode, string> = {
-  light: 'bi-sun',
-  dark: 'bi-moon-stars',
-  system: 'bi-circle-half',
+const THEME_ICONS: Record<ThemeMode, LucideIcon> = {
+  light: Sun,
+  dark: Moon,
+  system: SunMoon,
 };
+
+/** A header link: Analyse, Monitor. */
+function NavItem({
+  to,
+  active,
+  icon: Icon,
+  children,
+}: {
+  to: string;
+  active: boolean;
+  icon: LucideIcon;
+  children: string;
+}) {
+  return (
+    <Link
+      to={to}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+        active
+          ? 'bg-accent text-foreground'
+          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+      )}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
 
 const THEME_LABELS: Record<ThemeMode, string> = {
   light: 'Light mode — click for dark',
@@ -98,18 +128,21 @@ export const MainLayout = () => {
   const isDark = useResolvedDark(themeMode);
   const location = useLocation();
   const isMonitorActive = location.pathname.startsWith('/monitor');
-  const isSystemActive = location.pathname.startsWith('/settings') || location.pathname.startsWith('/system');
+  const isSystemActive =
+    location.pathname.startsWith('/settings') || location.pathname.startsWith('/system');
   // Pages with a section rail (a capture's analysis, a monitored network) run edge to edge: the
   // rail sits flush against the window's left side, under the header.
   const isFlush =
-    /^\/(analysis|monitor)\/[^/]+/.test(location.pathname) || location.pathname.startsWith('/settings');
+    /^\/(analysis|monitor)\/[^/]+/.test(location.pathname) ||
+    location.pathname.startsWith('/settings');
 
   // The header's height, so a sticky rail can sit right under it whatever the header wraps to.
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = headerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const set = () => document.documentElement.style.setProperty('--tp-header-h', `${el.offsetHeight}px`);
+    const set = () =>
+      document.documentElement.style.setProperty('--tp-header-h', `${el.offsetHeight}px`);
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
@@ -129,74 +162,83 @@ export const MainLayout = () => {
         <Outlet />
       </Fragment>
     ) : (
-      <div className="d-flex flex-column align-items-center justify-content-center gap-3 py-5 text-muted">
+      <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
         <Spinner animation="border" className="text-primary" />
         <div className="text-center">
-          <p className="mb-1 fw-semibold">Backend is starting up…</p>
+          <p className="mb-1 font-semibold">Backend is starting up…</p>
           <small>This may take up to a minute on first launch.</small>
         </div>
       </div>
     );
 
   const isAnalyseActive = !isMonitorActive && !isSystemActive;
+  const ThemeIcon = THEME_ICONS[themeMode];
 
   return (
     <div className="main-layout">
       <header className="main-header" ref={headerRef}>
-        <Navbar expand="lg" hasBorderBottom className="main-navbar">
-          <Container fluid className="main-navbar-inner">
-            <Navbar.Brand as={Link} to="/" className="main-brand">
-              <Activity size={22} className="text-primary" aria-hidden="true" />
-              <span>TracePcap</span>
-            </Navbar.Brand>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
+          <Link
+            to="/"
+            className="main-brand flex items-center gap-2 text-lg font-bold text-foreground no-underline"
+          >
+            <Activity size={22} className="text-primary" aria-hidden="true" />
+            <span>TracePcap</span>
+          </Link>
 
-            <Navbar.Toggle />
-            <Navbar.Collapse className="align-items-center">
-              <Nav className="me-auto">
-                <Nav.Link as={Link} to="/" active={isAnalyseActive}>
-                  <i className="bi bi-search me-1"></i>Analyse
-                </Nav.Link>
-                <Nav.Link as={Link} to="/monitor" active={isMonitorActive}>
-                  <i className="bi bi-activity me-1"></i>Monitor
-                </Nav.Link>
-              </Nav>
+          <nav aria-label="Main" className="flex items-center gap-1">
+            <NavItem to="/" active={isAnalyseActive} icon={Search}>
+              Analyse
+            </NavItem>
+            <NavItem to="/monitor" active={isMonitorActive} icon={Activity}>
+              Monitor
+            </NavItem>
+          </nav>
 
-              <div className="d-flex align-items-center gap-2 ms-auto">
-                {/* Shown only while the model has background work: why something is waiting. */}
-                {backendReady === true && <AiWorkChip />}
-                <Button variant="outline" type="button" size="sm" onClick={cycleTheme} aria-label={THEME_LABELS[themeMode]} title={THEME_LABELS[themeMode]}>
-                  <i className={`bi ${THEME_ICONS[themeMode]}`}></i>
-                </Button>
-                {/* Settings: a page (your own, and the install's), opened from the gear on the right. */}
-                <Link
-                  to="/settings"
-                  className={`btn btn-sm ${isSystemActive ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                  aria-label="Settings"
-                  title="Settings"
-                  aria-current={isSystemActive ? 'page' : undefined}
-                >
-                  <i className="bi bi-gear" aria-hidden="true"></i>
-                </Link>
-                {env.AUTH_ENABLED && <AuthMenu />}
-              </div>
-            </Navbar.Collapse>
-          </Container>
-        </Navbar>
+          <div className="ml-auto flex items-center gap-2">
+            {/* Shown only while the model has background work: why something is waiting. */}
+            {backendReady === true && <AiWorkChip />}
+            <Button
+              variant="outline"
+              type="button"
+              size="icon-sm"
+              onClick={cycleTheme}
+              aria-label={THEME_LABELS[themeMode]}
+              title={THEME_LABELS[themeMode]}
+            >
+              <ThemeIcon aria-hidden="true" />
+            </Button>
+            {/* Settings: a page (your own, and the install's), opened from the gear on the right. */}
+            <Button asChild variant={isSystemActive ? 'secondary' : 'outline'} size="icon-sm">
+              <Link
+                to="/settings"
+                aria-label="Settings"
+                title="Settings"
+                aria-current={isSystemActive ? 'page' : undefined}
+              >
+                <Settings aria-hidden="true" />
+              </Link>
+            </Button>
+            {env.AUTH_ENABLED && <AuthMenu />}
+          </div>
+        </div>
       </header>
       <main className={`main-content${isFlush ? ' main-content-flush' : ''}`}>{mainContent}</main>
+      {/* Notes that background work finished (AiWorkChip), at the bottom right. */}
+      <Toaster position="bottom-right" closeButton />
       <footer className="main-footer mt-auto">
-        <Container fluid className="main-navbar-inner d-flex justify-content-between flex-wrap gap-2 text-muted">
+        <div className="flex flex-wrap justify-between gap-2 px-6">
           <span>TracePcap · network traffic analysis</span>
           <span className="opacity-75">
             {/* AGPL section 13: a modified copy run as a service must offer its source. Set
                 VITE_SOURCE_URL to your fork when you deploy one. */}
-            <a href={SOURCE_URL} className="text-muted" target="_blank" rel="noreferrer">
+            <a href={SOURCE_URL} className="text-muted-foreground" target="_blank" rel="noreferrer">
               Source (AGPL-3.0)
             </a>
             {' · '}
             {__APP_VERSION__}
           </span>
-        </Container>
+        </div>
       </footer>
     </div>
   );

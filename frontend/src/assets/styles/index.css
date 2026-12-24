@@ -216,26 +216,6 @@ body {
   z-index: 100;
 }
 
-/* The header runs full width, one slim row, its edge lined up with the rail and the page. */
-.main-navbar {
-  padding-top: 0.5rem !important;
-  padding-bottom: 0.5rem !important;
-}
-.main-navbar-inner {
-  padding-left: 24px !important;
-  padding-right: 24px !important;
-}
-.main-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: 28px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: inherit !important;
-  text-decoration: none;
-}
-
 .main-content {
   flex: 1;
   padding: 2rem;
@@ -494,4 +474,16 @@ html {
 [aria-invalid='true'] ~ .field-feedback,
 :has(> [aria-invalid='true']) ~ .field-feedback {
   display: block;
+}
+
+/* A small popover's card (inside EscapableOverlayTrigger's PopoverContent): a bold title row and a body. */
+.popover-card-title {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.popover-card-body {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
 }

@@ -43,7 +43,9 @@ export function ChangeList({
   const sorted = useMemo(
     () =>
       [...events].sort(
-        (a, b) => (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) || b.detectedAt.localeCompare(a.detectedAt)
+        (a, b) =>
+          (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) ||
+          b.detectedAt.localeCompare(a.detectedAt)
       ),
     [events]
   );
@@ -89,10 +91,15 @@ export function ChangeList({
             })}
           </div>
           {kinds.length > 1 && (
-            <NativeSelect size="sm" aria-label="Kind of change" value={kind} onChange={e => {
+            <NativeSelect
+              size="sm"
+              aria-label="Kind of change"
+              value={kind}
+              onChange={e => {
                 setKind(e.target.value);
                 reset();
-              }}>
+              }}
+            >
               <option value="ALL">Every kind</option>
               {kinds.map(k => (
                 <option key={k} value={k}>
@@ -102,28 +109,53 @@ export function ChangeList({
             </NativeSelect>
           )}
           {reviewFilter && (
-            <NativeSelect size="sm" aria-label="Reviewed" value={reviewed} onChange={e => {
+            <NativeSelect
+              size="sm"
+              aria-label="Reviewed"
+              value={reviewed}
+              onChange={e => {
                 setReviewed(e.target.value as typeof reviewed);
                 reset();
-              }}>
+              }}
+            >
               <option value="ALL">Reviewed or not</option>
               <option value="UNREVIEWED">Unreviewed</option>
               <option value="REVIEWED">Reviewed</option>
             </NativeSelect>
           )}
-          <Input type="search" placeholder="Search: MAC, address, app…" aria-label="Search changes" value={query} onChange={e => {
+          <Input
+            type="search"
+            placeholder="Search: MAC, address, app…"
+            aria-label="Search changes"
+            value={query}
+            onChange={e => {
               setQuery(e.target.value);
               reset();
-            }} className="h-8 text-sm" />
+            }}
+            className="h-8 text-sm"
+          />
         </div>
       )}
       {slice.map(e => (
-        <ChangeEventBadge key={e.id} event={e} snapshots={snapshots} onPatch={onPatch} compact={compact} />
+        <ChangeEventBadge
+          key={e.id}
+          event={e}
+          snapshots={snapshots}
+          onPatch={onPatch}
+          compact={compact}
+        />
       ))}
       {shown.length === 0 && <p className="change-list-empty">No changes match.</p>}
       {pages > 1 && (
         <div className="change-list-pages">
-          <Pagination currentPage={current} totalPages={pages} totalItems={shown.length} pageSize={pageSize} onPageChange={setPage} compact />
+          <Pagination
+            currentPage={current}
+            totalPages={pages}
+            totalItems={shown.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            compact
+          />
         </div>
       )}
     </div>

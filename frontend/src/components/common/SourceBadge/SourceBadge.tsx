@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { Popover } from '@govtechsg/sgds-react';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 
 export interface SourceInfo {
@@ -32,9 +31,9 @@ export const SourceBadge = ({ source, info }: SourceBadgeProps) => {
       trigger="click"
       placement="top"
       overlay={
-        <Popover id={popoverId} style={{ maxWidth: 280 }}>
-          <Popover.Body className="small">{entry.tooltip}</Popover.Body>
-        </Popover>
+        <div id={popoverId} style={{ maxWidth: 280 }} className="popover-card">
+          <div className="popover-card-body small">{entry.tooltip}</div>
+        </div>
       }
     >
       <button

@@ -5,8 +5,18 @@ import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import type { GraphNode } from '@/features/network/types';
 import type { DeviceType } from '@/types';
-import { deviceTypeColor, deviceTypeIcon, deviceTypeLabel, nodeIdentityKey } from '@/utils/deviceType';
-import { orderedServiceRoles, serviceRoleDetail, serviceRoleIcon, serviceRoleLabel } from '@/utils/serviceRoles';
+import {
+  deviceTypeColor,
+  deviceTypeIcon,
+  deviceTypeLabel,
+  nodeIdentityKey,
+} from '@/utils/deviceType';
+import {
+  orderedServiceRoles,
+  serviceRoleDetail,
+  serviceRoleIcon,
+  serviceRoleLabel,
+} from '@/utils/serviceRoles';
 import { adjudicationService } from '@/features/insights/services/adjudicationService';
 import { HostnameSourceBadge } from '@components/common/HostnameSourceBadge/HostnameSourceBadge';
 import { LoggedInUserSourceBadge } from '@components/common/LoggedInUserSourceBadge/LoggedInUserSourceBadge';
@@ -116,7 +126,10 @@ export function GraphNodeIdentityCard({
           </div>
           {orderedServiceRoles(d.serviceRoles).length > 0 && (
             // What it serves: badges, as on the node's rim; never a second answer to what it is.
-            <div className="d-flex flex-wrap align-items-center gap-1 mt-1 small" data-testid="node-card-services">
+            <div
+              className="d-flex flex-wrap align-items-center gap-1 mt-1 small"
+              data-testid="node-card-services"
+            >
               <span className="text-muted">Serves</span>
               {orderedServiceRoles(d.serviceRoles).map(role => (
                 <Badge key={role} variant="light" className="border fw-normal">
@@ -178,7 +191,10 @@ export function GraphNodeIdentityCard({
                 <span>
                   {d.loggedInUser}
                   {d.loggedInUserRealName && (
-                    <span className="text-muted" data-testid="logged-in-user-real-name"> ({d.loggedInUserRealName})</span>
+                    <span className="text-muted" data-testid="logged-in-user-real-name">
+                      {' '}
+                      ({d.loggedInUserRealName})
+                    </span>
                   )}
                 </span>
                 <LoggedInUserSourceBadge source={d.loggedInUserSource} />
@@ -207,7 +223,13 @@ export function GraphNodeIdentityCard({
           </span>
           <div className="d-flex flex-wrap gap-1">
             {candidates.map(c => (
-              <Button variant="outline" key={c.label} size="sm" disabled={busy || !canOverride.allowed} onClick={() => confirm(c.label)}>
+              <Button
+                variant="outline"
+                key={c.label}
+                size="sm"
+                disabled={busy || !canOverride.allowed}
+                onClick={() => confirm(c.label)}
+              >
                 {deviceTypeLabel(c.label as DeviceType)}
               </Button>
             ))}

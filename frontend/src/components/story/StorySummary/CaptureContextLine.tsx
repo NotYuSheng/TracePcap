@@ -27,7 +27,9 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
       <span>
         <b>{vantage}</b>
         {grade && <span className="story-summary-meta"> · {grade}</span>}
-        {rest.map(r => <span key={r}> · {r}</span>)}
+        {rest.map(r => (
+          <span key={r}> · {r}</span>
+        ))}
       </span>
       <Button variant="link" size="sm" className="p-0 ms-auto" onClick={() => setOpen(true)}>
         Why · change
@@ -42,9 +44,9 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
       >
         <p className="small text-muted">
           Where a capture was taken decides what it can show: traffic between internal hosts never
-          crosses an internet uplink, and a sensor sees only what reaches it. TracePcap infers it from
-          who talks to whom and who opens the connections. If you know better, say so: your answer
-          replaces the inference, and evidence you add counts toward it.
+          crosses an internet uplink, and a sensor sees only what reaches it. TracePcap infers it
+          from who talks to whom and who opens the connections. If you know better, say so: your
+          answer replaces the inference, and evidence you add counts toward it.
         </p>
         {!v.label && v.reason && (
           <p className="small" data-testid="vantage-undetermined">
@@ -76,7 +78,9 @@ export function CaptureContextLine({ fileId, context, onChanged }: Props) {
         <p className="small mb-1">{context.completeness.label}</p>
         {context.completeness.notes.length > 0 && (
           <ul className="small text-muted">
-            {context.completeness.notes.map(n => <li key={n.kind}>{n.text}</li>)}
+            {context.completeness.notes.map(n => (
+              <li key={n.kind}>{n.text}</li>
+            ))}
           </ul>
         )}
 

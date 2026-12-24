@@ -74,7 +74,14 @@ function verdictLine(o: Occupancy): string | null {
  * split an address the evidence didn't (a cloned VM, an off-subnet address), or merge away a split
  * that's wrong (a phone rotating its private MAC). Decisions are kept and audited.
  */
-export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this node', onSelect, onDevices }: Props) {
+export function HostOccupancySection({
+  fileId,
+  ip,
+  focusIdx,
+  focusLabel = 'this node',
+  onSelect,
+  onDevices,
+}: Props) {
   const [data, setData] = useState<HostOccupancy | null>(null);
   const [failed, setFailed] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -124,7 +131,9 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
     <div className="mb-4" data-testid="host-occupancy">
       <h6 className="border-bottom pb-1 mb-2 d-flex align-items-center">
         <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
-          {multiple ? `Devices on this address (${data.occupancies.length})` : 'Devices on this address'}
+          {multiple
+            ? `Devices on this address (${data.occupancies.length})`
+            : 'Devices on this address'}
         </span>
         <button
           type="button"
@@ -148,7 +157,10 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
               <div>
                 <strong>{o.network ? `On ${o.network}` : range(o)}</strong>
                 {focusIdx === o.idx && (
-                  <span className="badge bg-primary-subtle text-primary-emphasis ms-2" data-testid="occupancy-this-node">
+                  <span
+                    className="badge bg-primary-subtle text-primary-emphasis ms-2"
+                    data-testid="occupancy-this-node"
+                  >
                     {focusLabel}
                   </span>
                 )}
@@ -170,14 +182,20 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
                 </div>
               )}
               <div>
-                {o.mac ? <span className="font-monospace">{o.mac}</span> : <span className="text-muted">MAC unknown</span>}
+                {o.mac ? (
+                  <span className="font-monospace">{o.mac}</span>
+                ) : (
+                  <span className="text-muted">MAC unknown</span>
+                )}
                 {o.hostname && <> · {o.hostname}</>}
                 {' · '}
                 {o.conversations} conversation{o.conversations === 1 ? '' : 's'}
               </div>
               {o.startEvidence && (
                 <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                  {o.startSource === 'manual' && <i className="bi bi-person me-1" aria-hidden="true" />}
+                  {o.startSource === 'manual' && (
+                    <i className="bi bi-person me-1" aria-hidden="true" />
+                  )}
                   {o.startEvidence}
                   {o.automatic && data.canEdit && (
                     <button
@@ -202,7 +220,8 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
           {data.networks && data.networks.length > 1 ? (
             <>
               A different machine on each of {data.networks.length} networks that share this range:{' '}
-              {data.networks.join(', ')}. They aren't split by time, since they were on the network at once.
+              {data.networks.join(', ')}. They aren't split by time, since they were on the network
+              at once.
             </>
           ) : (
             'One device for the whole capture.'
@@ -214,7 +233,11 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
       )}
 
       {data.decisions.length > 0 && (
-        <ul className="list-unstyled mb-2" style={{ fontSize: '0.72rem' }} data-testid="occupancy-decisions">
+        <ul
+          className="list-unstyled mb-2"
+          style={{ fontSize: '0.72rem' }}
+          data-testid="occupancy-decisions"
+        >
           {data.decisions.map(d => (
             <li key={d.id} className="text-muted">
               {d.action === 'split' ? 'Split' : 'Merged'} at {fmt(d.at)}
@@ -241,10 +264,15 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
       )}
 
       {data.firstActivity && (
-        <Button variant="outline" size="sm" disabled={!data.canEdit} onClick={() => {
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!data.canEdit}
+          onClick={() => {
             setActionError(null);
             setSplitOpen(true);
-          }}>
+          }}
+        >
           <i className="bi bi-scissors me-1" aria-hidden="true" />
           Split by time…
         </Button>
@@ -260,7 +288,11 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
         data={data}
         onHide={() => setSplitOpen(false)}
         onSubmit={async (at, reason) => {
-          const updated = await occupancyService.decide(fileId, ip, { at, action: 'split', reason });
+          const updated = await occupancyService.decide(fileId, ip, {
+            at,
+            action: 'split',
+            reason,
+          });
           setData(updated);
           onDevices?.(updated.occupancies.length);
           setSplitOpen(false);
@@ -282,29 +314,37 @@ export function HostOccupancySection({ fileId, ip, focusIdx, focusLabel = 'this 
         }}
       />
 
-      <Dialog open={infoOpen} onOpenChange={(open) => { if (!open) setInfoOpen(false); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle style={{ fontSize: '1rem' }}>Devices on an address</DialogTitle>
-        </DialogHeader>
-        <div style={{ fontSize: '0.85rem' }}>
-          <p>
-            An address can pass from one device to another during a capture, for example when DHCP
-            hands a laptop's address to a phone. When ARP or DHCP shows a <strong>different MAC</strong>{' '}
-            taking over the address, it's split into one entry per device, with the evidence.
-          </p>
-          <p>
-            A different TTL or hostname alone doesn't split it, because one machine rebooting into
-            another system looks the same. Those, and long silences, are offered as suggestions when you
-            split by hand.
-          </p>
-          <p className="mb-0">
-            <strong>Split by time</strong> when you know it's two devices (a cloned VM, a re-imaged
-            machine). <strong>Not a different device?</strong> merges a split that's wrong, such as a
-            phone rotating its private MAC. Both are kept with your reason, recorded in the audit log,
-            and can be undone.
-          </p>
-        </div>
-      </DialogContent></Dialog>
+      <Dialog
+        open={infoOpen}
+        onOpenChange={open => {
+          if (!open) setInfoOpen(false);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle style={{ fontSize: '1rem' }}>Devices on an address</DialogTitle>
+          </DialogHeader>
+          <div style={{ fontSize: '0.85rem' }}>
+            <p>
+              An address can pass from one device to another during a capture, for example when DHCP
+              hands a laptop's address to a phone. When ARP or DHCP shows a{' '}
+              <strong>different MAC</strong> taking over the address, it's split into one entry per
+              device, with the evidence.
+            </p>
+            <p>
+              A different TTL or hostname alone doesn't split it, because one machine rebooting into
+              another system looks the same. Those, and long silences, are offered as suggestions
+              when you split by hand.
+            </p>
+            <p className="mb-0">
+              <strong>Split by time</strong> when you know it's two devices (a cloned VM, a
+              re-imaged machine). <strong>Not a different device?</strong> merges a split that's
+              wrong, such as a phone rotating its private MAC. Both are kept with your reason,
+              recorded in the audit log, and can be undone.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -373,25 +413,57 @@ function SplitModal({
         <div className="mb-3">
           <Label className="small text-muted mb-1">Where</Label>
           {data.suggestions.map(s => (
-            <Check key={s.key} type="radio" id={`split-${s.key}`} name="split-at" checked={choice === s.key} onChange={() => setChoice(s.key)} label={
+            <Check
+              key={s.key}
+              type="radio"
+              id={`split-${s.key}`}
+              name="split-at"
+              checked={choice === s.key}
+              onChange={() => setChoice(s.key)}
+              label={
                 <>
                   {fmt(s.at)} <span className="text-muted">· {s.description}</span>
                 </>
-              } />
+              }
+            />
           ))}
-          <Check type="radio" id="split-custom" name="split-at" checked={choice === 'custom'} onChange={() => setChoice('custom')} label={data.suggestions.length ? 'Another time' : 'At'} />
+          <Check
+            type="radio"
+            id="split-custom"
+            name="split-at"
+            checked={choice === 'custom'}
+            onChange={() => setChoice('custom')}
+            label={data.suggestions.length ? 'Another time' : 'At'}
+          />
           {choice === 'custom' && (
-            <Input type="datetime-local" step={1} aria-label="Split time" className="mt-1" value={custom} min={toInputValue(data.firstActivity)} max={toInputValue(data.lastActivity)} onChange={e => setCustom(e.target.value)} />
+            <Input
+              type="datetime-local"
+              step={1}
+              aria-label="Split time"
+              className="mt-1"
+              value={custom}
+              min={toInputValue(data.firstActivity)}
+              max={toInputValue(data.lastActivity)}
+              onChange={e => setCustom(e.target.value)}
+            />
           )}
           <p className="mt-1 block text-xs text-muted-foreground text-muted">
-            Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}.
+            Activity on this address runs from {fmt(data.firstActivity)} to {fmt(data.lastActivity)}
+            .
           </p>
         </div>
         <div>
           <Label htmlFor="split-reason" className="small text-muted mb-1">
             Why (kept with the split)
           </Label>
-          <Textarea id="split-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. two VMs cloned from one image" />
+          <Textarea
+            id="split-reason"
+            rows={2}
+            maxLength={1000}
+            value={reason}
+            onChange={e => setReason(e.target.value)}
+            placeholder="e.g. two VMs cloned from one image"
+          />
         </div>
         {error && (
           <Alert variant="danger" className="py-1 small mt-3 mb-0">
@@ -456,13 +528,20 @@ function MergeModal({
           {target?.startEvidence && <> The split came from: {target.startEvidence}.</>}
         </p>
         <p>
-          Labels, roles and evidence on the later device move to the joined one. If it already has its
-          own, the later device's are kept aside. Undoing the merge moves them back.
+          Labels, roles and evidence on the later device move to the joined one. If it already has
+          its own, the later device's are kept aside. Undoing the merge moves them back.
         </p>
         <Label htmlFor="merge-reason" className="small text-muted mb-1">
           Why (kept with the merge)
         </Label>
-        <Textarea id="merge-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. the same phone, rotating its private MAC" />
+        <Textarea
+          id="merge-reason"
+          rows={2}
+          maxLength={1000}
+          value={reason}
+          onChange={e => setReason(e.target.value)}
+          placeholder="e.g. the same phone, rotating its private MAC"
+        />
         {error && (
           <Alert variant="danger" className="py-1 small mt-3 mb-0">
             {error}

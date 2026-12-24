@@ -45,7 +45,12 @@ export function SnapshotMap({
   // The gone device being hovered in the list: drawn and ringed on the map.
   const [hoverGone, setHoverGone] = useState<string | null>(null);
   // In this network, so its own detection rules' matches show too (#925 phase 3).
-  const { nodes, edges, loading, hiddenNodesList } = useNetworkData(snapshot.fileId, undefined, undefined, networkId);
+  const { nodes, edges, loading, hiddenNodesList } = useNetworkData(
+    snapshot.fileId,
+    undefined,
+    undefined,
+    networkId
+  );
 
   const playback = useMapPlayback(snapshot.fileId, nodes, edges, { controls });
   // The capture before, to find the local devices this one no longer has (the backend records no
@@ -77,17 +82,30 @@ export function SnapshotMap({
   // Faded through the time axis's "not seen" styling, merged with whatever the play bar is showing.
   const activeInWindow = useMemo(() => {
     if (drawn.length === 0) return playback.activeInWindow;
-    const already = playback.activeInWindow && 'faintNodeIds' in playback.activeInWindow ? playback.activeInWindow.faintNodeIds : undefined;
+    const already =
+      playback.activeInWindow && 'faintNodeIds' in playback.activeInWindow
+        ? playback.activeInWindow.faintNodeIds
+        : undefined;
     const faint = new Set([...(already ?? []), ...drawn.map(n => n.id)]);
     if (playback.activeInWindow) return { ...playback.activeInWindow, faintNodeIds: faint };
-    return { nodeIds: new Set(shownNodes.map(n => n.id)), edgeIds: new Set(edges.map(e => e.id)), faintNodeIds: faint };
+    return {
+      nodeIds: new Set(shownNodes.map(n => n.id)),
+      edgeIds: new Set(edges.map(e => e.id)),
+      faintNodeIds: faint,
+    };
   }, [drawn, playback.activeInWindow, shownNodes, edges]);
-  const changeHighlights = useMemo(() => buildHighlightMap(changeEvents, snapshot.id), [changeEvents, snapshot.id]);
+  const changeHighlights = useMemo(
+    () => buildHighlightMap(changeEvents, snapshot.id),
+    [changeEvents, snapshot.id]
+  );
   const hovered = goneNodes.find(n => n.id === hoverGone);
   const highlighted = useMemo(() => {
     if (!hovered) return changeHighlights;
     const m = new Map(changeHighlights);
-    m.set(hovered.label ?? hovered.data.ip, { color: '#5925dc', label: 'Gone since the capture before' });
+    m.set(hovered.label ?? hovered.data.ip, {
+      color: '#5925dc',
+      label: 'Gone since the capture before',
+    });
     return m;
   }, [changeHighlights, hovered]);
   const legend = useMemo(() => {
@@ -123,18 +141,30 @@ export function SnapshotMap({
         <div className="snapshot-map-legend">
           {legend.map(([label, color]) => (
             <span key={label}>
-              <span className="snapshot-map-dot" style={{ borderColor: color }} aria-hidden="true" />
+              <span
+                className="snapshot-map-dot"
+                style={{ borderColor: color }}
+                aria-hidden="true"
+              />
               {label}
             </span>
           ))}
           {gone.length > 0 && (
             <span>
               <span className="snapshot-map-dot snapshot-map-dot-gone" aria-hidden="true" />
-              {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'} gone since the capture before
+              {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'} gone since
+              the capture before
             </span>
           )}
           {gone.length > 0 && (
-            <Check id={`ghosts-${snapshot.id}`} type="switch" className="snapshot-map-ghosts" label="Show them on the map, faded" checked={ghosts} onChange={e => setGhosts(e.target.checked)} />
+            <Check
+              id={`ghosts-${snapshot.id}`}
+              type="switch"
+              className="snapshot-map-ghosts"
+              label="Show them on the map, faded"
+              checked={ghosts}
+              onChange={e => setGhosts(e.target.checked)}
+            />
           )}
         </div>
       )}
@@ -152,7 +182,9 @@ export function SnapshotMap({
                 onBlur={() => setHoverGone(h => (h === g.id ? null : h))}
               >
                 <span className="font-monospace">{g.data.ip}</span>
-                {g.data.mac && <span className="snapshot-map-gone-mac font-monospace">{g.data.mac}</span>}
+                {g.data.mac && (
+                  <span className="snapshot-map-gone-mac font-monospace">{g.data.mac}</span>
+                )}
               </button>
             </li>
           ))}

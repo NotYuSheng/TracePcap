@@ -4,7 +4,10 @@ import { formatDateTime } from '@/utils/formatters/time';
 
 import { Alert } from '@components/common/Alert';
 import { useEffect, useRef, useState } from 'react';
-import { AdjudicationPanel, type AdjudicationVerdict } from '@components/common/AdjudicationPanel/AdjudicationPanel';
+import {
+  AdjudicationPanel,
+  type AdjudicationVerdict,
+} from '@components/common/AdjudicationPanel/AdjudicationPanel';
 import {
   AXIS_ORDER,
   AXIS_META,
@@ -14,7 +17,12 @@ import {
 } from '@/features/network/classificationAxes';
 import type { NodeData, NodeType } from '@/features/network/types';
 import { DEVICE_TYPES, deviceTypeLabel } from '@/utils/deviceType';
-import { orderedServiceRoles, serviceRoleDetail, serviceRoleIcon, serviceRoleLabel } from '@/utils/serviceRoles';
+import {
+  orderedServiceRoles,
+  serviceRoleDetail,
+  serviceRoleIcon,
+  serviceRoleLabel,
+} from '@/utils/serviceRoles';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { DeviceType, HostIdentityEvidence, OsGuess } from '@/types';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -51,11 +59,13 @@ function countryFlag(code: string): string {
 const GEO_SOURCE_LABEL: Record<string, { label: string; title: string }> = {
   ipinfo: {
     label: 'ipinfo.io',
-    title: 'Resolved online via the ipinfo.io API, which this install has opted in to (cached locally). Includes ASN/org.',
+    title:
+      'Resolved online via the ipinfo.io API, which this install has opted in to (cached locally). Includes ASN/org.',
   },
   mmdb: {
     label: 'Offline DB',
-    title: 'Resolved from the bundled DB-IP Lite database, the default (nothing leaves this machine). Accuracy may be lower, especially for cloud IPs.',
+    title:
+      'Resolved from the bundled DB-IP Lite database, the default (nothing leaves this machine). Accuracy may be lower, especially for cloud IPs.',
   },
 };
 /**
@@ -71,7 +81,9 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
 
   const heading = (
     <h6 className="border-bottom pb-1 mb-2">
-      <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>Geolocation</span>
+      <span className="text-muted fw-normal" style={{ fontSize: '0.8rem' }}>
+        Geolocation
+      </span>
     </h6>
   );
 
@@ -104,7 +116,10 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
           {src && (
             <span
               className="badge ms-2 align-middle"
-              style={{ backgroundColor: ev.geoSource === 'ipinfo' ? '#198754' : '#6c757d', fontSize: '0.65rem' }}
+              style={{
+                backgroundColor: ev.geoSource === 'ipinfo' ? '#198754' : '#6c757d',
+                fontSize: '0.65rem',
+              }}
               title={src.title}
             >
               {src.label}
@@ -125,7 +140,8 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
         )}
       </dl>
       <p className="text-muted fst-italic mt-1 mb-0" style={{ fontSize: '0.68rem' }}>
-        Inferred from a geo database — the address range’s registration, not the device’s true location.
+        Inferred from a geo database — the address range’s registration, not the device’s true
+        location.
       </p>
     </div>
   );
@@ -148,8 +164,7 @@ function toNodeData(ev: HostIdentityEvidence): NodeData {
     conversationCount: ev.conversationCount,
     peerCount: ev.peerCount,
     nodeType: nodeTypeFromServiceRoles(ev.serviceRoles),
-    deviceType:
-      ev.basis === 'HUMAN' ? undefined : (ev.primaryLabel as DeviceType | undefined),
+    deviceType: ev.basis === 'HUMAN' ? undefined : (ev.primaryLabel as DeviceType | undefined),
     // Fields the axis helpers never read — filled to satisfy the type.
     packetsSent: 0,
     packetsReceived: 0,
@@ -181,7 +196,16 @@ interface Props {
 }
 
 /** Operating systems an analyst can pick for the host-os override (#1487). */
-const OS_LABELS = ['Windows', 'Linux', 'macOS', 'iOS', 'Android', 'FreeBSD', 'Network device OS', 'Embedded / IoT'];
+const OS_LABELS = [
+  'Windows',
+  'Linux',
+  'macOS',
+  'iOS',
+  'Android',
+  'FreeBSD',
+  'Network device OS',
+  'Embedded / IoT',
+];
 
 const osLabel = (g: OsGuess) => (g.flavor ? `${g.name} ${g.flavor}` : g.name);
 
@@ -201,7 +225,11 @@ function osVerdict(guesses: OsGuess[]): AdjudicationVerdict {
       label: osLabel(g),
       source: `${g.side === 'REQUEST' ? 'its SYNs, as a client' : 'its SYN-ACKs, as a server'} (${g.source === 'tracepcap' ? "TracePcap's signatures" : "p0f's older signatures"}${g.fuzzy ? ', quirks ignored' : ''})`,
       score: g.confidence,
-      reasons: [`seen ${g.signature ?? '?'}`, `matched ${g.matched ?? '?'}`, `${g.packets} packet${g.packets === 1 ? '' : 's'}`],
+      reasons: [
+        `seen ${g.signature ?? '?'}`,
+        `matched ${g.matched ?? '?'}`,
+        `${g.packets} packet${g.packets === 1 ? '' : 's'}`,
+      ],
     })),
   };
 }
@@ -226,7 +254,10 @@ export function HostIdentitySection({
 }: Props) {
   // Which device's identity is shown (#918 slice 3). The identity, override and evidence are keyed by
   // the device, so a label set here is that device's, not the whole address's.
-  const [selected, setSelected] = useState<{ idx?: number; key: string }>({ idx: occupancyIdx, key: deviceKey ?? ip });
+  const [selected, setSelected] = useState<{ idx?: number; key: string }>({
+    idx: occupancyIdx,
+    key: deviceKey ?? ip,
+  });
   const [deviceCount, setDeviceCount] = useState(0);
   useEffect(() => {
     setSelected({ idx: occupancyIdx, key: deviceKey ?? ip });
@@ -242,8 +273,15 @@ export function HostIdentitySection({
   const [customRanges, setCustomRanges] = useState<CustomPrivateRange[]>([]);
   useEffect(() => {
     let alive = true;
-    customPrivateRangeService.list().then(r => { if (alive) setCustomRanges(r); }).catch(() => {});
-    return () => { alive = false; };
+    customPrivateRangeService
+      .list()
+      .then(r => {
+        if (alive) setCustomRanges(r);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Guard against a slow response landing after the section has moved to another host.
@@ -289,7 +327,9 @@ export function HostIdentitySection({
     );
   }
   if (error || !evidence) {
-    return <p className="mb-4 text-muted small fst-italic">{error ?? 'No classification available.'}</p>;
+    return (
+      <p className="mb-4 text-muted small fst-italic">{error ?? 'No classification available.'}</p>
+    );
   }
 
   const nodeData = toNodeData(evidence);
@@ -325,11 +365,12 @@ export function HostIdentitySection({
         <>
           <Alert variant="info" className="py-2 small mb-2" data-testid="host-one-device">
             <i className="bi bi-phone me-1" aria-hidden="true" />
-            More than one device used {ip} in this capture, in turn or on networks that share its range
-            {fromGraphNode ? ', so the graph shows each one as its own node' : ''}. The identity, label
-            and evidence below are for the device marked{' '}
-            <strong>{isThisNode ? 'this node' : 'showing'}</strong>, classified from its own traffic.
-            Use <strong>Show this device</strong> to look at another.
+            More than one device used {ip} in this capture, in turn or on networks that share its
+            range
+            {fromGraphNode ? ', so the graph shows each one as its own node' : ''}. The identity,
+            label and evidence below are for the device marked{' '}
+            <strong>{isThisNode ? 'this node' : 'showing'}</strong>, classified from its own
+            traffic. Use <strong>Show this device</strong> to look at another.
           </Alert>
           {devices}
         </>
@@ -353,7 +394,10 @@ export function HostIdentitySection({
       />
       {/* What it serves (#499): badges beside the verdict, never a competing answer to "what is it". */}
       {orderedServiceRoles(evidence.serviceRoles).length > 0 && (
-        <div className="d-flex flex-wrap align-items-center gap-1 small mb-3" data-testid="host-services">
+        <div
+          className="d-flex flex-wrap align-items-center gap-1 small mb-3"
+          data-testid="host-services"
+        >
           <span className="text-muted me-1">Serves</span>
           {orderedServiceRoles(evidence.serviceRoles).map(role => (
             <Badge key={role} variant="light" className="border fw-normal">
@@ -381,7 +425,13 @@ export function HostIdentitySection({
         <Alert variant="warning" className="py-2 small mb-3" data-testid="host-os-tool">
           <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
           Its handshakes look like a tool, not an operating system:{' '}
-          <strong>{(evidence.osGuesses ?? []).filter(g => g.osClass === '!').map(osLabel).join(', ')}</strong>.
+          <strong>
+            {(evidence.osGuesses ?? [])
+              .filter(g => g.osClass === '!')
+              .map(osLabel)
+              .join(', ')}
+          </strong>
+          .
         </Alert>
       )}
 
@@ -398,14 +448,19 @@ export function HostIdentitySection({
           Device type changed by Re-apply on {formatDateTime(evidence.reclassified.at)}
           {evidence.reclassified.by && <> ({evidence.reclassified.by})</>}: it was{' '}
           <strong>{deviceTypeLabel(evidence.reclassified.from as DeviceType)}</strong>
-          {evidence.reclassified.rules && <>, until rule {evidence.reclassified.rules} changed its vote</>}.
+          {evidence.reclassified.rules && (
+            <>, until rule {evidence.reclassified.rules} changed its vote</>
+          )}
+          .
         </Alert>
       )}
       {evidence.identityWarning && (
         <Alert variant="warning" className="py-2 small mb-3" data-testid="host-identity-warning">
           <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
           {evidence.identityWarning}
-          {evidence.ttls && evidence.ttls.length > 1 && <> TTLs seen: {evidence.ttls.join(', ')}.</>}
+          {evidence.ttls && evidence.ttls.length > 1 && (
+            <> TTLs seen: {evidence.ttls.join(', ')}.</>
+          )}
         </Alert>
       )}
 
@@ -456,7 +511,9 @@ export function HostIdentitySection({
                   }
                 }}
               >
-                <span className="text-muted" style={{ minWidth: '100px' }}>{meta.label}</span>
+                <span className="text-muted" style={{ minWidth: '100px' }}>
+                  {meta.label}
+                </span>
                 {facts.length > 0 ? (
                   // Plain spans in a flex column, not a <ul>: this sits inside a role="button"
                   // element, where list semantics are an invalid content model and confuse the
@@ -469,10 +526,16 @@ export function HostIdentitySection({
                 ) : (
                   <span className="text-muted fst-italic flex-grow-1">Nothing observed</span>
                 )}
-                <i className={`bi text-muted ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
+                <i
+                  className={`bi text-muted ${expanded ? 'bi-chevron-up' : 'bi-chevron-down'}`}
+                  aria-hidden="true"
+                />
               </div>
               {expanded && (
-                <div className="mt-2 ms-2 ps-2 border-start text-muted" style={{ fontSize: '0.72rem' }}>
+                <div
+                  className="mt-2 ms-2 ps-2 border-start text-muted"
+                  style={{ fontSize: '0.72rem' }}
+                >
                   {meta.derivation}
                 </div>
               )}
@@ -482,7 +545,7 @@ export function HostIdentitySection({
         {(() => {
           const humanVerdict = evidence.basis === 'HUMAN';
           const { conflict, detail } = detectAxisConflict(
-            humanVerdict ? { ...nodeData, deviceType: undefined } : nodeData,
+            humanVerdict ? { ...nodeData, deviceType: undefined } : nodeData
           );
           return conflict ? (
             <div
@@ -491,8 +554,8 @@ export function HostIdentitySection({
             >
               <i className="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true" />
               <span>
-                <strong>Evidence conflicts.</strong> {detail} Worth a look — if the service
-                evidence is right, correct Identity with <em>“I disagree”</em>.
+                <strong>Evidence conflicts.</strong> {detail} Worth a look — if the service evidence
+                is right, correct Identity with <em>“I disagree”</em>.
               </span>
             </div>
           ) : null;
@@ -503,25 +566,32 @@ export function HostIdentitySection({
       <GeoBlock ev={evidence} isPrivate={isPrivateIp(ip, customRanges)} />
 
       {/* Explainer modal — how Identity and the evidence axes relate (#499). */}
-      <Dialog open={evidenceInfoOpen} onOpenChange={(open) => { if (!open) setEvidenceInfoOpen(false); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle style={{ fontSize: '1rem' }}>How this host is classified</DialogTitle>
-        </DialogHeader>
-        <div style={{ fontSize: '0.85rem' }}>
-          <p>
-            <strong>Identity</strong> is the one answer to “what is this host?” — the adjudicated
-            verdict. Its confidence and the per-candidate score breakdown live in the Identity panel’s
-            “Why”.
-          </p>
-          <p className="mb-0">
-            The <strong>evidence axes</strong> in this panel are the independent measured facts the
-            verdict weighed — <em>Hardware</em> (physical fingerprint), <em>Ports / Service</em> (what it did
-            on the wire), and <em>Behaviour</em> (who opened the connections). They carry facts only;
-            the scores belong to Identity. Disagree with the verdict? Use “I disagree” to set it, or
-            add evidence to feed the vote.
-          </p>
-        </div>
-      </DialogContent></Dialog>
+      <Dialog
+        open={evidenceInfoOpen}
+        onOpenChange={open => {
+          if (!open) setEvidenceInfoOpen(false);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle style={{ fontSize: '1rem' }}>How this host is classified</DialogTitle>
+          </DialogHeader>
+          <div style={{ fontSize: '0.85rem' }}>
+            <p>
+              <strong>Identity</strong> is the one answer to “what is this host?” — the adjudicated
+              verdict. Its confidence and the per-candidate score breakdown live in the Identity
+              panel’s “Why”.
+            </p>
+            <p className="mb-0">
+              The <strong>evidence axes</strong> in this panel are the independent measured facts
+              the verdict weighed — <em>Hardware</em> (physical fingerprint),{' '}
+              <em>Ports / Service</em> (what it did on the wire), and <em>Behaviour</em> (who opened
+              the connections). They carry facts only; the scores belong to Identity. Disagree with
+              the verdict? Use “I disagree” to set it, or add evidence to feed the vote.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

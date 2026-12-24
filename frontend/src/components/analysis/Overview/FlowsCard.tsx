@@ -44,7 +44,9 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
     [byOrg]
   );
   if (!byOrg || edges.length === 0) return null;
-  const protocolOf = new Map(top.map(e => [`${e.sourceId}→${e.targetId}`, e.dominantProtocol ?? '']));
+  const protocolOf = new Map(
+    top.map(e => [`${e.sourceId}→${e.targetId}`, e.dominantProtocol ?? ''])
+  );
   const shownBytes = top.reduce((s, e) => s + e.totalBytes, 0);
   const legend = [...new Set(top.map(e => e.dominantProtocol).filter(Boolean))] as string[];
   const xl = COL;
@@ -77,11 +79,18 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
         width="100%"
         role="img"
         aria-label={top
-          .map(e => `${names.get(e.sourceId)} to ${names.get(e.targetId)}: ${formatBytes(e.totalBytes)}`)
+          .map(
+            e =>
+              `${names.get(e.sourceId)} to ${names.get(e.targetId)}: ${formatBytes(e.totalBytes)}`
+          )
           .join('; ')}
       >
-        <text x={xl + NODE_W / 2} y={11} textAnchor="middle" className="ov-flows-col">FROM</text>
-        <text x={xr + NODE_W / 2} y={11} textAnchor="middle" className="ov-flows-col">TO</text>
+        <text x={xl + NODE_W / 2} y={11} textAnchor="middle" className="ov-flows-col">
+          FROM
+        </text>
+        <text x={xr + NODE_W / 2} y={11} textAnchor="middle" className="ov-flows-col">
+          TO
+        </text>
         {layout.bands.map(b => (
           <path
             key={`${b.from}→${b.to}`}
@@ -94,15 +103,34 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
         ))}
         {layout.left.map(n => (
           <g key={`l-${n.id}`}>
-            <rect x={xl} y={n.y} width={NODE_W} height={Math.max(2, n.h)} rx={2} className="ov-flow-node" />
-            <text x={xl - 7} y={n.y + Math.max(2, n.h) / 2 + 4} textAnchor="end" className="ov-flows-name">
+            <rect
+              x={xl}
+              y={n.y}
+              width={NODE_W}
+              height={Math.max(2, n.h)}
+              rx={2}
+              className="ov-flow-node"
+            />
+            <text
+              x={xl - 7}
+              y={n.y + Math.max(2, n.h) / 2 + 4}
+              textAnchor="end"
+              className="ov-flows-name"
+            >
               {clip(names.get(n.id) ?? n.id, 30)}
             </text>
           </g>
         ))}
         {layout.right.map(n => (
           <g key={`r-${n.id}`}>
-            <rect x={xr} y={n.y} width={NODE_W} height={Math.max(2, n.h)} rx={2} className="ov-flow-node" />
+            <rect
+              x={xr}
+              y={n.y}
+              width={NODE_W}
+              height={Math.max(2, n.h)}
+              rx={2}
+              className="ov-flow-node"
+            />
             <text x={xr + NODE_W + 7} y={n.y + Math.max(2, n.h) / 2 + 4} className="ov-flows-name">
               {clip(names.get(n.id) ?? n.id, 30)}
             </text>
@@ -129,8 +157,12 @@ export function FlowsCard({ byOrg }: { byOrg: ClusterGraphResponse | null }) {
             <tr>
               <th scope="col">From</th>
               <th scope="col">To</th>
-              <th scope="col" className="text-end">Traffic</th>
-              <th scope="col" className="text-end">Conv.</th>
+              <th scope="col" className="text-end">
+                Traffic
+              </th>
+              <th scope="col" className="text-end">
+                Conv.
+              </th>
             </tr>
           </thead>
           <tbody>

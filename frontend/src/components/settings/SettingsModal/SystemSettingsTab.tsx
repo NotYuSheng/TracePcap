@@ -19,7 +19,7 @@ const GROUPS: { key: SystemSetting['group']; title: string; blurb: string }[] = 
     key: 'LLM',
     title: 'LLM',
     blurb:
-      'The server Story and Insights send captures\' details to. Changes apply to the next call; test them first.',
+      "The server Story and Insights send captures' details to. Changes apply to the next call; test them first.",
   },
   {
     key: 'MEMORY',
@@ -43,7 +43,13 @@ function shownValue(s: SystemSetting): string {
  * One setting. Greyed out when it can't be changed here; clicking it says why (#915). An editable
  * one offers Change…, which opens a modal.
  */
-function SettingRow({ setting, onEdit }: { setting: SystemSetting; onEdit: (s: SystemSetting) => void }) {
+function SettingRow({
+  setting,
+  onEdit,
+}: {
+  setting: SystemSetting;
+  onEdit: (s: SystemSetting) => void;
+}) {
   const [open, setOpen] = useState(false);
   const detailId = `setting-detail-${setting.key}`;
   return (
@@ -91,7 +97,8 @@ function SettingRow({ setting, onEdit }: { setting: SystemSetting; onEdit: (s: S
             <span className="font-monospace">{setting.key}</span>
             {setting.defaultValue && (
               <>
-                {' '}· default <span className="font-monospace">{setting.defaultValue}</span>
+                {' '}
+                · default <span className="font-monospace">{setting.defaultValue}</span>
               </>
             )}
           </div>
@@ -114,9 +121,12 @@ export function SystemSettingsTab() {
   const [connecting, setConnecting] = useState(false);
   // The URL, key and model change together, in one form; the rest one at a time.
   const edit = (s: SystemSetting) =>
-    (LLM_CONNECTION_KEYS as readonly string[]).includes(s.key) ? setConnecting(true) : setEditing(s);
+    (LLM_CONNECTION_KEYS as readonly string[]).includes(s.key)
+      ? setConnecting(true)
+      : setEditing(s);
   const canConnect =
-    settings?.some(s => (LLM_CONNECTION_KEYS as readonly string[]).includes(s.key) && s.editable) ?? false;
+    settings?.some(s => (LLM_CONNECTION_KEYS as readonly string[]).includes(s.key) && s.editable) ??
+    false;
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -152,11 +162,18 @@ export function SystemSettingsTab() {
     <div>
       <p className="small text-muted">
         These apply to everyone using this install. Most are set when TracePcap is deployed;
-        retention, detection thresholds and the LLM connection can also be changed here, if you
-        have permission. Click any setting to see more.
+        retention, detection thresholds and the LLM connection can also be changed here, if you have
+        permission. Click any setting to see more.
       </p>
       <SuricataRulesetNote className="mb-3" />
-      <Input type="search" className="h-8 text-sm mb-3" placeholder="Search settings…" aria-label="Search settings" value={search} onChange={e => setSearch(e.target.value)} />
+      <Input
+        type="search"
+        className="h-8 text-sm mb-3"
+        placeholder="Search settings…"
+        aria-label="Search settings"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+      />
       {GROUPS.map(g => {
         const rows = filtered.filter(s => s.group === g.key);
         if (rows.length === 0) return null;

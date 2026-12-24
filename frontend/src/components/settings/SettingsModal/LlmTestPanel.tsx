@@ -66,10 +66,18 @@ export function LlmTestPanel({
         <div className="mt-2" role="status" aria-live="polite">
           <p
             className={`small fw-semibold mb-1 ${
-              !result.ok ? 'text-danger' : result.steps.some(s => s.status === 'WARN') ? 'text-warning-emphasis' : 'text-success'
+              !result.ok
+                ? 'text-danger'
+                : result.steps.some(s => s.status === 'WARN')
+                  ? 'text-warning-emphasis'
+                  : 'text-success'
             }`}
           >
-            {!result.ok ? 'Not working.' : result.steps.some(s => s.status === 'WARN') ? 'Connected, with a warning.' : 'Connected.'}{' '}
+            {!result.ok
+              ? 'Not working.'
+              : result.steps.some(s => s.status === 'WARN')
+                ? 'Connected, with a warning.'
+                : 'Connected.'}{' '}
             <span className="fw-normal text-muted">
               {result.model} at <span className="font-monospace">{result.baseUrl}</span>
             </span>
@@ -89,7 +97,14 @@ export function LlmTestPanel({
             <div className="small">
               <span className="text-muted me-1">The server's models:</span>
               {result.models.map(m => (
-                <Button key={m} size="sm" variant={m === result.model ? 'default' : 'outline'} className="me-1 mb-1 py-0" onClick={() => onPickModel(m)} disabled={m === result.model}>
+                <Button
+                  key={m}
+                  size="sm"
+                  variant={m === result.model ? 'default' : 'outline'}
+                  className="me-1 mb-1 py-0"
+                  onClick={() => onPickModel(m)}
+                  disabled={m === result.model}
+                >
                   {m}
                 </Button>
               ))}

@@ -27,7 +27,7 @@ const SWITCH =
  */
 export const Check = forwardRef<HTMLInputElement, CheckProps>(function Check(
   { type = 'checkbox', label, inline, isInvalid, className, ...input },
-  ref,
+  ref
 ) {
   const control = (
     <input
@@ -46,7 +46,7 @@ export const Check = forwardRef<HTMLInputElement, CheckProps>(function Check(
         'items-center gap-2 text-sm',
         inline ? 'mr-4 inline-flex' : 'flex',
         input.disabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer',
-        className,
+        className
       )}
     >
       {control}

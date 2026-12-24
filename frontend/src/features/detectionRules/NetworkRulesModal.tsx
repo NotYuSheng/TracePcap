@@ -2,7 +2,13 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check } from '@components/common/Check';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { usePermission } from '@/features/me/useMe';
 import { RuleEditorModal } from '@/pages/System/RuleEditorModal';
@@ -112,10 +118,15 @@ export function NetworkRulesModal({
           refreshKey={reload}
         />
         <div className="d-flex mb-2">
-          <Button size="sm" className="ms-auto" disabled={!perm.allowed} onClick={() => {
+          <Button
+            size="sm"
+            className="ms-auto"
+            disabled={!perm.allowed}
+            onClick={() => {
               setEditing(null);
               setShowEditor(true);
-            }}>
+            }}
+          >
             <i className="bi bi-plus me-1" aria-hidden="true" />
             Add rule
           </Button>
@@ -127,11 +138,18 @@ export function NetworkRulesModal({
           <ul className="list-unstyled small mb-0">
             {rules.map(r => (
               <li key={r.id} className="d-flex align-items-center gap-2 border-top py-2">
-                <Check type="switch" id={`net-rule-on-${r.id}`} aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`} checked={r.enabled} disabled={!perm.allowed || busy} onChange={() =>
+                <Check
+                  type="switch"
+                  id={`net-rule-on-${r.id}`}
+                  aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`}
+                  checked={r.enabled}
+                  disabled={!perm.allowed || busy}
+                  onChange={() =>
                     run(() =>
                       detectionRulesService.update(r.id, { ...toInput(r), enabled: !r.enabled })
                     )
-                  } />
+                  }
+                />
                 <span className="me-auto">
                   <span className="font-monospace fw-semibold">{r.name}</span>{' '}
                   <span className="text-muted font-monospace">{describeCriteria(r)}</span>
@@ -139,13 +157,25 @@ export function NetworkRulesModal({
                     {r.updatedBy} · v{r.version}
                   </div>
                 </span>
-                <Button variant="outline" size="sm" aria-label={`${perm.allowed ? 'Edit' : 'View'} ${r.name}`} onClick={() => {
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${perm.allowed ? 'Edit' : 'View'} ${r.name}`}
+                  onClick={() => {
                     setEditing(r);
                     setShowEditor(true);
-                  }}>
+                  }}
+                >
                   <i className={`bi ${perm.allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
                 </Button>
-                <Button variant="outline" size="sm" aria-label={`Delete ${r.name}`} disabled={!perm.allowed || busy} onClick={() => setDeleting(r)} className="text-destructive">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Delete ${r.name}`}
+                  disabled={!perm.allowed || busy}
+                  onClick={() => setDeleting(r)}
+                  className="text-destructive"
+                >
                   <i className="bi bi-trash" aria-hidden="true" />
                 </Button>
               </li>
@@ -164,9 +194,16 @@ export function NetworkRulesModal({
                 const applies = !suppressed.has(g.id);
                 return (
                   <li key={g.id} className="d-flex align-items-center gap-2 border-top py-1">
-                    <Check type="switch" id={`global-here-${g.id}`} aria-label={`${g.name} applies in this network`} checked={applies} disabled={!perm.allowed || busy} onChange={() =>
+                    <Check
+                      type="switch"
+                      id={`global-here-${g.id}`}
+                      aria-label={`${g.name} applies in this network`}
+                      checked={applies}
+                      disabled={!perm.allowed || busy}
+                      onChange={() =>
                         run(() => detectionRulesService.setSuppressed(networkId, g.id, applies))
-                      } />
+                      }
+                    />
                     <span className={applies ? '' : 'text-muted text-decoration-line-through'}>
                       <span className="font-monospace">{g.name}</span>{' '}
                       <span className="text-muted font-monospace">{describeCriteria(g)}</span>
@@ -193,27 +230,38 @@ export function NetworkRulesModal({
         onSaved={() => setReload(n => n + 1)}
       />
 
-      <Dialog open={show && deleting !== null} onOpenChange={(open) => { if (!open) !busy && setDeleting(null); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Delete rule</DialogTitle>
-        </DialogHeader>
-        <div className="small">
-          Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
-          network go with it. The deletion is recorded in the audit log.
-        </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
-            Cancel
-          </Button>
-          <Button variant="destructive" disabled={busy} onClick={async () => {
-              const r = deleting;
-              setDeleting(null);
-              if (r) await run(() => detectionRulesService.remove(r.id));
-            }}>
-            Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
+      <Dialog
+        open={show && deleting !== null}
+        onOpenChange={open => {
+          if (!open) !busy && setDeleting(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete rule</DialogTitle>
+          </DialogHeader>
+          <div className="small">
+            Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
+            network go with it. The deletion is recorded in the audit log.
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                const r = deleting;
+                setDeleting(null);
+                if (r) await run(() => detectionRulesService.remove(r.id));
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

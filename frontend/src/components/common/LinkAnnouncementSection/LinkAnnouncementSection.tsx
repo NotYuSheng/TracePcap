@@ -46,7 +46,13 @@ function AboutButton() {
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="left" overlay={popover}>
-      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About LLDP and CDP">
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted ms-2"
+        style={{ lineHeight: 1 }}
+        aria-label="About LLDP and CDP"
+      >
         <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
       </Button>
     </EscapableOverlayTrigger>
@@ -104,8 +110,8 @@ function Announcement({ a }: { a: LinkAnnouncement }) {
       </dl>
       {a.matchedBy === 'mac' && (
         <p className="small text-muted mb-0">
-          It gave no management address, so it was matched to this host by the MAC it sent from.
-          A switch can send from a port&apos;s MAC rather than its own, so check the match.
+          It gave no management address, so it was matched to this host by the MAC it sent from. A
+          switch can send from a port&apos;s MAC rather than its own, so check the match.
         </p>
       )}
     </div>
@@ -124,9 +130,15 @@ export function LinkAnnouncementSection({ fileId, ip }: Props) {
     let alive = true;
     conversationService
       .getLinkAnnouncements(fileId, ip)
-      .then(items => { if (alive) setRead({ ip, items }); })
-      .catch(() => { if (alive) setRead({ ip, items: [] }); });
-    return () => { alive = false; };
+      .then(items => {
+        if (alive) setRead({ ip, items });
+      })
+      .catch(() => {
+        if (alive) setRead({ ip, items: [] });
+      });
+    return () => {
+      alive = false;
+    };
   }, [fileId, ip]);
 
   const items = read?.ip === ip ? read.items : [];

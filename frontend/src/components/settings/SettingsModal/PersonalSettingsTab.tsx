@@ -38,7 +38,10 @@ export function PersonalSettingsTab() {
   const [showLabels, setShowLabels] = useState(false);
 
   useEffect(() => {
-    preferencesService.get().then(p => setShared(!!p.shared)).catch(() => setShared(null));
+    preferencesService
+      .get()
+      .then(p => setShared(!!p.shared))
+      .catch(() => setShared(null));
   }, []);
 
   return (
@@ -46,17 +49,25 @@ export function PersonalSettingsTab() {
       {shared === true && (
         <Alert variant="info" className="small py-2" data-testid="shared-notice">
           <i className="bi bi-people me-1" aria-hidden="true"></i>
-          Login is off on this install, so these preferences are <strong>shared by everyone</strong>{' '}
+          Login is off on this install, so these preferences are <strong>
+            shared by everyone
+          </strong>{' '}
           using it. A change here changes it for everyone.
         </Alert>
       )}
       {shared === false && (
-        <p className="small text-muted">Saved to your account, so they follow you to any browser.</p>
+        <p className="small text-muted">
+          Saved to your account, so they follow you to any browser.
+        </p>
       )}
 
       <div className="mb-3">
         <Label htmlFor="pref-theme">Theme</Label>
-        <NativeSelect id="pref-theme" value={themeMode} onChange={e => setThemeMode(e.target.value as ThemeMode)}>
+        <NativeSelect
+          id="pref-theme"
+          value={themeMode}
+          onChange={e => setThemeMode(e.target.value as ThemeMode)}
+        >
           {THEMES.map(t => (
             <option key={t.value} value={t.value}>
               {t.label}
@@ -67,7 +78,12 @@ export function PersonalSettingsTab() {
 
       <div className="mb-3">
         <Label htmlFor="pref-time-zone">Show times in</Label>
-        <NativeSelect id="pref-time-zone" value={displayTimeZone} onChange={e => setDisplayTimeZone(e.target.value)} aria-describedby="pref-time-zone-help">
+        <NativeSelect
+          id="pref-time-zone"
+          value={displayTimeZone}
+          onChange={e => setDisplayTimeZone(e.target.value)}
+          aria-describedby="pref-time-zone-help"
+        >
           <option value={BROWSER_ZONE}>This browser's zone ({browserZone})</option>
           <option value="UTC">UTC</option>
           <optgroup label="Another zone">
@@ -78,11 +94,14 @@ export function PersonalSettingsTab() {
             ))}
           </optgroup>
         </NativeSelect>
-        <p id="pref-time-zone-help" className="mt-1 block text-xs text-muted-foreground small text-muted">
+        <p
+          id="pref-time-zone-help"
+          className="mt-1 block text-xs text-muted-foreground small text-muted"
+        >
           Times are stored in UTC; this only changes the clock you read them on, here and in reports
-          and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story text
-          the AI wrote don't change: they say UTC, except in stories written before times were stored
-          in UTC, which used the server's zone.
+          and exports. Now: {formatDateTime(Date.now(), { seconds: false })}. Times inside story
+          text the AI wrote don't change: they say UTC, except in stories written before times were
+          stored in UTC, which used the server's zone.
         </p>
       </div>
 

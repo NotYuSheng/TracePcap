@@ -22,17 +22,38 @@ interface HelpPopoverProps {
  * Click-to-open info "ⓘ" button + popover, used for the per-section help text on
  * the network detail page. Factors out the repeated OverlayTrigger boilerplate.
  */
-export const HelpPopover = ({ id, title, children, maxWidth = 380, buttonTitle, buttonStyle }: HelpPopoverProps) => (
+export const HelpPopover = ({
+  id,
+  title,
+  children,
+  maxWidth = 380,
+  buttonTitle,
+  buttonStyle,
+}: HelpPopoverProps) => (
   <EscapableOverlayTrigger
     trigger="click"
     placement="right"
     overlay={
-      <InfoPopover id={id} kind="Help" title={title} width={maxWidth} docs="features/network-monitor">
+      <InfoPopover
+        id={id}
+        kind="Help"
+        title={title}
+        width={maxWidth}
+        docs="features/network-monitor"
+      >
         {children}
       </InfoPopover>
     }
   >
-    <Button variant="link" type="button" size="sm" className="text-muted p-0 ms-2" style={{ fontSize: '0.85rem', ...buttonStyle }} title={buttonTitle} aria-label={buttonTitle ?? title}>
+    <Button
+      variant="link"
+      type="button"
+      size="sm"
+      className="text-muted p-0 ms-2"
+      style={{ fontSize: '0.85rem', ...buttonStyle }}
+      title={buttonTitle}
+      aria-label={buttonTitle ?? title}
+    >
       <i className="bi bi-info-circle"></i>
     </Button>
   </EscapableOverlayTrigger>

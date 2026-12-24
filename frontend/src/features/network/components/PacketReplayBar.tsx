@@ -1,6 +1,5 @@
 import { formatClock } from '@/utils/formatters/time';
 import { useMemo, useRef } from 'react';
-import { Popover } from '@govtechsg/sgds-react';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import type { GraphEdge } from '../types';
 import { bytesHistogram, type TimeWindow } from '../services/timeWindow';
@@ -70,22 +69,35 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
   };
 
   const settings = (
-    <Popover id="packet-replay-settings" className="ts-popover">
-      <Popover.Body>
+    <div id="packet-replay-settings" className="popover-card ts-popover">
+      <div className="popover-card-body">
         <PlayByControl mode="packets" onChange={onModeChange} />
         <div className="ts-setting">
-          <span className="ts-setting-label" id="pr-speed-label">Speed</span>
-          <div className="ts-segmented ts-segmented-5" role="group" aria-labelledby="pr-speed-label">
+          <span className="ts-setting-label" id="pr-speed-label">
+            Speed
+          </span>
+          <div
+            className="ts-segmented ts-segmented-5"
+            role="group"
+            aria-labelledby="pr-speed-label"
+          >
             {SPEEDS.map(s => (
-              <button key={s} type="button" aria-pressed={replay.speed === s} onClick={() => replay.setSpeed(s)}>
+              <button
+                key={s}
+                type="button"
+                aria-pressed={replay.speed === s}
+                onClick={() => replay.setSpeed(s)}
+              >
                 {s}
               </button>
             ))}
           </div>
-          <span className="ts-hint">Moments a second. Packets captured at the same instant play together.</span>
+          <span className="ts-hint">
+            Moments a second. Packets captured at the same instant play together.
+          </span>
         </div>
-      </Popover.Body>
-    </Popover>
+      </div>
+    </div>
   );
 
   let line1: string;
@@ -116,12 +128,27 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
         disabled={!ready}
         aria-label={replay.playing ? 'Pause' : 'Play packet by packet'}
       >
-        <i className={`bi ${replay.playing ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
+        <i
+          className={`bi ${replay.playing ? 'bi-pause-fill' : 'bi-play-fill'}`}
+          aria-hidden="true"
+        />
       </button>
-      <button type="button" className="ts-icon-btn" onClick={() => replay.step(-1)} disabled={!ready} aria-label="Previous moment">
+      <button
+        type="button"
+        className="ts-icon-btn"
+        onClick={() => replay.step(-1)}
+        disabled={!ready}
+        aria-label="Previous moment"
+      >
         <i className="bi bi-skip-start-fill" aria-hidden="true" />
       </button>
-      <button type="button" className="ts-icon-btn" onClick={() => replay.step(1)} disabled={!ready} aria-label="Next moment">
+      <button
+        type="button"
+        className="ts-icon-btn"
+        onClick={() => replay.step(1)}
+        disabled={!ready}
+        aria-label="Next moment"
+      >
         <i className="bi bi-skip-end-fill" aria-hidden="true" />
       </button>
       <div
@@ -133,7 +160,9 @@ export function PacketReplayBar({ edges, bounds, replay, onModeChange, offGraph 
         aria-valuemin={1}
         aria-valuemax={Math.max(1, replay.total)}
         aria-valuenow={replay.position || 1}
-        aria-valuetext={moment ? `Packet ${replay.position} of ${replay.total}, ${clockMs(moment.t)}` : 'Loading'}
+        aria-valuetext={
+          moment ? `Packet ${replay.position} of ${replay.total}, ${clockMs(moment.t)}` : 'Loading'
+        }
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}

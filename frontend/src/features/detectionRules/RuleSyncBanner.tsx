@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ProgressBar } from '@govtechsg/sgds-react';
+import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import {
@@ -45,17 +45,22 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
           {rows.map(r => (
             <li key={`${r.fileId}-${r.ip}`}>
               <span className="font-monospace">{r.ip}</span>: {r.from} → <strong>{r.to}</strong>
-              {r.rules.length > 0 && <span className="text-muted"> (rule {r.rules.join(', ')})</span>}
+              {r.rules.length > 0 && (
+                <span className="text-muted"> (rule {r.rules.join(', ')})</span>
+              )}
             </li>
           ))}
-          {changed > rows.length && <li className="text-muted">and {changed - rows.length} more</li>}
+          {changed > rows.length && (
+            <li className="text-muted">and {changed - rows.length} more</li>
+          )}
         </ul>
       )}
       {stale > 0 && (
         <div>
           <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
-          {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with the
-          evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review them on the host.
+          {stale} analyst label{stale === 1 ? '' : 's'} now disagree{stale === 1 ? 's' : ''} with
+          the evidence and {stale === 1 ? 'is' : 'are'} marked stale. Labels aren't changed; review
+          them on the host.
         </div>
       )}
     </div>
@@ -65,7 +70,10 @@ function ReclassifiedList({ job }: { job: ReapplyJob }) {
 /** What a rule change's follow-up job does, for its progress line (#1377). */
 const FOLLOW_UP: Record<string, { doing: string; did: string }> = {
   RECHECK: { doing: 'Checking the saved rule', did: 'Checked the saved rule on' },
-  RESCORE: { doing: 'Updating labels and device types after the rule change', did: 'Updated labels and device types on' },
+  RESCORE: {
+    doing: 'Updating labels and device types after the rule change',
+    did: 'Updated labels and device types on',
+  },
   RELABEL: { doing: 'Updating labels after the rename', did: 'Updated labels on' },
 };
 
@@ -77,7 +85,9 @@ function jobLine(job: ReapplyJob): string {
     if (job.status === 'INTERRUPTED') return `${followUp.doing} was interrupted.`;
     if (job.status === 'FAILED')
       return `${followUp.doing} failed${job.error ? `: ${job.error}` : '.'}`;
-    const failedFollowUp = job.failed ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.` : '';
+    const failedFollowUp = job.failed
+      ? ` ${job.failed} failed${job.error ? ` (${job.error})` : ''}.`
+      : '';
     return `${followUp.did} ${plural(job.done, 'capture')}.${failedFollowUp}`;
   }
   if (job.status === 'RUNNING')
@@ -158,9 +168,10 @@ export function RuleSyncBanner({
       {running && job && (
         <Alert variant="info" className="py-2">
           <div className="small mb-1">{jobLine(job)}</div>
-          <ProgressBar
-            now={job.total ? ((job.done + job.failed) / job.total) * 100 : 0}
-            style={{ height: 6 }}
+          <Progress
+            value={job.total ? ((job.done + job.failed) / job.total) * 100 : 0}
+            className="h-1.5"
+            aria-label="Rules synced"
           />
         </Alert>
       )}

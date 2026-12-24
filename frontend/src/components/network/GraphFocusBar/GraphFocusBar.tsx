@@ -21,7 +21,7 @@ interface Props {
 
 const nameOf = (nodes: GraphNode[], id: string) => {
   const n = nodes.find(x => x.id === id);
-  return n ? (n.data.hostname ? `${n.data.hostname} (${n.data.ip})` : n.label ?? n.data.ip) : id;
+  return n ? (n.data.hostname ? `${n.data.hostname} (${n.data.ip})` : (n.label ?? n.data.ip)) : id;
 };
 
 /**
@@ -31,19 +31,31 @@ const nameOf = (nodes: GraphNode[], id: string) => {
 export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops }: Props) {
   const [to, setTo] = useState('');
   const pick = (value: string) => {
-    const match = nodes.find(n => n.id === value || n.data.ip === value || n.label === value || n.data.hostname === value);
+    const match = nodes.find(
+      n => n.id === value || n.data.ip === value || n.label === value || n.data.hostname === value
+    );
     return match?.id ?? null;
   };
 
   return (
-    <div className="graph-focus-bar border rounded p-2 mb-2 small d-flex flex-wrap align-items-center gap-2" data-testid="graph-focus-bar">
+    <div
+      className="graph-focus-bar border rounded p-2 mb-2 small d-flex flex-wrap align-items-center gap-2"
+      data-testid="graph-focus-bar"
+    >
       <i className="bi bi-bullseye" aria-hidden="true" />
       {focus.kind === 'hops' ? (
         <>
           <span>
-            Showing <strong>{focus.ids.map(id => nameOf(nodes, id)).join(', ')}</strong> and the hosts within
+            Showing <strong>{focus.ids.map(id => nameOf(nodes, id)).join(', ')}</strong> and the
+            hosts within
           </span>
-          <NativeSelect size="sm" aria-label="Hops" style={{ width: 'auto' }} value={focus.depth} onChange={e => onChange({ ...focus, depth: Number(e.target.value) })}>
+          <NativeSelect
+            size="sm"
+            aria-label="Hops"
+            style={{ width: 'auto' }}
+            value={focus.depth}
+            onChange={e => onChange({ ...focus, depth: Number(e.target.value) })}
+          >
             {[1, 2, 3].map(d => (
               <option key={d} value={d}>
                 {plural(d, 'hop')}
@@ -63,7 +75,15 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
                 }
               }}
             >
-              <Input list="graph-focus-hosts" aria-label="Route to another host" placeholder="Route to… (address or name)" value={to} onChange={e => setTo(e.target.value)} style={{ width: 220 }} className="h-8 text-sm" />
+              <Input
+                list="graph-focus-hosts"
+                aria-label="Route to another host"
+                placeholder="Route to… (address or name)"
+                value={to}
+                onChange={e => setTo(e.target.value)}
+                style={{ width: 220 }}
+                className="h-8 text-sm"
+              />
               <datalist id="graph-focus-hosts">
                 {nodes.slice(0, 500).map(n => (
                   <option key={n.id} value={n.data.ip}>
@@ -88,7 +108,8 @@ export function GraphFocusBar({ focus, onChange, nodes, shown, empty, routeHops 
             <>
               The shortest routes from <strong>{nameOf(nodes, focus.from)}</strong> to{' '}
               <strong>{nameOf(nodes, focus.to)}</strong>
-              {routeHops != null ? `: ${plural(routeHops, 'hop')}` : ''} ({plural(shown, 'host')} on them)
+              {routeHops != null ? `: ${plural(routeHops, 'hop')}` : ''} ({plural(shown, 'host')} on
+              them)
             </>
           )}
         </span>

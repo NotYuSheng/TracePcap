@@ -103,7 +103,13 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           ))}
         </div>
       )}
-      <Button variant="outline" size="sm" className="align-self-start" onClick={() => setRaw(r => !r)} aria-expanded={raw}>
+      <Button
+        variant="outline"
+        size="sm"
+        className="align-self-start"
+        onClick={() => setRaw(r => !r)}
+        aria-expanded={raw}
+      >
         {raw ? 'Hide the raw record' : 'Show the raw record'}
       </Button>
       {raw && (
@@ -171,13 +177,20 @@ export function AuditLogPanel() {
     <div>
       <p className="small text-muted">
         Every action anyone takes, with who took it: changes to settings, rules, maps and
-        permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept too.
-        Page views are not. With login off the actor is{' '}
+        permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept
+        too. Page views are not. With login off the actor is{' '}
         <span className="font-monospace">system</span>, because there are no accounts. Select a row
         for the details.
       </p>
       <div className="audit-toolbar">
-        <Input type="search" placeholder="Search by who, action or target…" aria-label="Search the audit log" value={search} onChange={e => setSearch(e.target.value)} className="h-8 text-sm" />
+        <Input
+          type="search"
+          placeholder="Search by who, action or target…"
+          aria-label="Search the audit log"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="h-8 text-sm"
+        />
         <div className="audit-chips" role="group" aria-label="Show">
           {[
             { key: null as string | null, label: 'All' },

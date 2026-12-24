@@ -3,7 +3,6 @@ import { formatClock } from '@/utils/formatters/time';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Popover } from '@govtechsg/sgds-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -11,34 +10,46 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { PLAYBACK_SPEEDS, dotDurationMs, loadStepMs, saveStepMs } from './tracerPlayback';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
-import { tracerService, type TracerExplainResponse, type TracerStep, type TracerStepsResponse, type TracerPeer } from '@/features/tracer/tracerService';
+import {
+  tracerService,
+  type TracerExplainResponse,
+  type TracerStep,
+  type TracerStepsResponse,
+  type TracerPeer,
+} from '@/features/tracer/tracerService';
 import { aiJobsService } from '@/features/aiJobs/aiJobsService';
 import { useAiJob } from '@/features/aiJobs/useAiJob';
 import { AiJobStatus } from '@components/common/AiJobStatus/AiJobStatus';
 
 function AiExplanationInfoPopover() {
   const popover = (
-    <Popover id="info-ai-explanation" style={{ maxWidth: '320px' }}>
-      <Popover.Header>AI Explanation — How it works</Popover.Header>
-      <Popover.Body className="small">
+    <div id="info-ai-explanation" style={{ maxWidth: '320px' }} className="popover-card">
+      <div className="popover-card-title">AI Explanation — How it works</div>
+      <div className="popover-card-body small">
         <p className="mb-2">
           For each packet the LLM receives: direction, protocol, size, tshark's dissector info
           string, and up to 64 bytes of payload decoded as ASCII (where readable).
         </p>
         <p className="mb-2">
-          <strong>Works well for:</strong> TCP handshakes, HTTP requests, DNS queries, TLS
-          handshake phases — where the info field or payload is descriptive.
+          <strong>Works well for:</strong> TCP handshakes, HTTP requests, DNS queries, TLS handshake
+          phases — where the info field or payload is descriptive.
         </p>
         <p className="mb-0">
           <strong>Limited for:</strong> encrypted traffic (TLS data, RDP) where only size and
           direction are available — explanations will be generic.
         </p>
-      </Popover.Body>
-    </Popover>
+      </div>
+    </div>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button variant="link" type="button" className="p-0 text-muted" style={{ lineHeight: 1, flexShrink: 0 }} aria-label="About AI Explanation">
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted"
+        style={{ lineHeight: 1, flexShrink: 0 }}
+        aria-label="About AI Explanation"
+      >
         <i className="bi bi-info-circle" style={{ fontSize: '0.85rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -57,20 +68,28 @@ const SVG_H = 380;
 const CX = SVG_W / 2;
 const CY = SVG_H / 2;
 const PEER_R = 150; // radius of the peer ring
-const NODE_R = 26;  // node circle radius
+const NODE_R = 26; // node circle radius
 
 // Node state colors
-const COLOR_ACTIVE = '#0072c6';   // traced peer (blue)
+const COLOR_ACTIVE = '#0072c6'; // traced peer (blue)
 const COLOR_RESPONDED = '#107c10'; // peer that replied (green)
-const COLOR_SILENT = '#9aa0a6';    // peer that never replied (muted gray)
+const COLOR_SILENT = '#9aa0a6'; // peer that never replied (muted gray)
 
 /** Legend swatch — defined at module scope to avoid recreating the component each render. */
 function Swatch({ color, dashed, text }: { color: string; dashed?: boolean; text: string }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       <svg width={16} height={10} aria-hidden="true">
-        <circle cx={5} cy={5} r={4} fill="none" stroke={color} strokeWidth={1.5}
-          strokeDasharray={dashed ? '2 2' : undefined} opacity={dashed ? 0.7 : 1} />
+        <circle
+          cx={5}
+          cy={5}
+          r={4}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5}
+          strokeDasharray={dashed ? '2 2' : undefined}
+          opacity={dashed ? 0.7 : 1}
+        />
       </svg>
       {text}
     </span>
@@ -96,7 +115,10 @@ function shortIp(ip: string): string {
 
 // ── Main modal ────────────────────────────────────────────────────────────────
 
-export const ConversationTracerModal = ({ conversationId, onClose }: ConversationTracerModalProps) => {
+export const ConversationTracerModal = ({
+  conversationId,
+  onClose,
+}: ConversationTracerModalProps) => {
   const [tracer, setTracer] = useState<TracerStepsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,34 +136,49 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
 
   // Explanations are written in the background (one job at a time for the model); ones already
   // worked out come back at once. Closing the tracer doesn't lose them.
-  const explainJob = useAiJob<TracerExplainResponse>('TRACE_EXPLANATIONS', null, {
-    onDone: data => {
-      if (!data) return;
-      if (data.error) {
-        setExplainError(data.error);
-        return;
-      }
-      const map = new Map<number, string>();
-      data.explanations.forEach(e => map.set(e.stepIndex, e.explanation));
-      setExplanations(map);
+  const explainJob = useAiJob<TracerExplainResponse>(
+    'TRACE_EXPLANATIONS',
+    null,
+    {
+      onDone: data => {
+        if (!data) return;
+        if (data.error) {
+          setExplainError(data.error);
+          return;
+        }
+        const map = new Map<number, string>();
+        data.explanations.forEach(e => map.set(e.stepIndex, e.explanation));
+        setExplanations(map);
+      },
+      onFailed: job =>
+        setExplainError(
+          job.error?.message ||
+            'AI explanation unavailable — could not reach the language model. Check your LLM configuration.'
+        ),
     },
-    onFailed: job => setExplainError(job.error?.message || 'AI explanation unavailable — could not reach the language model. Check your LLM configuration.'),
-  }, conversationId);
+    conversationId
+  );
   const startExplainJob = explainJob.start;
   const explainLoading = explainStarting || explainJob.active;
-
 
   const playInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const rafStart = useRef<number | null>(null);
   const dotRef = useRef<SVGCircleElement | null>(null);
-  const dotEdgeRef = useRef<{ fx: number; fy: number; tx: number; ty: number; color: string } | null>(null);
+  const dotEdgeRef = useRef<{
+    fx: number;
+    fy: number;
+    tx: number;
+    ty: number;
+    color: string;
+  } | null>(null);
 
   // Fetch tracer steps
   useEffect(() => {
     setLoading(true);
-    tracerService.getSteps(conversationId)
+    tracerService
+      .getSteps(conversationId)
       .then(data => {
         setTracer(data);
         setCurrentStep(0);
@@ -154,8 +191,17 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   useEffect(() => {
     if (!tracer) return;
     let cancelled = false;
-    const fallback = [{ ip: tracer.dstIp, conversationId, protocol: tracer.protocol, packetCount: 0, responded: false }];
-    tracerService.getPeers(conversationId)
+    const fallback = [
+      {
+        ip: tracer.dstIp,
+        conversationId,
+        protocol: tracer.protocol,
+        packetCount: 0,
+        responded: false,
+      },
+    ];
+    tracerService
+      .getPeers(conversationId)
       .then(result => {
         if (cancelled) return;
         // Keep the ring readable: always include the traced peer, then fill up to 12.
@@ -168,7 +214,9 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
         if (cancelled) return;
         setPeers(fallback);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [tracer, conversationId]);
 
   // Ask for the explanations once the steps are in
@@ -190,8 +238,13 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
       try {
         await startExplainJob(() => aiJobsService.startExplanations(conversationId));
       } catch (err) {
-        const backendError = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-        if (alive) setExplainError(backendError || 'AI explanation unavailable — could not reach the language model. Check your LLM configuration.');
+        const backendError = (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message;
+        if (alive)
+          setExplainError(
+            backendError ||
+              'AI explanation unavailable — could not reach the language model. Check your LLM configuration.'
+          );
       } finally {
         if (alive) setExplainStarting(false);
       }
@@ -206,8 +259,13 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   useEffect(() => {
     if (!isPlaying || !tracer) return;
     const last = tracer.steps.length - 1;
-    playInterval.current = setInterval(() => setCurrentStep(prev => Math.min(prev + 1, last)), stepMs);
-    return () => { if (playInterval.current) clearInterval(playInterval.current); };
+    playInterval.current = setInterval(
+      () => setCurrentStep(prev => Math.min(prev + 1, last)),
+      stepMs
+    );
+    return () => {
+      if (playInterval.current) clearInterval(playInterval.current);
+    };
   }, [isPlaying, tracer, stepMs]);
 
   // Auto-play stops on the last step (decided here, not inside the step updater, which StrictMode runs twice).
@@ -221,10 +279,15 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   // reduced motion); pausing lets the current crossing finish rather than snapping back.
   const playingRef = useRef(isPlaying);
   const stepMsRef = useRef(stepMs);
-  useEffect(() => { playingRef.current = isPlaying; stepMsRef.current = stepMs; }, [isPlaying, stepMs]);
+  useEffect(() => {
+    playingRef.current = isPlaying;
+    stepMsRef.current = stepMs;
+  }, [isPlaying, stepMs]);
   const reducedMotion = useMemo(
-    () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-    [],
+    () =>
+      typeof window !== 'undefined' &&
+      !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    []
   );
   const startCrossing = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -287,9 +350,16 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
     const onKey = (e: KeyboardEvent) => {
       // Arrow keys in the speed select (or any form field) are that field's, not step navigation.
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      if (e.key === 'ArrowRight') { e.stopPropagation(); next(); }
-      if (e.key === 'ArrowLeft') { e.stopPropagation(); prev(); }
+      if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))
+        return;
+      if (e.key === 'ArrowRight') {
+        e.stopPropagation();
+        next();
+      }
+      if (e.key === 'ArrowLeft') {
+        e.stopPropagation();
+        prev();
+      }
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
@@ -307,24 +377,49 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
   const dotEdge = useMemo(() => {
     if (!step || activePeerIdx < 0) return null;
     const pos = peerPos(activePeerIdx, peers.length);
-    const [fx, fy, tx, ty] = step.direction === 'CLIENT'
-      ? [CX, CY, pos.x, pos.y]
-      : [pos.x, pos.y, CX, CY];
+    const [fx, fy, tx, ty] =
+      step.direction === 'CLIENT' ? [CX, CY, pos.x, pos.y] : [pos.x, pos.y, CX, CY];
     return { fx, fy, tx, ty, color: step.direction === 'CLIENT' ? '#0072c6' : '#107c10' };
   }, [step, activePeerIdx, peers.length]);
   dotEdgeRef.current = dotEdge;
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="sm:max-w-3xl" aria-describedby={undefined}>
-      <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '85vh', overflow: 'hidden' }}>
-        {/* Header */}
-          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--tp-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Dialog
+      open
+      onOpenChange={open => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-3xl" aria-describedby={undefined}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            maxHeight: '85vh',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Header */}
+          <div
+            style={{
+              padding: '12px 16px',
+              borderBottom: '1px solid var(--tp-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             <div>
-              <div className="fw-semibold" style={{ fontSize: 14 }}>Conversation Tracer</div>
-              <div style={{ fontSize: 11, color: 'var(--tp-text-muted)', fontFamily: 'monospace' }}>{title}</div>
+              <div className="fw-semibold" style={{ fontSize: 14 }}>
+                Conversation Tracer
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--tp-text-muted)', fontFamily: 'monospace' }}>
+                {title}
+              </div>
               {tracer?.protocol && (
                 <Badge variant="secondary" className="ms-0 mt-1" style={{ fontSize: 10 }}>
-                  {tracer.protocol}{tracer.appName ? ` / ${tracer.appName}` : ''}
+                  {tracer.protocol}
+                  {tracer.appName ? ` / ${tracer.appName}` : ''}
                 </Badge>
               )}
             </div>
@@ -338,7 +433,11 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
             </div>
           )}
 
-          {error && <Alert variant="danger" className="m-3">{error}</Alert>}
+          {error && (
+            <Alert variant="danger" className="m-3">
+              {error}
+            </Alert>
+          )}
 
           {!loading && !error && tracer && (
             <>
@@ -354,13 +453,17 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                     const isActive = peer.ip === activePeerIp;
                     const color = isActive
                       ? COLOR_ACTIVE
-                      : peer.responded ? COLOR_RESPONDED : COLOR_SILENT;
+                      : peer.responded
+                        ? COLOR_RESPONDED
+                        : COLOR_SILENT;
                     // Silent peers: dashed + dimmed; responded/active: solid edge.
                     return (
                       <line
                         key={peer.ip}
-                        x1={CX} y1={CY}
-                        x2={pos.x} y2={pos.y}
+                        x1={CX}
+                        y1={CY}
+                        x2={pos.x}
+                        y2={pos.y}
                         stroke={color}
                         strokeWidth={isActive ? 2.5 : 1.5}
                         strokeDasharray={peer.responded || isActive ? undefined : '5 4'}
@@ -383,15 +486,32 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                   )}
 
                   {/* Center node (srcIp / host) */}
-                  <circle cx={CX} cy={CY} r={NODE_R} fill="var(--tp-bg-subtle)" stroke="#0072c6" strokeWidth={2} />
+                  <circle
+                    cx={CX}
+                    cy={CY}
+                    r={NODE_R}
+                    fill="var(--tp-bg-subtle)"
+                    stroke="#0072c6"
+                    strokeWidth={2}
+                  />
                   <text
-                    x={CX} y={CY + 4}
-                    textAnchor="middle" dominantBaseline="middle"
-                    fontSize={8} fontFamily="monospace" fill="#0050a0"
+                    x={CX}
+                    y={CY + 4}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize={8}
+                    fontFamily="monospace"
+                    fill="#0050a0"
                   >
                     {shortIp(tracer.srcIp)}
                   </text>
-                  <text x={CX} y={CY + NODE_R + 13} textAnchor="middle" fontSize={10} fill="var(--tp-text-muted)">
+                  <text
+                    x={CX}
+                    y={CY + NODE_R + 13}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="var(--tp-text-muted)"
+                  >
                     Host
                   </text>
 
@@ -402,34 +522,43 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                     const silent = !peer.responded && !isActive;
                     const color = isActive
                       ? COLOR_ACTIVE
-                      : peer.responded ? COLOR_RESPONDED : COLOR_SILENT;
+                      : peer.responded
+                        ? COLOR_RESPONDED
+                        : COLOR_SILENT;
                     const label = isActive
                       ? 'Traced'
-                      : peer.responded ? 'Responded' : 'No response';
+                      : peer.responded
+                        ? 'Responded'
+                        : 'No response';
                     // Place label above or below based on y position
-                    const labelY = pos.y < CY
-                      ? pos.y - NODE_R - 6
-                      : pos.y + NODE_R + 13;
+                    const labelY = pos.y < CY ? pos.y - NODE_R - 6 : pos.y + NODE_R + 13;
                     return (
                       <g key={peer.ip} opacity={silent ? 0.55 : 1}>
                         <circle
-                          cx={pos.x} cy={pos.y} r={NODE_R}
+                          cx={pos.x}
+                          cy={pos.y}
+                          r={NODE_R}
                           fill={isActive ? 'var(--tp-surface-hover)' : 'var(--tp-bg-subtle)'}
                           stroke={color}
                           strokeWidth={isActive ? 2 : 1.5}
                           strokeDasharray={silent ? '4 3' : undefined}
                         />
                         <text
-                          x={pos.x} y={pos.y + 4}
-                          textAnchor="middle" dominantBaseline="middle"
-                          fontSize={8} fontFamily="monospace"
+                          x={pos.x}
+                          y={pos.y + 4}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize={8}
+                          fontFamily="monospace"
                           fill={color}
                         >
                           {shortIp(peer.ip)}
                         </text>
                         <text
-                          x={pos.x} y={labelY}
-                          textAnchor="middle" fontSize={10}
+                          x={pos.x}
+                          y={labelY}
+                          textAnchor="middle"
+                          fontSize={10}
                           fill={color}
                           fontWeight={isActive ? 600 : 400}
                         >
@@ -441,25 +570,44 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                 </svg>
 
                 {/* Legend + scan summary — only meaningful when probing multiple peers */}
-                {peers.length > 1 && (() => {
-                  // Counts exclude the traced peer, which is shown as its own state.
-                  const nonTraced = peers.filter(p => p.ip !== activePeerIp);
-                  const respondedCount = nonTraced.filter(p => p.responded).length;
-                  const silentCount = nonTraced.length - respondedCount;
-                  return (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 10, color: 'var(--tp-text-muted)', marginBottom: 4 }}>
-                      <Swatch color={COLOR_RESPONDED} text={`Responded (${respondedCount})`} />
-                      <Swatch color={COLOR_SILENT} dashed text={`No response (${silentCount})`} />
-                      <Swatch color={COLOR_ACTIVE} text="Traced" />
-                    </div>
-                  );
-                })()}
+                {peers.length > 1 &&
+                  (() => {
+                    // Counts exclude the traced peer, which is shown as its own state.
+                    const nonTraced = peers.filter(p => p.ip !== activePeerIp);
+                    const respondedCount = nonTraced.filter(p => p.responded).length;
+                    const silentCount = nonTraced.length - respondedCount;
+                    return (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 12,
+                          fontSize: 10,
+                          color: 'var(--tp-text-muted)',
+                          marginBottom: 4,
+                        }}
+                      >
+                        <Swatch color={COLOR_RESPONDED} text={`Responded (${respondedCount})`} />
+                        <Swatch color={COLOR_SILENT} dashed text={`No response (${silentCount})`} />
+                        <Swatch color={COLOR_ACTIVE} text="Traced" />
+                      </div>
+                    );
+                  })()}
 
                 {/* Step info */}
                 {step?.info && (
-                  <div style={{ fontSize: 10, color: 'var(--tp-text-muted)', textAlign: 'center', marginBottom: 6, fontStyle: 'italic' }}>
-                    {step.direction === 'CLIENT' ? '→' : '←'} {step.protocol} · {step.size}B
-                    {' — '}
+                  <div
+                    style={{
+                      fontSize: 10,
+                      color: 'var(--tp-text-muted)',
+                      textAlign: 'center',
+                      marginBottom: 6,
+                      fontStyle: 'italic',
+                    }}
+                  >
+                    {step.direction === 'CLIENT' ? '→' : '←'} {step.protocol} · {step.size}B{' — '}
                     {step.info.length > 100 ? step.info.slice(0, 100) + '…' : step.info}
                   </div>
                 )}
@@ -489,7 +637,9 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                           job={explainJob.job}
                           doing="Explaining each packet"
                           whenDone="They fill in here when they're ready."
-                          onCancel={() => { explainJob.cancel().catch(() => {}); }}
+                          onCancel={() => {
+                            explainJob.cancel().catch(() => {});
+                          }}
                         />
                       ) : (
                         <span className="text-muted">Generating AI explanation…</span>
@@ -506,18 +656,64 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
               </div>
 
               {/* Navigation */}
-              <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--tp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-                <Button variant="outline" size="sm" onClick={prev} disabled={currentStep === 0}>‹ Prev</Button>
-                <span style={{ fontSize: 12, color: 'var(--tp-text-muted)', minWidth: 90, textAlign: 'center' }}>
+              <div
+                style={{
+                  padding: '10px 16px',
+                  borderBottom: '1px solid var(--tp-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 12,
+                }}
+              >
+                <Button variant="outline" size="sm" onClick={prev} disabled={currentStep === 0}>
+                  ‹ Prev
+                </Button>
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--tp-text-muted)',
+                    minWidth: 90,
+                    textAlign: 'center',
+                  }}
+                >
                   Step {currentStep + 1} / {tracer.steps.length}
                 </span>
-                <Button variant="outline" size="sm" onClick={next} disabled={currentStep >= tracer.steps.length - 1}>Next ›</Button>
-                <Button size="sm" variant={isPlaying ? 'default' : 'outline'} onClick={togglePlay} disabled={currentStep >= tracer.steps.length - 1} aria-label={isPlaying ? 'Pause' : 'Auto-play'}>
-                  <i className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`} aria-hidden="true" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={next}
+                  disabled={currentStep >= tracer.steps.length - 1}
+                >
+                  Next ›
                 </Button>
-                <NativeSelect size="sm" aria-label="Auto-play speed" value={stepMs} onChange={e => { const ms = Number(e.target.value); setStepMs(ms); saveStepMs(ms); }} style={{ width: 'auto' }}>
+                <Button
+                  size="sm"
+                  variant={isPlaying ? 'default' : 'outline'}
+                  onClick={togglePlay}
+                  disabled={currentStep >= tracer.steps.length - 1}
+                  aria-label={isPlaying ? 'Pause' : 'Auto-play'}
+                >
+                  <i
+                    className={`bi ${isPlaying ? 'bi-pause-fill' : 'bi-play-fill'}`}
+                    aria-hidden="true"
+                  />
+                </Button>
+                <NativeSelect
+                  size="sm"
+                  aria-label="Auto-play speed"
+                  value={stepMs}
+                  onChange={e => {
+                    const ms = Number(e.target.value);
+                    setStepMs(ms);
+                    saveStepMs(ms);
+                  }}
+                  style={{ width: 'auto' }}
+                >
                   {PLAYBACK_SPEEDS.map(s => (
-                    <option key={s.ms} value={s.ms}>{s.label}</option>
+                    <option key={s.ms} value={s.ms}>
+                      {s.label}
+                    </option>
                   ))}
                 </NativeSelect>
               </div>
@@ -546,7 +742,12 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                       >
                         <td className="text-muted">{s.stepIndex + 1}</td>
                         <td>
-                          <span style={{ color: s.direction === 'CLIENT' ? '#0072c6' : '#107c10', fontWeight: 600 }}>
+                          <span
+                            style={{
+                              color: s.direction === 'CLIENT' ? '#0072c6' : '#107c10',
+                              fontWeight: 600,
+                            }}
+                          >
                             {s.direction === 'CLIENT' ? '→' : '←'}
                           </span>
                         </td>
@@ -556,7 +757,12 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
                           {s.timestamp ? formatClock(s.timestamp, { ms: true }) : '—'}
                         </td>
                         <td
-                          style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          style={{
+                            maxWidth: 200,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
                           title={s.info ?? ''}
                         >
                           {s.info ?? '—'}
@@ -569,6 +775,7 @@ export const ConversationTracerModal = ({ conversationId, onClose }: Conversatio
             </>
           )}
         </div>
-    </DialogContent></Dialog>
+      </DialogContent>
+    </Dialog>
   );
 };

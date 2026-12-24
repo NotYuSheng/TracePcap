@@ -46,7 +46,13 @@ export function NetworkContextPicker({ fileId }: { fileId: string }) {
         <i className="bi bi-shield-check me-1" aria-hidden="true" />
         Custom detection rules
       </Label>
-      <NativeSelect id="network-context" size="sm" style={{ width: 'auto', maxWidth: 360 }} value={networkId ?? ''} onChange={e => setNetworkId(e.target.value || undefined)}>
+      <NativeSelect
+        id="network-context"
+        size="sm"
+        style={{ width: 'auto', maxWidth: 360 }}
+        value={networkId ?? ''}
+        onChange={e => setNetworkId(e.target.value || undefined)}
+      >
         <option value="">Global and capture rules only</option>
         {mine.length > 0 && (
           <optgroup label="Networks with this capture">
@@ -70,7 +76,8 @@ export function NetworkContextPicker({ fileId }: { fileId: string }) {
       </NativeSelect>
       {!networkId && mine.length > 0 && (
         <span className="text-muted" data-testid="network-context-hint">
-          This capture is in {mine.map(n => n.name).join(', ')}: pick it to include that network's rules.
+          This capture is in {mine.map(n => n.name).join(', ')}: pick it to include that network's
+          rules.
         </span>
       )}
       <span className="text-muted">

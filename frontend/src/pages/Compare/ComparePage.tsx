@@ -22,7 +22,10 @@ import { ErrorMessage } from '@components/common/ErrorMessage';
 import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { toggleSet } from '@/features/network/constants';
-import { edgeMatchesLegendKey, applyNetworkFilters } from '@/features/network/services/networkService';
+import {
+  edgeMatchesLegendKey,
+  applyNetworkFilters,
+} from '@/features/network/services/networkService';
 import { nodeIdentityKey } from '@/utils/deviceType';
 import { formatBytes } from '@/utils/formatters';
 import { captureNetworkDiagrams } from '@/features/report/captureNetworkDiagrams';
@@ -77,8 +80,16 @@ export const ComparePage = () => {
   const [nodeLimit, setNodeLimit] = useState(DEFAULT_DIAGRAM_NODES);
   const [customInput, setCustomInput] = useState('');
 
-  const { mergedNodes, mergedEdges, totalNodes, hiddenNodes, perFileStats, labels, loading, error } =
-    useCompareData(fileIds, fileNames ?? [], nodeLimit);
+  const {
+    mergedNodes,
+    mergedEdges,
+    totalNodes,
+    hiddenNodes,
+    perFileStats,
+    labels,
+    loading,
+    error,
+  } = useCompareData(fileIds, fileNames ?? [], nodeLimit);
 
   // ── Hidden sources toggle ────────────────────────────────────────────────
   const [hiddenSources, setHiddenSources] = useState<Set<string>>(new Set());
@@ -130,9 +141,7 @@ export const ComparePage = () => {
     setHasRisksOnly(false);
   };
 
-  const [layoutType, setLayoutType] = useState<GraphLayoutType>(
-    'circular'
-  );
+  const [layoutType, setLayoutType] = useState<GraphLayoutType>('circular');
 
   const graphCardRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -240,9 +249,18 @@ export const ComparePage = () => {
         : mergedEdges;
 
     return applyNetworkFilters(mergedNodes, sourceFilteredEdges, {
-      hasRisksOnly, activeLegendProtocols, activeAppFilters, activeL7Protocols,
-      activeCategories, activeRiskTypes, activeCustomSigs, activeFileTypes,
-      activeCountries, activeNodeFilters, portFilter, ipFilter,
+      hasRisksOnly,
+      activeLegendProtocols,
+      activeAppFilters,
+      activeL7Protocols,
+      activeCategories,
+      activeRiskTypes,
+      activeCustomSigs,
+      activeFileTypes,
+      activeCountries,
+      activeNodeFilters,
+      portFilter,
+      ipFilter,
     });
   }, [
     mergedNodes,
@@ -387,7 +405,12 @@ export const ComparePage = () => {
           Compare Topology
         </h4>
         <div className="d-flex flex-column align-items-end gap-1">
-          <Button variant="outline" size="sm" onClick={handleDownloadReport} disabled={reportLoading || !report.allowed}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadReport}
+            disabled={reportLoading || !report.allowed}
+          >
             {reportLoading ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
@@ -409,10 +432,12 @@ export const ComparePage = () => {
       <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
         {labels.map((label, i) => (
           <span key={label}>
-            <Badge style={{
+            <Badge
+              style={{
                 fontSize: '0.8rem',
                 backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
-              }}>
+              }}
+            >
               <i className="bi bi-file-earmark-binary me-1" />
               {label}
             </Badge>
@@ -431,10 +456,12 @@ export const ComparePage = () => {
             {perFileStats.map(({ label, stats }, i) => (
               <div key={label} style={{ minWidth: 200 }}>
                 <div className="mb-2">
-                  <Badge style={{
+                  <Badge
+                    style={{
                       fontSize: '0.7rem',
                       backgroundColor: SOURCE_COLORS[i % SOURCE_COLORS.length],
-                    }}>
+                    }}
+                  >
                     {label}
                   </Badge>
                 </div>
@@ -497,16 +524,37 @@ export const ComparePage = () => {
                   <div className="d-flex align-items-center gap-2 mt-2 flex-wrap">
                     <span className="text-muted small fw-semibold me-1">Show:</span>
                     {presets.map(p => (
-                      <Button key={p} size="sm" variant={nodeLimit === p ? 'default' : 'outline'} style={{ minWidth: 52 }} onClick={() => setNodeLimit(p)}>
+                      <Button
+                        key={p}
+                        size="sm"
+                        variant={nodeLimit === p ? 'default' : 'outline'}
+                        style={{ minWidth: 52 }}
+                        onClick={() => setNodeLimit(p)}
+                      >
                         Top {p}
                       </Button>
                     ))}
-                    <Button size="sm" variant={nodeLimit >= totalNodes ? 'default' : 'outline'} style={{ minWidth: 52 }} onClick={() => setNodeLimit(totalNodes)}>
+                    <Button
+                      size="sm"
+                      variant={nodeLimit >= totalNodes ? 'default' : 'outline'}
+                      style={{ minWidth: 52 }}
+                      onClick={() => setNodeLimit(totalNodes)}
+                    >
                       All {totalNodes}
                     </Button>
                     <span className="text-muted small ms-2 me-1">or</span>
                     <div className="input-group input-group-sm" style={{ width: 120 }}>
-                      <Input type="number" placeholder="Custom…" min={1} max={totalNodes} value={customInput} onChange={e => setCustomInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && applyCustom()} onBlur={applyCustom} className="h-8 text-sm" />
+                      <Input
+                        type="number"
+                        placeholder="Custom…"
+                        min={1}
+                        max={totalNodes}
+                        value={customInput}
+                        onChange={e => setCustomInput(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && applyCustom()}
+                        onBlur={applyCustom}
+                        className="h-8 text-sm"
+                      />
                     </div>
                   </div>
                 </div>
@@ -573,11 +621,17 @@ export const ComparePage = () => {
           const color = SOURCE_COLORS[i % SOURCE_COLORS.length];
           const hidden = hiddenSources.has(label);
           return (
-            <Button key={label} size="sm" style={{
+            <Button
+              key={label}
+              size="sm"
+              style={{
                 backgroundColor: hidden ? 'transparent' : color,
                 borderColor: color,
                 color: hidden ? color : '#fff',
-              }} onClick={() => toggleSource(label)} title={hidden ? `Show ${label}` : `Hide ${label}`}>
+              }}
+              onClick={() => toggleSource(label)}
+              title={hidden ? `Show ${label}` : `Hide ${label}`}
+            >
               <i className={`bi ${hidden ? 'bi-eye-slash' : 'bi-eye'} me-1`} />
               {label}
             </Button>
@@ -595,7 +649,12 @@ export const ComparePage = () => {
           <Card ref={graphCardRef}>
             <CardHeader className="d-flex justify-content-between align-items-center">
               <strong>Topology Diagram</strong>
-              <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} hintSignal={fullscreenHint} hintId="fullscreen-hint-compare" />
+              <FullscreenToggle
+                isFullscreen={isFullscreen}
+                onToggle={toggleFullscreen}
+                hintSignal={fullscreenHint}
+                hintId="fullscreen-hint-compare"
+              />
             </CardHeader>
             <CardContent className="p-0 network-diagram-graph-body">
               <NetworkGraph

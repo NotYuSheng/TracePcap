@@ -6,7 +6,15 @@ import { formatClock, formatDate, formatDateTime, formatNumber } from '@/utils/f
 /* The cells the Artifacts sections' columns are built from (#1528). */
 
 /** A handful of addresses, each opening its conversations; "+N" when there are more. */
-export function Addresses({ ips, total, fileId }: { ips: string[]; total?: number; fileId: string }) {
+export function Addresses({
+  ips,
+  total,
+  fileId,
+}: {
+  ips: string[];
+  total?: number;
+  fileId: string;
+}) {
   if (ips.length === 0) return <span className="text-muted">—</span>;
   const more = (total ?? ips.length) - ips.length;
   return (
@@ -30,16 +38,8 @@ export function Addresses({ ips, total, fileId }: { ips: string[]; total?: numbe
 export function HashBadges({ row }: { row: ArtifactRow<'credentials'> }) {
   return (
     <span className="d-inline-flex flex-wrap gap-1">
-      {row.hashcatMode != null && (
-        <Badge variant="info">
-          hashcat {row.hashcatMode}
-        </Badge>
-      )}
-      {row.salted && (
-        <Badge variant="light">
-          Salted
-        </Badge>
-      )}
+      {row.hashcatMode != null && <Badge variant="info">hashcat {row.hashcatMode}</Badge>}
+      {row.salted && <Badge variant="light">Salted</Badge>}
     </span>
   );
 }

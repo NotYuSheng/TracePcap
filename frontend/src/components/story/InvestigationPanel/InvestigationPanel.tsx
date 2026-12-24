@@ -14,25 +14,38 @@ interface InvestigationPanelProps {
 
 function InvestigationInfo() {
   const popover = (
-    <InfoPopover id="info-investigation" kind="How it works" title="Investigation" source="the LLM’s queries" docs="features/story-mode" docsAnchor="investigation-panel">
-        <p className="mb-2">
-          Before writing the narrative, the LLM analyses the deterministic findings and traffic
-          timeline, then generates hypotheses and targeted queries to retrieve real conversation
-          evidence from the database.
-        </p>
-        <p className="mb-2">
-          Each query returns the top 10 matching conversations by volume. The LLM uses this evidence
-          to confirm or refute its hypotheses in the final narrative.
-        </p>
-        <p className="mb-0">
-          <strong>Limitations:</strong> Query generation is LLM-driven and may not cover every
-          finding. Queries cap at 5 per generation.
-        </p>
-      </InfoPopover>
+    <InfoPopover
+      id="info-investigation"
+      kind="How it works"
+      title="Investigation"
+      source="the LLM’s queries"
+      docs="features/story-mode"
+      docsAnchor="investigation-panel"
+    >
+      <p className="mb-2">
+        Before writing the narrative, the LLM analyses the deterministic findings and traffic
+        timeline, then generates hypotheses and targeted queries to retrieve real conversation
+        evidence from the database.
+      </p>
+      <p className="mb-2">
+        Each query returns the top 10 matching conversations by volume. The LLM uses this evidence
+        to confirm or refute its hypotheses in the final narrative.
+      </p>
+      <p className="mb-0">
+        <strong>Limitations:</strong> Query generation is LLM-driven and may not cover every
+        finding. Queries cap at 5 per generation.
+      </p>
+    </InfoPopover>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button variant="link" type="button" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About Investigation">
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted ms-2"
+        style={{ lineHeight: 1 }}
+        aria-label="About Investigation"
+      >
         <i className="bi bi-info-circle" style={{ fontSize: '0.9rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -45,7 +58,6 @@ const confidenceBadge: Record<string, string> = {
   LOW: 'bg-secondary',
 };
 
-
 function QueryResultTable({ step }: { step: InvestigationStep }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -53,9 +65,16 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
 
   return (
     <div className="border rounded mb-2">
-      <Button variant="link" className="w-100 text-start text-decoration-none p-3 d-flex align-items-center justify-content-between" onClick={() => setExpanded(e => !e)} type="button">
+      <Button
+        variant="link"
+        className="w-100 text-start text-decoration-none p-3 d-flex align-items-center justify-content-between"
+        onClick={() => setExpanded(e => !e)}
+        type="button"
+      >
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          <Badge variant="secondary" className="font-monospace">{step.query.id}</Badge>
+          <Badge variant="secondary" className="font-monospace">
+            {step.query.id}
+          </Badge>
           <span className="fw-semibold small">{step.query.label}</span>
           {step.hypothesis && (
             <span
@@ -115,7 +134,12 @@ function QueryResultTable({ step }: { step: InvestigationStep }) {
                         <td>
                           {conv.flowRisks && conv.flowRisks.length > 0 ? (
                             conv.flowRisks.map(r => (
-                              <Badge key={r} variant="danger" className="me-1" style={{ fontSize: '0.65rem' }}>
+                              <Badge
+                                key={r}
+                                variant="danger"
+                                className="me-1"
+                                style={{ fontSize: '0.65rem' }}
+                              >
                                 {r}
                               </Badge>
                             ))

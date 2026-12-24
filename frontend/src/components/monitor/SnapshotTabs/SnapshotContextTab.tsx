@@ -17,7 +17,8 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
   const [notesDraft, setNotesDraft] = useState(snapshot.notes ?? '');
   const [savingContext, setSavingContext] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const contextChanged = contextDraft !== (snapshot.context ?? '') || notesDraft !== (snapshot.notes ?? '');
+  const contextChanged =
+    contextDraft !== (snapshot.context ?? '') || notesDraft !== (snapshot.notes ?? '');
 
   const handleSaveContext = async () => {
     setSavingContext(true);
@@ -40,9 +41,8 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
   return (
     <div>
       <p className="text-muted small mb-3">
-        Provide context about this capture — what was happening at the time, what you were
-        testing, or any operational notes. This is sent to the AI when generating insights
-        for this snapshot.
+        Provide context about this capture — what was happening at the time, what you were testing,
+        or any operational notes. This is sent to the AI when generating insights for this snapshot.
       </p>
       <label className="form-label fw-semibold small">Context</label>
       <textarea
@@ -61,12 +61,23 @@ export function SnapshotContextTab({ networkId, snapshot, onSnapshotUpdated }: P
         onChange={e => setNotesDraft(e.target.value)}
       />
       <Button size="sm" onClick={handleSaveContext} disabled={savingContext || !contextChanged}>
-        {savingContext
-          ? <><Spinner animation="border" size="sm" className="me-1" />Saving…</>
-          : <><i className="bi bi-floppy me-1" />Save</>
-        }
+        {savingContext ? (
+          <>
+            <Spinner animation="border" size="sm" className="me-1" />
+            Saving…
+          </>
+        ) : (
+          <>
+            <i className="bi bi-floppy me-1" />
+            Save
+          </>
+        )}
       </Button>
-      {saveError && <div className="small text-danger mt-2" role="alert">{saveError}</div>}
+      {saveError && (
+        <div className="small text-danger mt-2" role="alert">
+          {saveError}
+        </div>
+      )}
     </div>
   );
 }

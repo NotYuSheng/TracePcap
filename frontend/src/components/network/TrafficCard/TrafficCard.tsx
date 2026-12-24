@@ -157,7 +157,13 @@ export function TrafficCard({
             </button>
           ))}
           {view === 'matrix' && (
-            <Button variant="link" size="sm" className="ms-auto text-muted" onClick={() => setFullscreen(true)} aria-label="Show the matrix full screen">
+            <Button
+              variant="link"
+              size="sm"
+              className="ms-auto text-muted"
+              onClick={() => setFullscreen(true)}
+              aria-label="Show the matrix full screen"
+            >
               <i className="bi bi-fullscreen" aria-hidden="true" />
             </Button>
           )}
@@ -207,12 +213,22 @@ export function TrafficCard({
       )}
 
       {fullscreen && (
-        <Dialog open onOpenChange={(open) => { if (!open) setFullscreen(false); }}><DialogContent className="h-screen max-h-screen w-screen max-w-none sm:max-w-none rounded-none" aria-describedby={undefined}>
-          <DialogHeader>
-            <DialogTitle>Traffic between each pair of hosts</DialogTitle>
-          </DialogHeader>
-          <div className="tp-heatmap-body">{heatmap}</div>
-        </DialogContent></Dialog>
+        <Dialog
+          open
+          onOpenChange={open => {
+            if (!open) setFullscreen(false);
+          }}
+        >
+          <DialogContent
+            className="h-screen max-h-screen w-screen max-w-none sm:max-w-none rounded-none"
+            aria-describedby={undefined}
+          >
+            <DialogHeader>
+              <DialogTitle>Traffic between each pair of hosts</DialogTitle>
+            </DialogHeader>
+            <div className="tp-heatmap-body">{heatmap}</div>
+          </DialogContent>
+        </Dialog>
       )}
     </Card>
   );

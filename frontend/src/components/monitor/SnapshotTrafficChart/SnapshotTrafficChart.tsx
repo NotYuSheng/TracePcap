@@ -23,23 +23,32 @@ import { formatBytes, formatNumber, formatInterval } from '@/utils/formatters';
 
 // Same palette as TrafficTimeline
 const PROTOCOL_COLORS = [
-  '#0d6efd', '#198754', '#dc3545', '#ffc107', '#0dcaf0',
-  '#6f42c1', '#fd7e14', '#20c997', '#d63384', '#6c757d', '#adb5bd',
+  '#0d6efd',
+  '#198754',
+  '#dc3545',
+  '#ffc107',
+  '#0dcaf0',
+  '#6f42c1',
+  '#fd7e14',
+  '#20c997',
+  '#d63384',
+  '#6c757d',
+  '#adb5bd',
 ];
 function protocolColor(i: number): string {
   return PROTOCOL_COLORS[i % PROTOCOL_COLORS.length];
 }
 
 const GRANULARITY_OPTIONS: { label: string; seconds: number }[] = [
-  { label: '1s',  seconds: 1 },
-  { label: '5s',  seconds: 5 },
+  { label: '1s', seconds: 1 },
+  { label: '5s', seconds: 5 },
   { label: '30s', seconds: 30 },
-  { label: '1m',  seconds: 60 },
-  { label: '5m',  seconds: 300 },
+  { label: '1m', seconds: 60 },
+  { label: '5m', seconds: 300 },
   { label: '10m', seconds: 600 },
   { label: '30m', seconds: 1800 },
-  { label: '1h',  seconds: 3600 },
-  { label: '1d',  seconds: 86400 },
+  { label: '1h', seconds: 3600 },
+  { label: '1d', seconds: 86400 },
 ];
 
 function formatSnapLabel(snap: NetworkSnapshot): string {
@@ -52,12 +61,14 @@ function formatSnapLabel(snap: NetworkSnapshot): string {
 
 function effectiveInterval(points: TimelineDataPoint[]): number | null {
   if (points.length < 2) return null;
-  return Math.round((points[points.length - 1].timestamp - points[0].timestamp) / (points.length - 1) / 1000);
+  return Math.round(
+    (points[points.length - 1].timestamp - points[0].timestamp) / (points.length - 1) / 1000
+  );
 }
 
 interface ChartBin {
-  label: string;        // x-axis tick label
-  snapLabel: string;    // snapshot label for tooltip
+  label: string; // x-axis tick label
+  snapLabel: string; // snapshot label for tooltip
   timestamp: number;
   packets: number;
   bytes: number;
@@ -79,7 +90,11 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
   return (
     <Card className="shadow-sm" style={{ minWidth: 200 }}>
       <CardContent className="p-2 small">
-        {snapLabel && <p className="mb-0 text-muted" style={{ fontSize: '0.7rem' }}>{snapLabel}</p>}
+        {snapLabel && (
+          <p className="mb-0 text-muted" style={{ fontSize: '0.7rem' }}>
+            {snapLabel}
+          </p>
+        )}
         <p className="mb-1 fw-semibold">{label}</p>
         <div className="mb-1">
           <strong>Total {viewMode === 'packets' ? 'Packets' : 'Bytes'}:</strong>{' '}
@@ -90,7 +105,9 @@ function CustomTooltip({ active, payload, label, viewMode }: TooltipProps) {
             {[...payload].reverse().map(e => (
               <li key={e.name} className="d-flex justify-content-between gap-3">
                 <span style={{ color: e.color }}>{e.name}</span>
-                <span>{viewMode === 'packets' ? formatNumber(e.value ?? 0) : formatBytes(e.value ?? 0)}</span>
+                <span>
+                  {viewMode === 'packets' ? formatNumber(e.value ?? 0) : formatBytes(e.value ?? 0)}
+                </span>
               </li>
             ))}
           </ul>
@@ -112,7 +129,7 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
 
   const sorted = useMemo(
     () => [...snapshots].sort((a, b) => a.snapshotOrder - b.snapshotOrder),
-    [snapshots],
+    [snapshots]
   );
 
   useEffect(() => {
@@ -121,13 +138,17 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
     const interval = granularity === 'auto' ? undefined : granularity;
     Promise.all(
       sorted.map(snap =>
-        timelineService.getTimelineData(snap.fileId, interval).then(points => ({ snapId: snap.id, points }))
+        timelineService
+          .getTimelineData(snap.fileId, interval)
+          .then(points => ({ snapId: snap.id, points }))
       )
-    ).then(results => {
-      const map = new Map<string, TimelineDataPoint[]>();
-      for (const r of results) map.set(r.snapId, r.points);
-      setAllPoints(map);
-    }).finally(() => setLoading(false));
+    )
+      .then(results => {
+        const map = new Map<string, TimelineDataPoint[]>();
+        for (const r of results) map.set(r.snapId, r.points);
+        setAllPoints(map);
+      })
+      .finally(() => setLoading(false));
   }, [sorted, granularity]);
 
   // Compute auto label from first snapshot's data
@@ -171,17 +192,20 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
         totals[proto] = (totals[proto] ?? 0) + count;
       }
     }
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([p]) => p);
+    return Object.entries(totals)
+      .sort((a, b) => b[1] - a[1])
+      .map(([p]) => p);
   }, [chartData]);
 
-  const rechartsData = useMemo(() =>
-    chartData.map(bin => {
-      if (viewMode === 'bytes') return { ...bin };
-      const entry: Record<string, unknown> = { ...bin };
-      for (const proto of allProtocols) entry[proto] = bin.protocols[proto] ?? 0;
-      return entry;
-    }),
-    [chartData, viewMode, allProtocols],
+  const rechartsData = useMemo(
+    () =>
+      chartData.map(bin => {
+        if (viewMode === 'bytes') return { ...bin };
+        const entry: Record<string, unknown> = { ...bin };
+        for (const proto of allProtocols) entry[proto] = bin.protocols[proto] ?? 0;
+        return entry;
+      }),
+    [chartData, viewMode, allProtocols]
   );
 
   if (snapshots.length < 2) return null;
@@ -195,21 +219,34 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
         <div className="d-flex align-items-center gap-2 flex-wrap">
           <div className="d-flex align-items-center gap-1">
             <label className="text-muted small mb-0">Granularity:</label>
-            <NativeSelect size="sm" style={{ width: 'auto' }} value={granularity === 'auto' ? 'auto' : String(granularity)} onChange={e => {
+            <NativeSelect
+              size="sm"
+              style={{ width: 'auto' }}
+              value={granularity === 'auto' ? 'auto' : String(granularity)}
+              onChange={e => {
                 const val = e.target.value;
                 setGranularity(val === 'auto' ? 'auto' : Number(val));
-              }}>
+              }}
+            >
               <option value="auto">{autoLabel}</option>
               {GRANULARITY_OPTIONS.map(({ label, seconds }) => (
-                <option key={seconds} value={String(seconds)}>{label}</option>
+                <option key={seconds} value={String(seconds)}>
+                  {label}
+                </option>
               ))}
             </NativeSelect>
           </div>
           <div role="group" className="inline-flex items-center gap-1">
-            <Button variant={viewMode === 'packets' ? 'default' : 'outline'} onClick={() => setViewMode('packets')}>
+            <Button
+              variant={viewMode === 'packets' ? 'default' : 'outline'}
+              onClick={() => setViewMode('packets')}
+            >
               Packets
             </Button>
-            <Button variant={viewMode === 'bytes' ? 'default' : 'outline'} onClick={() => setViewMode('bytes')}>
+            <Button
+              variant={viewMode === 'bytes' ? 'default' : 'outline'}
+              onClick={() => setViewMode('bytes')}
+            >
               Bytes
             </Button>
           </div>
@@ -223,20 +260,43 @@ export const SnapshotTrafficChart = ({ snapshots }: Props) => {
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={rechartsData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }} barCategoryGap="10%">
+          <BarChart
+            data={rechartsData}
+            margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
+            barCategoryGap="10%"
+          >
             <CartesianGrid strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="snapLabel" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-            <YAxis tickFormatter={v => viewMode === 'packets' ? formatNumber(v) : formatBytes(v)} tick={{ fontSize: 11 }} width={60} />
-            <Tooltip content={<CustomTooltip viewMode={viewMode} />} wrapperStyle={{ zIndex: 9999 }} />
+            <YAxis
+              tickFormatter={v => (viewMode === 'packets' ? formatNumber(v) : formatBytes(v))}
+              tick={{ fontSize: 11 }}
+              width={60}
+            />
+            <Tooltip
+              content={<CustomTooltip viewMode={viewMode} />}
+              wrapperStyle={{ zIndex: 9999 }}
+            />
             {/* Snapshot boundary lines */}
             {boundaryIndices.slice(1).map(idx => (
-              <ReferenceLine key={idx} x={rechartsData[idx]?.snapLabel as string} stroke="#6c757d" strokeDasharray="4 2" strokeWidth={1.5} />
+              <ReferenceLine
+                key={idx}
+                x={rechartsData[idx]?.snapLabel as string}
+                stroke="#6c757d"
+                strokeDasharray="4 2"
+                strokeWidth={1.5}
+              />
             ))}
             {viewMode === 'packets' ? (
               <>
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 {allProtocols.map((proto, i) => (
-                  <Bar key={proto} dataKey={proto} stackId="a" fill={protocolColor(i)} isAnimationActive={false} />
+                  <Bar
+                    key={proto}
+                    dataKey={proto}
+                    stackId="a"
+                    fill={protocolColor(i)}
+                    isAnimationActive={false}
+                  />
                 ))}
               </>
             ) : (

@@ -4,11 +4,7 @@ import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ScrollableTable } from '@components/common/ScrollableTable';
 import { formatNumber } from '@/utils/formatters';
-import {
-  artifactsService,
-  type ArtifactRow,
-  type ArtifactSectionKey,
-} from './artifactsService';
+import { artifactsService, type ArtifactRow, type ArtifactSectionKey } from './artifactsService';
 
 /** One column of a table of rows. */
 export interface TableColumn<Row> {
@@ -65,7 +61,9 @@ export function ArtifactSection<K extends ArtifactSectionKey>({
     <ArtifactTable<ArtifactRow<K>>
       testId={`artifact-section-${section}`}
       sourceKey={`${fileId}|${section}`}
-      fetchPage={p => artifactsService.section(fileId, section, p) as Promise<RowPage<ArtifactRow<K>>>}
+      fetchPage={p =>
+        artifactsService.section(fileId, section, p) as Promise<RowPage<ArtifactRow<K>>>
+      }
       columns={columns}
       searchLabel={searchLabel}
       emptyText={emptyText}
@@ -181,7 +179,13 @@ export function ArtifactTable<Row>({
           <span className="input-group-text">
             <i className="bi bi-search" aria-hidden="true"></i>
           </span>
-          <Input type="search" placeholder={searchLabel} aria-label={searchLabel} value={query} onChange={e => setQuery(e.target.value)} />
+          <Input
+            type="search"
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
         </div>
         {toolbarExtra}
         <span className="small text-muted ms-auto" aria-live="polite">
@@ -202,7 +206,10 @@ export function ArtifactTable<Row>({
         </div>
       ) : rows.length > 0 ? (
         <ScrollableTable>
-          <table className="table table-hover mb-0 artifacts-table" style={{ opacity: loading ? 0.6 : 1 }}>
+          <table
+            className="table table-hover mb-0 artifacts-table"
+            style={{ opacity: loading ? 0.6 : 1 }}
+          >
             <thead>
               <tr>
                 {columns.map(c => (

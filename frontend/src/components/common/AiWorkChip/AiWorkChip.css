@@ -59,9 +59,3 @@
   border-top: 1px solid var(--tp-border, #e4e7ec);
   padding-top: 6px;
 }
-.ai-work-toasts {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 1080;
-}

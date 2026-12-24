@@ -2,7 +2,6 @@ import { formatCalendarDate } from '@/utils/formatters/time';
 import { Badge } from '@/components/ui/badge';
 import { useSuricataStatus } from '@/features/suricata/useSuricataStatus';
 
-
 function age(days: number): string {
   if (days <= 0) return 'today';
   if (days === 1) return '1 day old';
@@ -38,8 +37,8 @@ export function SuricataRulesetNote({ className }: { className?: string }) {
       )}
       {s.importError && (
         <span className="d-block text-warning-emphasis mt-1" data-testid="suricata-import-error">
-          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />
-          A newer ruleset in the import folder wasn't used: {s.importError}.
+          <i className="bi bi-exclamation-triangle me-1" aria-hidden="true" />A newer ruleset in the
+          import folder wasn't used: {s.importError}.
         </span>
       )}
     </div>

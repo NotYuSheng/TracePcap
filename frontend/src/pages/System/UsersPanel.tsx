@@ -93,7 +93,15 @@ export function UsersPanel() {
       </div>
 
       {!error && (
-        <Input type="search" className="h-8 text-sm mb-3" style={{ maxWidth: 320 }} placeholder="Search by username or name…" aria-label="Search users" value={search} onChange={e => setSearch(e.target.value)} />
+        <Input
+          type="search"
+          className="h-8 text-sm mb-3"
+          style={{ maxWidth: 320 }}
+          placeholder="Search by username or name…"
+          aria-label="Search users"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       )}
 
       {error && (

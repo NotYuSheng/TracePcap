@@ -30,7 +30,7 @@ export interface AlertProps extends Omit<ComponentProps<'div'>, 'title'> {
  */
 const AlertBase = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   { variant = 'info', dismissible, onClose, show = true, className, children, role, ...rest },
-  ref,
+  ref
 ) {
   if (!show) return null;
   return (
@@ -43,7 +43,7 @@ const AlertBase = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         'relative rounded-lg border px-4 py-3 text-sm text-foreground',
         TONES[variant],
         dismissible && 'pr-10',
-        className,
+        className
       )}
       {...rest}
     >

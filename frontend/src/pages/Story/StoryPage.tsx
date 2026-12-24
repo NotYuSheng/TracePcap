@@ -11,7 +11,14 @@ import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
 import { useOutletContext } from 'react-router-dom';
-import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots, TimelineDataPoint } from '@/types';
+import type {
+  Answer,
+  CaptureContext,
+  CategoryStatus,
+  GoalOutcome,
+  Honeypots,
+  TimelineDataPoint,
+} from '@/types';
 import type { AnalysisOutletContext } from '@/pages/Analysis/AnalysisPage';
 import { timelineService } from '@/features/timeline/services/timelineService';
 import { storyService } from '@/features/story/services/storyService';
@@ -44,14 +51,22 @@ export const StoryPage = () => {
   const { fileId, storyState } = useOutletContext<AnalysisOutletContext>();
   const [networkContext] = useNetworkContext();
   const {
-    story, generating, error,
-    contextError, setContextError,
-    editablePrompt, setEditablePrompt,
-    elapsedSeconds, llmTimeoutMs,
+    story,
+    generating,
+    error,
+    contextError,
+    setContextError,
+    editablePrompt,
+    setEditablePrompt,
+    elapsedSeconds,
+    llmTimeoutMs,
     generateStory: handleGenerateStory,
-    additionalContext, setAdditionalContext,
-    maxFindings, setMaxFindings,
-    maxRiskMatrix, setMaxRiskMatrix,
+    additionalContext,
+    setAdditionalContext,
+    maxFindings,
+    setMaxFindings,
+    maxRiskMatrix,
+    setMaxRiskMatrix,
     totalFindings,
     totalRiskMatrix,
     background,
@@ -60,8 +75,13 @@ export const StoryPage = () => {
   } = storyState;
 
   // Packets over time, kept with the capture they belong to: another capture's bars never show.
-  const [timeline, setTimeline] = useState<{ fileId: string; data: TimelineDataPoint[] } | null>(null);
-  const timelineData = useMemo(() => (timeline?.fileId === fileId ? timeline.data : []), [timeline, fileId]);
+  const [timeline, setTimeline] = useState<{ fileId: string; data: TimelineDataPoint[] } | null>(
+    null
+  );
+  const timelineData = useMemo(
+    () => (timeline?.fileId === fileId ? timeline.data : []),
+    [timeline, fileId]
+  );
   const [granularity, setGranularity] = useState<number | 'auto'>('auto');
   const [goals, setGoals] = useState<GoalOutcome[]>([]);
   const [additional, setAdditional] = useState<Answer[]>([]);
@@ -113,8 +133,12 @@ export const StoryPage = () => {
         setCaptureContext(null);
         setHoneypots(null);
       })
-      .finally(() => { if (alive) setLoadedFor(fileId); });
-    return () => { alive = false; };
+      .finally(() => {
+        if (alive) setLoadedFor(fileId);
+      });
+    return () => {
+      alive = false;
+    };
   }, [fileId, investigationRev]);
 
   // Packets over time, for the strip under "What happened" and its full chart. A new granularity
@@ -123,12 +147,20 @@ export const StoryPage = () => {
     if (!fileId) return;
     let alive = true;
     (granularity === 'auto'
-      ? timelineService.getTimelineData(fileId, AUTO_GRANULARITY_INTERVAL, AUTO_GRANULARITY_MAX_DATAPOINTS)
+      ? timelineService.getTimelineData(
+          fileId,
+          AUTO_GRANULARITY_INTERVAL,
+          AUTO_GRANULARITY_MAX_DATAPOINTS
+        )
       : timelineService.getTimelineData(fileId, granularity)
     )
-      .then(data => { if (alive) setTimeline({ fileId, data }); })
+      .then(data => {
+        if (alive) setTimeline({ fileId, data });
+      })
       .catch(err => console.error('Failed to load timeline:', err));
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [fileId, granularity]);
 
   const settings = (
@@ -159,21 +191,34 @@ export const StoryPage = () => {
   );
 
   const howItWorks = (
-    <Dialog open={showHowItWorks} onOpenChange={(open) => { if (!open) setShowHowItWorks(false); }}><DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
-      <DialogHeader>
-        <DialogTitle>How the story is written</DialogTitle>
-      </DialogHeader>
-      <div>
-        <StoryHowItWorks />
-      </div>
-    </DialogContent></Dialog>
+    <Dialog
+      open={showHowItWorks}
+      onOpenChange={open => {
+        if (!open) setShowHowItWorks(false);
+      }}
+    >
+      <DialogContent
+        className="sm:max-w-3xl max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined}
+      >
+        <DialogHeader>
+          <DialogTitle>How the story is written</DialogTitle>
+        </DialogHeader>
+        <div>
+          <StoryHowItWorks />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 
   const rereadInvestigation = useCallback(() => setInvestigationRev(r => r + 1), []);
   // In the briefing, where the checks stand is one of the story's parts; the counts sit under the
   // headline. Left out when there is nothing to say (StorySummary would render nothing).
   const hasChecks =
-    !goalsLoaded || !!categories?.length || additional.length > 0 || goals.some(g => g.answered && g.headline);
+    !goalsLoaded ||
+    !!categories?.length ||
+    additional.length > 0 ||
+    goals.some(g => g.answered && g.headline);
   const checks = useMemo(
     () =>
       hasChecks ? (
@@ -189,13 +234,27 @@ export const StoryPage = () => {
           bare
         />
       ) : undefined,
-    [hasChecks, fileId, goals, additional, categories, captureContext, honeypots, rereadInvestigation, goalsLoaded]
+    [
+      hasChecks,
+      fileId,
+      goals,
+      additional,
+      categories,
+      captureContext,
+      honeypots,
+      rereadInvestigation,
+      goalsLoaded,
+    ]
   );
 
   const trafficChart = useMemo(
     () =>
       timelineData.length > 0 ? (
-        <TrafficTimeline data={timelineData} granularity={granularity} onGranularityChange={setGranularity} />
+        <TrafficTimeline
+          data={timelineData}
+          granularity={granularity}
+          onGranularityChange={setGranularity}
+        />
       ) : undefined,
     [timelineData, granularity]
   );
@@ -210,9 +269,7 @@ export const StoryPage = () => {
             <span className="story-pill story-pill-writing">Queued</span>
             <h1 className="story-start-title">The story is waiting its turn</h1>
             <p className="text-muted">
-              {job.trigger === 'UPLOAD'
-                ? 'It was asked for when this capture was uploaded. '
-                : ''}
+              {job.trigger === 'UPLOAD' ? 'It was asked for when this capture was uploaded. ' : ''}
               The model writes one thing at a time and this is {placeInLine(job.position)}. You can
               leave this page; it shows here when it is ready.
             </p>
@@ -243,8 +300,8 @@ export const StoryPage = () => {
             Prompt Too Large for Model
           </Alert.Heading>
           <p className="mb-0">
-            The prompt used <strong>{contextError.promptTokens.toLocaleString()}</strong> tokens
-            but the model's context window is{' '}
+            The prompt used <strong>{contextError.promptTokens.toLocaleString()}</strong> tokens but
+            the model's context window is{' '}
             <strong>{contextError.contextLength.toLocaleString()}</strong> tokens, leaving only{' '}
             <strong>{remaining.toLocaleString()}</strong> for the response.
           </p>
@@ -253,13 +310,25 @@ export const StoryPage = () => {
           Edit the prompt below to reduce its size (e.g. remove findings or aggregates sections),
           then retry:
         </p>
-        <Textarea className="font-monospace mb-3" rows={20} value={editablePrompt} onChange={e => setEditablePrompt(e.target.value)} />
+        <Textarea
+          className="font-monospace mb-3"
+          rows={20}
+          value={editablePrompt}
+          onChange={e => setEditablePrompt(e.target.value)}
+        />
         <div className="d-flex gap-2">
           <Button onClick={() => handleGenerateStory(editablePrompt)} disabled={generating}>
             <i className="bi bi-arrow-repeat me-2"></i>
             Retry with edited prompt
           </Button>
-          <Button variant="outline" onClick={() => { setContextError(null); setEditablePrompt(''); }} disabled={generating}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setContextError(null);
+              setEditablePrompt('');
+            }}
+            disabled={generating}
+          >
             Start over
           </Button>
         </div>
@@ -320,36 +389,41 @@ export const StoryPage = () => {
   if (!story) {
     return (
       <>
-      <div className="story-start">
-        {summary}
-        {background?.status === 'FAILED' && (
-          <Alert variant="warning" className="mb-3">
-            The story asked for at upload couldn&apos;t be written
-            {background.error ? <>: {background.error.replace(/\.?\s*$/, '')}</> : ''}. Try again below.
-          </Alert>
-        )}
-        <Card className="story-start-card">
-          <CardContent>
-            <span className="story-pill">No story yet</span>
-            <h1 className="story-start-title">Have the LLM write this capture's story</h1>
-            <p className="text-muted">
-              It reads the findings TracePcap measured (not raw packets) and tells you what happened, in
-              order, with what to look at next. A few minutes on a local model.{' '}
-              <Button variant="link" className="p-0 align-baseline" onClick={() => setShowHowItWorks(true)}>
-                How it works
+        <div className="story-start">
+          {summary}
+          {background?.status === 'FAILED' && (
+            <Alert variant="warning" className="mb-3">
+              The story asked for at upload couldn&apos;t be written
+              {background.error ? <>: {background.error.replace(/\.?\s*$/, '')}</> : ''}. Try again
+              below.
+            </Alert>
+          )}
+          <Card className="story-start-card">
+            <CardContent>
+              <span className="story-pill">No story yet</span>
+              <h1 className="story-start-title">Have the LLM write this capture's story</h1>
+              <p className="text-muted">
+                It reads the findings TracePcap measured (not raw packets) and tells you what
+                happened, in order, with what to look at next. A few minutes on a local model.{' '}
+                <Button
+                  variant="link"
+                  className="p-0 align-baseline"
+                  onClick={() => setShowHowItWorks(true)}
+                >
+                  How it works
+                </Button>
+              </p>
+              {settings}
+              <Button className="mt-3" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
+                <i className="bi bi-stars me-2" aria-hidden="true"></i>
+                Write the story
               </Button>
-            </p>
-            {settings}
-            <Button className="mt-3" onClick={() => handleGenerateStory()} disabled={!ai.allowed}>
-              <i className="bi bi-stars me-2" aria-hidden="true"></i>
-              Write the story
-            </Button>
-            <PermissionLock action="ASK_AI" className="ms-2 mt-3" />
-          </CardContent>
-        </Card>
-        {howItWorks}
-      </div>
-      {chat}
+              <PermissionLock action="ASK_AI" className="ms-2 mt-3" />
+            </CardContent>
+          </Card>
+          {howItWorks}
+        </div>
+        {chat}
       </>
     );
   }
@@ -364,16 +438,32 @@ export const StoryPage = () => {
             {lookups > 0 && <> · {plural(lookups, 'lookup')}</>}
           </div>
           <small className="text-muted" data-testid="story-rules-scope">
-            {story.networkId
-              ? <>Uses the shared detection rules and <strong>{story.networkName ?? 'a network'}</strong>'s own.</>
-              : <>Uses the shared detection rules. Pick a network under “Custom detection rules” and regenerate to include its rules.</>}
+            {story.networkId ? (
+              <>
+                Uses the shared detection rules and{' '}
+                <strong>{story.networkName ?? 'a network'}</strong>'s own.
+              </>
+            ) : (
+              <>
+                Uses the shared detection rules. Pick a network under “Custom detection rules” and
+                regenerate to include its rules.
+              </>
+            )}
           </small>
         </div>
         <Button variant="link" size="sm" onClick={() => setShowHowItWorks(true)}>
           How it works
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setShowRegenerate(true)} disabled={generating || !ai.allowed}>
-          <i className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} me-1`} aria-hidden="true"></i>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowRegenerate(true)}
+          disabled={generating || !ai.allowed}
+        >
+          <i
+            className={`bi bi-arrow-clockwise${generating ? ' spin' : ''} me-1`}
+            aria-hidden="true"
+          ></i>
           {generating ? 'Writing…' : 'Regenerate…'}
         </Button>
         <PermissionLock action="ASK_AI" />
@@ -419,18 +509,20 @@ export const StoryPage = () => {
             <Button variant="outline" onClick={() => setShowRegenerate(false)}>
               Cancel
             </Button>
-            <Button onClick={() => {
+            <Button
+              onClick={() => {
                 setShowRegenerate(false);
                 handleGenerateStory();
-              }}>
+              }}
+            >
               Regenerate
             </Button>
           </>
         }
       >
         <p className="text-muted small mb-0">
-          The LLM writes the story again from the current findings. Tell it anything it can't see, or
-          lower the limits if the last attempt ran out of context.
+          The LLM writes the story again from the current findings. Tell it anything it can't see,
+          or lower the limits if the last attempt ran out of context.
         </p>
         {settings}
       </SideDrawer>

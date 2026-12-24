@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { SubnetSnapshotEditModal } from '@components/monitor/SubnetsPanel/SubnetSnapshotEditModal';
 import { hashBadgeStyle } from '@components/common/EntityDetailModal/format';
@@ -21,7 +28,12 @@ interface SubnetSnapshotHistoryProps {
  * History. Each row shows the subnet's member count and dominant device types / protocols for that
  * snapshot, plus its per-snapshot label (a subnet override) which can be edited inline via a modal.
  */
-export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: SubnetSnapshotHistoryProps) {
+export function SubnetSnapshotHistory({
+  subnetId,
+  cidr,
+  networkId,
+  snapshots,
+}: SubnetSnapshotHistoryProps) {
   const [rows, setRows] = useState<SubnetCompositionHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -35,8 +47,8 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
       snapshots.map(s => {
         const o = s.subnetOverrides?.find(ov => ov.cidr === cidr);
         return [s.id, { label: o?.label ?? null, inherited: o?.inherited ?? false }];
-      }),
-    ),
+      })
+    )
   );
 
   useEffect(() => {
@@ -45,10 +57,21 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
     setError(false);
     subnetService
       .history(subnetId, networkId)
-      .then(r => { if (active) setRows(r); })
-      .catch(() => { if (active) { setRows([]); setError(true); } })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then(r => {
+        if (active) setRows(r);
+      })
+      .catch(() => {
+        if (active) {
+          setRows([]);
+          setError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [subnetId, networkId]);
 
   const overrideFor = (snapshotId: string): OverrideView =>
@@ -57,14 +80,19 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
   return (
     <div className="mt-3">
       <h6 className="text-muted fw-semibold mb-2">
-        <i className="bi bi-clock-history me-1" />Snapshot History
+        <i className="bi bi-clock-history me-1" />
+        Snapshot History
       </h6>
       {loading && (
-        <div className="text-muted small py-2"><Spinner size="sm" className="me-2" />Loading…</div>
+        <div className="text-muted small py-2">
+          <Spinner size="sm" className="me-2" />
+          Loading…
+        </div>
       )}
       {!loading && error && (
         <p className="text-danger small mb-0">
-          <i className="bi bi-exclamation-triangle me-1" />Failed to load snapshot history.
+          <i className="bi bi-exclamation-triangle me-1" />
+          Failed to load snapshot history.
         </p>
       )}
       {!loading && !error && rows.length === 0 && (
@@ -89,18 +117,29 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
                 const ov = overrideFor(r.snapshotId);
                 return (
                   <TableRow key={r.snapshotId}>
-                    <TableCell><small className="text-muted">{r.snapshotOrder + 1}</small></TableCell>
                     <TableCell>
-                      <small className="text-muted text-break" style={{ fontSize: '0.72rem' }}>{r.fileName}</small>
+                      <small className="text-muted">{r.snapshotOrder + 1}</small>
                     </TableCell>
-                    <TableCell><small>{r.memberCount}</small></TableCell>
+                    <TableCell>
+                      <small className="text-muted text-break" style={{ fontSize: '0.72rem' }}>
+                        {r.fileName}
+                      </small>
+                    </TableCell>
+                    <TableCell>
+                      <small>{r.memberCount}</small>
+                    </TableCell>
                     <TableCell>
                       {r.deviceTypes.length === 0 ? (
                         <small className="text-muted">—</small>
                       ) : (
                         <div className="d-flex flex-wrap gap-1">
                           {r.deviceTypes.map((d, i) => (
-                            <Badge key={`dt-${d}-${i}`} style={{ fontSize: '0.65rem', fontWeight: 400, ...hashBadgeStyle(d) }}>{d}</Badge>
+                            <Badge
+                              key={`dt-${d}-${i}`}
+                              style={{ fontSize: '0.65rem', fontWeight: 400, ...hashBadgeStyle(d) }}
+                            >
+                              {d}
+                            </Badge>
                           ))}
                         </div>
                       )}
@@ -111,21 +150,42 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
                       ) : (
                         <div className="d-flex flex-wrap gap-1">
                           {r.protocols.map((p, i) => (
-                            <Badge key={`p-${p}-${i}`} style={{ fontSize: '0.65rem', fontWeight: 400, ...hashBadgeStyle(p) }}>{p}</Badge>
+                            <Badge
+                              key={`p-${p}-${i}`}
+                              style={{ fontSize: '0.65rem', fontWeight: 400, ...hashBadgeStyle(p) }}
+                            >
+                              {p}
+                            </Badge>
                           ))}
                         </div>
                       )}
                     </TableCell>
                     <TableCell>
                       <div className="d-flex align-items-center gap-1">
-                        {ov.label ? <small>{ov.label}</small> : <small className="text-muted fst-italic">—</small>}
+                        {ov.label ? (
+                          <small>{ov.label}</small>
+                        ) : (
+                          <small className="text-muted fst-italic">—</small>
+                        )}
                         {ov.label && ov.inherited && (
-                          <Badge variant="light" className="border" style={{ fontSize: '0.55rem', fontWeight: 400 }} title="Inherited from an earlier snapshot (carried forward), not set here">
+                          <Badge
+                            variant="light"
+                            className="border"
+                            style={{ fontSize: '0.55rem', fontWeight: 400 }}
+                            title="Inherited from an earlier snapshot (carried forward), not set here"
+                          >
                             carried
                           </Badge>
                         )}
                         {snap && (
-                          <Button variant="link" size="sm" className="p-0 ms-1 text-muted" style={{ fontSize: '0.75rem', lineHeight: 1 }} title="Edit this subnet's label for this snapshot" onClick={() => setEditSnap(snap)}>
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="p-0 ms-1 text-muted"
+                            style={{ fontSize: '0.75rem', lineHeight: 1 }}
+                            title="Edit this subnet's label for this snapshot"
+                            onClick={() => setEditSnap(snap)}
+                          >
                             <i className="bi bi-pencil" />
                           </Button>
                         )}
@@ -146,7 +206,9 @@ export function SubnetSnapshotHistory({ subnetId, cidr, networkId, snapshots }: 
           cidr={cidr}
           snapshot={editSnap}
           onClose={() => setEditSnap(null)}
-          onSaved={label => setOverrides(prev => ({ ...prev, [editSnap.id]: { label, inherited: false } }))}
+          onSaved={label =>
+            setOverrides(prev => ({ ...prev, [editSnap.id]: { label, inherited: false } }))
+          }
         />
       )}
     </div>

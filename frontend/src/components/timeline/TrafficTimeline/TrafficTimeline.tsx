@@ -126,7 +126,8 @@ export const TrafficTimeline = ({
     const secs = effectiveInterval(data);
     return (ts: number) => {
       if (secs !== null && secs >= 86400) return formatDate(ts, { year: false });
-      if (secs !== null && secs >= 3600) return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
+      if (secs !== null && secs >= 3600)
+        return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
       return formatClock(ts, { seconds: false });
     };
   }, [data]);
@@ -140,10 +141,16 @@ export const TrafficTimeline = ({
             <label htmlFor="granularity-select" className="text-muted small mb-0">
               Granularity:
             </label>
-            <NativeSelect id="granularity-select" size="sm" style={{ width: 'auto' }} value={granularity === 'auto' ? 'auto' : String(granularity)} onChange={e => {
+            <NativeSelect
+              id="granularity-select"
+              size="sm"
+              style={{ width: 'auto' }}
+              value={granularity === 'auto' ? 'auto' : String(granularity)}
+              onChange={e => {
                 const val = e.target.value;
                 onGranularityChange(val === 'auto' ? 'auto' : Number(val));
-              }}>
+              }}
+            >
               <option value="auto">{autoLabel}</option>
               {GRANULARITY_OPTIONS.map(({ label, seconds }) => (
                 <option key={seconds} value={String(seconds)}>
@@ -153,10 +160,18 @@ export const TrafficTimeline = ({
             </NativeSelect>
           </div>
           <div aria-label="View mode" role="group" className="inline-flex items-center gap-1">
-            <Button type="button" variant={viewMode === 'packets' ? 'default' : 'outline'} onClick={() => setViewMode('packets')}>
+            <Button
+              type="button"
+              variant={viewMode === 'packets' ? 'default' : 'outline'}
+              onClick={() => setViewMode('packets')}
+            >
               Packets
             </Button>
-            <Button type="button" variant={viewMode === 'bytes' ? 'default' : 'outline'} onClick={() => setViewMode('bytes')}>
+            <Button
+              type="button"
+              variant={viewMode === 'bytes' ? 'default' : 'outline'}
+              onClick={() => setViewMode('bytes')}
+            >
               Bytes
             </Button>
           </div>
@@ -176,7 +191,10 @@ export const TrafficTimeline = ({
               viewMode === 'packets' ? formatNumber(value) : formatBytes(value)
             }
           />
-          <Tooltip content={<CustomTooltip viewMode={viewMode} />} wrapperStyle={{ zIndex: 9999 }} />
+          <Tooltip
+            content={<CustomTooltip viewMode={viewMode} />}
+            wrapperStyle={{ zIndex: 9999 }}
+          />
           {viewMode === 'packets' ? (
             <>
               <Legend />

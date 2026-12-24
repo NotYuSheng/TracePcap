@@ -50,7 +50,13 @@ const STATUS_VARIANT: Record<AnonymisedExport['status'], BadgeVariant> = {
  * team. Addresses are replaced keeping their subnets, MACs replaced, payloads cut; the mapping that
  * re-identifies it stays here.
  */
-export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '', shownCount }: Props) {
+export function AnonymisedExportDrawer({
+  fileId,
+  show,
+  onHide,
+  filterQuery = '',
+  shownCount,
+}: Props) {
   const [exports, setExports] = useState<AnonymisedExport[]>([]);
   const [keepVendorPrefix, setKeepVendorPrefix] = useState(false);
   const [keepPayload, setKeepPayload] = useState<string[]>([]);
@@ -158,8 +164,8 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
     >
       <p className="small text-muted">
         A copy of the whole capture to share outside: every address is replaced (addresses in one
-        subnet stay in one subnet), every MAC replaced, and every payload cut after its headers. What
-        each value became stays here, so you can trace back what the recipient refers to.
+        subnet stay in one subnet), every MAC replaced, and every payload cut after its headers.
+        What each value became stays here, so you can trace back what the recipient refers to.
       </p>
       {error && (
         <Alert variant="danger" className="py-2">
@@ -182,40 +188,75 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
         {filtered && (
           <div className="mb-3" data-testid="anonymised-scope">
             <div className="fw-semibold mb-1">Export</div>
-            <Check type="radio" id="anon-scope-shown" name="anon-scope" checked={!wholeCapture} onChange={() => setWholeCapture(false)} label={
+            <Check
+              type="radio"
+              id="anon-scope-shown"
+              name="anon-scope"
+              checked={!wholeCapture}
+              onChange={() => setWholeCapture(false)}
+              label={
                 shownCount != null
                   ? `What this page shows (${plural(shownCount, 'conversation')})`
                   : 'What this page shows'
-              } />
-            <Check type="radio" id="anon-scope-all" name="anon-scope" checked={wholeCapture} onChange={() => setWholeCapture(true)} label="The whole capture" />
+              }
+            />
+            <Check
+              type="radio"
+              id="anon-scope-all"
+              name="anon-scope"
+              checked={wholeCapture}
+              onChange={() => setWholeCapture(true)}
+              label="The whole capture"
+            />
             {errors.filterQuery && <div className="small text-danger">{errors.filterQuery}</div>}
           </div>
         )}
         <div className="mb-3">
           <div className="fw-semibold mb-1">Keep payloads for</div>
           {PROTOCOLS.map(p => (
-            <Check key={p.key} id={`anon-keep-${p.key}`} type="checkbox" checked={keepPayload.includes(p.key)} onChange={() => toggle(p.key)} label={
+            <Check
+              key={p.key}
+              id={`anon-keep-${p.key}`}
+              type="checkbox"
+              checked={keepPayload.includes(p.key)}
+              onChange={() => toggle(p.key)}
+              label={
                 <>
                   {p.label} <span className="small text-muted d-block">{p.note}</span>
                 </>
-              } />
+              }
+            />
           ))}
           {errors.keepPayload && <div className="small text-danger">{errors.keepPayload}</div>}
           <div className="small text-muted mt-1">Every other payload is cut after its headers.</div>
         </div>
-        <Check id="anon-keep-vendor" type="checkbox" className="mb-3" checked={keepVendorPrefix} onChange={e => setKeepVendorPrefix(e.target.checked)} label={
+        <Check
+          id="anon-keep-vendor"
+          type="checkbox"
+          className="mb-3"
+          checked={keepVendorPrefix}
+          onChange={e => setKeepVendorPrefix(e.target.checked)}
+          label={
             <>
               Keep MAC vendor prefixes{' '}
               <span className="small text-muted d-block">
                 The recipient sees each device’s maker (the first half of its MAC), not the device.
               </span>
             </>
-          } />
+          }
+        />
         <div>
           <Label htmlFor="anon-key" className="fw-semibold">
             Reuse a key <span className="fw-normal text-muted">(optional)</span>
           </Label>
-          <Input id="anon-key" value={key} onChange={e => setKey(e.target.value)} placeholder="64 hex characters, from an earlier export" aria-invalid={!!errors.key} className="font-monospace" />
+          <Input
+            id="anon-key"
+            value={key}
+            onChange={e => setKey(e.target.value)}
+            placeholder="64 hex characters, from an earlier export"
+            aria-invalid={!!errors.key}
+            className="font-monospace"
+          />
           <p className="field-feedback mt-1 text-sm text-destructive">{errors.key}</p>
         </div>
       </form>
@@ -251,7 +292,10 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
               <div className="d-flex gap-2 mt-2">
                 {e.status === 'DONE' && (
                   <>
-                    <a className="btn btn-sm btn-outline-primary" href={anonymisedExportService.downloadUrl(e.id)}>
+                    <a
+                      className="btn btn-sm btn-outline-primary"
+                      href={anonymisedExportService.downloadUrl(e.id)}
+                    >
                       <i className="bi bi-download me-1" aria-hidden="true" />
                       Download pcap
                     </a>
@@ -262,14 +306,23 @@ export function AnonymisedExportDrawer({ fileId, show, onHide, filterQuery = '',
                       <i className="bi bi-filetype-csv me-1" aria-hidden="true" />
                       Conversations (CSV)
                     </a>
-                    <a className="btn btn-sm btn-outline-secondary" href={anonymisedExportService.mappingUrl(e.id)}>
+                    <a
+                      className="btn btn-sm btn-outline-secondary"
+                      href={anonymisedExportService.mappingUrl(e.id)}
+                    >
                       <i className="bi bi-key me-1" aria-hidden="true" />
                       Mapping (keep it here)
                     </a>
                   </>
                 )}
                 {(e.status === 'DONE' || e.status === 'FAILED') && (
-                  <Button variant="outline" size="sm" onClick={() => void remove(e.id)} aria-label="Delete this export" className="text-destructive">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void remove(e.id)}
+                    aria-label="Delete this export"
+                    className="text-destructive"
+                  >
                     <i className="bi bi-trash" aria-hidden="true" />
                   </Button>
                 )}

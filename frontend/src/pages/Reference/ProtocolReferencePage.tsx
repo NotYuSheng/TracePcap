@@ -23,7 +23,8 @@ const SEEN = 'seen';
 
 /** One line under each category's heading: what its protocols are for. */
 const CATEGORY_BLURBS: Record<string, string> = {
-  network: 'the plumbing: addressing, naming, file sharing, sign-in and the protocols everything else runs on',
+  network:
+    'the plumbing: addressing, naming, file sharing, sign-in and the protocols everything else runs on',
   web: 'the web and the services built on it',
   email: 'sending, fetching and syncing email',
   social: 'social networks and their apps',
@@ -126,18 +127,28 @@ export function ProtocolReferencePage() {
     <div className="reference-shell">
       <nav className="reference-rail" aria-label="Protocol categories">
         <div className="reference-rail-heading">Categories</div>
-        <button type="button" className={`reference-cat${!q && category === ALL ? ' on' : ''}`} onClick={() => pick(ALL)}>
+        <button
+          type="button"
+          className={`reference-cat${!q && category === ALL ? ' on' : ''}`}
+          onClick={() => pick(ALL)}
+        >
           <span>All protocols</span>
           <span className="reference-cat-count">{protocols?.length ?? ''}</span>
         </button>
-        <button type="button" className={`reference-cat${!q && category === SEEN ? ' on' : ''}`} onClick={() => pick(SEEN)}>
+        <button
+          type="button"
+          className={`reference-cat${!q && category === SEEN ? ' on' : ''}`}
+          onClick={() => pick(SEEN)}
+        >
           <span>Seen in your captures</span>
           <span className="reference-cat-count">{usage ? seen.size : ''}</span>
         </button>
         <div className="reference-rail-rule" />
         {Object.entries(CATEGORY_LABELS)
           .filter(([key]) => counts[key])
-          .sort((a, b) => (a[0] === 'other' ? 1 : b[0] === 'other' ? -1 : (counts[b[0]] ?? 0) - (counts[a[0]] ?? 0)))
+          .sort((a, b) =>
+            a[0] === 'other' ? 1 : b[0] === 'other' ? -1 : (counts[b[0]] ?? 0) - (counts[a[0]] ?? 0)
+          )
           .map(([key, label]) => (
             <button
               key={key}
@@ -158,7 +169,14 @@ export function ProtocolReferencePage() {
             <h1 className="reference-title">{heading}</h1>
             <p className="text-muted mb-0">{blurb}</p>
           </div>
-          <Input type="search" className="reference-search" placeholder={`Search all ${protocols?.length ?? ''}: name, port, what it does…`} aria-label="Search protocols" value={q} onChange={e => update({ q: e.target.value || null, page: null })} />
+          <Input
+            type="search"
+            className="reference-search"
+            placeholder={`Search all ${protocols?.length ?? ''}: name, port, what it does…`}
+            aria-label="Search protocols"
+            value={q}
+            onChange={e => update({ q: e.target.value || null, page: null })}
+          />
         </div>
 
         {!protocols ? (
@@ -168,7 +186,9 @@ export function ProtocolReferencePage() {
           </div>
         ) : shown.length === 0 ? (
           <p className="text-muted mt-4">
-            {category === SEEN && !q ? 'None of your captures has been analysed yet.' : 'No protocol matches.'}
+            {category === SEEN && !q
+              ? 'None of your captures has been analysed yet.'
+              : 'No protocol matches.'}
           </p>
         ) : (
           <>
@@ -194,7 +214,10 @@ export function ProtocolReferencePage() {
                     <span className="reference-card-desc">{p.description}</span>
                     <span className="reference-card-evidence">
                       {p.detection.map(d => (
-                        <span key={d.type + d.label} className={`reference-ev reference-ev-${d.type}`}>
+                        <span
+                          key={d.type + d.label}
+                          className={`reference-ev reference-ev-${d.type}`}
+                        >
                           {d.type === 'port' || d.type === 'host' || d.type === 'ip'
                             ? d.label
                             : (DETECTION_LABELS[d.type] ?? d.type)}
@@ -225,14 +248,22 @@ export function ProtocolReferencePage() {
         title={selected?.title ?? ''}
         titleId="protocol-reference-title"
       >
-        {selected && <ProtocolDetail protocol={selected} appNames={seen.get(selected.name)?.appNames ?? []} />}
+        {selected && (
+          <ProtocolDetail protocol={selected} appNames={seen.get(selected.name)?.appNames ?? []} />
+        )}
       </SideDrawer>
     </div>
   );
 }
 
 /** One protocol's entry: what it is, how nDPI recognises it, where you've seen it, references. */
-export function ProtocolDetail({ protocol, appNames }: { protocol: NdpiProtocol; appNames: string[] }) {
+export function ProtocolDetail({
+  protocol,
+  appNames,
+}: {
+  protocol: NdpiProtocol;
+  appNames: string[];
+}) {
   const [captures, setCaptures] = useState<(ProtocolCapture & { appName: string })[] | null>(null);
   const appKey = appNames.join('|');
 
@@ -240,9 +271,14 @@ export function ProtocolDetail({ protocol, appNames }: { protocol: NdpiProtocol;
     if (!appKey) return;
     let active = true;
     Promise.all(
-      appKey.split('|').map(a => protocolUsageService.captures(a).then(cs => cs.map(c => ({ ...c, appName: a }))))
+      appKey
+        .split('|')
+        .map(a => protocolUsageService.captures(a).then(cs => cs.map(c => ({ ...c, appName: a }))))
     )
-      .then(lists => active && setCaptures(lists.flat().sort((x, y) => y.conversations - x.conversations)))
+      .then(
+        lists =>
+          active && setCaptures(lists.flat().sort((x, y) => y.conversations - x.conversations))
+      )
       .catch(() => active && setCaptures([]));
     return () => {
       active = false;
@@ -252,7 +288,8 @@ export function ProtocolDetail({ protocol, appNames }: { protocol: NdpiProtocol;
   return (
     <div data-testid="protocol-detail">
       <p className="reference-detail-code mb-3">
-        {protocol.name} · nDPI ID {protocol.id} · {CATEGORY_LABELS[protocol.category] ?? protocol.category}
+        {protocol.name} · nDPI ID {protocol.id} ·{' '}
+        {CATEGORY_LABELS[protocol.category] ?? protocol.category}
       </p>
       <h3 className="reference-detail-heading">What it is</h3>
       <p>{protocol.description}</p>
@@ -262,7 +299,9 @@ export function ProtocolDetail({ protocol, appNames }: { protocol: NdpiProtocol;
           <ul className="list-unstyled mb-3">
             {protocol.detection.map(d => (
               <li key={d.type + d.label} className="mb-1">
-                <span className={`reference-ev reference-ev-${d.type} me-2`}>{DETECTION_LABELS[d.type] ?? d.type}</span>
+                <span className={`reference-ev reference-ev-${d.type} me-2`}>
+                  {DETECTION_LABELS[d.type] ?? d.type}
+                </span>
                 {d.label}
               </li>
             ))}
@@ -297,7 +336,9 @@ export function ProtocolDetail({ protocol, appNames }: { protocol: NdpiProtocol;
               )}
             </div>
           )}
-          <p className="small text-muted">Each opens that capture's conversations, filtered to it.</p>
+          <p className="small text-muted">
+            Each opens that capture's conversations, filtered to it.
+          </p>
         </>
       )}
       {protocol.references.length > 0 && (

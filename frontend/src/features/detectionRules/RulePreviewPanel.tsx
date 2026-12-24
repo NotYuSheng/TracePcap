@@ -72,10 +72,17 @@ export function RulePreviewPanel({ draft, defaultFileId, canTest }: RulePreviewP
         <Label htmlFor="rule-preview-file" className="small mb-0 fw-semibold">
           Test against a capture
         </Label>
-        <NativeSelect id="rule-preview-file" size="sm" style={{ width: 'auto', maxWidth: 320 }} value={fileId} onChange={e => {
+        <NativeSelect
+          id="rule-preview-file"
+          size="sm"
+          style={{ width: 'auto', maxWidth: 320 }}
+          value={fileId}
+          onChange={e => {
             setFileId(e.target.value);
             setResult(null);
-          }} disabled={busy || options.length === 0}>
+          }}
+          disabled={busy || options.length === 0}
+        >
           {options.length === 0 && <option value="">No analysed captures</option>}
           {options.map(f => (
             <option key={f.fileId} value={f.fileId}>

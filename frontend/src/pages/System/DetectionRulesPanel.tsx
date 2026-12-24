@@ -5,7 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Check } from '@components/common/Check';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Alert } from '@components/common/Alert';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -147,23 +153,40 @@ export function DetectionRulesPanel() {
         </Alert>
       )}
       <div className="d-flex flex-wrap gap-2 mb-3">
-        <Input type="search" style={{ maxWidth: 320 }} placeholder="Search rules…" aria-label="Search detection rules" value={search} onChange={e => {
+        <Input
+          type="search"
+          style={{ maxWidth: 320 }}
+          placeholder="Search rules…"
+          aria-label="Search detection rules"
+          value={search}
+          onChange={e => {
             setSearch(e.target.value);
             setPage(1);
-          }} className="h-8 text-sm" />
+          }}
+          className="h-8 text-sm"
+        />
         <div className="ms-auto d-flex gap-2">
           <Button variant="outline" size="sm" onClick={doExport}>
             <i className="bi bi-download me-1" aria-hidden="true" />
             Export
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowImport(true)} disabled={!allowed}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowImport(true)}
+            disabled={!allowed}
+          >
             <i className="bi bi-upload me-1" aria-hidden="true" />
             Import
           </Button>
-          <Button size="sm" onClick={() => {
+          <Button
+            size="sm"
+            onClick={() => {
               setEditing(null);
               setShowEditor(true);
-            }} disabled={!allowed}>
+            }}
+            disabled={!allowed}
+          >
             <i className="bi bi-plus me-1" aria-hidden="true" />
             Add rule
           </Button>
@@ -192,7 +215,14 @@ export function DetectionRulesPanel() {
               {shown.map(r => (
                 <tr key={r.id} className={r.enabled ? undefined : 'text-muted'}>
                   <td>
-                    <Check type="switch" id={`rule-on-${r.id}`} aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`} checked={r.enabled} onChange={() => toggle(r)} disabled={!allowed || busy} />
+                    <Check
+                      type="switch"
+                      id={`rule-on-${r.id}`}
+                      aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`}
+                      checked={r.enabled}
+                      onChange={() => toggle(r)}
+                      disabled={!allowed || busy}
+                    />
                   </td>
                   <td>
                     <div className="fw-semibold font-monospace">{r.name}</div>
@@ -209,13 +239,26 @@ export function DetectionRulesPanel() {
                     </div>
                   </td>
                   <td className="text-end text-nowrap">
-                    <Button variant="outline" size="sm" className="me-1" aria-label={`${allowed ? 'Edit' : 'View'} ${r.name}`} onClick={() => {
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="me-1"
+                      aria-label={`${allowed ? 'Edit' : 'View'} ${r.name}`}
+                      onClick={() => {
                         setEditing(r);
                         setShowEditor(true);
-                      }}>
+                      }}
+                    >
                       <i className={`bi ${allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
                     </Button>
-                    <Button variant="outline" size="sm" aria-label={`Delete ${r.name}`} onClick={() => setDeleting(r)} disabled={!allowed} className="text-destructive">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Delete ${r.name}`}
+                      onClick={() => setDeleting(r)}
+                      disabled={!allowed}
+                      className="text-destructive"
+                    >
                       <i className="bi bi-trash" aria-hidden="true" />
                     </Button>
                   </td>
@@ -244,37 +287,49 @@ export function DetectionRulesPanel() {
         onSaved={refresh}
       />
 
-      <Dialog open={deleting !== null} onOpenChange={(open) => { if (!open) !busy && setDeleting(null); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Delete rule</DialogTitle>
-        </DialogHeader>
-        <div>
-          Delete <strong className="font-monospace">{deleting?.name}</strong>? It stops flagging new
-          analyses. To pause it instead, switch it off. The deletion is recorded in the audit log.
-        </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
-            Cancel
-          </Button>
-          <Button variant="destructive" disabled={busy} onClick={async () => {
-              if (!deleting) return;
-              setBusy(true);
-              setError(null);
-              try {
-                await detectionRulesService.remove(deleting.id);
-                setDeleting(null);
-                refresh();
-              } catch (e) {
-                setError(errorMessage(e, "Couldn't delete the rule."));
-                setDeleting(null);
-              } finally {
-                setBusy(false);
-              }
-            }}>
-            Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={open => {
+          if (!open) !busy && setDeleting(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete rule</DialogTitle>
+          </DialogHeader>
+          <div>
+            Delete <strong className="font-monospace">{deleting?.name}</strong>? It stops flagging
+            new analyses. To pause it instead, switch it off. The deletion is recorded in the audit
+            log.
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                if (!deleting) return;
+                setBusy(true);
+                setError(null);
+                try {
+                  await detectionRulesService.remove(deleting.id);
+                  setDeleting(null);
+                  refresh();
+                } catch (e) {
+                  setError(errorMessage(e, "Couldn't delete the rule."));
+                  setDeleting(null);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ImportRulesModal
         show={showImport}
@@ -375,10 +430,32 @@ function ImportRulesModal({
       )}
       <div className="mb-3">
         <Label htmlFor="rules-file">Rules file</Label>
-        <Input id="rules-file" type="file" accept=".yml,.yaml,text/yaml,application/yaml" onChange={e => setFile((e.target as HTMLInputElement).files?.[0] ?? null)} disabled={busy} />
+        <Input
+          id="rules-file"
+          type="file"
+          accept=".yml,.yaml,text/yaml,application/yaml"
+          onChange={e => setFile((e.target as HTMLInputElement).files?.[0] ?? null)}
+          disabled={busy}
+        />
       </div>
-      <Check type="radio" id="import-merge" name="import-mode" label="Add and update rules; keep the others" checked={mode === 'MERGE'} onChange={() => setMode('MERGE')} disabled={busy} />
-      <Check type="radio" id="import-replace" name="import-mode" label="Replace: also delete rules that aren't in the file" checked={mode === 'REPLACE'} onChange={() => setMode('REPLACE')} disabled={busy} />
+      <Check
+        type="radio"
+        id="import-merge"
+        name="import-mode"
+        label="Add and update rules; keep the others"
+        checked={mode === 'MERGE'}
+        onChange={() => setMode('MERGE')}
+        disabled={busy}
+      />
+      <Check
+        type="radio"
+        id="import-replace"
+        name="import-mode"
+        label="Replace: also delete rules that aren't in the file"
+        checked={mode === 'REPLACE'}
+        onChange={() => setMode('REPLACE')}
+        disabled={busy}
+      />
     </SideDrawer>
   );
 }

@@ -1,5 +1,11 @@
-import { Row, Col } from '@govtechsg/sgds-react';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { formatBytes, formatNumber } from '../format';
@@ -13,7 +19,12 @@ interface EntityStatsSectionProps {
 }
 
 /** Aggregate stats + top-peer table for APPLICATION/PROTOCOL entities. */
-export function EntityStatsSection({ stats, statsLoading, statsError, onSelectPeer }: EntityStatsSectionProps) {
+export function EntityStatsSection({
+  stats,
+  statsLoading,
+  statsError,
+  onSelectPeer,
+}: EntityStatsSectionProps) {
   return (
     <>
       {statsLoading && (
@@ -23,24 +34,26 @@ export function EntityStatsSection({ stats, statsLoading, statsError, onSelectPe
         </div>
       )}
       {statsError && (
-        <Alert variant="warning" className="py-2 small">{statsError}</Alert>
+        <Alert variant="warning" className="py-2 small">
+          {statsError}
+        </Alert>
       )}
       {!statsLoading && !statsError && stats && (
         <>
-          <Row className="g-3 mb-4">
-            <Col xs={4} className="text-center">
+          <div className="flex flex-wrap gap-3 mb-4">
+            <div className="flex-1 text-center">
               <div className="fw-bold fs-5">{formatNumber(stats.conversationCount)}</div>
               <small className="text-muted">Conversations</small>
-            </Col>
-            <Col xs={4} className="text-center">
+            </div>
+            <div className="flex-1 text-center">
               <div className="fw-bold fs-5">{formatNumber(stats.packetCount)}</div>
               <small className="text-muted">Packets</small>
-            </Col>
-            <Col xs={4} className="text-center">
+            </div>
+            <div className="flex-1 text-center">
               <div className="fw-bold fs-5">{formatBytes(stats.totalBytes)}</div>
               <small className="text-muted">Total bytes</small>
-            </Col>
-          </Row>
+            </div>
+          </div>
 
           {stats.topPeers.length > 0 && (
             <>
@@ -57,12 +70,20 @@ export function EntityStatsSection({ stats, statsLoading, statsError, onSelectPe
                   </TableHeader>
                   <TableBody>
                     {stats.topPeers.map(peer => (
-                      <TableRow key={peer.ip} style={{ cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => onSelectPeer(peer.ip)} onKeyDown={e => {
+                      <TableRow
+                        key={peer.ip}
+                        style={{ cursor: 'pointer' }}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => onSelectPeer(peer.ip)}
+                        onKeyDown={e => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             onSelectPeer(peer.ip);
                           }
-                        }} title="View IP details">
+                        }}
+                        title="View IP details"
+                      >
                         <TableCell className="font-monospace small">{peer.ip}</TableCell>
                         <TableCell className="text-end small">{formatBytes(peer.bytes)}</TableCell>
                       </TableRow>

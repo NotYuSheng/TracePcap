@@ -32,7 +32,13 @@ export function FilterCard({ fileId, filter }: { fileId: string; filter: Checked
           Show packets
         </Button>
       </div>
-      {show && <FilterPacketsDrawer fileId={fileId} filter={filter.expression} onHide={() => setShow(false)} />}
+      {show && (
+        <FilterPacketsDrawer
+          fileId={fileId}
+          filter={filter.expression}
+          onHide={() => setShow(false)}
+        />
+      )}
     </div>
   );
 }

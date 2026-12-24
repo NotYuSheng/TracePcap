@@ -1,10 +1,6 @@
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
-import {
-  PROTOCOL_COLORS,
-  PROTOCOL_LABELS,
-  DEFAULT_EDGE_COLOR,
-} from '@/features/network/constants';
+import { PROTOCOL_COLORS, PROTOCOL_LABELS, DEFAULT_EDGE_COLOR } from '@/features/network/constants';
 import { DEVICE_TYPES, deviceTypeLabel, deviceTypeColor, deviceTypeIcon } from '@/utils/deviceType';
 import {
   getAppColor,
@@ -15,7 +11,6 @@ import {
 } from '@/utils/appColors';
 import { PillSectionHeader } from '@components/common/PillSectionHeader/PillSectionHeader';
 import { FilterPillCount } from '@components/common/SideDrawer';
-import { Popover } from '@govtechsg/sgds-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -24,14 +19,20 @@ import './NetworkControls.css';
 
 function InfoPopover({ id, title, body }: { id: string; title: string; body: ReactNode }) {
   const popover = (
-    <Popover id={id} style={{ maxWidth: '280px' }}>
-      <Popover.Header>{title}</Popover.Header>
-      <Popover.Body className="small">{body}</Popover.Body>
-    </Popover>
+    <div id={id} style={{ maxWidth: '280px' }} className="popover-card">
+      <div className="popover-card-title">{title}</div>
+      <div className="popover-card-body small">{body}</div>
+    </div>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="right" overlay={popover}>
-      <Button variant="link" type="button" className="p-0 text-muted ms-1" style={{ lineHeight: 1 }} aria-label={`About ${title}`}>
+      <Button
+        variant="link"
+        type="button"
+        className="p-0 text-muted ms-1"
+        style={{ lineHeight: 1 }}
+        aria-label={`About ${title}`}
+      >
         <i className="bi bi-info-circle" style={{ fontSize: '0.8rem' }}></i>
       </Button>
     </EscapableOverlayTrigger>
@@ -246,16 +247,24 @@ export function NetworkControls({
         {/* Toggle button */}
         <div className="d-flex align-items-center gap-2">
           {!embedded && (
-          <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
-            <i className="bi bi-funnel me-1"></i>
-            Filters
-            {activeFilterCount > 0 && (
-              <Badge variant="primary" className="ms-2">{activeFilterCount}</Badge>
-            )}
-            <i className={`bi ms-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
-          </Button>
+            <Button variant="outline" size="sm" onClick={() => setIsOpen(o => !o)}>
+              <i className="bi bi-funnel me-1"></i>
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge variant="primary" className="ms-2">
+                  {activeFilterCount}
+                </Badge>
+              )}
+              <i className={`bi ms-2 ${isOpen ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+            </Button>
           )}
-          <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowColorInfo(true)} title="How are node colours determined?">
+          <Button
+            variant="link"
+            size="sm"
+            className="p-0 text-muted"
+            onClick={() => setShowColorInfo(true)}
+            title="How are node colours determined?"
+          >
             <i className="bi bi-info-circle me-1"></i>Node colours
           </Button>
         </div>
@@ -272,7 +281,12 @@ export function NetworkControls({
                     <span className="input-group-text">
                       <i className="bi bi-search" />
                     </span>
-                    <Input type="text" placeholder="e.g. 192.168.1.1" value={ipInput} onChange={e => handleIpChange(e.target.value)} />
+                    <Input
+                      type="text"
+                      placeholder="e.g. 192.168.1.1"
+                      value={ipInput}
+                      onChange={e => handleIpChange(e.target.value)}
+                    />
                     {ipInput && (
                       <Button variant="outline" onClick={() => handleIpChange('')}>
                         ×
@@ -285,7 +299,13 @@ export function NetworkControls({
                 <div className="col-md-2">
                   <label className="filter-section-label d-block mb-2">Port</label>
                   <div className="input-group input-group-sm tp-compact-search">
-                    <Input type="text" inputMode="numeric" placeholder="e.g. 443" value={portInput} onChange={e => handlePortChange(e.target.value)} />
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="e.g. 443"
+                      value={portInput}
+                      onChange={e => handlePortChange(e.target.value)}
+                    />
                     {portInput && (
                       <Button variant="outline" onClick={() => handlePortChange('')}>
                         ×
@@ -327,15 +347,21 @@ export function NetworkControls({
                             <>
                               Hide phantom hosts that appear in the graph only because they were
                               scan targets or probe artefacts — never real communicating hosts.
-                              <br /><br />
-                              <strong>No response</strong> — only ever appeared as a destination;
-                              no replies observed (any protocol).<br />
-                              <strong>ARP no-reply</strong> — ARP request targets that never sent
-                              an ARP reply.<br />
+                              <br />
+                              <br />
+                              <strong>No response</strong> — only ever appeared as a destination; no
+                              replies observed (any protocol).
+                              <br />
+                              <strong>ARP no-reply</strong> — ARP request targets that never sent an
+                              ARP reply.
+                              <br />
                               <strong>ICMP unreachable</strong> — ICMP-probed hosts that never
-                              responded.<br />
+                              responded.
+                              <br />
                               <strong>TTL exceeded</strong> — intermediate hops that only appeared
-                              by sending ICMP TTL-exceeded replies (traceroute artefacts).<br /><br />
+                              by sending ICMP TTL-exceeded replies (traceroute artefacts).
+                              <br />
+                              <br />
                               Filters are off by default; enabling one hides matching nodes and
                               their edges.
                             </>
@@ -343,7 +369,12 @@ export function NetworkControls({
                         />
                       }
                       onSelectAll={() => {
-                        const allFlags = ['no-response', 'arp-no-reply', 'icmp-unreachable', 'ttl-exceeded'];
+                        const allFlags = [
+                          'no-response',
+                          'arp-no-reply',
+                          'icmp-unreachable',
+                          'ttl-exceeded',
+                        ];
                         allFlags.forEach(f => {
                           if (presentGhostFlags.has(f) && !activeGhostFilters.includes(f))
                             onGhostFilterClick(f);
@@ -354,10 +385,30 @@ export function NetworkControls({
                     <div className="d-flex flex-wrap gap-1 mt-1">
                       {(
                         [
-                          { flag: 'no-response',      label: 'No response',       icon: 'bi-slash-circle',   color: '#e74c3c' },
-                          { flag: 'arp-no-reply',     label: 'ARP no-reply',      icon: 'bi-broadcast',      color: '#e67e22' },
-                          { flag: 'icmp-unreachable', label: 'ICMP unreachable',  icon: 'bi-exclamation-octagon', color: '#c0392b' },
-                          { flag: 'ttl-exceeded',     label: 'TTL exceeded',      icon: 'bi-hourglass-split', color: '#8e44ad' },
+                          {
+                            flag: 'no-response',
+                            label: 'No response',
+                            icon: 'bi-slash-circle',
+                            color: '#e74c3c',
+                          },
+                          {
+                            flag: 'arp-no-reply',
+                            label: 'ARP no-reply',
+                            icon: 'bi-broadcast',
+                            color: '#e67e22',
+                          },
+                          {
+                            flag: 'icmp-unreachable',
+                            label: 'ICMP unreachable',
+                            icon: 'bi-exclamation-octagon',
+                            color: '#c0392b',
+                          },
+                          {
+                            flag: 'ttl-exceeded',
+                            label: 'TTL exceeded',
+                            icon: 'bi-hourglass-split',
+                            color: '#8e44ad',
+                          },
                         ] as { flag: string; label: string; icon: string; color: string }[]
                       )
                         .filter(({ flag }) => presentGhostFlags.has(flag))
@@ -368,9 +419,15 @@ export function NetworkControls({
                               key={flag}
                               type="button"
                               className={filterPillClass(isActive)}
-                              style={isActive ? { backgroundColor: color, color: '#fff' } : undefined}
+                              style={
+                                isActive ? { backgroundColor: color, color: '#fff' } : undefined
+                              }
                               onClick={() => onGhostFilterClick(flag)}
-                              title={isActive ? `Showing: ${label} nodes hidden` : `Click to hide ${label} nodes`}
+                              title={
+                                isActive
+                                  ? `Showing: ${label} nodes hidden`
+                                  : `Click to hide ${label} nodes`
+                              }
                             >
                               <i className={`bi ${icon} me-1`} style={{ fontSize: '0.75rem' }} />
                               {label}
@@ -383,48 +440,50 @@ export function NetworkControls({
 
                 {/* Node Identity — one taxonomy (#499/#537): the adjudicated identity of each
                     node, no longer split into overlapping node-type + device-type lists. */}
-                {presentIdentities.size > 0 && <div className="col-12">
-                  <PillSectionHeader
-                    label="Node Identity"
-                    info={
-                      <InfoPopover
-                        id="nc-info-nodeidentity"
-                        title="Node Identity"
-                        body="Filter by each node's adjudicated identity — the single verdict on what a host is, combining measured service roles, hardware/OUI and behaviour. A human-confirmed identity wins; otherwise it is the machine's best classification."
-                      />
-                    }
-                    onSelectAll={() =>
-                      allNodeKeys.forEach(k => {
-                        if (!activeNodeFilters.includes(k)) onNodeFilterClick(k);
-                      })
-                    }
-                    onDeselectAll={onNodeFilterClear}
-                  />
-                  <div className="d-flex flex-wrap gap-1 mt-1">
-                    {orderedIdentities.map(key => {
-                      const fkey = `id:${key}`;
-                      const isActive = activeNodeFilters.includes(fkey);
-                      const color = deviceTypeColor(key);
-                      return (
-                        <button
-                          key={fkey}
-                          type="button"
-                          className={legendPillClass(isActive)}
-                          style={
-                            isActive
-                              ? { backgroundColor: color, color: getTextColor(color) }
-                              : undefined
-                          }
-                          onClick={() => onNodeFilterClick(fkey)}
-                        >
-                          <span className="nc-dot" style={{ background: color }} />
-                          {deviceTypeLabel(key)}
-                          <FilterPillCount n={countOf('identities', key)} />
-                        </button>
-                      );
-                    })}
+                {presentIdentities.size > 0 && (
+                  <div className="col-12">
+                    <PillSectionHeader
+                      label="Node Identity"
+                      info={
+                        <InfoPopover
+                          id="nc-info-nodeidentity"
+                          title="Node Identity"
+                          body="Filter by each node's adjudicated identity — the single verdict on what a host is, combining measured service roles, hardware/OUI and behaviour. A human-confirmed identity wins; otherwise it is the machine's best classification."
+                        />
+                      }
+                      onSelectAll={() =>
+                        allNodeKeys.forEach(k => {
+                          if (!activeNodeFilters.includes(k)) onNodeFilterClick(k);
+                        })
+                      }
+                      onDeselectAll={onNodeFilterClear}
+                    />
+                    <div className="d-flex flex-wrap gap-1 mt-1">
+                      {orderedIdentities.map(key => {
+                        const fkey = `id:${key}`;
+                        const isActive = activeNodeFilters.includes(fkey);
+                        const color = deviceTypeColor(key);
+                        return (
+                          <button
+                            key={fkey}
+                            type="button"
+                            className={legendPillClass(isActive)}
+                            style={
+                              isActive
+                                ? { backgroundColor: color, color: getTextColor(color) }
+                                : undefined
+                            }
+                            onClick={() => onNodeFilterClick(fkey)}
+                          >
+                            <span className="nc-dot" style={{ background: color }} />
+                            {deviceTypeLabel(key)}
+                            <FilterPillCount n={countOf('identities', key)} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>}
+                )}
 
                 {/* Edge Protocols */}
                 {presentEdgeLegendKeys.size > 0 && (
@@ -885,26 +944,39 @@ export function NetworkControls({
               <div className="modal-body">
                 <p className="text-muted small mb-3">
                   A node's colour and icon are its <strong>Identity</strong>: what the host is, as
-                  decided from all its evidence, or as you set it. The same identity looks the same in
-                  the graph, its legend, the host details and the filters.
+                  decided from all its evidence, or as you set it. The same identity looks the same
+                  in the graph, its legend, the host details and the filters.
                 </p>
                 <ul className="ps-3" style={{ lineHeight: '2' }}>
                   <li>
-                    {(['ROUTER', 'LAPTOP_DESKTOP', 'MOBILE', 'IOT', 'WEB_SERVER', 'DNS_SERVER'] as const).map(dt => (
-                      <Badge key={dt} className="me-2" style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}>
+                    {(
+                      [
+                        'ROUTER',
+                        'LAPTOP_DESKTOP',
+                        'MOBILE',
+                        'IOT',
+                        'WEB_SERVER',
+                        'DNS_SERVER',
+                      ] as const
+                    ).map(dt => (
+                      <Badge
+                        key={dt}
+                        className="me-2"
+                        style={{ backgroundColor: deviceTypeColor(dt), color: '#fff' }}
+                      >
                         <i className={`bi ${deviceTypeIcon(dt)} me-1`} aria-hidden="true" />
                         {deviceTypeLabel(dt)}
                       </Badge>
                     ))}
                   </li>
                   <li>
-                    <strong>Services</strong>: a small badge on the node's rim shows a service it was
-                    seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop; to
-                    change what a host is, open it and override its Identity.
+                    <strong>Services</strong>: a small badge on the node's rim shows a service it
+                    was seen running (DNS, web, API, TLS). A laptop answering DNS is still a laptop;
+                    to change what a host is, open it and override its Identity.
                   </li>
                   <li>
-                    <strong>A dashed amber ring</strong> means the evidence pointed more than one way,
-                    so the identity is a best guess.
+                    <strong>A dashed amber ring</strong> means the evidence pointed more than one
+                    way, so the identity is a best guess.
                   </li>
                 </ul>
               </div>

@@ -81,18 +81,36 @@ export const EditNetworkModal = ({
       }
     >
       <form onSubmit={handleSubmit} id="edit-network-form">
-        {error && <Alert variant="danger" className="py-2">{error}</Alert>}
+        {error && (
+          <Alert variant="danger" className="py-2">
+            {error}
+          </Alert>
+        )}
         <div className="mb-3">
           <Label className="fw-semibold" htmlFor="edit-network-name">
             Name <span className="text-danger">*</span>
           </Label>
-          <Input id="edit-network-name" type="text" value={name} onChange={e => setName(e.target.value)} maxLength={255} required autoFocus />
+          <Input
+            id="edit-network-name"
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            maxLength={255}
+            required
+            autoFocus
+          />
         </div>
         <div className="mb-3">
           <Label className="fw-semibold" htmlFor="edit-network-desc">
             Description
           </Label>
-          <Textarea id="edit-network-desc" rows={3} placeholder="Optional description of this network segment" value={description} onChange={e => setDescription(e.target.value)} />
+          <Textarea
+            id="edit-network-desc"
+            rows={3}
+            placeholder="Optional description of this network segment"
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+          />
         </div>
       </form>
     </SideDrawer>

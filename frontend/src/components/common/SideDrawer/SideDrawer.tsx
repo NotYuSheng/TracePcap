@@ -55,11 +55,14 @@ export function SideDrawer({
         className={cn(
           'side-drawer w-full gap-0 sm:max-w-[440px]',
           wide && 'side-drawer-wide sm:max-w-[640px]',
-          className,
+          className
         )}
       >
         <SheetHeader className="border-b px-5 py-3.5">
-          <SheetTitle id={titleId} className="side-drawer-title flex items-center text-base font-bold">
+          <SheetTitle
+            id={titleId}
+            className="side-drawer-title flex items-center text-base font-bold"
+          >
             {title}
             {badge !== undefined && badge > 0 && <Badge className="ml-2">{badge}</Badge>}
           </SheetTitle>

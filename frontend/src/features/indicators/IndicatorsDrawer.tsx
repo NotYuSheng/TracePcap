@@ -4,7 +4,12 @@ import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { formatDateTime } from '@/utils/formatters';
-import { indicatorsService, TYPE_LABEL, type Indicator, type IndicatorFormat } from './indicatorsService';
+import {
+  indicatorsService,
+  TYPE_LABEL,
+  type Indicator,
+  type IndicatorFormat,
+} from './indicatorsService';
 
 const PAGE_SIZE = 25;
 
@@ -64,7 +69,13 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
   const footer = (
     <>
       {(['stix', 'csv', 'json'] as const).map(f => (
-        <Button key={f} type="button" variant={f === 'stix' ? 'default' : 'outline'} disabled={!canDownload || empty || items === null || busy !== null} onClick={() => void download(f)}>
+        <Button
+          key={f}
+          type="button"
+          variant={f === 'stix' ? 'default' : 'outline'}
+          disabled={!canDownload || empty || items === null || busy !== null}
+          onClick={() => void download(f)}
+        >
           {f === 'stix' ? 'STIX 2.1 bundle' : f.toUpperCase()}
         </Button>
       ))}
@@ -73,14 +84,23 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
 
   const shown = items ? items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : [];
   return (
-    <SideDrawer show={show} onHide={onHide} title="Export indicators" titleId="indicators-title" wide footer={footer}>
+    <SideDrawer
+      show={show}
+      onHide={onHide}
+      title="Export indicators"
+      titleId="indicators-title"
+      wide
+      footer={footer}
+    >
       <p className="small text-muted">
-        The capture&apos;s indicators of compromise, from what the investigation concluded: C2 servers and the URLs,
-        server names and TLS / SSH fingerprints of the traffic with them, remote-access servers, and downloaded files.
-        Never every address in the capture. Download them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON
-        for a block list.
+        The capture&apos;s indicators of compromise, from what the investigation concluded: C2
+        servers and the URLs, server names and TLS / SSH fingerprints of the traffic with them,
+        remote-access servers, and downloaded files. Never every address in the capture. Download
+        them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON for a block list.
       </p>
-      {!canDownload && <p className="small text-muted">You don&apos;t have permission to download reports.</p>}
+      {!canDownload && (
+        <p className="small text-muted">You don&apos;t have permission to download reports.</p>
+      )}
       {downloadError && <p className="small text-danger">{downloadError}</p>}
       {error && <p className="small text-danger">{error}</p>}
       {!items && !error && (
@@ -91,7 +111,8 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
       )}
       {empty && (
         <p className="small mb-0" data-testid="indicators-empty">
-          No indicators: the investigation found no C2, remote-access server or downloaded file in this capture.
+          No indicators: the investigation found no C2, remote-access server or downloaded file in
+          this capture.
         </p>
       )}
       {items && items.length > 0 && (
@@ -101,7 +122,9 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
               <tr>
                 <th scope="col">Type</th>
                 <th scope="col">Value</th>
-                <th scope="col" className="text-end">Confidence</th>
+                <th scope="col" className="text-end">
+                  Confidence
+                </th>
                 <th scope="col">Seen</th>
                 <th scope="col">Why</th>
               </tr>
@@ -112,13 +135,17 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
                   <td className="text-nowrap">{TYPE_LABEL[i.type]}</td>
                   <td className="text-break">
                     <code>{i.value}</code>
-                    {i.malware.length > 0 && <div className="text-muted">{i.malware.join(', ')}</div>}
+                    {i.malware.length > 0 && (
+                      <div className="text-muted">{i.malware.join(', ')}</div>
+                    )}
                   </td>
                   <td className="text-end">{i.confidence}</td>
                   <td className="text-nowrap">{i.firstSeen ? formatDateTime(i.firstSeen) : '—'}</td>
                   <td>
                     {i.sources.join('; ')}
-                    {i.techniques.length > 0 && <div className="text-muted">{i.techniques.join(', ')}</div>}
+                    {i.techniques.length > 0 && (
+                      <div className="text-muted">{i.techniques.join(', ')}</div>
+                    )}
                   </td>
                 </tr>
               ))}

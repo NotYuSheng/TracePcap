@@ -152,7 +152,13 @@ function HttpMessageBlock({
       <div style={{ padding: '0.5rem 0.75rem' }}>
         {headerEntries.length > 0 && (
           <div className="mb-2">
-            <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowHeaders(h => !h)} style={{ fontSize: '0.75rem', textDecoration: 'none' }}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 text-muted"
+              onClick={() => setShowHeaders(h => !h)}
+              style={{ fontSize: '0.75rem', textDecoration: 'none' }}
+            >
               {showHeaders ? '▾' : '▸'} Headers ({headerEntries.length})
             </Button>
             {showHeaders && (
@@ -180,7 +186,13 @@ function HttpMessageBlock({
 
         {message.bodyLength > 0 && (
           <div>
-            <Button variant="link" size="sm" className="p-0 text-muted" onClick={() => setShowBody(b => !b)} style={{ fontSize: '0.75rem', textDecoration: 'none' }}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 text-muted"
+              onClick={() => setShowBody(b => !b)}
+              style={{ fontSize: '0.75rem', textDecoration: 'none' }}
+            >
               {showBody ? '▾' : '▸'} Body ({formatBytes(message.bodyLength)}
               {message.bodyTruncated ? ', truncated' : ''})
             </Button>
@@ -217,7 +229,13 @@ function HttpExchangeBlock({ exchange, index }: { exchange: HttpExchange; index:
 
   return (
     <div className="mb-3">
-      <Button variant="link" size="sm" className="p-0 text-muted mb-2" onClick={() => setCollapsed(c => !c)} style={{ fontSize: '0.8rem', textDecoration: 'none' }}>
+      <Button
+        variant="link"
+        size="sm"
+        className="p-0 text-muted mb-2"
+        onClick={() => setCollapsed(c => !c)}
+        style={{ fontSize: '0.8rem', textDecoration: 'none' }}
+      >
         {collapsed ? '▸' : '▾'} Exchange #{index + 1}
         {exchange.request && (
           <code className="ms-2" style={{ fontSize: '0.78rem' }}>
@@ -249,7 +267,13 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
 
   return (
     <div className="mb-2">
-      <Button variant="link" size="sm" className="p-0 text-muted mb-1" onClick={() => setCollapsed(c => !c)} style={{ fontSize: '0.8rem', textDecoration: 'none' }}>
+      <Button
+        variant="link"
+        size="sm"
+        className="p-0 text-muted mb-1"
+        onClick={() => setCollapsed(c => !c)}
+        style={{ fontSize: '0.8rem', textDecoration: 'none' }}
+      >
         {collapsed ? '▸' : '▾'} #{index + 1}
         <span
           className="badge ms-2"
@@ -287,10 +311,7 @@ function StunMessageBlock({ msg, index }: { msg: StunMessage; index: number }) {
             </span>
           </div>
           {attrEntries.length > 0 && (
-            <table
-              className="table table-sm table-borderless mb-0"
-              style={{ fontSize: '0.75rem' }}
-            >
+            <table className="table table-sm table-borderless mb-0" style={{ fontSize: '0.75rem' }}>
               <tbody>
                 {attrEntries.map(([k, v]) => (
                   <tr key={k}>
@@ -336,7 +357,8 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
   const rows: Array<[string, string]> = [];
   if (info.containerFormat) rows.push(['Container', info.containerFormat]);
   if (info.codec) rows.push(['Codec', info.codec]);
-  if (info.width != null && info.height != null) rows.push(['Dimensions', `${info.width} × ${info.height}`]);
+  if (info.width != null && info.height != null)
+    rows.push(['Dimensions', `${info.width} × ${info.height}`]);
   if (info.sampleRate != null) rows.push(['Sample rate', `${info.sampleRate.toLocaleString()} Hz`]);
   if (info.streamCount != null) rows.push(['SSRC streams', String(info.streamCount)]);
 
@@ -351,7 +373,9 @@ function MediaInfoPanel({ info }: { info: MediaInfo }) {
             <tbody>
               {rows.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="text-muted pe-3" style={{ whiteSpace: 'nowrap', width: '1%' }}>{k}</td>
+                  <td className="text-muted pe-3" style={{ whiteSpace: 'nowrap', width: '1%' }}>
+                    {k}
+                  </td>
                   <td>{v}</td>
                 </tr>
               ))}
@@ -426,7 +450,9 @@ export function SessionTab({ conversationId }: SessionTabProps) {
   if (session.errorMessage) {
     return (
       <div className="py-4">
-        <Alert variant="warning" className="mb-3">{session.errorMessage}</Alert>
+        <Alert variant="warning" className="mb-3">
+          {session.errorMessage}
+        </Alert>
         <Button variant="outline" size="sm" onClick={handleReconstruct}>
           Retry
         </Button>
@@ -449,9 +475,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
           {session.detectedProtocol && (
             <span className="session-tag">{session.detectedProtocol}</span>
           )}
-          {hasMedia && (
-            <span className="session-tag">{session.mediaInfo!.containerFormat}</span>
-          )}
+          {hasMedia && <span className="session-tag">{session.mediaInfo!.containerFormat}</span>}
           <span className="session-bytes">
             ↑ {formatBytes(session.totalClientBytes)} from the client · ↓{' '}
             {formatBytes(session.totalServerBytes)} from the server
@@ -464,22 +488,35 @@ export function SessionTab({ conversationId }: SessionTabProps) {
         {(hasHttp || hasStun) && (
           <div role="group" className="inline-flex items-center gap-1">
             {hasHttp && (
-              <Button variant={activeView === 'parsed' ? 'secondary' : 'outline'} onClick={() => setActiveView('parsed')}>
+              <Button
+                variant={activeView === 'parsed' ? 'secondary' : 'outline'}
+                onClick={() => setActiveView('parsed')}
+              >
                 Parsed HTTP
               </Button>
             )}
             {hasStun && (
-              <Button variant={activeView === 'stun' ? 'secondary' : 'outline'} onClick={() => setActiveView('stun')}>
+              <Button
+                variant={activeView === 'stun' ? 'secondary' : 'outline'}
+                onClick={() => setActiveView('stun')}
+              >
                 STUN Messages
               </Button>
             )}
-            <Button variant={activeView === 'raw' ? 'secondary' : 'outline'} onClick={() => setActiveView('raw')}>
+            <Button
+              variant={activeView === 'raw' ? 'secondary' : 'outline'}
+              onClick={() => setActiveView('raw')}
+            >
               Raw Stream
             </Button>
           </div>
         )}
 
-        <button type="button" className="btn btn-link btn-sm p-0 ms-auto session-refresh" onClick={handleReconstruct}>
+        <button
+          type="button"
+          className="btn btn-link btn-sm p-0 ms-auto session-refresh"
+          onClick={handleReconstruct}
+        >
           <i className="bi bi-arrow-clockwise me-1" aria-hidden="true" />
           Rebuild the session
         </button>
@@ -511,9 +548,7 @@ export function SessionTab({ conversationId }: SessionTabProps) {
       )}
 
       {/* Decoded STUN messages */}
-      {hasStun && activeView === 'stun' && (
-        <StunMessagesView messages={session.stunMessages!} />
-      )}
+      {hasStun && activeView === 'stun' && <StunMessagesView messages={session.stunMessages!} />}
 
       {/* Interleaved raw stream (Wireshark-style) */}
       {activeView === 'raw' && <InterleavedStream chunks={session.chunks} />}

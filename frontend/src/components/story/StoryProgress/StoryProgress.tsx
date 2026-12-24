@@ -17,7 +17,10 @@ const CEILING = 96;
 /** The real phases of story generation, each with the progress % at which it is considered done. */
 const STEPS: { label: string; completeAt: number }[] = [
   { label: 'Running deterministic analysis — findings, aggregates, timeline', completeAt: 6 },
-  { label: 'Investigating the capture — the model runs evidence queries (slowest step)', completeAt: 55 },
+  {
+    label: 'Investigating the capture — the model runs evidence queries (slowest step)',
+    completeAt: 55,
+  },
   { label: 'Writing the narrative from the confirmed findings', completeAt: 92 },
   { label: 'Finalising the story', completeAt: 100 },
 ];
@@ -26,7 +29,8 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
   const pct = Math.min(CEILING, Math.round((elapsedSeconds / ESTIMATED_TOTAL_SEC) * CEILING));
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
-  const elapsed = minutes > 0 ? `${minutes}m ${seconds.toString().padStart(2, '0')}s` : `${seconds}s`;
+  const elapsed =
+    minutes > 0 ? `${minutes}m ${seconds.toString().padStart(2, '0')}s` : `${seconds}s`;
 
   const stepState = (index: number): 'completed' | 'active' | 'pending' => {
     const startAt = index === 0 ? 0 : STEPS[index - 1].completeAt;
@@ -41,10 +45,15 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
         <Card>
           <CardContent className="p-4 p-md-5">
             <div className="text-center mb-4">
-              <i className="bi bi-journal-text text-primary" style={{ fontSize: '2.5rem' }} aria-hidden="true" />
+              <i
+                className="bi bi-journal-text text-primary"
+                style={{ fontSize: '2.5rem' }}
+                aria-hidden="true"
+              />
               <h4 className="mt-3 mb-1">Generating the network traffic story</h4>
               <p className="text-muted mb-0">
-                Deterministic analysis has run; the model is now investigating the capture and writing the narrative.
+                Deterministic analysis has run; the model is now investigating the capture and
+                writing the narrative.
               </p>
             </div>
 
@@ -52,12 +61,23 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
               {STEPS.map((step, i) => {
                 const state = stepState(i);
                 return (
-                  <div key={i} className="d-flex align-items-center mb-3" style={{ opacity: state === 'pending' ? 0.55 : 1 }}>
-                    <span className="me-2 d-inline-flex align-items-center justify-content-center" style={{ width: 24 }}>
+                  <div
+                    key={i}
+                    className="d-flex align-items-center mb-3"
+                    style={{ opacity: state === 'pending' ? 0.55 : 1 }}
+                  >
+                    <span
+                      className="me-2 d-inline-flex align-items-center justify-content-center"
+                      style={{ width: 24 }}
+                    >
                       {state === 'completed' ? (
                         <i className="bi bi-check-circle-fill text-success" aria-hidden="true" />
                       ) : state === 'active' ? (
-                        <span className="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" />
+                        <span
+                          className="spinner-border spinner-border-sm text-primary"
+                          role="status"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <span
                           className="d-inline-flex align-items-center justify-content-center border rounded-circle text-muted"
@@ -67,7 +87,10 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
                         </span>
                       )}
                     </span>
-                    <span className={state === 'completed' ? 'text-muted' : ''} style={{ fontSize: '0.9rem' }}>
+                    <span
+                      className={state === 'completed' ? 'text-muted' : ''}
+                      style={{ fontSize: '0.9rem' }}
+                    >
                       {step.label}
                     </span>
                   </div>
@@ -90,7 +113,8 @@ export function StoryProgress({ elapsedSeconds, timeoutLabel }: StoryProgressPro
 
             <div className="text-center">
               <small className="text-muted">
-                Elapsed <strong>{elapsed}</strong> · usually ~4 min on a local model · times out at {timeoutLabel}
+                Elapsed <strong>{elapsed}</strong> · usually ~4 min on a local model · times out at{' '}
+                {timeoutLabel}
               </small>
             </div>
           </CardContent>

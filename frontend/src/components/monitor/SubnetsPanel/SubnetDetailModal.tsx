@@ -24,7 +24,13 @@ interface SubnetDetailModalProps {
  * where the label is set <em>per snapshot</em>. There is no separate global-label editor — the
  * present-day label is simply the latest snapshot's label, mirroring how node roles work.
  */
-export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClose }: SubnetDetailModalProps) {
+export function SubnetDetailModal({
+  subnet,
+  networkId,
+  snapshots,
+  overlap,
+  onClose,
+}: SubnetDetailModalProps) {
   const canScan = snapshots.length > 0 && subnet.id !== null;
 
   // Local copy of the stale state so Dismiss can clear the banner without a full reload.
@@ -49,18 +55,30 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
   // the subnet's global label when no per-snapshot override has been set (read-only).
   const presentDayLabel = useMemo(() => {
     const latest = [...snapshots].sort((a, b) => b.snapshotOrder - a.snapshotOrder)[0];
-    return latest?.subnetOverrides?.find(o => o.cidr === subnet.cidr)?.label ?? subnet.label ?? null;
+    return (
+      latest?.subnetOverrides?.find(o => o.cidr === subnet.cidr)?.label ?? subnet.label ?? null
+    );
   }, [snapshots, subnet.cidr, subnet.label]);
 
   return (
     <SideDrawer
       show
       onHide={onClose}
-      title={<><i className="bi bi-diagram-2 me-2" />
-              <span className="font-monospace">{subnet.cidr}</span>
-              {subnet.source === 'AUTO'
-                ? <Badge variant="info" className="ms-2" style={{ fontSize: '0.6rem' }}>Detected</Badge>
-                : <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.6rem' }}>Manual</Badge>}</>}
+      title={
+        <>
+          <i className="bi bi-diagram-2 me-2" />
+          <span className="font-monospace">{subnet.cidr}</span>
+          {subnet.source === 'AUTO' ? (
+            <Badge variant="info" className="ms-2" style={{ fontSize: '0.6rem' }}>
+              Detected
+            </Badge>
+          ) : (
+            <Badge variant="secondary" className="ms-2" style={{ fontSize: '0.6rem' }}>
+              Manual
+            </Badge>
+          )}
+        </>
+      }
       titleId="subnet-detail-title"
       wide
     >
@@ -77,7 +95,9 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
               separate L2 networks are reusing this range. Labels and composition for this subnet
               may be blending both.
               <ul className="mb-0 mt-1 ps-3 font-monospace">
-                {overlap.macs.map(m => <li key={m}>{m}</li>)}
+                {overlap.macs.map(m => (
+                  <li key={m}>{m}</li>
+                ))}
               </ul>
             </div>
           </div>
@@ -87,7 +107,10 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
       {/* ── Present-day label (read-only) ─────────────────────────────── */}
       <div className="mb-2">
         <h6 className="border-bottom pb-1 mb-2">
-          Label <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>· present-day (latest snapshot)</span>
+          Label{' '}
+          <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>
+            · present-day (latest snapshot)
+          </span>
         </h6>
         {staleSince && (
           <Alert variant="warning" className="p-2 mb-2 small">
@@ -98,16 +121,34 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
                 it was labelled.
                 {staleFields.length > 0 && (
                   <ul className="mb-0 mt-1 ps-3">
-                    {staleFields.slice(0, 6).map((f, i) => <li key={i}>{f}</li>)}
+                    {staleFields.slice(0, 6).map((f, i) => (
+                      <li key={i}>{f}</li>
+                    ))}
                   </ul>
                 )}
               </div>
             </div>
             <div className="mt-2">
-              <Button variant="outline" size="sm" className="py-0" style={{ fontSize: '0.75rem' }} onClick={dismiss} disabled={dismissing} title="Mark the label as still correct and reset the composition baseline">
-                {dismissing
-                  ? <><Spinner size="sm" className="me-1" />Dismissing…</>
-                  : <><i className="bi bi-check-lg me-1" />Dismiss — label is still correct</>}
+              <Button
+                variant="outline"
+                size="sm"
+                className="py-0"
+                style={{ fontSize: '0.75rem' }}
+                onClick={dismiss}
+                disabled={dismissing}
+                title="Mark the label as still correct and reset the composition baseline"
+              >
+                {dismissing ? (
+                  <>
+                    <Spinner size="sm" className="me-1" />
+                    Dismissing…
+                  </>
+                ) : (
+                  <>
+                    <i className="bi bi-check-lg me-1" />
+                    Dismiss — label is still correct
+                  </>
+                )}
               </Button>
             </div>
           </Alert>
@@ -118,7 +159,8 @@ export function SubnetDetailModal({ subnet, networkId, snapshots, overlap, onClo
               {presentDayLabel}
               {staleSince && (
                 <Badge variant="warning" className="ms-2" style={{ fontSize: '0.6rem' }}>
-                  <i className="bi bi-exclamation-triangle me-1" />Stale
+                  <i className="bi bi-exclamation-triangle me-1" />
+                  Stale
                 </Badge>
               )}
             </div>

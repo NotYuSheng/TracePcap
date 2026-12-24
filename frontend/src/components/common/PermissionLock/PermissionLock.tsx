@@ -31,7 +31,14 @@ export function PermissionLock({ action, className }: PermissionLockProps) {
         </InfoPopover>
       }
     >
-      <Button variant="link" type="button" size="sm" className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`} aria-label={`Why can't I? ${label}`} data-testid={`permission-lock-${action}`}>
+      <Button
+        variant="link"
+        type="button"
+        size="sm"
+        className={`permission-lock text-muted p-0 ${className ?? 'ms-1'}`}
+        aria-label={`Why can't I? ${label}`}
+        data-testid={`permission-lock-${action}`}
+      >
         <i className="bi bi-lock" aria-hidden="true" />
       </Button>
     </EscapableOverlayTrigger>

@@ -3,10 +3,22 @@ import { formatClock, formatDate } from '@/utils/formatters/time';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Container, Dropdown } from '@govtechsg/sgds-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { usePermission } from '@/features/me/useMe';
 import { Alert } from '@components/common/Alert';
@@ -104,7 +116,12 @@ export const MonitorPage = () => {
 
   const handleUpdate = async (name: string, description: string) => {
     if (!editNetwork) return;
-    const updated = await monitorService.updateNetwork(editNetwork.id, name, description, editNetwork.editVersion);
+    const updated = await monitorService.updateNetwork(
+      editNetwork.id,
+      name,
+      description,
+      editNetwork.editVersion
+    );
     setNetworks(prev => prev.map(n => (n.id === updated.id ? updated : n)));
     setEditNetwork(null);
   };
@@ -128,7 +145,7 @@ export const MonitorPage = () => {
   const count = (f: NetworkFilter) => networks.filter(n => matchesFilter(n, f)).length;
 
   return (
-    <Container className="py-4 monitor-page">
+    <div className="mx-auto w-full max-w-screen-xl px-3 py-4 monitor-page">
       <div className="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
         <div>
           <h1 className="monitor-title">Monitored networks</h1>
@@ -137,7 +154,13 @@ export const MonitorPage = () => {
           </p>
         </div>
         <div className="d-flex align-items-center">
-          <Button variant="outline" type="button" className="me-2" onClick={() => setShowImport(true)} disabled={!create.allowed}>
+          <Button
+            variant="outline"
+            type="button"
+            className="me-2"
+            onClick={() => setShowImport(true)}
+            disabled={!create.allowed}
+          >
             <i className="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Import
           </Button>
           <Button type="button" onClick={() => setShowCreate(true)} disabled={!create.allowed}>
@@ -203,7 +226,14 @@ export const MonitorPage = () => {
                 </button>
               ))}
             </div>
-            <Input type="search" className="h-8 text-sm monitor-search" placeholder="Search networks" aria-label="Search networks" value={query} onChange={e => setQuery(e.target.value)} />
+            <Input
+              type="search"
+              className="h-8 text-sm monitor-search"
+              placeholder="Search networks"
+              aria-label="Search networks"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
           </div>
 
           <div className="monitor-table-card">
@@ -268,11 +298,7 @@ export const MonitorPage = () => {
                         <td>
                           {last ? (
                             <>
-                              <div>
-                                {last.capturedAt
-                                  ? formatDate(last.capturedAt)
-                                  : '—'}
-                              </div>
+                              <div>{last.capturedAt ? formatDate(last.capturedAt) : '—'}</div>
                               <div className="small text-muted text-truncate monitor-file">
                                 {last.fileName}
                               </div>
@@ -297,60 +323,85 @@ export const MonitorPage = () => {
                               {st.action}
                             </Link>
                           )}
-                          {addCaptures.allowed && (st.key === 'review' || st.key === 'critical' || st.key === 'clear') && (
-                            <Link
-                              to={`/monitor/${n.id}?add=1`}
-                              className="btn btn-sm btn-outline-secondary ms-2"
-                            >
-                              Add a capture
-                            </Link>
-                          )}
-                          <Dropdown align="end" className="d-inline-block ms-2">
-                            <Dropdown.Toggle
-                              variant="outline-secondary"
-                              size="sm"
-                              className="monitor-more"
-                              id={`network-more-${n.id}`}
-                              aria-label={`More for ${n.name}`}
-                            >
-                              <i className="bi bi-three-dots" aria-hidden="true"></i>
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu popperConfig={{ strategy: 'fixed' }} renderOnMount>
-                              <Dropdown.Item onClick={() => setEditNetwork(n)} disabled={!rename.allowed}>
+                          {addCaptures.allowed &&
+                            (st.key === 'review' ||
+                              st.key === 'critical' ||
+                              st.key === 'clear') && (
+                              <Link
+                                to={`/monitor/${n.id}?add=1`}
+                                className="btn btn-sm btn-outline-secondary ms-2"
+                              >
+                                Add a capture
+                              </Link>
+                            )}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="monitor-more"
+                                id={`network-more-${n.id}`}
+                                aria-label={`More for ${n.name}`}
+                              >
+                                <i className="bi bi-three-dots" aria-hidden="true"></i>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onSelect={() => setEditNetwork(n)}
+                                disabled={!rename.allowed}
+                              >
                                 Rename
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                onClick={() =>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() =>
                                   monitorService
                                     .exportNetwork(n.id, n.name)
                                     .catch(() => setError(`“${n.name}” couldn't be exported.`))
                                 }
+                                className="flex-col items-start gap-0.5"
                               >
                                 Export bundle
-                                <span className="d-block small text-muted">To import on another TracePcap</span>
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                href={directApiUrl(MONITOR_ENDPOINTS.NETWORK_BUNDLE_ARCHIVE(n.id))}
-                                download
-                                disabled={!exportPackets.allowed}
-                              >
-                                Export with captures
                                 <span className="d-block small text-muted">
-                                  {exportPackets.allowed ? 'A .tar with every capture in it' : "Your roles can't export packets"}
+                                  To import on another TracePcap
                                 </span>
-                              </Dropdown.Item>
-                              <Dropdown.Item
-                                className={remove.allowed ? 'text-danger' : undefined}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                asChild
+                                disabled={!exportPackets.allowed}
+                                className="flex-col items-start gap-0.5"
+                              >
+                                <a
+                                  href={directApiUrl(
+                                    MONITOR_ENDPOINTS.NETWORK_BUNDLE_ARCHIVE(n.id)
+                                  )}
+                                  download
+                                >
+                                  Export with captures
+                                  <span className="d-block small text-muted">
+                                    {exportPackets.allowed
+                                      ? 'A .tar with every capture in it'
+                                      : "Your roles can't export packets"}
+                                  </span>
+                                </a>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className={cn(
+                                  'flex-col items-start gap-0.5',
+                                  remove.allowed && 'text-destructive'
+                                )}
                                 disabled={!remove.allowed}
-                                onClick={() => setConfirmDeleteId(n.id)}
+                                onSelect={() => setConfirmDeleteId(n.id)}
                               >
                                 Delete
                                 {!remove.allowed && (
-                                  <span className="d-block small text-muted">Your roles can't delete networks</span>
+                                  <span className="d-block small text-muted">
+                                    Your roles can't delete networks
+                                  </span>
                                 )}
-                              </Dropdown.Item>
-                            </Dropdown.Menu>
-                          </Dropdown>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </td>
                       </tr>
                     );
@@ -383,9 +434,7 @@ export const MonitorPage = () => {
               <span className="monitor-dot monitor-dot-critical" aria-hidden="true" />
               Critical change
             </span>
-            {lastUpdated && (
-              <span className="ms-auto">Updated {formatClock(lastUpdated)}</span>
-            )}
+            {lastUpdated && <span className="ms-auto">Updated {formatClock(lastUpdated)}</span>}
           </div>
         </>
       )}
@@ -404,27 +453,45 @@ export const MonitorPage = () => {
         onSave={handleUpdate}
       />
 
-      <Dialog open={!!confirmDeleteId} onOpenChange={(open) => { if (!open) setConfirmDeleteId(null); }}><DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Delete Network</DialogTitle>
-        </DialogHeader>
-        <div>
-          <p className="mb-0">
-            Are you sure you want to delete{' '}
-            <strong>{networks.find(n => n.id === confirmDeleteId)?.name}</strong>? The original PCAP
-            files will not be deleted.
-          </p>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" type="button" onClick={() => setConfirmDeleteId(null)} disabled={deleting}>
-            Cancel
-          </Button>
-          <Button variant="outline" type="button" onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)} disabled={deleting} className="text-destructive">
-            {deleting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
-            Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent></Dialog>
-    </Container>
+      <Dialog
+        open={!!confirmDeleteId}
+        onOpenChange={open => {
+          if (!open) setConfirmDeleteId(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete Network</DialogTitle>
+          </DialogHeader>
+          <div>
+            <p className="mb-0">
+              Are you sure you want to delete{' '}
+              <strong>{networks.find(n => n.id === confirmDeleteId)?.name}</strong>? The original
+              PCAP files will not be deleted.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setConfirmDeleteId(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => confirmDeleteId && handleDelete(confirmDeleteId)}
+              disabled={deleting}
+              className="text-destructive"
+            >
+              {deleting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };

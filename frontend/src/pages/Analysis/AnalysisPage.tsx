@@ -279,7 +279,15 @@ export const AnalysisPage = () => {
         );
       }
     },
-    [fileId, additionalContext, llmTimeoutMs, maxFindings, maxRiskMatrix, networkContext, startStoryJob]
+    [
+      fileId,
+      additionalContext,
+      llmTimeoutMs,
+      maxFindings,
+      maxRiskMatrix,
+      networkContext,
+      startStoryJob,
+    ]
   );
 
   // Load existing story once on mount
@@ -306,9 +314,10 @@ export const AnalysisPage = () => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const check = async () => {
       try {
-        const { data: meta } = await apiClient.get<{ storyStatus?: string | null; storyError?: string | null }>(
-          API_ENDPOINTS.FILE_METADATA(fileId)
-        );
+        const { data: meta } = await apiClient.get<{
+          storyStatus?: string | null;
+          storyError?: string | null;
+        }>(API_ENDPOINTS.FILE_METADATA(fileId));
         if (!alive) return;
         const status = meta.storyStatus;
         if (status === 'QUEUED' || status === 'WRITING') {
@@ -401,7 +410,8 @@ export const AnalysisPage = () => {
     else if (path.includes('/story')) setActiveTab('story');
     else if (path.endsWith('/attack')) setActiveTab('attack');
     else if (path.includes('/network-diagram')) setActiveTab('network-diagram');
-    else if (path.includes('/artifacts') || path.includes('/extracted-files')) setActiveTab('artifacts');
+    else if (path.includes('/artifacts') || path.includes('/extracted-files'))
+      setActiveTab('artifacts');
     else if (path.endsWith('/hunt')) setActiveTab('hunt');
     else if (path.endsWith('/file')) setActiveTab('file');
     else setActiveTab('overview');
@@ -441,82 +451,92 @@ export const AnalysisPage = () => {
         />
         <div className="analysis-main">
           <div className="analysis-main-column">
-          {/* The capture bar: which capture, and the page-wide controls. */}
-          <div className="analysis-capture-bar">
-            <div className="analysis-capture-id">
-              <div className="analysis-capture-crumb">
-                <Link to="/">Captures</Link>
-                <span aria-hidden="true" className="text-muted mx-1">
-                  ›
-                </span>
+            {/* The capture bar: which capture, and the page-wide controls. */}
+            <div className="analysis-capture-bar">
+              <div className="analysis-capture-id">
+                <div className="analysis-capture-crumb">
+                  <Link to="/">Captures</Link>
+                  <span aria-hidden="true" className="text-muted mx-1">
+                    ›
+                  </span>
+                </div>
+                <h2 className="analysis-capture-name">
+                  <FavouriteStar fileId={fileId!} fileName={data.fileName} />
+                  {data.fileName}
+                </h2>
+                <div className="analysis-capture-facts">{captureFacts(data)}</div>
               </div>
-              <h2 className="analysis-capture-name">
-                <FavouriteStar fileId={fileId!} fileName={data.fileName} />
-                {data.fileName}
-              </h2>
-              <div className="analysis-capture-facts">{captureFacts(data)}</div>
             </div>
-          </div>
 
-          <div className="analysis-body">
-            {activeTab === 'file' && (
-              <Card className="mb-4">
-                <CardContent>
-                  <h2 className="h6 mb-1">Detection rules and report</h2>
-                  <p className="small text-muted mb-3">
-                    Which custom detection rules apply to this capture, a PDF of the whole
-                    analysis, and its indicators of compromise as STIX 2.1, CSV or JSON.
-                  </p>
-                  <div className="d-flex flex-wrap align-items-start gap-3">
-                    <NetworkContextPicker fileId={fileId!} />
-                    <div className="d-flex flex-column align-items-end gap-1">
-                      <div className="d-flex align-items-center">
-                        <Button variant="outline" size="sm" onClick={() => setShowReport(true)} disabled={!report.allowed}>
-                          <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
-                          Download report
-                        </Button>
-                        <Button variant="outline" size="sm" className="ms-2" onClick={() => setShowIndicators(true)}>
-                          <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
-                          Export indicators
-                        </Button>
-                        <PermissionLock action="DOWNLOAD_REPORT" />
+            <div className="analysis-body">
+              {activeTab === 'file' && (
+                <Card className="mb-4">
+                  <CardContent>
+                    <h2 className="h6 mb-1">Detection rules and report</h2>
+                    <p className="small text-muted mb-3">
+                      Which custom detection rules apply to this capture, a PDF of the whole
+                      analysis, and its indicators of compromise as STIX 2.1, CSV or JSON.
+                    </p>
+                    <div className="d-flex flex-wrap align-items-start gap-3">
+                      <NetworkContextPicker fileId={fileId!} />
+                      <div className="d-flex flex-column align-items-end gap-1">
+                        <div className="d-flex align-items-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowReport(true)}
+                            disabled={!report.allowed}
+                          >
+                            <i className="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>
+                            Download report
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="ms-2"
+                            onClick={() => setShowIndicators(true)}
+                          >
+                            <i className="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+                            Export indicators
+                          </Button>
+                          <PermissionLock action="DOWNLOAD_REPORT" />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            <IndicatorsDrawer
-              show={showIndicators}
-              onHide={() => setShowIndicators(false)}
-              fileId={fileId!}
-              canDownload={report.allowed}
-            />
-            <ReportDrawer
-              show={showReport}
-              onHide={() => setShowReport(false)}
-              fileId={fileId!}
-              fileName={data.fileName}
-              networkId={networkContext ?? undefined}
-              summary={data}
-              hasStory={!!story}
-              graphStateRef={networkGraphStateRef}
-            />
+                  </CardContent>
+                </Card>
+              )}
+              <IndicatorsDrawer
+                show={showIndicators}
+                onHide={() => setShowIndicators(false)}
+                fileId={fileId!}
+                canDownload={report.allowed}
+              />
+              <ReportDrawer
+                show={showReport}
+                onHide={() => setShowReport(false)}
+                fileId={fileId!}
+                fileName={data.fileName}
+                networkId={networkContext ?? undefined}
+                summary={data}
+                hasStory={!!story}
+                graphStateRef={networkGraphStateRef}
+              />
 
-            {/* Tab Content */}
-            <Outlet
-              context={
-                {
-                  data,
-                  fileId: fileId!,
-                  networkGraphStateRef,
-                  networkDiagramFilters,
-                  storyState,
-                  refreshSummary: () => void refetch({ silent: true }),
-                } satisfies AnalysisOutletContext
-              }
-            />
-          </div>
+              {/* Tab Content */}
+              <Outlet
+                context={
+                  {
+                    data,
+                    fileId: fileId!,
+                    networkGraphStateRef,
+                    networkDiagramFilters,
+                    storyState,
+                    refreshSummary: () => void refetch({ silent: true }),
+                  } satisfies AnalysisOutletContext
+                }
+              />
+            </div>
           </div>
         </div>
       </div>

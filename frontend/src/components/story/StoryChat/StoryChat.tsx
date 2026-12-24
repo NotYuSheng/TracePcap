@@ -40,7 +40,11 @@ function AnswerText({ text }: { text: string }) {
   return (
     <div className="chat-msg-text">
       {parts.map((p, i) =>
-        p.length > 2 && p.startsWith('`') && p.endsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p
+        p.length > 2 && p.startsWith('`') && p.endsWith('`') ? (
+          <code key={i}>{p.slice(1, -1)}</code>
+        ) : (
+          p
+        )
       )}
     </div>
   );
@@ -65,7 +69,14 @@ function turnError(turn: ChatTurn): string {
  * shows the tools it used, and a filter it checked comes back as a card. It opens from the round
  * button on the Story tab (canvas Story H, tools design A); its panel sets its size.
  */
-export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, draft, onClose }: StoryChatProps) => {
+export const StoryChat = ({
+  fileId,
+  networkId,
+  suggestedQuestions,
+  hasStory,
+  draft,
+  onClose,
+}: StoryChatProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(suggestedQuestions ?? []);
   const [input, setInput] = useState('');
@@ -167,7 +178,12 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
         </div>
         <ChatToolsPopover />
         {onClose && (
-          <button type="button" className="story-chat-close" aria-label="Minimise the chat" onClick={onClose}>
+          <button
+            type="button"
+            className="story-chat-close"
+            aria-label="Minimise the chat"
+            onClick={onClose}
+          >
             <i className="bi bi-dash-lg" aria-hidden="true"></i>
           </button>
         )}
@@ -182,14 +198,22 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
         )}
         {messages.map((m, i) =>
           m.role === 'user' ? (
-            <div key={i} className="chat-msg chat-msg-user">{m.text}</div>
+            <div key={i} className="chat-msg chat-msg-user">
+              {m.text}
+            </div>
           ) : (
             <div key={i} className="chat-msg chat-msg-ai">
-              {m.turn && <ChatSteps steps={m.turn.steps} running={false} elapsedMs={m.turn.elapsedMs} />}
+              {m.turn && (
+                <ChatSteps steps={m.turn.steps} running={false} elapsedMs={m.turn.elapsedMs} />
+              )}
               <AnswerText text={m.text} />
-              {m.turn?.filters.map(f => <FilterCard key={f.expression} fileId={fileId} filter={f} />)}
+              {m.turn?.filters.map(f => (
+                <FilterCard key={f.expression} fileId={fileId} filter={f} />
+              ))}
               {m.turn && !m.turn.toolsOffered && (
-                <div className="chat-msg-note">Answered without tools: the LLM server didn’t take them.</div>
+                <div className="chat-msg-note">
+                  Answered without tools: the LLM server didn’t take them.
+                </div>
               )}
               {m.turn?.modelNote && <div className="chat-msg-note">{m.turn.modelNote}</div>}
             </div>
@@ -201,7 +225,12 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
               <ChatSteps steps={working.steps} running elapsedMs={working.elapsedMs} />
             ) : (
               <div className="text-muted small">
-                <Spinner animation="border" size="sm" className="me-2" style={{ width: '0.7rem', height: '0.7rem' }} />
+                <Spinner
+                  animation="border"
+                  size="sm"
+                  className="me-2"
+                  style={{ width: '0.7rem', height: '0.7rem' }}
+                />
                 Thinking…{working ? ` ${Math.round(working.elapsedMs / 1000)} s` : ''}
               </div>
             )}
@@ -233,12 +262,27 @@ export const StoryChat = ({ fileId, networkId, suggestedQuestions, hasStory, dra
           </div>
         )}
         <div className="story-chat-composer">
-          <Textarea ref={inputRef} rows={2} placeholder={
+          <Textarea
+            ref={inputRef}
+            rows={2}
+            placeholder={
               ai.allowed
                 ? 'Ask a question… (Enter to send)'
                 : "Your roles don't allow asking the AI"
-            } aria-label="Ask a question about this capture" value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown} disabled={busy || !ai.allowed} style={{ resize: 'none' }} />
-          <Button size="sm" className="flex-shrink-0" onClick={() => void submit()} disabled={busy || !input.trim() || !ai.allowed}>
+            }
+            aria-label="Ask a question about this capture"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+            disabled={busy || !ai.allowed}
+            style={{ resize: 'none' }}
+          />
+          <Button
+            size="sm"
+            className="flex-shrink-0"
+            onClick={() => void submit()}
+            disabled={busy || !input.trim() || !ai.allowed}
+          >
             {busy ? <Spinner animation="border" size="sm" /> : 'Ask'}
           </Button>
           <PermissionLock action="ASK_AI" className="align-self-center" />

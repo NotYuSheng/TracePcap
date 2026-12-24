@@ -3,13 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Addresses, HashBadges, OutcomeBadge, When } from './ArtifactCells';
 import type { ArtifactColumn } from './ArtifactSection';
 import { SecretCell } from './SecretCell';
-import {
-  formatBytes,
-  formatDate,
-  formatIpPort,
-  formatNumber,
-  toMs,
-} from '@/utils/formatters';
+import { formatBytes, formatDate, formatIpPort, formatNumber, toMs } from '@/utils/formatters';
 
 /*
  * The columns of each Artifacts section (#1528), shared by a capture's Artifacts tab and a monitored
@@ -28,14 +22,22 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
       header: 'Name',
       cell: r => (
         <span className="artifact-name">
-          {r.encrypted && <i className="bi bi-lock-fill text-muted me-1" aria-label="Encrypted (TLS)" />}
+          {r.encrypted && (
+            <i className="bi bi-lock-fill text-muted me-1" aria-label="Encrypted (TLS)" />
+          )}
           {r.name}
         </span>
       ),
     },
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
-    { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
+    {
+      header: 'Clients',
+      cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} />,
+    },
+    {
+      header: 'Servers',
+      cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} />,
+    },
     { header: 'Bytes', numeric: true, cell: r => formatBytes(r.bytes ?? 0) },
     { header: 'App', cell: r => list(r.apps) },
     { header: 'First seen', cell: r => <When at={r.firstSeen} /> },
@@ -50,10 +52,15 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         r.answered ? (
           <span className="font-monospace text-break">{list(r.resolvedTo)}</span>
         ) : (
-          <Badge variant="warning">{list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}</Badge>
+          <Badge variant="warning">
+            {list(r.responseCodes) === '—' ? 'No answer' : list(r.responseCodes)}
+          </Badge>
         ),
     },
-    { header: 'DNS servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
+    {
+      header: 'DNS servers',
+      cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} />,
+    },
   ];
   const web: ArtifactColumn<'web-requests'>[] = [
     { header: 'Server', cell: r => <Addresses ips={r.server ? [r.server] : []} fileId={fileId} /> },
@@ -94,9 +101,14 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         const expired = end != null && end < (captureEnd ?? Date.now());
         return (
           <span>
-            {r.notBefore ? formatDate(r.notBefore) : '?'} – {r.notAfter ? formatDate(r.notAfter) : '?'}
+            {r.notBefore ? formatDate(r.notBefore) : '?'} –{' '}
+            {r.notAfter ? formatDate(r.notAfter) : '?'}
             {expired && (
-              <Badge variant="danger" className="ms-1" title="Already expired when this traffic was captured">
+              <Badge
+                variant="danger"
+                className="ms-1"
+                title="Already expired when this traffic was captured"
+              >
                 Expired
               </Badge>
             )}
@@ -107,15 +119,25 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
     { header: 'Names', cell: r => <span className="text-break">{list(r.sans)}</span> },
     {
       header: 'Key',
-      cell: r => [r.keyType, r.keyBits ? `${r.keyBits}-bit` : null].filter(Boolean).join(' ') || '—',
+      cell: r =>
+        [r.keyType, r.keyBits ? `${r.keyBits}-bit` : null].filter(Boolean).join(' ') || '—',
     },
-    { header: 'Servers', cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} /> },
+    {
+      header: 'Servers',
+      cell: r => <Addresses ips={r.servers ?? []} total={r.serverCount} fileId={fileId} />,
+    },
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
   ];
   const agents: ArtifactColumn<'user-agents'>[] = [
-    { header: 'User agent', cell: r => <span className="font-monospace text-break">{r.userAgent}</span> },
+    {
+      header: 'User agent',
+      cell: r => <span className="font-monospace text-break">{r.userAgent}</span>,
+    },
     { header: 'Conversations', numeric: true, cell: r => formatNumber(r.conversations ?? 0) },
-    { header: 'Clients', cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} /> },
+    {
+      header: 'Clients',
+      cell: r => <Addresses ips={r.clients ?? []} total={r.clientCount} fileId={fileId} />,
+    },
   ];
   const creds: ArtifactColumn<'credentials'>[] = [
     {
@@ -131,9 +153,15 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
       header: 'User',
       cell: r => (
         <span className="text-break">
-          <span className="font-monospace">{r.username || <em className="text-muted">(none)</em>}</span>
+          <span className="font-monospace">
+            {r.username || <em className="text-muted">(none)</em>}
+          </span>
           {r.anonymous && (
-            <Badge variant="light" className="ms-1" title="An anonymous login: its password is usually an email address">
+            <Badge
+              variant="light"
+              className="ms-1"
+              title="An anonymous login: its password is usually an email address"
+            >
               Anonymous
             </Badge>
           )}
@@ -153,8 +181,15 @@ export function artifactColumns(fileId: string, captureEnd: number | null) {
         />
       ),
     },
-    { header: 'Worked / crack', cell: r => (r.secretKind === 'hash' ? <HashBadges row={r} /> : <OutcomeBadge outcome={r.outcome} />) },
-    { header: 'Client', cell: r => <Addresses ips={r.clientIp ? [r.clientIp] : []} fileId={fileId} /> },
+    {
+      header: 'Worked / crack',
+      cell: r =>
+        r.secretKind === 'hash' ? <HashBadges row={r} /> : <OutcomeBadge outcome={r.outcome} />,
+    },
+    {
+      header: 'Client',
+      cell: r => <Addresses ips={r.clientIp ? [r.clientIp] : []} fileId={fileId} />,
+    },
     {
       header: 'Server',
       cell: r => (

@@ -9,7 +9,10 @@ export function ChatToolsPopover() {
   const [tools, setTools] = useState<ChatTools | null>(null);
   useEffect(() => {
     let live = true;
-    chatService.tools().then(t => live && setTools(t)).catch(() => live && setTools(null));
+    chatService
+      .tools()
+      .then(t => live && setTools(t))
+      .catch(() => live && setTools(null));
     return () => {
       live = false;
     };

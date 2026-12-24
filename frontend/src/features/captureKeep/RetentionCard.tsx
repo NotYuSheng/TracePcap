@@ -49,7 +49,9 @@ export function RetentionCard({ fileId }: { fileId: string }) {
   useEffect(() => {
     load();
     apiClient
-      .get<{ fileRetentionHours?: number; monitorFileRetentionHours?: number }>(API_ENDPOINTS.SYSTEM_LIMITS)
+      .get<{ fileRetentionHours?: number; monitorFileRetentionHours?: number }>(
+        API_ENDPOINTS.SYSTEM_LIMITS
+      )
       .then(r => {
         setRetentionHours(r.data.fileRetentionHours ?? null);
         setMonitorHours(r.data.monitorFileRetentionHours ?? null);
@@ -96,11 +98,18 @@ export function RetentionCard({ fileId }: { fileId: string }) {
     summary =
       keptWith.length > 0 ? (
         <>
-          Kept with {networks.reduce<React.ReactNode[]>((a, n, i) => (i ? [...a, ', ', n] : [n]), [])}:{' '}
-          {monitorHours ? `deleted ${monitorHours} hours after upload, by the monitor retention` : 'not deleted on a timer'}.
+          Kept with{' '}
+          {networks.reduce<React.ReactNode[]>((a, n, i) => (i ? [...a, ', ', n] : [n]), [])}:{' '}
+          {monitorHours
+            ? `deleted ${monitorHours} hours after upload, by the monitor retention`
+            : 'not deleted on a timer'}
+          .
         </>
       ) : (
-        <>A monitor upload: {monitorHours ? `deleted ${monitorHours} hours after upload` : 'not deleted on a timer'}.</>
+        <>
+          A monitor upload:{' '}
+          {monitorHours ? `deleted ${monitorHours} hours after upload` : 'not deleted on a timer'}.
+        </>
       );
   } else if (!retentionHours) {
     summary = <>Captures aren't deleted on a timer.</>;
@@ -135,7 +144,12 @@ export function RetentionCard({ fileId }: { fileId: string }) {
           <div className="d-flex flex-wrap gap-2 align-items-center">
             {facts.keepForever ? (
               <>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => change({ keepForever: false })}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => change({ keepForever: false })}
+                >
                   Let it expire
                 </Button>
                 {backIsPast && (
@@ -147,7 +161,15 @@ export function RetentionCard({ fileId }: { fileId: string }) {
             ) : (
               <>
                 {EXTEND_DAYS.map(d => (
-                  <Button variant="outline" key={d} size="sm" disabled={busy} onClick={() => change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })}>
+                  <Button
+                    variant="outline"
+                    key={d}
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      change({ keepForever: false, expiresAt: extendedTo(deadline, d, now) })
+                    }
+                  >
                     Keep {d} {d === 1 ? 'day' : 'days'} longer
                   </Button>
                 ))}
@@ -155,7 +177,12 @@ export function RetentionCard({ fileId }: { fileId: string }) {
                   Keep forever
                 </Button>
                 {own != null && (
-                  <Button variant="link" size="sm" disabled={busy} onClick={() => change({ keepForever: false })}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => change({ keepForever: false })}
+                  >
                     Back to the retention window
                   </Button>
                 )}
