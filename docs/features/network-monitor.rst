@@ -101,6 +101,16 @@ A network's page has the same layout as a capture's analysis (see
   changed in the latest capture (mark items reviewed there), the **network map
   of the latest capture** with its changes marked, **Insights**, and the traffic
   chart.
+
+  Switch the map from **Latest capture** to **Whole timeline** to also draw,
+  faded, every device seen in an earlier capture and not in the latest, each on
+  the last address it held, with the list of them under the map. The slider
+  narrows it to a range of captures, and **All captures** widens it again. With
+  **Fade by how long ago** on (the default), the longer ago a device was last
+  seen, the fainter it is drawn, by the captures' start times: one seen just
+  before the last capture is half faded, one seen only at the start of the range
+  is almost gone. Off, they are all equally faint. The choice is kept in your
+  browser.
 - **Timeline** is everything that happened to the network on one time axis,
   newest first: each capture with the changes it brought (review them in
   place) and any notes attached to it, plus outside events and notes where they

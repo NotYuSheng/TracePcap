@@ -10,11 +10,18 @@ import { createNodeLabelSlice, normalizeNodeLabelConfig } from './slices/nodeLab
 import type { NodeLabelSlice } from './slices/nodeLabelSlice';
 import { createTimeZoneSlice } from './slices/timeZoneSlice';
 import type { TimeZoneSlice } from './slices/timeZoneSlice';
+import { createMapPrefsSlice } from './slices/mapPrefsSlice';
+import type { MapPrefsSlice } from './slices/mapPrefsSlice';
 import { setDisplayTimeZone } from '@/utils/formatters/time';
 
 export type { ThemeMode };
 
-type StoreState = UploadSlice & AnalysisSlice & ThemeSlice & NodeLabelSlice & TimeZoneSlice;
+type StoreState = UploadSlice &
+  AnalysisSlice &
+  ThemeSlice &
+  NodeLabelSlice &
+  TimeZoneSlice &
+  MapPrefsSlice;
 
 export const useStore = create<StoreState>()(
   devtools(
@@ -25,6 +32,7 @@ export const useStore = create<StoreState>()(
         ...createThemeSlice(...a),
         ...createNodeLabelSlice(...a),
         ...createTimeZoneSlice(...a),
+        ...createMapPrefsSlice(...a),
       }),
       {
         name: 'tracepcap-storage',
@@ -35,6 +43,7 @@ export const useStore = create<StoreState>()(
           themeMode: state.themeMode,
           nodeLabelConfig: state.nodeLabelConfig,
           displayTimeZone: state.displayTimeZone,
+          timelineFadeByAge: state.timelineFadeByAge,
         }),
         // Coerce any legacy persisted shape (customText was a string; fields added since the
         // config was saved) into the current shape. Done in merge — which produces the hydrated

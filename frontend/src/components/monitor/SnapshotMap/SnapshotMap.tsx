@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Check } from '@components/common/Check';
+import { InfoHint } from '@components/common/InfoHint';
+import { useStore } from '@/store';
 import { NetworkGraph } from '@/components/network/NetworkGraph';
 import type { GraphLayoutType, GraphNode } from '@/features/network/types';
 import { useNetworkData } from '@/features/network/hooks/useNetworkData';
@@ -20,6 +22,7 @@ import {
 } from '@/features/networkDevices/networkDeviceService';
 import {
   addressHistory,
+  recencyFade,
   timelineGone,
   type CaptureSpan,
   type TimelineGone,
@@ -166,6 +169,17 @@ export function SnapshotMap({
     [ghosts, timeline, goneNodes, hoverGone]
   );
   const shownNodes = useMemo(() => (drawn.length ? [...nodes, ...drawn] : nodes), [nodes, drawn]);
+  // The timeline map fades each device by how long ago it was seen (#367), if the user keeps that on.
+  const fadeByAge = useStore(st => st.timelineFadeByAge);
+  const setFadeByAge = useStore(st => st.setTimelineFadeByAge);
+  const faintLevels = useMemo(() => {
+    if (!timeline || !fadeByAge) return undefined;
+    // Last seen just before: half faded; seen only at the span's start: about a fifth left.
+    const levels = new Map<string, number>();
+    for (const [id, f] of recencyFade(timelineGoneList, timeline, span))
+      levels.set(id, 0.5 + 0.4 * f);
+    return levels;
+  }, [timeline, fadeByAge, timelineGoneList, span]);
   // Faded through the time axis's "not seen" styling, merged with whatever the play bar is showing.
   const activeInWindow = useMemo(() => {
     if (drawn.length === 0) return playback.activeInWindow;
@@ -174,13 +188,15 @@ export function SnapshotMap({
         ? playback.activeInWindow.faintNodeIds
         : undefined;
     const faint = new Set([...(already ?? []), ...drawn.map(n => n.id)]);
-    if (playback.activeInWindow) return { ...playback.activeInWindow, faintNodeIds: faint };
+    if (playback.activeInWindow)
+      return { ...playback.activeInWindow, faintNodeIds: faint, faintLevels };
     return {
       nodeIds: new Set(shownNodes.map(n => n.id)),
       edgeIds: new Set(edges.map(e => e.id)),
       faintNodeIds: faint,
+      faintLevels,
     };
-  }, [drawn, playback.activeInWindow, shownNodes, edges]);
+  }, [drawn, playback.activeInWindow, shownNodes, edges, faintLevels]);
   const changeHighlights = useMemo(
     () => buildHighlightMap(changeEvents, snapshot.id),
     [changeEvents, snapshot.id]
@@ -252,6 +268,38 @@ export function SnapshotMap({
               <span className="snapshot-map-dot snapshot-map-dot-gone" aria-hidden="true" />
               {gone.length.toLocaleString()} {gone.length === 1 ? 'device' : 'devices'}{' '}
               {timeline ? `seen earlier, not in ${notIn}` : 'gone since the capture before'}
+            </span>
+          )}
+          {gone.length > 0 && timeline && (
+            <span className="snapshot-map-age">
+              <Check
+                id={`fade-by-age-${snapshot.id}`}
+                type="switch"
+                label="Fade by how long ago"
+                checked={fadeByAge}
+                onChange={e => setFadeByAge(e.target.checked)}
+              />
+              {fadeByAge && (
+                <span className="snapshot-map-age-key" data-testid="fade-key">
+                  <span className="text-(--tp-text-muted)">last seen recently</span>
+                  <span className="snapshot-map-age-bar" aria-hidden="true" />
+                  <span className="text-(--tp-text-muted)">long ago</span>
+                </span>
+              )}
+              <InfoHint
+                id={`fade-by-age-help-${snapshot.id}`}
+                title="Fading by how long ago"
+                kind="How it works"
+                source="the captures' start times"
+                docs="features/network-monitor"
+                label="About fading by how long ago"
+              >
+                A device not in the last capture is drawn faded. With this on, the longer ago it was
+                last seen, the fainter it is: one seen just before the last capture is half faded,
+                one seen only at the start of the range is almost gone. It goes by the captures'
+                start times, so a long gap between captures counts as long. Off, every one of them
+                is equally faint. The choice is kept in this browser.
+              </InfoHint>
             </span>
           )}
           {gone.length > 0 && !timeline && (

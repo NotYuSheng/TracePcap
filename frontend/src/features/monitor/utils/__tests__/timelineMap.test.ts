@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '@/features/network/types';
 import type { NetworkDevice } from '@/features/networkDevices/networkDeviceService';
 import type { NetworkSnapshot } from '@/features/monitor/types/monitor.types';
-import { addressHistory, goneNodeId, lastAddress, timelineGone } from '../timelineMap';
+import { addressHistory, goneNodeId, lastAddress, recencyFade, timelineGone } from '../timelineMap';
 
 const snap = (n: number): NetworkSnapshot =>
   ({
@@ -150,5 +150,48 @@ describe('addressHistory', () => {
       { ip: '10.0.0.5', captures: 'from capture 1 to 2' },
       { ip: '10.0.0.9', captures: 'capture 3' },
     ]);
+  });
+});
+
+describe('recencyFade (#367)', () => {
+  const at = (n: number, day: number): NetworkSnapshot => ({
+    ...snap(n),
+    startTime: new Date(Date.UTC(2024, 0, day)).toISOString(),
+  });
+  const devices = [
+    device('aa:00:00:00:00:01', [['10.0.0.1', 1, 1]], [1]),
+    device('aa:00:00:00:00:02', [['10.0.0.2', 2, 2]], [2]),
+    device('aa:00:00:00:00:03', [['10.0.0.3', 3, 3]], [3]),
+  ];
+  const fade = (caps: NetworkSnapshot[], span?: { from: number; to: number }) => {
+    const gone = timelineGone(devices, caps, [], undefined, span);
+    return Object.fromEntries(
+      [...recencyFade(gone, caps, span)].map(([id, f]) => [id.slice(-2), Math.round(f * 100) / 100])
+    );
+  };
+
+  it('fades by how far back a device was last seen, by start time', () => {
+    // Captures on days 1, 2, 3 and 30: the latest is weeks after the rest, but the one just before
+    // it is still "most recent".
+    expect(fade([at(1, 1), at(2, 2), at(3, 3), at(4, 30)])).toEqual({
+      '01': 1,
+      '02': 0.5,
+      '03': 0,
+    });
+    // Uneven gaps count: day 1 and day 9 are far apart, day 9 and day 10 close.
+    expect(fade([at(1, 1), at(2, 9), at(3, 10), at(4, 11)])).toEqual({
+      '01': 1,
+      '02': 0.11,
+      '03': 0,
+    });
+  });
+
+  it('goes by position when the captures carry no times, and within the span', () => {
+    expect(fade([snap(1), snap(2), snap(3), snap(4)])).toEqual({ '01': 1, '02': 0.5, '03': 0 });
+    // Captures 2 to 4: device 1 was never seen in it, device 2 is the oldest.
+    expect(fade([snap(1), snap(2), snap(3), snap(4)], { from: 1, to: 3 })).toEqual({
+      '02': 1,
+      '03': 0,
+    });
   });
 });

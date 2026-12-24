@@ -1,3 +1,4 @@
+import { toMs } from '@/utils/formatters/time';
 import type { DeviceType } from '@/types';
 import type { GraphNode } from '@/features/network/types';
 import type { NetworkDevice } from '@/features/networkDevices/networkDeviceService';
@@ -119,6 +120,42 @@ export function timelineGone(
   }
   // Most recently seen first: what left last is what someone is most likely to ask about.
   return out.sort((a, b) => (b.lastSeen?.snapshotOrder ?? 0) - (a.lastSeen?.snapshotOrder ?? 0));
+}
+
+/**
+ * How long ago each faded device was last seen (#367), from 0 (in the capture just before the
+ * span's last) to 1 (only in its first): by start time across the span, so irregular captures
+ * fade by how far back they really were; by position when the captures carry no times.
+ */
+export function recencyFade(
+  gone: TimelineGone[],
+  ordered: NetworkSnapshot[],
+  span: CaptureSpan = { from: 0, to: ordered.length - 1 }
+): Map<string, number> {
+  const out = new Map<string, number>();
+  const first = ordered[span.from];
+  const last = ordered[span.to];
+  if (!first || !last) return out;
+  const t0 = toMs(first.startTime);
+  const t1 = toMs(last.startTime);
+  const byTime = t0 != null && t1 != null && t1 > t0;
+  // The newest a faded device can be is the capture before the span's last.
+  const newest = span.to - 1;
+  for (const g of gone) {
+    if (!g.lastSeen) continue;
+    const i = ordered.findIndex(s => s.id === g.lastSeen!.id);
+    if (i < span.from) continue;
+    let f: number;
+    const t = toMs(g.lastSeen.startTime);
+    if (byTime && t != null) {
+      const tNewest = toMs(ordered[Math.max(newest, span.from)].startTime) ?? t1!;
+      f = tNewest > t0! ? (tNewest - t) / (tNewest - t0!) : 0;
+    } else {
+      f = newest > span.from ? (newest - i) / (newest - span.from) : 0;
+    }
+    out.set(g.node.id, Math.min(1, Math.max(0, f)));
+  }
+  return out;
 }
 
 /**
