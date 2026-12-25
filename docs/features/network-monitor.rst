@@ -41,10 +41,10 @@ Overview
   See :doc:`label-staleness` for exactly how the flag is raised.
 - **External Events** log real-world events (maintenance windows, firmware
   upgrades) with timestamps for correlation against network changes.
-- **Analyst Annotations** record free-text notes that feed into AI insight
-  generation.
-- **Network Insights** generates a structured AI narrative across all snapshots,
-  correlating change events with roles, external events, and analyst notes.
+- **Analyst Annotations** record free-text notes that feed into the AI story.
+- **Story** has the AI investigate a range of captures (the whole timeline by
+  default) and write how the network changed, correlating change events with
+  roles, external events and analyst notes (see `Story`_).
 
 Getting Started
 ---------------
@@ -95,12 +95,12 @@ A network's page has the same layout as a capture's analysis (see
   (baseline definitions), **Subnets**, and buttons for when a device counts as
   gone (the inactivity rule), the network's detection rules, and address and
   device labels, plus how often the page refreshes.
-- **The rail down the left** has three tabs: **Overview**, **Timeline** (with
-  the count to review) and **Inventory**.
+- **The rail down the left** has its tabs: **Overview**, **Timeline** (with
+  the count to review), **Story**, **Inventory** and **Artifacts**.
 - **Overview** puts it together: capture, device and to-review counts, what
   changed in the latest capture (mark items reviewed there), the **network map
-  of the latest capture** with its changes marked, **Insights**, and the traffic
-  chart.
+  of the latest capture** with its changes marked, the gist of the latest
+  **Story** (with a link to it), and the traffic chart.
 
   Switch the map from **Latest capture** to **Whole timeline** to also draw,
   faded, every device seen in an earlier capture and not in the latest, each on
@@ -124,7 +124,7 @@ A network's page has the same layout as a capture's analysis (see
 
 The section is in the address (``?section=timeline``), so a link can open a
 network straight on its timeline. Older links still work: ``changes``,
-``captures`` and ``notes`` open the Timeline, ``insights`` the Overview, and
+``captures`` and ``notes`` open the Timeline, ``insights`` the Story, and
 ``setup``, ``expected`` and ``subnets`` open Settings.
 
 .. note::
@@ -175,7 +175,7 @@ associated autonomous systems:
 
 Both carry the organisation and its type (VPN, Cloud / CDN, Hosting, ISP…,
 see :ref:`organisation-type`), so a gateway that moves from an ISP to a
-hosting provider reads as such, in the event list and in what insights and
+hosting provider reads as such, in the event list and in what the story and
 the investigation agent are given. ASN and organisation come from the bundled
 offline database, so these events fire offline too.
 
@@ -431,9 +431,9 @@ tabs:
   rule matches and detected file types.
 - **Subnets** — per-capture subnet overrides (see `Per-Snapshot Subnet Overrides`_).
 - **Context & notes** — free-text fields for capturing what was happening during
-  this capture (sent to the AI when generating insights).
-- **Insights** — AI-generated analysis scoped to this single capture (see
-  `Network Insights`_ below).
+  this capture (sent to the AI when it writes the story).
+- **Story of this capture** — opens the Story tab on this one capture (see
+  `Story`_ below).
 
 
 Drift Panels
@@ -676,7 +676,7 @@ entity, so the label is always tied to the pcap it was observed in. Open an
 entity's detail modal (from a drift panel or a snapshot's network diagram). The
 top **Role** card is a read-only *present-day* summary — an entity's present-day
 identity is simply its role in the latest snapshot, and that is what the drift
-panels and AI insights use. To set or change a role, use the **Snapshot History**
+panels and the AI story use. To set or change a role, use the **Snapshot History**
 table below it: each row has an **Edit** (✎) action that opens a per-snapshot
 editor with a label, description, and **Suggest with AI** (which reads that
 snapshot's own traffic).
@@ -734,7 +734,7 @@ Entity Notes
 
 The **Notes** tab in any Entity Detail modal lets you write free-text notes
 about a device, IP address, protocol, or application. Notes persist globally and
-are included in the context sent to the LLM when generating Network Insights.
+are included in the context sent to the LLM when the AI writes the network story.
 
 External Events
 ---------------
@@ -749,7 +749,7 @@ Each event has:
 - **Title** — short description
 - **Description** — optional longer explanation
 
-External events are sent to the LLM as part of the insight generation prompt,
+External events are sent to the LLM as part of the story's prompt,
 enabling it to correlate network changes with known operational activity (e.g.
 "New MAC appeared at 14:02 — a firmware upgrade was logged at 13:55").
 
@@ -759,52 +759,64 @@ Analyst Annotations
 The **Analyst Annotations** panel stores free-text notes about the network as a
 whole. Unlike snapshot context (which is scoped to one capture) or entity notes
 (scoped to one device/IP), annotations are global to the network and persist
-across insight generations.
+across stories.
 
-The 10 most recent annotations are included in every Network Insights prompt
+The 10 most recent annotations are included in every story's prompt
 under a "Prior Analyst Annotations" section, giving the LLM continuity across
 sessions.
 
-Network Insights
-----------------
+Story
+-----
 
-The **Network Insights** panel generates an AI-authored structured analysis of
-the entire network timeline. It synthesises change events, device roles, external
-events, snapshot context/notes, entity notes, and analyst annotations into a
-narrative report.
+The **Story** tab is Analysis mode's Story for a network: the AI's account of how
+the network changed across the captures you pick, in the same layout (headline,
+parts, highlights, timeline, the investigation). Pick the captures with the
+slider: the whole timeline is the default; one capture covers what that
+capture's changes mean (a capture's **Story of this capture** opens it there).
+Each range keeps its own latest story; **Regenerate** writes a new one. When a
+capture is added inside a range after its story was written, the tab says so.
+
+It is written from the change events that came in with the range's captures
+(those into its first capture compare it with the one before), the external
+events in its time span, the range's last capture's roles, snapshot context and
+notes, entity notes and analyst annotations. The story adds what an Analysis
+story doesn't have: **Your external events and the changes they explain**, each
+recorded event linked to the change it accounts for.
+
+Overview shows the latest story's headline and summary, with a link to the tab.
 
 How it investigates
 ~~~~~~~~~~~~~~~~~~~
 
-Before writing, the model investigates the changes. It forms two to four hypotheses about the
-changes that matter, then tests them with read-only lookups, letting each result decide its next
-look:
+Before writing, the model investigates the range. It forms two to four hypotheses
+about the changes that matter, then tests them with read-only lookups held to the
+range, letting each result decide its next look:
 
-- **Changes**: the change events, by type, severity, device or snapshot.
-- **Snapshots**: the captures in order, with their changes and security signals.
-- **Devices**: the network's devices across snapshots, by MAC, with their addresses over time and
-  irregularities.
-- **Look inside a snapshot**: one of the capture tools (a host, its conversations, IDS alerts,
-  files transferred, DNS, who held an address, findings) run on one snapshot's capture, to see
-  what a device actually did around a change.
+- **Changes**: the range's change events, by type, severity, device or snapshot.
+- **Snapshots**: the range's captures in order, with their changes and security signals.
+- **Devices**: the network's devices across all snapshots (a device's history is what
+  shows it's new), by MAC, with their addresses over time and irregularities.
+- **Look inside a snapshot**: one of the capture tools (a host, its conversations, IDS
+  alerts, files transferred, DNS, who held an address, findings, websites, credentials
+  without their secrets) run on one of the range's captures, to see what a device
+  actually did around a change.
 
-The insight shows each hypothesis as **Supported**, **Ruled out** or **Open**, with its
-evidence, and the lookups made. The limits are the story's (``tracepcap.story.agent.*``, see
-:doc:`story-mode`). A model whose server doesn't support tool calling writes the insight in one
-call, as before.
+The story shows each hypothesis as **Supported**, **Ruled out** or **Open**, with its
+evidence, and the lookups made. The limits are the Analysis story's
+(``tracepcap.story.agent.*``, see :doc:`story-mode`). A model whose server doesn't
+support tool calling writes the story in one call. There's no chat on a network yet:
+the Analysis story's *Ask about this section* buttons aren't shown here.
 
-Generation options
-~~~~~~~~~~~~~~~~~~
+Options
+~~~~~~~
 
-Click the **gear icon** to expand the options panel before generating:
-
-**Audience** — controls vocabulary and framing:
+**Options** (beside **Write the story**) sets who it's written for:
 
 .. list-table::
    :header-rows: 1
    :widths: 15 85
 
-   * - Option
+   * - Audience
      - Description
    * - *Technical* (default)
      - MACs, IPs, protocol names verbatim. For active investigators.
@@ -813,13 +825,13 @@ Click the **gear icon** to expand the options panel before generating:
    * - *OT / ICS*
      - Framed around operational and industrial impact — PLCs, HMIs, Purdue model zones.
 
-**Focus** — controls what the LLM emphasises:
+and what it emphasises:
 
 .. list-table::
    :header-rows: 1
    :widths: 15 85
 
-   * - Option
+   * - Focus
      - Description
    * - *Security* (default)
      - Suspicious patterns, ARP spoofing indicators, lateral movement leads.
@@ -828,23 +840,10 @@ Click the **gear icon** to expand the options panel before generating:
    * - *Compliance*
      - Deviations from baseline definitions; reviewed vs unreviewed events.
 
-The audience and focus used to generate an insight are shown as badges in the
-footer of the result so you always know the context.
-
-Output sections
-~~~~~~~~~~~~~~~
-
-A completed insight contains:
-
-- **Summary** — 2–4 sentence overview of the period
-- **Narrative sections** — detailed analysis broken into titled sections
-- **Anomalies** — flagged deviations with LOW / MEDIUM / HIGH severity
-- **Correlations** — links between specific external events and specific network
-  changes, with an explanation
-- **Recommendations** — suggested follow-up actions
+The story's line above its headline says which it was written with.
 
 .. tip::
-   For richer, more contextual insights:
+   For a richer story:
 
    1. Assign role labels to key devices and IP addresses first.
    2. Log external events with accurate timestamps before generating.
@@ -852,14 +851,8 @@ A completed insight contains:
       (e.g. "This network is an OT environment — 192.168.10.x is the OT segment").
    4. Write snapshot context notes for any capture taken during a known event.
 
-Per-snapshot insights
-~~~~~~~~~~~~~~~~~~~~~
-
-Each capture also has its own **Insights** tab (in the Timeline, beside the
-captures list). This generates an insight scoped to that single snapshot — what changed
-versus its predecessor, whether the changes are explained by external events in
-the capture window, and what is recommended. The same audience and focus options
-are available.
+The older **Network Insights** card and per-capture **Insights** tab were replaced by
+the Story tab. Their API endpoints stay, for API clients (below).
 
 Network Diagram Overlay
 -----------------------
@@ -1086,8 +1079,25 @@ Analyst Annotations
      - ``/api/v1/monitor/networks/{networkId}/annotations/{annotationId}``
      - Delete an annotation.
 
-Network Insights
-~~~~~~~~~~~~~~~~
+Network Story
+~~~~~~~~~~~~~
+
+.. list-table::
+   :header-rows: 1
+   :widths: 10 55 35
+
+   * - Method
+     - Path
+     - Description
+   * - ``POST``
+     - ``/api/v1/monitor/networks/{networkId}/story-jobs``
+     - Write the story over a range, in the background (an AI job; check it at ``/ai-jobs/{id}``). Body: ``{ "fromSnapshotId", "toSnapshotId", "audience", "focus" }``, all optional; no range is the whole timeline. A bad range is 400.
+   * - ``GET``
+     - ``/api/v1/monitor/networks/{networkId}/stories/latest``
+     - The latest story over exactly ``?fromSnapshotId=&toSnapshotId=``, or the network's latest without them. 204 if none.
+
+Network Insights (legacy)
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1
@@ -1103,8 +1113,8 @@ Network Insights
      - ``/api/v1/monitor/networks/{networkId}/insights/generate``
      - Generate a new insight. Body: ``{ "audience": "TECHNICAL|EXECUTIVE|OT", "focus": "SECURITY|OPERATIONAL|COMPLIANCE" }`` (both optional; defaults to TECHNICAL / SECURITY).
 
-Per-Snapshot Insights
-~~~~~~~~~~~~~~~~~~~~~
+Per-Snapshot Insights (legacy)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. list-table::
    :header-rows: 1

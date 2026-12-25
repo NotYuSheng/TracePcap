@@ -12,7 +12,6 @@ import { buildHighlightMap } from '@/features/monitor/utils/changeHighlights';
 import { ChangeList } from '@/components/monitor/ChangeList';
 import {
   SnapshotContextTab,
-  SnapshotInsightsTab,
   SnapshotSecurityPane,
   SnapshotSubnetsTab,
 } from '@/components/monitor/SnapshotTabs';
@@ -20,7 +19,7 @@ import type { ChangeEvent, NetworkSnapshot } from '@/features/monitor/types/moni
 import './CapturePane.css';
 import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 
-type Tab = 'map' | 'changes' | 'security' | 'subnets' | 'context' | 'insights';
+type Tab = 'map' | 'changes' | 'security' | 'subnets' | 'context';
 
 interface CapturePaneProps {
   networkId: string;
@@ -38,6 +37,8 @@ interface CapturePaneProps {
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
   /** The network's order or changes moved (a capture's time was corrected): reload them. */
   onTimelineChanged?: () => void;
+  /** Opens the Story tab on this one capture (it replaced the capture's own Insights tab). */
+  onOpenStory?: (snapshotId: string) => void;
 }
 
 const when = (s: NetworkSnapshot) => formatDateTime(s.startTime ?? s.addedAt, { seconds: false });
@@ -45,7 +46,7 @@ const when = (s: NetworkSnapshot) => formatDateTime(s.startTime ?? s.addedAt, { 
 /**
  * One capture of a monitored network, beside the Timeline's list: its network map (the analysis
  * page's full diagram, with the changes it brought and the devices gone since the capture before),
- * its changes, security signals, subnets, context and notes, and insights. What the capture pop-up
+ * its changes, security signals, subnets, context and notes, and a way into its story. What the capture pop-up
  * used to hold, without leaving the page.
  */
 export function CapturePane({
@@ -60,6 +61,7 @@ export function CapturePane({
   onPatchChange,
   onSnapshotUpdated,
   onTimelineChanged,
+  onOpenStory,
 }: CapturePaneProps) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('map');
@@ -124,7 +126,6 @@ export function CapturePane({
     { id: 'security', label: 'Security', count: snapshot.securitySignalCount || undefined },
     { id: 'subnets', label: 'Subnets', count: snapshot.subnetOverrides?.length || undefined },
     { id: 'context', label: 'Context & notes' },
-    { id: 'insights', label: 'Insights' },
   ];
 
   const belowGraph = (
@@ -233,6 +234,17 @@ export function CapturePane({
             )}
           </button>
         ))}
+        {onOpenStory && (
+          // Not a tab: the capture's story is the Story tab, held to this one capture.
+          <button
+            type="button"
+            className="capture-tab ml-auto"
+            onClick={() => onOpenStory(snapshot.id)}
+            data-testid="capture-story-link"
+          >
+            Story of this capture →
+          </button>
+        )}
       </div>
       <div className="capture-body" role="tabpanel">
         {tab === 'map' && (
@@ -279,9 +291,6 @@ export function CapturePane({
             onSnapshotUpdated={onSnapshotUpdated}
             onTimelineChanged={onTimelineChanged}
           />
-        )}
-        {tab === 'insights' && (
-          <SnapshotInsightsTab networkId={networkId} snapshotId={snapshot.id} />
         )}
       </div>
     </Card>

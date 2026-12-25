@@ -46,6 +46,8 @@ interface NetworkTimelineProps {
   onSnapshotUpdated: (updated: NetworkSnapshot) => void;
   /** The network's order or changes moved (a capture's time was corrected): reload them. */
   onTimelineChanged?: () => void;
+  /** Opens the Story tab on one capture. */
+  onOpenStory?: (snapshotId: string) => void;
   onAddNote: () => void;
   onAddEvent: () => void;
   onManage: () => void;
@@ -73,6 +75,7 @@ export function NetworkTimeline({
   onPatchChange,
   onSnapshotUpdated,
   onTimelineChanged,
+  onOpenStory,
   onAddNote,
   onAddEvent,
   onManage,
@@ -386,6 +389,7 @@ export function NetworkTimeline({
           onPatchChange={onPatchChange}
           onSnapshotUpdated={onSnapshotUpdated}
           onTimelineChanged={onTimelineChanged}
+          onOpenStory={onOpenStory}
         />
       ) : (
         <Card className="nt-map-card">

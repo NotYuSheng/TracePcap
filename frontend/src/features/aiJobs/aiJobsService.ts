@@ -63,14 +63,12 @@ export const aiJobsService = {
     return r.data;
   },
 
-  startSnapshotInsights: async (networkId: string, snapshotId: string, options: { audience?: string; focus?: string }): Promise<AiJob> => {
-    const r = await apiClient.post<AiJob>(MONITOR_ENDPOINTS.SNAPSHOT_INSIGHT_JOBS(networkId, snapshotId), options);
-    changed();
-    return r.data;
-  },
-
-  startInsights: async (networkId: string, options: { audience?: string; focus?: string }): Promise<AiJob> => {
-    const r = await apiClient.post<AiJob>(MONITOR_ENDPOINTS.INSIGHT_JOBS(networkId), options);
+  /** The network's story over a range of captures (the Monitor Story tab); no range = whole timeline. */
+  startNetworkStory: async (
+    networkId: string,
+    request: import('@/features/monitor/types/networkStory.types').NetworkStoryRequest
+  ): Promise<AiJob> => {
+    const r = await apiClient.post<AiJob>(MONITOR_ENDPOINTS.STORY_JOBS(networkId), request);
     changed();
     return r.data;
   },
