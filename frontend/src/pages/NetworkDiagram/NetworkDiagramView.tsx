@@ -9,6 +9,7 @@ import {
   type NetworkMapEdits,
 } from '@/features/network/services/networkMapEdits';
 import { NetworkMapGroupsModal } from '@/features/network/components/NetworkMapGroupsModal';
+import { MapArrangementsDrawer } from '@/features/network/components/MapArrangementsDrawer';
 import { useStore } from '@/store';
 import {
   buildGroupTree,
@@ -99,6 +100,7 @@ import {
   DownloadIcon,
   ExpandIcon,
   InfoIcon,
+  BookmarkIcon,
   LibraryIcon,
   NetworkIcon,
   ShieldAlertIcon,
@@ -265,6 +267,7 @@ export const NetworkDiagramView = ({
   const [mapCarriedFrom, setMapCarriedFrom] = useState<MapEditsCarriedFrom | null>(null);
   // The Groups dialog, and the group it opened on (from a click on a box's name).
   const [groupsDialog, setGroupsDialog] = useState<{ focus?: string } | null>(null);
+  const [showArrangements, setShowArrangements] = useState(false);
   useEffect(() => {
     let live = true;
     setMapEdits(EMPTY_MAP_EDITS);
@@ -1061,6 +1064,17 @@ export const NetworkDiagramView = ({
                     Groups
                   </Button>
                 )}
+                {layoutType === 'grouped' && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-muted-foreground"
+                    onClick={() => setShowArrangements(true)}
+                  >
+                    <BookmarkIcon aria-hidden="true" className="mr-1" />
+                    Arrangements
+                  </Button>
+                )}
                 {layoutType === 'grouped' && mapHistory.length > 0 && (
                   <Button
                     variant="link"
@@ -1351,6 +1365,16 @@ export const NetworkDiagramView = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {showArrangements && (
+        <MapArrangementsDrawer
+          fileId={fileId}
+          current={stampKnown(mapEdits)}
+          canEdit={mapPermission.allowed}
+          onApply={edits => editMap(edits)}
+          onHide={() => setShowArrangements(false)}
+        />
+      )}
 
       <DownloadMapDialog
         open={confirmDownload}
