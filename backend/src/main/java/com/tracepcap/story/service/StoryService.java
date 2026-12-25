@@ -384,11 +384,25 @@ public class StoryService {
             .orElseThrow(() -> new ResourceNotFoundException("Story not found: " + storyId));
 
     try {
-      return objectMapper.readValue(story.getContent(), StoryResponse.class);
+      return withOrgKinds(objectMapper.readValue(story.getContent(), StoryResponse.class));
     } catch (Exception e) {
       log.error("Failed to parse story content", e);
       throw new RuntimeException("Failed to parse story content: " + e.getMessage(), e);
     }
+  }
+
+  /**
+   * A stored story's aggregates are a snapshot of when it was written; the org kind is read from
+   * the org name (#295), so a story written before it existed gets it on read, like a new one.
+   */
+  static StoryResponse withOrgKinds(StoryResponse story) {
+    if (story == null || story.getAggregates() == null) return story;
+    var asns = story.getAggregates().getTopExternalAsns();
+    if (asns == null) return story;
+    for (StoryAggregates.AsnEntry e : asns) {
+      if (e.getOrgKind() == null) e.setOrgKind(com.tracepcap.common.net.OrgKind.label(e.getOrg()));
+    }
+    return story;
   }
 
   /** A capture's deterministic ground truth (confirmed findings and the board), as prompt text. */
@@ -417,7 +431,7 @@ public class StoryService {
         .map(
             story -> {
               try {
-                return objectMapper.readValue(story.getContent(), StoryResponse.class);
+                return withOrgKinds(objectMapper.readValue(story.getContent(), StoryResponse.class));
               } catch (Exception e) {
                 log.error("Failed to parse story content for file: {}", fileId, e);
                 throw new RuntimeException("Failed to parse story content for file: " + fileId, e);
@@ -1653,24 +1667,11 @@ public class StoryService {
       String label = e.getOrg() != null ? e.getOrg() : "Unknown";
       if (e.getAsn() != null) label = e.getAsn() + " " + label;
       if (e.getCountry() != null) label += " (" + e.getCountry() + ")";
-      if (e.getOrgKind() != null) label += " [" + orgKindWords(e.getOrgKind()) + "]";
+      if (e.getOrgKind() != null) label += " [" + com.tracepcap.common.net.OrgKind.of(e.getOrgKind()).phrase() + "]";
       prompt.append(
           String.format(
               "%d. %s — %d flows, %.1f%% of bytes\n",
               i + 1, label, e.getFlowCount(), e.getPct()));
     }
-  }
-
-  /** The org kind as the prompt states it (#295); read from the name, so the LLM is told it's approximate. */
-  static String orgKindWords(String kind) {
-    return switch (kind) {
-      case "VPN" -> "VPN/proxy provider";
-      case "CDN" -> "big cloud/CDN provider";
-      case "HOSTING" -> "rentable hosting (VPS/datacentre)";
-      case "ISP" -> "ISP";
-      case "EDUCATION" -> "education";
-      case "GOVERNMENT" -> "government";
-      default -> kind;
-    };
   }
 }

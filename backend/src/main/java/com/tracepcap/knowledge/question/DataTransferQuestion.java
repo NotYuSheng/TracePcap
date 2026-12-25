@@ -64,7 +64,7 @@ public class DataTransferQuestion implements StandardQuestion {
       // routinely host C2 and exfil endpoints; an unattributed org surfaces too.
       // The board's verdict (GeoOrgContributor), read the same way here if it's missing.
       String kindName = attr(board, r.to(), "orgKind");
-      OrgKind kind = kindName != null ? OrgKind.valueOf(kindName) : OrgKind.classify(org);
+      OrgKind kind = kindName != null ? OrgKind.of(kindName) : OrgKind.classify(org);
       if (kind == OrgKind.CDN) continue; // ordinary CDN/cloud traffic — not a finding
 
       String country = attr(board, r.to(), "country");
@@ -100,20 +100,10 @@ public class DataTransferQuestion implements StandardQuestion {
                   com.tracepcap.knowledge.spi.Step.of(r.to().key() + (org != null
                       ? " belongs to " + where + " (GeoIP), which isn't a known CDN or cloud provider."
                       : " has no network named in the GeoIP database, so nothing marks it as a CDN or cloud provider.")
-                      + kindNote(kind),
+                      + (kind == OrgKind.UNKNOWN ? "" : " " + kind.sentence()),
                       Derivations.RULE_TRANSFER, Grade.INFERRED))));
     }
     return answers;
-  }
-
-  /** What the org's kind adds to the reasoning, for the kinds that change how a reader weighs it. */
-  private static String kindNote(OrgKind kind) {
-    return switch (kind) {
-      case HOSTING -> " It is rentable hosting (VPS or datacentre), where anyone can run a server.";
-      case VPN -> " It is a VPN or proxy provider, so whoever is behind it is somewhere else.";
-      case ISP -> " It is an ISP, often a home or mobile connection.";
-      default -> "";
-    };
   }
 
   private String attr(CaseKnowledge board, EntityRef ref, String key) {

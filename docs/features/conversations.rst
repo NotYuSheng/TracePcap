@@ -379,22 +379,10 @@ what data was available during analysis:
     offline or ipinfo.io is unreachable. Accuracy may be lower, especially for
     cloud-provider IP ranges.
 
-- **Organisation type** — a badge beside the organisation name saying what
-  kind of organisation owns the address:
-
-  - **VPN** — a VPN or proxy provider; the person behind it is elsewhere.
-  - **Cloud / CDN** — a big cloud, CDN or content provider (Amazon, Microsoft,
-    Google, Cloudflare, Fastly…); usually an ordinary service.
-  - **Hosting** — rented servers (VPS, datacentre: DigitalOcean, Hetzner,
-    OVH…). Anyone can rent one, so they often host C2 and exfiltration
-    endpoints; the *large transfer* check still surfaces them, where it skips
-    Cloud / CDN.
-  - **ISP**, **Education**, **Government**.
-
-  It is read offline from the organisation's name against lists of known
-  providers, so it is approximate: an organisation it doesn't recognise gets no
-  badge, which doesn't mean it is an ordinary business. The host panel shows
-  the same badge.
+- **Organisation type** — a badge beside the organisation name: VPN, Cloud /
+  CDN, Hosting, ISP, Education or Government. It's read from the organisation's
+  name, so it's approximate, and an organisation it doesn't recognise has none;
+  see :ref:`organisation-type`.
 
 **Protocol fields**
 

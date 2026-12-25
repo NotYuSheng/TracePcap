@@ -139,7 +139,8 @@ remote-access answers also say when the server was first contacted, in UTC. They
 — the victim and C2 checks key on the ``c2-of`` edge, not "any host or external in any IDS alert",
 so an informational alert never mislabels the domain controller as a victim or a benign CDN as a
 C2. A malware rule about command and control that names no family still marks its server as a C2,
-for *unidentified malware*: the victim follows, but no family is claimed. The data-transfer check excludes known CDN/cloud orgs by attribution, so an ordinary CDN
+for *unidentified malware*: the victim follows, but no family is claimed. The data-transfer check excludes known CDN/cloud orgs by attribution (``OrgKind.CDN``, from the board's
+``orgKind`` on each external, see :ref:`organisation-type`; rentable hosting still surfaces), so an ordinary CDN
 download is not mistaken for exfiltration — the exact error an LLM narrating from volume alone made.
 
 **How each answer was reached.** Every answer carries its *derivation* (``Answer.derivation``, #1293):

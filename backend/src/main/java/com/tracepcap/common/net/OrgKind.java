@@ -18,13 +18,51 @@ import java.util.Set;
  * #classify} (or {@link #isCdn}), not a private brand list.
  */
 public enum OrgKind {
-  VPN,
-  CDN,
-  HOSTING,
-  ISP,
-  EDUCATION,
-  GOVERNMENT,
-  UNKNOWN;
+  VPN("a VPN or proxy provider", "whoever is behind it is somewhere else"),
+  CDN("a big cloud or CDN provider", "traffic there is usually an ordinary service"),
+  HOSTING("rentable hosting (VPS or datacentre)", "anyone can run a server there"),
+  ISP("an ISP", "often a home or mobile connection"),
+  EDUCATION("a university or school network", ""),
+  GOVERNMENT("a government network", ""),
+  UNKNOWN("", "");
+
+  private final String phrase;
+  private final String meaning;
+
+  OrgKind(String phrase, String meaning) {
+    this.phrase = phrase;
+    this.meaning = meaning;
+  }
+
+  /**
+   * The kind for a sentence: "rentable hosting (VPS or datacentre)". Every prose surface (the
+   * story, the checks' reasoning, reports, LLM prompts) uses this, so they all say the same; the
+   * frontend's words live in {@code utils/orgKind.ts}.
+   */
+  public String phrase() {
+    return phrase;
+  }
+
+  /** What the kind means for a reader weighing it, or "" when it adds nothing. */
+  public String meaning() {
+    return meaning;
+  }
+
+  /** "It is rentable hosting (VPS or datacentre): anyone can run a server there." or "". */
+  public String sentence() {
+    if (phrase.isEmpty()) return "";
+    return "It is " + phrase + (meaning.isEmpty() ? "." : ": " + meaning + ".");
+  }
+
+  /** The kind named by {@link #label}, or UNKNOWN for null or anything else. */
+  public static OrgKind of(String label) {
+    if (label == null) return UNKNOWN;
+    try {
+      return valueOf(label);
+    } catch (IllegalArgumentException e) {
+      return UNKNOWN;
+    }
+  }
 
   // Brands are matched as substrings of the lower-cased name, with and without spaces
   // ("Digital Ocean" and "DigitalOcean"); tokens are matched as whole words only, so a short

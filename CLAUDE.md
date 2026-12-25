@@ -57,6 +57,22 @@ Three checks hold this in place; when you add a shared concept, add it to the ta
 
 **In code review**, a new helper that repeats a concept in this table is a finding, even when it's correct today: that's how five "is this local" helpers came to disagree (#694, #1338).
 
+## A New Derived Fact Goes Everywhere Its Subject Goes
+
+Anything the app works out (a host is a VM, an address belongs to a hosting provider, an OS from a fingerprint) is worth only as much as the places that hear it. A fact shown on one screen and nowhere else is a half-built feature: the story, the chat and Monitor reason without it, and the analyst sees something the AI never did (#295 shipped first as a badge on two screens).
+
+**Where facts travel:**
+
+- **The knowledge board is the hub.** A contributor in `knowledge/contributor` posts the fact as an entity attribute (or a relationship or finding). The story prompt prints every board attribute, the checks in `knowledge/question` read them, and their answers carry them on. Put it on the board and most of the AI side hears it for free; leave it off and none of it does.
+- **The chat and the agent ask through tools** (`story/chat/tools`, `insights/agent/NetworkTools`). If a tool already returns that subject (`HostTool` for a host, `TrafficDestinationsTool` for an organisation), add the fact to its rows and say what it means in the tool's spec.
+- **Monitor** compares captures in `ChangeDetectionService`. A fact that can change between captures belongs in the event values of the change it explains. Insights and the agent read those values (`ChangeEventText`, `change_events`), and `describeChange.ts` puts them into words.
+- **Screens**: every DTO and view that already shows the subject (conversation detail, the host identity card, the traffic groups, the story briefing, the network map). Find them by searching for the subject's existing field (`org`, `deviceType`), not by memory.
+- **Prose** (the story, the checks' reasoning, reports, LLM prompts) uses one set of words from the fact's owner (for example `OrgKind.phrase()`/`sentence()`), with its caveat if it's approximate. Never a private copy of the words.
+- **Stored snapshots** (a story's aggregates, a report already written) keep what was known then. If the fact can be worked out from what they already hold, fill it in when they're read (`StoryService.withOrgKinds`); otherwise say in the docs that only new ones have it.
+- **Docs**: the feature's own page (e.g. `features/geolocation.rst`) says what the fact is, how it's worked out, and **every place it appears**; the pages for those places link to it.
+
+**Before calling it done**, search the backend and frontend for every reader of the subject's existing fields, and for each reader either carry the fact or write in the PR why it doesn't need it. Check derived facts against real data too, not only test fixtures (#295's name lists misread "Azure Technology Co.", a Hong Kong host, as Microsoft).
+
 ## Branching
 
 - `dev` is the integration branch; `main` is the release branch and remains the repo default.

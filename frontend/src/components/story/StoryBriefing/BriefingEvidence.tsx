@@ -1,4 +1,5 @@
 import { formatDate } from '@/utils/formatters/time';
+import { OrgKindBadge } from '@components/common/OrgKindBadge';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   AgentHypothesis,
@@ -439,6 +440,7 @@ export function TrafficMakeup({ aggregates }: { aggregates: StoryAggregates }) {
               <li key={i} className="briefing-row briefing-row-static briefing-row-bar">
                 <span className="briefing-row-what">
                   {a.org || 'Unknown'}
+                  <OrgKindBadge kind={a.orgKind} id={`briefing-org-kind-${i}`} className="ml-1.5" />
                   <span className="briefing-row-note">
                     {' '}
                     · {[a.asn, a.country].filter(Boolean).join(' · ')}

@@ -292,6 +292,8 @@ export interface StoryCoverage {
 export interface AsnEntry {
   asn: string | null;
   org: string;
+  /** What kind of org (#295): VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT; absent if unknown. */
+  orgKind?: string | null;
   country: string | null;
   bytes: number;
   pct: number;

@@ -72,6 +72,15 @@ class ReportFindingsTest {
   }
 
   @Test
+  void anInternetHostsSentence_namesItsOrganisationsKind() {
+    // #295: "203.0.113.9 (DigitalOcean, rentable hosting …)"; an unrecognised org adds nothing.
+    ReportNames n = new ReportNames(List.of(), SHARED, NETWORKS,
+        Map.of("203.0.113.9", "DigitalOcean, LLC", "198.51.100.7", "Acme Widgets"));
+    assertThat(n.describe("203.0.113.9", null)).contains("rentable hosting (VPS or datacentre)");
+    assertThat(n.describe("198.51.100.7", null)).isEqualTo("198.51.100.7 (Acme Widgets)");
+  }
+
+  @Test
   void aRareFlagIsToldPerConversation_aFlagOnMostIsOneLowLine() {
     List<ConversationFacts> flagged = new ArrayList<>();
     flagged.add(conv("10.20.20.51", "10.20.30.41", 23, "Telnet", T0.plusMinutes(25), "unsafe_protocol", "malicious_fingerprint"));

@@ -260,7 +260,12 @@ public class SubnetLabelSuggestionService {
             ps.setString(3, cidr);
             return ps;
           },
-          (rs, i) -> rs.getString("org"));
+          // With its kind (#295), so "talks to" reads "DigitalOcean, LLC (rentable hosting …)".
+          (rs, i) -> {
+            String org = rs.getString("org");
+            String kind = com.tracepcap.common.net.OrgKind.classify(org).phrase();
+            return kind.isEmpty() ? org : org + " (" + kind + ")";
+          });
     } catch (Exception e) {
       log.debug("External org lookup failed for {}: {}", ip, e.getMessage());
       return List.of();

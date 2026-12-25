@@ -87,7 +87,11 @@ final class ReportNames {
     List<String> parts = new java.util.ArrayList<>();
     if (n != null) parts.add(ip);
     if (where != null) parts.add(where);
-    else if (org != null) parts.add(org);
+    else if (org != null) {
+      // An internet host's organisation, with what kind it is when known (#295).
+      String kind = com.tracepcap.common.net.OrgKind.classify(orgs.get(ip)).phrase();
+      parts.add(kind.isEmpty() ? org : org + ", " + kind);
+    }
     if (!parts.isEmpty()) sb.append(" (").append(String.join(", ", parts)).append(")");
     return sb.toString();
   }

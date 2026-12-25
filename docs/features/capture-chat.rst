@@ -63,7 +63,8 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
      - Names looked up through each DNS server, with the answers. The log is per server, so it
        says what was looked up and the answer, not which client asked.
    * - **Where traffic goes**
-     - Traffic by organisation or country.
+     - Traffic by organisation or country, each organisation with its type when known (VPN,
+       CDN, hosting, ISP…; see :ref:`organisation-type`).
    * - **IDS alerts**
      - Suricata's alerts, grouped by signature: severity, how often it fired, between whom, first
        and last time, and a sample request. Filter by address, signature text or severity. Empty
