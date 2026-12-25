@@ -151,7 +151,12 @@ describe('ChangeEventBadge', () => {
     renderBadge(
       event({ changeType: 'VPN_DRIFT', newValue: {}, oldValue: { riskType: 'WireGuard' } })
     )
-    expect(screen.getByText(/VPN signal gone: WireGuard/)).toBeInTheDocument()
+    expect(screen.getByText(/VPN gone: WireGuard/)).toBeInTheDocument()
+  })
+
+  it('names the VPN application (#294)', () => {
+    renderBadge(event({ changeType: 'VPN_DRIFT', newValue: { vpn: 'OpenVPN' } }))
+    expect(screen.getByText(/VPN detected: OpenVPN/)).toBeInTheDocument()
   })
 
   it('names the security signal kind rather than saying "security signal"', () => {

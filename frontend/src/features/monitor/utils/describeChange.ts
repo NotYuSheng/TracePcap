@@ -132,8 +132,9 @@ export function describeEvent(event: ChangeEvent): string {
     case 'PROTOCOL_ADDED':
       return `New protocol: ${event.entityKey}`;
     case 'VPN_DRIFT':
-      if (nv['riskType']) return `VPN detected: ${nv['riskType']}`;
-      return `VPN signal gone: ${ov['riskType'] ?? event.entityKey}`;
+      // "vpn" (#294: the application nDPI files as a VPN); "riskType" on events from before.
+      if (nv['vpn'] ?? nv['riskType']) return `VPN detected: ${nv['vpn'] ?? nv['riskType']}`;
+      return `VPN gone: ${ov['vpn'] ?? ov['riskType'] ?? event.entityKey}`;
     case 'SECURITY_ALERT_ADDED':
       return `${securityKindLabel(nv['signalKind'])} appeared: ${event.entityKey}`;
     case 'SECURITY_ALERT_REMOVED':
