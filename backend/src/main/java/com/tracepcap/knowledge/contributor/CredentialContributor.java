@@ -51,7 +51,7 @@ public class CredentialContributor implements KnowledgeContributor {
       EntityRef server = ref(c.serverIp(), local);
       board.addEntity(client);
       board.addEntity(server);
-      board.addFinding(new Finding(CATEGORY, summary(c), severity(c), Grade.MEASURED, name(),
+      board.addFinding(new Finding(CATEGORY, summary(c), howSerious(c), Grade.MEASURED, name(),
           List.of(client, server), List.of(), attributes(c)));
     }
     if (page.getTotal() > MAX) {
@@ -72,7 +72,7 @@ public class CredentialContributor implements KnowledgeContributor {
   }
 
   /** A login that worked, or a hash to crack, is HIGH; one refused or unanswered MEDIUM; anonymous INFO. */
-  static Severity severity(Credential c) {
+  static Severity howSerious(Credential c) {
     if (c.anonymous()) return Severity.INFO;
     if ("hash".equals(c.secretKind()) || "ACCEPTED".equals(c.outcome())) return Severity.HIGH;
     return Severity.MEDIUM;
