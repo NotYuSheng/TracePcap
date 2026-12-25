@@ -2903,6 +2903,40 @@
         },
         "type": "object"
       },
+      "Dto": {
+        "properties": {
+          "edits": {
+            "$ref": "#/components/schemas/NetworkMapEdits"
+          },
+          "groups": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "placements": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "EntityDto": {
         "properties": {
           "attributes": {
@@ -7667,6 +7701,23 @@
         },
         "type": "object"
       },
+      "SaveRequest": {
+        "properties": {
+          "edits": {
+            "$ref": "#/components/schemas/NetworkMapEdits"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "edits",
+          "name"
+        ],
+        "type": "object"
+      },
       "SavedHuntDto": {
         "properties": {
           "createdAt": {
@@ -9536,7 +9587,7 @@
     "/api/v1/ai-jobs": {
       "get": {
         "description": "Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.",
-        "operationId": "list_20",
+        "operationId": "list_21",
         "parameters": [
           {
             "in": "query",
@@ -9588,7 +9639,7 @@
     "/api/v1/ai-jobs/{jobId}": {
       "get": {
         "description": "WAITING with its place in line, RUNNING, then DONE with the result or FAILED with why.",
-        "operationId": "get_5",
+        "operationId": "get_6",
         "parameters": [
           {
             "in": "path",
@@ -9880,7 +9931,7 @@
     "/api/v1/audit-log": {
       "get": {
         "description": "search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.",
-        "operationId": "list_19",
+        "operationId": "list_20",
         "parameters": [
           {
             "in": "query",
@@ -11616,7 +11667,7 @@
     },
     "/api/v1/custom-private-ranges": {
       "get": {
-        "operationId": "list_18",
+        "operationId": "list_19",
         "responses": {
           "200": {
             "content": {
@@ -11671,7 +11722,7 @@
     "/api/v1/custom-private-ranges/{id}": {
       "delete": {
         "description": "Needs ADDRESS_DEFAULTS. Audited.",
-        "operationId": "delete_9",
+        "operationId": "delete_10",
         "parameters": [
           {
             "in": "path",
@@ -11697,7 +11748,7 @@
     "/api/v1/detection-rules": {
       "get": {
         "description": "With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.",
-        "operationId": "list_17",
+        "operationId": "list_18",
         "parameters": [
           {
             "in": "query",
@@ -11904,7 +11955,7 @@
     },
     "/api/v1/detection-rules/{id}": {
       "delete": {
-        "operationId": "delete_8",
+        "operationId": "delete_9",
         "parameters": [
           {
             "in": "path",
@@ -11927,7 +11978,7 @@
         ]
       },
       "get": {
-        "operationId": "get_4",
+        "operationId": "get_5",
         "parameters": [
           {
             "in": "path",
@@ -12041,7 +12092,7 @@
     },
     "/api/v1/entity-notes": {
       "delete": {
-        "operationId": "delete_7",
+        "operationId": "delete_8",
         "parameters": [
           {
             "in": "query",
@@ -12792,7 +12843,7 @@
     },
     "/api/v1/files/{fileId}/adjudications/{question}/{entityKey}/override": {
       "delete": {
-        "operationId": "delete_6",
+        "operationId": "delete_7",
         "parameters": [
           {
             "in": "path",
@@ -12831,7 +12882,7 @@
         ]
       },
       "get": {
-        "operationId": "get_3",
+        "operationId": "get_4",
         "parameters": [
           {
             "in": "path",
@@ -13540,7 +13591,7 @@
     "/api/v1/files/{fileId}/capture-quality": {
       "get": {
         "description": "Connections already open when the capture began, gaps in TCP streams, undecodable packets, and sessions Suricata stopped inspecting, as plain-language notes. Suricata's counters are null for captures it didn't run on (or analysed before they were kept).",
-        "operationId": "get_2",
+        "operationId": "get_3",
         "parameters": [
           {
             "in": "path",
@@ -13657,7 +13708,7 @@
     },
     "/api/v1/files/{fileId}/detection-rules": {
       "get": {
-        "operationId": "list_16",
+        "operationId": "list_17",
         "parameters": [
           {
             "in": "path",
@@ -14566,7 +14617,7 @@
     "/api/v1/files/{fileId}/indicators": {
       "get": {
         "description": "Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).",
-        "operationId": "list_15",
+        "operationId": "list_16",
         "parameters": [
           {
             "in": "path",
@@ -14818,6 +14869,158 @@
         "summary": "Assembled knowledge board (entities, relationships, findings) for a file",
         "tags": [
           "Knowledge"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/network-map-arrangements": {
+      "get": {
+        "description": "Each saved arrangement's name, when and by whom it was saved, and how many groups, placements and notes it holds. Sorted by name.",
+        "operationId": "list_15",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Dto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A capture's named map arrangements",
+        "tags": [
+          "Network Map"
+        ]
+      },
+      "post": {
+        "description": "Saves the given edits (the map as shown) under a name: 201 for a new name; a name already used for this capture is replaced (200). Needs the NETWORK_MAP permission. Audited.",
+        "operationId": "save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save the map under a name",
+        "tags": [
+          "Network Map"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/network-map-arrangements/{id}": {
+      "delete": {
+        "description": "Needs the NETWORK_MAP permission. Audited.",
+        "operationId": "delete_6",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Delete a named arrangement",
+        "tags": [
+          "Network Map"
+        ]
+      },
+      "get": {
+        "description": "To apply it, save its edits as the capture's network map (PUT network-map-edits).",
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One named arrangement, with its edits",
+        "tags": [
+          "Network Map"
         ]
       }
     },
