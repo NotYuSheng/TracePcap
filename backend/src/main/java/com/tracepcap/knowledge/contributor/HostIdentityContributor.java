@@ -25,6 +25,15 @@ public class HostIdentityContributor implements KnowledgeContributor {
 
   static final String SIGNED_IN_AS = "signed-in-as";
 
+  // What else the app worked out about each host (#1665): on the board, the story, the checks and
+  // the chat hear it too, not only the host card. Each is optional; a lookup that fails leaves its
+  // fact off rather than the host.
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  private final com.tracepcap.analysis.spi.RoleLabelLookup roleLabels;
+  private final com.tracepcap.analysis.spi.CaptureNetworkLookup captureNetworks;
+  private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogons;
+  private final com.tracepcap.analysis.spi.IpMacObservationLookup ipMacs;
+
 
   @Override
   public String name() {
@@ -33,9 +42,15 @@ public class HostIdentityContributor implements KnowledgeContributor {
 
   @Override
   public void contribute(KnowledgeContext context, CaseKnowledgeBuilder board) {
+    com.tracepcap.knowledge.spi.HostExtras extras = com.tracepcap.knowledge.spi.HostExtras.load(context.fileId(), osFingerprints, roleLabels, captureNetworks, ipMacs);
     for (HostFacts host : context.hostFacts()) {
       EntityRef hostRef = EntityRef.host(host.ip());
-      board.addEntity(hostRef, hostAttributes(host));
+      Map<String, Object> attrs = hostAttributes(host);
+      extras.addTo(attrs, host);
+      if (host.loggedInUserCount() > 1) {
+        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, context.fileId(), host, attrs);
+      }
+      board.addEntity(hostRef, attrs);
 
       String user = host.loggedInUser();
       if (user != null && !user.isBlank()) {

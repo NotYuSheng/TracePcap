@@ -30,7 +30,7 @@ class HostIdentityContributorTest {
   private CaseKnowledge run(HostFacts... hosts) {
     when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(hosts));
     CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
-    new HostIdentityContributor().contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
+    new HostIdentityContributor(null, null, null, null, null).contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
     return board.build();
   }
 
@@ -81,5 +81,61 @@ class HostIdentityContributorTest {
     assertThat(k.entitiesOfType(EntityType.HOST)).hasSize(1);
     assertThat(k.entitiesOfType(EntityType.USER)).isEmpty();
     assertThat(k.relationshipsWithPredicate("signed-in-as")).isEmpty();
+  }
+
+  @Test
+  void theHostsOtherFacts_goOnTheBoard_soTheStoryAndChecksHearThem() {
+    // #1665: OS, VM MAC, failover address, identity warning, network, role label, other users,
+    // and MACs that claimed the address, each from its own lookup.
+    var os = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.OsFingerprintLookup.class);
+    var roles = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.RoleLabelLookup.class);
+    var nets = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.CaptureNetworkLookup.class);
+    var logons = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.WindowsLogonLookup.class);
+    var macs = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.IpMacObservationLookup.class);
+    when(os.guessesFor(FILE)).thenReturn(List.of(
+        new com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess("10.0.0.7", "REQUEST", "Windows", "10 or 11", "win",
+            false, "tracepcap", 90, false, "sig", "m", 12),
+        new com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess("10.0.0.7", "REQUEST", "Nmap", "SYN scan", "!",
+            false, "p0f", 80, false, "sig", "m", 3)));
+    when(roles.labelsFor(FILE)).thenReturn(List.of(
+        new com.tracepcap.analysis.spi.RoleLabelLookup.RoleLabel("IP", "10.0.0.7", "Payroll workstation", null, false, true)));
+    when(nets.networks(FILE)).thenReturn(new com.tracepcap.analysis.dto.segments.NetworkSegmentsResponse(List.of(), List.of(), List.of()));
+    when(macs.ipMacObservations(FILE)).thenReturn(List.of(
+        new com.tracepcap.analysis.spi.IpMacObservationLookup.IpMacs("10.0.0.7", List.of("00:50:56:aa:bb:cc", "00:50:56:aa:bb:dd"))));
+    when(logons.logonsFor(FILE, "10.0.0.7")).thenReturn(List.of(
+        new com.tracepcap.analysis.spi.WindowsLogonLookup.WindowsLogon("anna", "kerberos_as_req", null, null, null, "CORP", null, null, 3, false),
+        new com.tracepcap.analysis.spi.WindowsLogonLookup.WindowsLogon("svc_backup", "kerberos_as_req", null, null, null, "CORP", null, null, 1, false)));
+    HostFacts host = new HostFacts("10.0.0.7", "00:50:56:aa:bb:cc", "VMware", null, null, "anna", "kerberos_as_req",
+        null, 2, 128, "LAPTOP_DESKTOP", 70, List.of(), List.of(128), null, "Two hostnames asked for over DHCP");
+
+    when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(host));
+    CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
+    new HostIdentityContributor(os, roles, nets, logons, macs)
+        .contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
+
+    assertThat(board.build().entitiesOfType(EntityType.HOST)).singleElement().satisfies(h -> assertThat(h.attributes())
+        .containsEntry("os", "Windows 10 or 11")
+        .containsEntry("osConfidence", 90)
+        .containsEntry("scanTool", "Nmap SYN scan")
+        .containsEntry("macKind", "VIRTUAL_MACHINE")
+        .containsEntry("hypervisor", "VMware")
+        .containsEntry("identityWarning", "Two hostnames asked for over DHCP")
+        .containsEntry("roleLabel", "Payroll workstation")
+        .containsEntry("roleLabelStatus", "stale")
+        .containsEntry("signedInUsers", List.of("anna", "svc_backup"))
+        .containsEntry("macsClaimingAddress", List.of("00:50:56:aa:bb:cc", "00:50:56:aa:bb:dd")));
+  }
+
+  @Test
+  void aLookupThatFails_leavesItsFactOff_notTheHost() {
+    var os = org.mockito.Mockito.mock(com.tracepcap.analysis.spi.OsFingerprintLookup.class);
+    when(os.guessesFor(FILE)).thenThrow(new IllegalStateException("db down"));
+    when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(
+        new HostFacts("10.0.0.9", null, null, null, null, null, null, null, 0, 64, "SERVER", 90, List.of())));
+    CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
+    new HostIdentityContributor(os, null, null, null, null)
+        .contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
+    assertThat(board.build().entitiesOfType(EntityType.HOST)).singleElement()
+        .satisfies(h -> assertThat(h.attributes()).doesNotContainKey("os").containsEntry("deviceType", "SERVER"));
   }
 }

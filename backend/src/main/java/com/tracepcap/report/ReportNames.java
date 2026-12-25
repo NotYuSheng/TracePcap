@@ -28,6 +28,9 @@ final class ReportNames {
   private final Map<String, String> orgs;
   /** Each internet host's org kind from its traffic group (#295); absent for analyst labels. */
   private final Map<String, String> orgKinds;
+  /** Each host's best OS guess and the analyst's role label (#1665), when known. */
+  private Map<String, String> osByIp = Map.of();
+  private Map<String, String> roleByIp = Map.of();
 
   ReportNames(
       List<HostFacts> hostFacts,
@@ -89,6 +92,29 @@ final class ReportNames {
     return ReportService.vendor(o);
   }
 
+  /** Adds each host's OS and role label, for the host table and sentences. */
+  ReportNames withHostDetails(Map<String, String> osByIp, Map<String, String> roleByIp) {
+    this.osByIp = osByIp == null ? Map.of() : osByIp;
+    this.roleByIp = roleByIp == null ? Map.of() : roleByIp;
+    return this;
+  }
+
+  /** The host's best OS guess ("Windows 10 or 11"), or null. */
+  String os(String ip) {
+    return osByIp.get(ip);
+  }
+
+  /** The analyst's role label for the host ("Payroll file server"), or null. */
+  String role(String ip) {
+    return roleByIp.get(ip);
+  }
+
+  /** Who was signed in on the host (its one account), or null. */
+  String user(String ip) {
+    HostFacts h = hosts.get(ip);
+    return h == null || h.loggedInUser() == null || h.loggedInUser().isBlank() ? null : h.loggedInUser();
+  }
+
   /** "Visitors-iPhone (10.20.20.51, guest.office.example (VLAN 20))", for a sentence. */
   String describe(String ip, LocalDateTime at) {
     String n = name(ip, at);
@@ -98,6 +124,13 @@ final class ReportNames {
     sb.append(n != null ? n : ip);
     List<String> parts = new java.util.ArrayList<>();
     if (n != null) parts.add(ip);
+    // What the analyst calls it and who was on it (#1665), before where it is. Not for an address
+    // several devices held in turn: those facts are the address's, not this holder's.
+    boolean oneDevice = shared.getOrDefault(ip, List.of()).size() <= 1;
+    String role = oneDevice ? role(ip) : null;
+    if (role != null) parts.add(role);
+    String user = oneDevice ? user(ip) : null;
+    if (user != null) parts.add("signed in: " + user);
     if (where != null) parts.add(where);
     else if (org != null) {
       // An internet host's organisation, with what kind it is when known (#295).

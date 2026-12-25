@@ -460,8 +460,8 @@ public class ChangeDetectionService {
       List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses, LocalityRules rules) {
     Map<String, String> before = deviceAddresses(fromHosts, rules);
     Map<String, String> after = deviceAddresses(toHosts, rules);
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = bestOsByIp(fromGuesses);
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = bestOsByIp(toGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = com.tracepcap.analysis.spi.OsFingerprintLookup.bestByIp(fromGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = com.tracepcap.analysis.spi.OsFingerprintLookup.bestByIp(toGuesses);
     List<OsChange> out = new ArrayList<>();
     for (var e : after.entrySet()) {
       String wasIp = before.get(e.getKey());
@@ -490,25 +490,6 @@ public class ChangeDetectionService {
       boolean inside = com.tracepcap.common.net.IpAddress.parse(ip).map(a -> a.isLocal(rules)).orElse(false);
       if (inside) out.put(mac, ip);
     });
-    return out;
-  }
-
-  /**
-   * Each address's most confident exact OS guess of a known family (Windows or Unix), its own SYNs
-   * before its SYN-ACKs; a tool's fingerprint isn't one.
-   */
-  private static Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> bestOsByIp(
-      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> out = new java.util.HashMap<>();
-    for (var g : guesses) {
-      if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
-      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
-      var cur = out.get(g.ip());
-      boolean better = cur == null
-          || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
-          || (java.util.Objects.equals(g.side(), cur.side()) && g.confidence() > cur.confidence());
-      if (better) out.put(g.ip(), g);
-    }
     return out;
   }
 

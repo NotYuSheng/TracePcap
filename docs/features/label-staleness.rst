@@ -31,6 +31,17 @@ This page documents exactly how that flag is raised. The short version:
    nothing to drift against.
 
 
+Where a label goes
+------------------
+
+A host's role label goes on the knowledge board with the host, so the story and
+the checks use it, and the capture chat's *Host* tool returns it. Each says
+whether the label is **confirmed** (by a person), **unconfirmed** (an AI
+suggestion nobody confirmed) or **stale** (flagged here), so an out-of-date
+label never reads as settled. Reports name it in sentences about the host and
+under its name in *Hosts, by network*, marked *(may be out of date)* when stale
+and *(suggested)* when nobody confirmed it.
+
 How it works
 ------------
 

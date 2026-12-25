@@ -177,6 +177,11 @@ Monitor drift panels, or Conversation Detail — they all share the same entity 
 - The sign-in shows up in the host's **Evidence weighed → Identity** breakdown as one
   or two lines naming the principal and the protocol that observed it — the same
   explainability trail behind every device-type verdict.
+- **The story, the checks and the chat**: the signed-in user (a *signed-in-as*
+  relationship graded by how it was seen) and, on a host with several, every account
+  that signed in go on the knowledge board, so the story and the checks reason with it, and the capture chat's *Host* tool returns it.
+- **Reports**: the signed-in user in sentences about the host and under its name in
+  *Hosts, by network*.
 
 
 What it is *not*

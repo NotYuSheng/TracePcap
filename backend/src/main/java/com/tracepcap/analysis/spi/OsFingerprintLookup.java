@@ -38,4 +38,37 @@ public interface OsFingerprintLookup {
 
   /** Every host's, for a capture. */
   List<OsGuess> guessesFor(UUID fileId);
+
+  /**
+   * Each address's most confident exact guess of a known family (Windows or Unix), its own SYNs
+   * before its SYN-ACKs; a tool's fingerprint isn't one. The one choice of "the host's OS" every
+   * reader makes (Monitor's OS-change events, the knowledge board, the chat), so they agree.
+   */
+  static java.util.Map<String, OsGuess> bestByIp(List<OsGuess> guesses) {
+    java.util.Map<String, OsGuess> out = new java.util.HashMap<>();
+    if (guesses == null) return out;
+    for (var g : guesses) {
+      // A generic signature is too loose to name an OS (HoneypotRoleService refuses it too).
+      if (g.tool() || g.fuzzy() || g.generic() || g.confidence() < 60) continue;
+      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
+      var cur = out.get(g.ip());
+      boolean better = cur == null
+          || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
+          || (java.util.Objects.equals(g.side(), cur.side()) && g.confidence() > cur.confidence());
+      if (better) out.put(g.ip(), g);
+    }
+    return out;
+  }
+
+  /** The tool each address's packets matched (Nmap's SYN scan), if any: a scanner, not an OS. */
+  static java.util.Map<String, OsGuess> toolByIp(List<OsGuess> guesses) {
+    java.util.Map<String, OsGuess> out = new java.util.HashMap<>();
+    if (guesses == null) return out;
+    for (var g : guesses) {
+      if (!g.tool()) continue;
+      var cur = out.get(g.ip());
+      if (cur == null || g.confidence() > cur.confidence()) out.put(g.ip(), g);
+    }
+    return out;
+  }
 }

@@ -488,6 +488,10 @@ checks for the common cases and says so in the host's details:
   with the member routers, and not classified as a device. Before, these were
   usually called IoT devices, from the IANA MAC's manufacturer.
 
+Both the warning and a failover address go on the knowledge board with the
+host, so the story and the checks don't treat such an address as one machine,
+and the capture chat's *Host* tool returns them.
+
 .. list-table::
    :header-rows: 1
    :widths: 25 75
