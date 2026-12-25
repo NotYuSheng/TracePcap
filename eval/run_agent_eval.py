@@ -64,6 +64,7 @@ NEVER_RUN = {"2024-07-30-strrat"}
 TOOLS = [
     "get_findings", "find_conversations", "traffic_over_time", "get_host", "who_held_address",
     "dns_lookups", "where_traffic_goes", "ids_alerts", "extracted_files", "check_filter",
+    "count", "artifacts", "credentials",
 ]
 
 NO_TOOLS = "no tools (two-phase chain)"
