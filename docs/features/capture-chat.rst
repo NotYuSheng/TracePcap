@@ -58,8 +58,10 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        held it, and its traffic (top peers and applications). When known: its OS (and a scanner
        it matched), a VM, container or private MAC, a router-failover address, why it may be more
        than one machine, your role label and whether it's confirmed or out of date, every
-       signed-in user, the MACs that claimed the address, and for an internet address its
-       country, organisation and organisation type. The knowledge board carries the same facts.
+       signed-in user, the MACs that claimed the address, what the device announced over LLDP or
+       CDP (its name, platform, port, capabilities and VLAN, its own claim), the busiest websites it
+       reached, and for an internet address its country, organisation and organisation type. The
+       knowledge board carries the same facts.
    * - **Who held an address**
      - Which device held an IP over the capture, and at a given time (from ARP and DHCP), and
        devices that moved address.
@@ -79,6 +81,13 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        the protocol delimited it or it was guessed from bytes. Files seen but not stored (over the
        size limit) are listed too, without a hash. Never the contents. Empty when file extraction
        was off.
+   * - **Websites, certificates, user agents**
+     - The server names clients reached (TLS SNI, HTTP Host, DNS), with servers, clients, apps and
+       whether encrypted; server certificates (subject, issuer, validity, names, self-signed, key);
+       and HTTP user agents with their clients. Searchable, the most seen first.
+   * - **Credentials**
+     - Logins sent in the clear and password hashes: client, server, protocol, user name, whether
+       the login worked, how often. Never the password or hash: the chat can't read one.
    * - **Check a filter**
      - Whether a Wireshark display filter is valid on this capture, and how many packets match.
 

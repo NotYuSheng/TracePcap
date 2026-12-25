@@ -28,6 +28,8 @@ class HostTool implements ChatTool {
   private final com.tracepcap.analysis.spi.IpMacObservationLookup ipMacs;
   private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogons;
   private final com.tracepcap.analysis.spi.GeoOrgLookup geo;
+  private final com.tracepcap.analysis.spi.LinkAnnouncementLookup announcements;
+  private final com.tracepcap.analysis.spi.ConversationArtifactLookup artifacts;
 
   public String name() { return "get_host"; }
   public String label() { return "Host"; }
@@ -44,7 +46,10 @@ class HostTool implements ChatTool {
             + " hypervisor); addressKind (VIRTUAL_FAILOVER: a router pair's shared address);"
             + " identityWarning (why it may be more than one machine); roleLabel and"
             + " roleLabelStatus (the analyst's label: confirmed, unconfirmed or stale);"
-            + " signedInUsers; macsClaimingAddress. For an internet address: country, asn, org and"
+            + " signedInUsers; macsClaimingAddress; what the device announced over LLDP/CDP"
+            + " (announcedVia, announcedName, announcedPlatform, announcedSoftware, announcedPort,"
+            + " announcedCapabilities, nativeVlan: its own claim, unchecked); websitesReached (of the"
+            + " capture's busiest sites, the ones it reached; the artifacts tool has them all). For an internet address: country, asn, org and"
             + " orgKind (VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT; read from the org's name, so"
             + " approximate).",
         LlmToolSpec.schema().property("ip", "string", "The host's IP address.").require("ip").build());
@@ -69,7 +74,7 @@ class HostTool implements ChatTool {
       m.put("vendor", facts.manufacturer());
       m.put("serviceRoles", facts.serviceRoles());
       if (facts.loggedInUser() != null) m.put("signedInUser", facts.loggedInUser());
-      com.tracepcap.knowledge.spi.HostExtras.load(ctx.fileId(), osFingerprints, roleLabels, networks, ipMacs)
+      com.tracepcap.knowledge.spi.HostExtras.load(ctx.fileId(), osFingerprints, roleLabels, networks, ipMacs, announcements, artifacts)
           .addTo(m, facts);
       if (facts.loggedInUserCount() > 1) {
         com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, ctx.fileId(), facts, m);

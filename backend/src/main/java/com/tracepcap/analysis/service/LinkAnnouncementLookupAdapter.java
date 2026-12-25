@@ -25,6 +25,17 @@ public class LinkAnnouncementLookupAdapter implements LinkAnnouncementLookup {
         .toList();
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public Map<String, List<LinkAnnouncement>> announcementsByIp(UUID fileId) {
+    Map<String, List<LinkAnnouncement>> out = new java.util.LinkedHashMap<>();
+    for (LinkAnnouncementEntity e : repository.findByFileIdOrderByIpAscProtocolAscIdAsc(fileId)) {
+      if (e.getIp() == null) continue;
+      out.computeIfAbsent(e.getIp(), k -> new java.util.ArrayList<>()).add(toAnnouncement(e));
+    }
+    return out;
+  }
+
   static LinkAnnouncement toAnnouncement(LinkAnnouncementEntity e) {
     return new LinkAnnouncement(
         e.getProtocol(),

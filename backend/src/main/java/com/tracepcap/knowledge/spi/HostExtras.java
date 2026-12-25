@@ -29,9 +29,19 @@ public final class HostExtras {
   private final List<RoleLabel> roles;
   private final Map<String, String> networkByIp;
   private final Map<String, List<String>> macsByIp;
+  private final Map<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>> announced;
+  private final Map<String, List<String>> websitesByClient;
+
+  /** How many of the capture's busiest websites are read, and listed per host at most. */
+  static final int WEBSITES_READ = 200;
+  static final int WEBSITES_PER_HOST = 10;
 
   private HostExtras(Map<String, OsGuess> os, Map<String, OsGuess> tools, List<RoleLabel> roles,
-      Map<String, String> networkByIp, Map<String, List<String>> macsByIp) {
+      Map<String, String> networkByIp, Map<String, List<String>> macsByIp,
+      Map<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>> announced,
+      Map<String, List<String>> websitesByClient) {
+    this.announced = announced;
+    this.websitesByClient = websitesByClient;
     this.os = os;
     this.tools = tools;
     this.roles = roles;
@@ -40,7 +50,9 @@ public final class HostExtras {
   }
 
   public static HostExtras load(UUID fileId, OsFingerprintLookup osLookup, RoleLabelLookup roleLookup,
-      CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup) {
+      CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup,
+      com.tracepcap.analysis.spi.LinkAnnouncementLookup announcementLookup,
+      com.tracepcap.analysis.spi.ConversationArtifactLookup artifactLookup) {
     List<OsGuess> guesses = safe(() -> osLookup == null ? List.<OsGuess>of() : osLookup.guessesFor(fileId), List.of());
     List<RoleLabel> roles = safe(() -> roleLookup == null ? List.<RoleLabel>of() : roleLookup.labelsFor(fileId), List.<RoleLabel>of());
     Map<String, String> networks = safe(
@@ -51,7 +63,24 @@ public final class HostExtras {
         List.<IpMacObservationLookup.IpMacs>of())) {
       if (o.macs().size() > 1) macs.put(o.ip(), o.macs());
     }
-    return new HostExtras(OsFingerprintLookup.bestByIp(guesses), OsFingerprintLookup.toolByIp(guesses), roles, networks, macs);
+    var announced = safe(() -> announcementLookup == null
+        ? Map.<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>>of()
+        : announcementLookup.announcementsByIp(fileId),
+        Map.<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>>of());
+    // The busiest websites, turned round to each client that reached them (a site lists up to 5).
+    Map<String, List<String>> websites = new HashMap<>();
+    var sites = safe(() -> artifactLookup == null ? null : artifactLookup.websites(fileId, null, 1, WEBSITES_READ), null);
+    if (sites != null && sites.getData() != null) {
+      for (var w : sites.getData()) {
+        if (w.clients() == null || w.name() == null) continue;
+        for (String client : w.clients()) {
+          List<String> mine = websites.computeIfAbsent(client, k -> new java.util.ArrayList<>());
+          if (mine.size() < WEBSITES_PER_HOST) mine.add(w.name());
+        }
+      }
+    }
+    return new HostExtras(OsFingerprintLookup.bestByIp(guesses), OsFingerprintLookup.toolByIp(guesses), roles, networks,
+        macs, announced, websites);
   }
 
   public void addTo(Map<String, Object> attrs, HostFacts host) {
@@ -86,6 +115,34 @@ public final class HostExtras {
     }
     List<String> claimed = macsByIp.get(ip);
     if (claimed != null) attrs.put("macsClaimingAddress", claimed);
+    addAnnounced(attrs, announced.get(ip));
+    // Among the capture's busiest sites, the ones this host reached (SNI, HTTP Host, DNS).
+    List<String> sites = websitesByClient.get(ip);
+    if (sites != null && !sites.isEmpty()) attrs.put("websitesReached", sites);
+  }
+
+  /**
+   * What the device said about itself over LLDP or CDP (#1459): its name, platform, software, the
+   * switch port, what it is (router, bridge, phone…) and its native VLAN. The device's own claim,
+   * nothing checks it, so {@code announcedVia} names the protocol. Spanning-tree BPDUs aren't
+   * announcements of this kind.
+   */
+  private static void addAnnounced(Map<String, Object> attrs,
+      List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement> list) {
+    if (list == null) return;
+    var a = list.stream().filter(x -> !"STP".equalsIgnoreCase(x.protocol())).findFirst().orElse(null);
+    if (a == null) return;
+    attrs.put("announcedVia", a.protocol());
+    putIf(attrs, "announcedName", a.systemName());
+    putIf(attrs, "announcedPlatform", a.platform());
+    putIf(attrs, "announcedSoftware", a.software());
+    putIf(attrs, "announcedPort", a.portDescription() != null ? a.portDescription() : a.portId());
+    if (a.capabilities() != null && !a.capabilities().isEmpty()) attrs.put("announcedCapabilities", a.capabilities());
+    if (a.nativeVlan() != null) attrs.put("nativeVlan", a.nativeVlan());
+  }
+
+  private static void putIf(Map<String, Object> attrs, String key, String value) {
+    if (value != null && !value.isBlank()) attrs.put(key, value);
   }
 
   /**

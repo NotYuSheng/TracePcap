@@ -30,7 +30,7 @@ class HostIdentityContributorTest {
   private CaseKnowledge run(HostFacts... hosts) {
     when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(hosts));
     CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
-    new HostIdentityContributor(null, null, null, null, null).contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
+    new HostIdentityContributor(null, null, null, null, null, null, null).contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
     return board.build();
   }
 
@@ -110,7 +110,7 @@ class HostIdentityContributorTest {
 
     when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(host));
     CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
-    new HostIdentityContributor(os, roles, nets, logons, macs)
+    new HostIdentityContributor(os, roles, nets, logons, macs, null, null)
         .contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
 
     assertThat(board.build().entitiesOfType(EntityType.HOST)).singleElement().satisfies(h -> assertThat(h.attributes())
@@ -133,7 +133,7 @@ class HostIdentityContributorTest {
     when(hostClassificationLookup.hostFacts(FILE)).thenReturn(List.of(
         new HostFacts("10.0.0.9", null, null, null, null, null, null, null, 0, 64, "SERVER", 90, List.of())));
     CaseKnowledgeBuilder board = new CaseKnowledgeBuilder(FILE);
-    new HostIdentityContributor(os, null, null, null, null)
+    new HostIdentityContributor(os, null, null, null, null, null, null)
         .contribute(KnowledgeContext.of(FILE, null, hostClassificationLookup, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
     assertThat(board.build().entitiesOfType(EntityType.HOST)).singleElement()
         .satisfies(h -> assertThat(h.attributes()).doesNotContainKey("os").containsEntry("deviceType", "SERVER"));
