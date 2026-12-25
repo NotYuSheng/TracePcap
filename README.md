@@ -169,6 +169,17 @@ MinIO, plus Keycloak when login is on. The backend's image bundles **tshark**, *
 - **Login is optional.** The base stack runs open, for one person. With login on, Keycloak decides
   who may sign in and which role they have; TracePcap decides what each role may do.
 
+### Scope
+
+TracePcap analyses **packet captures**. Its engines (tshark, nDPI, Suricata) read packets, and
+everything it works out rests on them. It doesn't take in flow records (NetFlow, IPFIX) or other
+logs. Analysts add context by hand (role labels, notes, overrides, external events), and
+TracePcap's conclusions go **out** to the tools that correlate them with other logs:
+- the PDF report;
+- indicators as STIX 2.1 for MISP and OpenCTI;
+- Zeek Intel for sensors;
+- block lists for firewalls.
+
 More in [System architecture](docs/architecture/c4.rst) and the
 [five-stage pipeline](https://notyusheng.github.io/TracePcap/architecture/layers.html).
 

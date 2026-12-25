@@ -14664,6 +14664,47 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/indicators/blocklist/{kind}": {
+      "get": {
+        "description": "One value per line, confidence 50 or more: 'addresses' for a firewall, 'domains' for a DNS filter. Server names seen on a C2's address stay out, since a CDN hosts other sites.",
+        "operationId": "blockList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download a plain block list of the capture's malicious addresses or domains",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/indicators/csv": {
       "get": {
         "operationId": "csv",
@@ -14762,6 +14803,39 @@
           }
         },
         "summary": "Download the capture's indicators as a STIX 2.1 bundle",
+        "tags": [
+          "Indicators"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/indicators/zeek-intel": {
+      "get": {
+        "description": "For a Zeek sensor's Intel framework: the malicious addresses, domains, URLs and file hashes (confidence 50 or more), tab-separated with the base meta fields. Load it with Intel::read_files; file hashes match only if the sensor computes SHA-256.",
+        "operationId": "zeekIntel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Download the capture's indicators as a Zeek Intel file",
         "tags": [
           "Indicators"
         ]

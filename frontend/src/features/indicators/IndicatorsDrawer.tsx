@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { Pagination } from '@components/common/Pagination/Pagination';
@@ -79,6 +86,30 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
           {f === 'stix' ? 'STIX 2.1 bundle' : f.toUpperCase()}
         </Button>
       ))}
+      {/* #1698: the malicious ones only (confidence 50 or more), for sensors and filters. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!canDownload || empty || items === null || busy !== null}
+          >
+            For sensors
+            <ChevronDownIcon aria-hidden="true" className="ml-1" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => void download('zeek-intel')}>
+            Zeek Intel file
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void download('blocklist-addresses')}>
+            Block list: addresses (firewall)
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void download('blocklist-domains')}>
+            Block list: domains (DNS filter)
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   );
 
@@ -96,7 +127,10 @@ export function IndicatorsDrawer({ show, onHide, fileId, canDownload }: Props) {
         The capture&apos;s indicators of compromise, from what the investigation concluded: C2
         servers and the URLs, server names and TLS / SSH fingerprints of the traffic with them,
         remote-access servers, and downloaded files. Never every address in the capture. Download
-        them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON for a block list.
+        them as a STIX 2.1 bundle for MISP or OpenCTI, or as CSV or JSON.{' '}
+        <strong>For sensors</strong> gives a Zeek Intel file and plain block lists of addresses or
+        domains, holding only the malicious ones (confidence 50 or more): server names and TLS
+        fingerprints seen with a C2 are context, not something to block.
       </p>
       {!canDownload && (
         <p className="text-sm text-muted-foreground">
