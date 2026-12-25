@@ -58,5 +58,7 @@ class CredentialsAndArtifactsToolsTest {
     assertThat((List<Map<String, Object>>) sites.get("websites")).singleElement()
         .satisfies(w -> assertThat(w).containsEntry("name", "exfil.example.com").containsEntry("encrypted", true));
     assertThat(tool.run(CTX, JSON.readTree("{\"kind\":\"user_agents\"}")).summary()).isEqualTo("1 user agents");
+    // The total comes first, so a result cut at the agent's size cap still says how many.
+    assertThat(sites.keySet()).first().isEqualTo("total");
   }
 }

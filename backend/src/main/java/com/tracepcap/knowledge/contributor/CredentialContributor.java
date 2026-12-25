@@ -29,7 +29,7 @@ public class CredentialContributor implements KnowledgeContributor {
 
   static final String CATEGORY = "cleartext-credential";
 
-  /** The most the board carries, those that worked first: a brute-force run sends thousands. */
+  /** The most the board carries, the most severe first: a brute-force run sends thousands. */
   static final int MAX = 50;
 
   private final CredentialLookup credentials;
@@ -42,7 +42,8 @@ public class CredentialContributor implements KnowledgeContributor {
   @Override
   public void contribute(KnowledgeContext context, CaseKnowledgeBuilder board) {
     if (credentials == null) return;
-    var page = credentials.credentials(context.fileId(), null, 1, MAX);
+    // Most severe first, so a brute-force run's thousand refused guesses can't push a hash off.
+    var page = credentials.mostSevere(context.fileId(), MAX);
     if (page == null || page.getData() == null) return;
     LocalityRules local = context.locality();
     for (Credential c : page.getData()) {

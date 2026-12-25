@@ -2,7 +2,6 @@ package com.tracepcap.knowledge.contributor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -32,7 +31,7 @@ class CredentialContributorTest {
   @Test
   void eachCredential_isAFinding_withWhoWhatAndWhetherItWorked_butNoSecret() {
     CredentialLookup lookup = mock(CredentialLookup.class);
-    when(lookup.credentials(org.mockito.ArgumentMatchers.eq(FILE), isNull(), org.mockito.ArgumentMatchers.eq(1), anyInt()))
+    when(lookup.mostSevere(org.mockito.ArgumentMatchers.eq(FILE), anyInt()))
         .thenReturn(PagedResponse.<Credential>builder().data(List.of(
             cred("FTP", "bob", "ACCEPTED", "password", null, false),
             cred("SMB", "anna", "UNKNOWN", "hash", "NetNTLMv2", false),

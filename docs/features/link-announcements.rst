@@ -52,7 +52,8 @@ Beside the host's details, what a device announced (its name, platform,
 software, switch port, capabilities and native VLAN, and which protocol said so)
 goes on the knowledge board with the host, so the story and the checks can use
 it, and the capture chat's *Host* tool returns it. It stays marked as the
-device's own claim.
+device's own claim, with how it was tied to the host: a management-address match
+is preferred, and a MAC match is labelled as such (see below).
 
 Which host it is
 ----------------

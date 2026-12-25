@@ -61,7 +61,8 @@ matches user names, protocols and addresses, never passwords.
 written to the audit log as ``REVEAL_CREDENTIAL``, naming the capture, protocol, user
 and server, never the password itself. **Hide** forgets it.
 
-**Where it goes.** Each credential (up to 50, those that worked first) is a finding
+**Where it goes.** Each credential (up to 50, the most severe first: logins that
+worked and password hashes, then refused ones, anonymous last) is a finding
 on the knowledge board: the host that sent it, the server, the protocol, the user
 name and whether the login worked, or for a hash its type. The story and the checks
 can name it, and the capture chat's **Credentials** tool lists the same. Never the
@@ -80,7 +81,8 @@ password.
 
 **Websites, certificates and user agents** reach the AI too: the capture chat's
 **Websites, certificates, user agents** tool searches all three lists, and each
-host on the knowledge board carries the busiest websites it reached.
+host on the knowledge board (and the chat's *Host* tool) carries the websites it
+reached most.
 
 What isn't here:
 

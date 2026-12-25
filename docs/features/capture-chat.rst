@@ -59,8 +59,8 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        it matched), a VM, container or private MAC, a router-failover address, why it may be more
        than one machine, your role label and whether it's confirmed or out of date, every
        signed-in user, the MACs that claimed the address, what the device announced over LLDP or
-       CDP (its name, platform, port, capabilities and VLAN, its own claim), the busiest websites it
-       reached, and for an internet address its country, organisation and organisation type. The
+       CDP (its name, platform, port, capabilities and VLAN, its own claim, and whether it was tied to
+       the host by its management address or only by MAC), the websites it reached most, and for an internet address its country, organisation and organisation type. The
        knowledge board carries the same facts.
    * - **Who held an address**
      - Which device held an IP over the capture, and at a given time (from ARP and DHCP), and

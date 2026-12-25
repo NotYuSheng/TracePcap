@@ -41,6 +41,12 @@ public interface CredentialLookup {
    */
   PagedResponse<Credential> credentials(UUID fileId, String query, int page, int pageSize);
 
+  /**
+   * The capture's credentials most severe first, for the knowledge board (#1665): logins that
+   * worked and password hashes, then refused or unanswered ones, anonymous last. Secrets masked.
+   */
+  PagedResponse<Credential> mostSevere(UUID fileId, int limit);
+
   /** One credential with its secret: empty when the capture has no such credential. */
   Optional<Revealed> secret(UUID fileId, long credentialId);
 

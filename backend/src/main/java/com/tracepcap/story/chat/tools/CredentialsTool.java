@@ -34,12 +34,12 @@ class CredentialsTool implements ChatTool {
             + " the password or hash itself: it is not available to you.",
         LlmToolSpec.schema()
             .property("query", "string", "Part of a user name, protocol, address or target.")
-            .property("limit", "integer", "How many to return (default 20, at most 50).")
+            .property("limit", "integer", "How many to return (default 15, at most 30).")
             .build());
   }
 
   public Result run(ChatToolContext ctx, JsonNode args) {
-    int limit = ToolArgs.limit(args, 20, 50);
+    int limit = ToolArgs.limit(args, 15, 30);
     var page = credentials.credentials(ctx.fileId(), ToolArgs.text(args, "query"), 1, limit);
     List<CredentialLookup.Credential> rows = page == null || page.getData() == null ? List.of() : page.getData();
     if (rows.isEmpty()) return Result.of("no credentials sent in the clear", Map.of("credentials", List.of()));
@@ -59,6 +59,6 @@ class CredentialsTool implements ChatTool {
     }).toList();
     long total = page.getTotal();
     return Result.of(total + (total == 1 ? " credential" : " credentials") + " sent in the clear",
-        Map.of("credentials", out, "total", total));
+        ArtifactsTool.withTotal(total, "credentials", out));
   }
 }

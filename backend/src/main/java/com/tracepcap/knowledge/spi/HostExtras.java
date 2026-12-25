@@ -32,8 +32,7 @@ public final class HostExtras {
   private final Map<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>> announced;
   private final Map<String, List<String>> websitesByClient;
 
-  /** How many of the capture's busiest websites are read, and listed per host at most. */
-  static final int WEBSITES_READ = 200;
+  /** The most websites listed per host, the ones it reached most. */
   static final int WEBSITES_PER_HOST = 10;
 
   private HostExtras(Map<String, OsGuess> os, Map<String, OsGuess> tools, List<RoleLabel> roles,
@@ -49,36 +48,49 @@ public final class HostExtras {
     this.macsByIp = macsByIp;
   }
 
+  /** Every host's, for the board: one capture-wide query per source. */
   public static HostExtras load(UUID fileId, OsFingerprintLookup osLookup, RoleLabelLookup roleLookup,
       CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup,
       com.tracepcap.analysis.spi.LinkAnnouncementLookup announcementLookup,
       com.tracepcap.analysis.spi.ConversationArtifactLookup artifactLookup) {
-    List<OsGuess> guesses = safe(() -> osLookup == null ? List.<OsGuess>of() : osLookup.guessesFor(fileId), List.of());
+    return load(fileId, null, osLookup, roleLookup, networkLookup, macLookup, announcementLookup, artifactLookup);
+  }
+
+  /**
+   * One host's, for the chat's get_host: the same facts from per-host queries, so describing one
+   * address doesn't aggregate the whole capture.
+   */
+  public static HostExtras forHost(UUID fileId, String ip, OsFingerprintLookup osLookup, RoleLabelLookup roleLookup,
+      CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup,
+      com.tracepcap.analysis.spi.LinkAnnouncementLookup announcementLookup,
+      com.tracepcap.analysis.spi.ConversationArtifactLookup artifactLookup) {
+    return load(fileId, ip, osLookup, roleLookup, networkLookup, macLookup, announcementLookup, artifactLookup);
+  }
+
+  private static HostExtras load(UUID fileId, String onlyIp, OsFingerprintLookup osLookup, RoleLabelLookup roleLookup,
+      CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup,
+      com.tracepcap.analysis.spi.LinkAnnouncementLookup announcementLookup,
+      com.tracepcap.analysis.spi.ConversationArtifactLookup artifactLookup) {
+    List<OsGuess> guesses = safe(() -> osLookup == null ? List.<OsGuess>of()
+        : onlyIp != null ? osLookup.guessesFor(fileId, onlyIp) : osLookup.guessesFor(fileId), List.of());
     List<RoleLabel> roles = safe(() -> roleLookup == null ? List.<RoleLabel>of() : roleLookup.labelsFor(fileId), List.<RoleLabel>of());
     Map<String, String> networks = safe(
         () -> networkLookup == null ? Map.<String, String>of() : CaptureNetworkLookup.networkByIp(networkLookup.networks(fileId)),
         Map.of());
     Map<String, List<String>> macs = new HashMap<>();
-    for (var o : safe(() -> macLookup == null ? List.<IpMacObservationLookup.IpMacs>of() : macLookup.ipMacObservations(fileId),
+    for (var o : safe(() -> macLookup == null ? List.<IpMacObservationLookup.IpMacs>of()
+        : onlyIp != null ? macLookup.ipMacObservationsForIp(fileId, onlyIp) : macLookup.ipMacObservations(fileId),
         List.<IpMacObservationLookup.IpMacs>of())) {
       if (o.macs().size() > 1) macs.put(o.ip(), o.macs());
     }
     var announced = safe(() -> announcementLookup == null
         ? Map.<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>>of()
+        : onlyIp != null ? Map.of(onlyIp, announcementLookup.announcementsFor(fileId, onlyIp))
         : announcementLookup.announcementsByIp(fileId),
         Map.<String, List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement>>of());
-    // The busiest websites, turned round to each client that reached them (a site lists up to 5).
-    Map<String, List<String>> websites = new HashMap<>();
-    var sites = safe(() -> artifactLookup == null ? null : artifactLookup.websites(fileId, null, 1, WEBSITES_READ), null);
-    if (sites != null && sites.getData() != null) {
-      for (var w : sites.getData()) {
-        if (w.clients() == null || w.name() == null) continue;
-        for (String client : w.clients()) {
-          List<String> mine = websites.computeIfAbsent(client, k -> new java.util.ArrayList<>());
-          if (mine.size() < WEBSITES_PER_HOST) mine.add(w.name());
-        }
-      }
-    }
+    // The sites each client reached most, from a query keyed by client (not a site's client sample).
+    Map<String, List<String>> websites = safe(() -> artifactLookup == null ? Map.<String, List<String>>of()
+        : artifactLookup.websitesByClient(fileId, onlyIp, WEBSITES_PER_HOST), Map.<String, List<String>>of());
     return new HostExtras(OsFingerprintLookup.bestByIp(guesses), OsFingerprintLookup.toolByIp(guesses), roles, networks,
         macs, announced, websites);
   }
@@ -116,7 +128,7 @@ public final class HostExtras {
     List<String> claimed = macsByIp.get(ip);
     if (claimed != null) attrs.put("macsClaimingAddress", claimed);
     addAnnounced(attrs, announced.get(ip));
-    // Among the capture's busiest sites, the ones this host reached (SNI, HTTP Host, DNS).
+    // The sites this host reached most (TLS SNI, HTTP Host, DNS answers).
     List<String> sites = websitesByClient.get(ip);
     if (sites != null && !sites.isEmpty()) attrs.put("websitesReached", sites);
   }
@@ -130,9 +142,15 @@ public final class HostExtras {
   private static void addAnnounced(Map<String, Object> attrs,
       List<com.tracepcap.analysis.spi.LinkAnnouncementLookup.LinkAnnouncement> list) {
     if (list == null) return;
-    var a = list.stream().filter(x -> !"STP".equalsIgnoreCase(x.protocol())).findFirst().orElse(null);
+    // A management-address match first: a MAC match can land on a host routed behind the device.
+    var a = list.stream().filter(x -> !"STP".equalsIgnoreCase(x.protocol()))
+        .min(java.util.Comparator.comparingInt(x -> "management-address".equals(x.matchedBy()) ? 0 : 1))
+        .orElse(null);
     if (a == null) return;
     attrs.put("announcedVia", a.protocol());
+    // How it was tied to this host: "management-address" (the device gave this address) or "mac"
+    // (traffic from its MAC; can be wrong for an address beyond a router).
+    putIf(attrs, "announcedMatchedBy", a.matchedBy());
     putIf(attrs, "announcedName", a.systemName());
     putIf(attrs, "announcedPlatform", a.platform());
     putIf(attrs, "announcedSoftware", a.software());
