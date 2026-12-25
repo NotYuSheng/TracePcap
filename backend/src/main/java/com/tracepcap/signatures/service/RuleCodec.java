@@ -46,6 +46,9 @@ public final class RuleCodec {
     Map<String, String> errors = new LinkedHashMap<>();
     if (r.getName() == null || r.getName().isBlank()) errors.put("name", "Give the rule a name.");
     else if (r.getName().length() > 200) errors.put("name", "Keep the name under 200 characters.");
+    if (r.getProtocolName() != null && r.getProtocolName().trim().length() > 50) {
+      errors.put("protocolName", "Keep the protocol name to 50 characters.");
+    }
     if (r.getSeverity() == null || !SEVERITIES.contains(r.getSeverity())) {
       errors.put("severity", "Choose low, medium, high or critical.");
     }

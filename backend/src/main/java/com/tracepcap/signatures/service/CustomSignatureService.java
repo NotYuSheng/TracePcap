@@ -143,17 +143,28 @@ public class CustomSignatureService implements SignatureApplier {
     for (DetectionRuleEntity r : rules) {
       if (r.getProtocolName() != null && !r.getProtocolName().isBlank()) naming.add(r);
     }
-    naming.sort(java.util.Comparator.comparing(DetectionRuleEntity::getName));
+    naming.sort(NAMING_ORDER);
     for (DetectionRuleEntity rule : naming) {
       for (UUID convId : matched.getOrDefault(rule.getId(), List.of())) {
         PcapParserService.ConversationInfo conv = byId.get(convId);
         if (conv == null || conv.getAppNamedBy() != null) continue;
-        conv.setNdpiAppName(conv.getAppName());
-        conv.setAppName(rule.getProtocolName());
+        // Recorded, not applied: the rest of analysis (hostnames, device classification, session
+        // reconstruction) reads nDPI's name; the rule's is written when the row is saved.
+        conv.setRuleAppName(rule.getProtocolName());
         conv.setAppNamedBy(rule.getName());
       }
     }
   }
+
+  /**
+   * Which naming rule wins a conversation (#358): by name in code-point order, then scope, then
+   * id, the same order {@code RuleSync.protocolNamesForFile} uses in SQL ({@code COLLATE "C"}).
+   */
+  static final java.util.Comparator<DetectionRuleEntity> NAMING_ORDER =
+      java.util.Comparator.comparing(DetectionRuleEntity::getName)
+          .thenComparing(r -> r.getScope() == null ? "" : r.getScope().name())
+          .thenComparing(r -> String.valueOf(r.getId()));
+
 
   /**
    * Which conversations each rule matches (#925): rule id → conversation ids. The matching itself
@@ -329,10 +340,12 @@ public class CustomSignatureService implements SignatureApplier {
       if (!hostnameMatches(conv.getHostname(), pattern)) return false;
     }
 
-    // app — case-insensitive match against nDPI appName
+    // app — case-insensitive match against nDPI appName. "Unknown" matches what nDPI couldn't
+    // identify, which it stores as no app at all (#358).
     if (match.containsKey("app")) {
-      String app = String.valueOf(match.get("app"));
-      if (conv.getAppName() == null || !app.equalsIgnoreCase(conv.getAppName())) return false;
+      String app = String.valueOf(match.get("app")).trim();
+      String have = conv.getAppName() == null || conv.getAppName().isBlank() ? "Unknown" : conv.getAppName();
+      if (!app.equalsIgnoreCase(have)) return false;
     }
 
     // protocol — case-insensitive match against the transport (TCP, UDP, ICMP). A TLS connection

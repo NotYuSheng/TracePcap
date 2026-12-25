@@ -319,21 +319,28 @@ names wrongly:
      protocol_name: AcmeTelemetry
      match:
        dstPort: 7777
-       app: Unknown          # only what nDPI couldn't identify
+       app: Unknown          # only what nDPI couldn't identify (it has no app name)
 
 The name replaces nDPI's application on each conversation the rule matches, so it
 appears wherever the application does: the conversation list, its filters and
-detail, the protocol charts, the story and the chat, and Monitor's application
-changes between captures. nDPI's own name is kept: the conversation detail shows
+detail, the protocol charts, stories written from then on, the chat, and
+Monitor's application changes between captures compared from then on. nDPI's own name is kept: the conversation detail shows
 *named by rule "acme_telemetry" · nDPI: Unknown*, and a rule's ``app`` field still
 matches nDPI's name, not one a rule gave.
 
 - Without ``app: Unknown`` in the match, the rule renames whatever it matches,
   including traffic nDPI recognised.
 - Where two rules name one conversation, the first by rule name wins.
-- Switching the rule off, deleting it or clearing the name puts nDPI's name back;
-  like the rule's label, this happens at once. Changing what it matches shows
-  captures as out of date until **Re-apply**.
+- Switching the rule off, deleting it or clearing the name puts nDPI's name back
+  on the conversations at once, like the rule's label. Changing what it matches
+  shows captures as out of date until **Re-apply**.
+- What was worked out from the name before a change keeps the name it had: a
+  story already written, and Monitor's application changes between captures
+  already compared. Write the story again, or re-add the snapshot, to use the
+  new name.
+- Analysis itself reads nDPI's name, not the rule's: hostnames from web
+  traffic, device classification and session reconstruction still see HTTP or
+  TLS when a rule renames it.
 - Global and capture rules name protocols. A network rule can't: its matches
   depend on the network being viewed.
 - In the rule editor this is the *Protocol name* field.

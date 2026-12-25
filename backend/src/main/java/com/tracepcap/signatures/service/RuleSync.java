@@ -140,7 +140,8 @@ public class RuleSync {
             + " FROM rule_matches m JOIN detection_rules r ON r.id = m.rule_id"
             + " WHERE m.file_id = ? AND r.enabled AND r.protocol_name IS NOT NULL AND r.protocol_name <> ''"
             + " AND (r.scope = 'GLOBAL' OR (r.scope = 'CAPTURE' AND r.file_id = m.file_id))"
-            + " ORDER BY m.conversation_id, r.name",
+            // The order CustomSignatureService.NAMING_ORDER uses at analysis.
+            + " ORDER BY m.conversation_id, r.name COLLATE \"C\", r.scope COLLATE \"C\", r.id::text COLLATE \"C\"",
         rs -> {
           out.put(rs.getObject(1, UUID.class),
               new com.tracepcap.analysis.spi.CustomSignatureStore.ProtocolName(rs.getString(2), rs.getString(3)));

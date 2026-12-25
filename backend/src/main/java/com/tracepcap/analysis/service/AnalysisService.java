@@ -853,8 +853,10 @@ public class AnalysisService {
       conversation.setConnectionOutcome(
           convInfo.getConnectionOutcome() == null ? null : convInfo.getConnectionOutcome().name());
       conversation.setInitiatorPort(convInfo.getInitiatorPort());
-      conversation.setAppName(convInfo.getAppName());
-      conversation.setNdpiAppName(convInfo.getNdpiAppName());
+      // A detection rule's protocol name replaces nDPI's, which is kept beside it (#358).
+      boolean ruleNamed = convInfo.getAppNamedBy() != null;
+      conversation.setAppName(ruleNamed ? convInfo.getRuleAppName() : convInfo.getAppName());
+      conversation.setNdpiAppName(ruleNamed ? convInfo.getAppName() : null);
       conversation.setAppNamedBy(convInfo.getAppNamedBy());
       conversation.setTsharkProtocol(convInfo.getTsharkProtocol());
       conversation.setVlanId(convInfo.getVlanId());

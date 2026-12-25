@@ -264,7 +264,8 @@ public class OccupancyClassificationService {
     i.setInitiatorPort(c.getInitiatorPort());
     i.setProtocol(c.getProtocol());
     i.setTransport(c.getTransport());
-    i.setAppName(c.getAppName());
+    // Classification reads nDPI's name, not one a detection rule gave (#358).
+    i.setAppName(c.getAppNamedBy() != null ? c.getNdpiAppName() : c.getAppName());
     i.setTsharkProtocol(c.getTsharkProtocol());
     i.setCategory(c.getCategory());
     i.setHostname(c.getHostname());

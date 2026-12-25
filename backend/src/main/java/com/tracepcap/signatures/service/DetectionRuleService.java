@@ -493,6 +493,10 @@ public class DetectionRuleService {
       throw new FieldValidationException("The rule isn't valid", Map.of("attackTacticId",
           "A network rule can't name an ATT&CK tactic yet; put the rule on the capture or make it global."));
     }
+    if (r.getProtocolName() != null && !r.getProtocolName().isBlank()) {
+      throw new FieldValidationException("The rule isn't valid", Map.of("protocolName",
+          "A network rule can't name a protocol: its matches depend on the network being viewed. Put the rule on the capture or make it global."));
+    }
   }
 
   private static void validateOrThrow(DetectionRuleRequest r) {

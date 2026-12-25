@@ -17,6 +17,7 @@ class RuleNamedProtocolTest {
   private static DetectionRuleEntity rule(String name, String protocol) {
     DetectionRuleEntity r = new DetectionRuleEntity();
     r.setId(UUID.randomUUID());
+    r.setScope(DetectionRuleEntity.Scope.GLOBAL);
     r.setName(name);
     r.setProtocolName(protocol);
     return r;
@@ -30,12 +31,12 @@ class RuleNamedProtocolTest {
   }
 
   @Test
-  void theFirstRuleByName_namesIt_andNdpisNameIsKept() {
-    ConversationInfo unknown = conv("Unknown");
+  void theFirstRuleByName_namesIt_andNdpisNameStaysForTheRestOfAnalysis() {
+    ConversationInfo unknown = conv(null);
     ConversationInfo http = conv("HTTP");
     ConversationInfo other = conv("DNS");
-    DetectionRuleEntity zeta = rule("zeta telemetry", "ZetaProto");
-    DetectionRuleEntity acme = rule("acme telemetry", "AcmeTelemetry");
+    DetectionRuleEntity zeta = rule("Zeta telemetry", "ZetaProto");
+    DetectionRuleEntity acme = rule("Acme telemetry", "AcmeTelemetry");
     DetectionRuleEntity alertOnly = rule("alert only", null);
     Map<UUID, List<UUID>> matched = Map.of(
         zeta.getId(), List.of(unknown.getEntityId(), http.getEntityId()),
@@ -45,13 +46,26 @@ class RuleNamedProtocolTest {
     CustomSignatureService.nameProtocols(List.of(zeta, acme, alertOnly), matched,
         Map.of(unknown.getEntityId(), unknown, http.getEntityId(), http, other.getEntityId(), other));
 
-    assertThat(unknown.getAppName()).isEqualTo("AcmeTelemetry");
-    assertThat(unknown.getNdpiAppName()).isEqualTo("Unknown");
-    assertThat(unknown.getAppNamedBy()).isEqualTo("acme telemetry");
-    assertThat(http.getAppName()).isEqualTo("ZetaProto");
-    assertThat(http.getNdpiAppName()).isEqualTo("HTTP");
-    assertThat(other.getAppName()).as("a rule without a protocol name leaves it").isEqualTo("DNS");
+    assertThat(unknown.getRuleAppName()).isEqualTo("AcmeTelemetry");
+    assertThat(unknown.getAppNamedBy()).isEqualTo("Acme telemetry");
+    assertThat(http.getRuleAppName()).isEqualTo("ZetaProto");
+    assertThat(http.getAppName()).as("hostnames, classification and sessions still see nDPI's").isEqualTo("HTTP");
+    assertThat(other.getRuleAppName()).as("a rule without a protocol name leaves it").isNull();
     assertThat(other.getAppNamedBy()).isNull();
+  }
+
+  @Test
+  void appUnknown_matchesWhatNdpiCouldNotIdentify() {
+    var svc = new CustomSignatureService(null, null, null);
+    DetectionRuleEntity r = rule("acme", "AcmeTelemetry");
+    r.setMatchCriteria(Map.of("app", "Unknown"));
+    r.setPayloadContains(List.of());
+    r.setPayloadRegex(List.of());
+    ConversationInfo none = conv(null);
+    ConversationInfo blank = conv(" ");
+    ConversationInfo http = conv("HTTP");
+    var matched = svc.evaluate(List.of(none, blank, http), List.of(r));
+    assertThat(matched.get(r.getId())).containsExactlyInAnyOrder(none.getEntityId(), blank.getEntityId());
   }
 
   @Test
@@ -62,5 +76,8 @@ class RuleNamedProtocolTest {
     assertThat(yaml).containsEntry("protocol_name", "AcmeTelemetry");
     var parsed = RuleCodec.parseYaml("signatures:\n  - name: acme\n    severity: low\n    protocol_name: AcmeTelemetry\n    match:\n      dstPort: 7777\n");
     assertThat(parsed.get(0).rule().getProtocolName()).isEqualTo("AcmeTelemetry");
+    assertThat(RuleCodec.validate(DetectionRuleRequest.builder().name("x").severity("low")
+            .match(Match.builder().dstPort(1).build()).protocolName("x".repeat(51)).build()))
+        .containsKey("protocolName");
   }
 }

@@ -489,11 +489,11 @@ export function RuleEditorModal({
               <h6 className="mb-1 mt-4">Protocol name</h6>
               <p className="text-sm text-muted-foreground mb-2">
                 Optional: name the protocol of the conversations this rule matches, for traffic nDPI
-                doesn&apos;t know or names wrongly. The name replaces nDPI&apos;s application
-                everywhere (the conversation list and filters, the story, Monitor); nDPI&apos;s own
-                is kept on the conversation. To name only what nDPI couldn&apos;t identify, add{' '}
-                <strong>App: Unknown</strong> to the match. Switching the rule off puts nDPI&apos;s
-                name back.
+                doesn&apos;t know or names wrongly. The name replaces nDPI&apos;s application in the
+                conversation list, filters and detail, and in stories and Monitor comparisons made
+                from then on; nDPI&apos;s own is kept on the conversation. To name only what nDPI
+                couldn&apos;t identify, add <strong>App: Unknown</strong> to the match. Switching
+                the rule off puts nDPI&apos;s name back.
               </p>
               <Label htmlFor="rule-protocol-name" className="text-sm mb-0">
                 Protocol name
