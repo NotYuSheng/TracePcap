@@ -4021,6 +4021,7 @@ export interface components {
             ip?: string;
             /** Format: int32 */
             lastSnapshot?: number;
+            seenBy?: string[];
         };
         AgentHypothesis: {
             confidence?: string;

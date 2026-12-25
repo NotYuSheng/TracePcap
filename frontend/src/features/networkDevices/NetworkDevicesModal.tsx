@@ -1,4 +1,5 @@
 import { SideDrawer } from '@components/common/SideDrawer';
+import { InfoHint } from '@components/common/InfoHint';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -66,6 +67,15 @@ interface Props {
 }
 
 /** Snapshot n (1-based) to the first and last it covers, e.g. "snapshots 1–3". */
+/** How a device was seen holding an address (#1681), in words, strongest first. */
+const SEEN_BY: Record<string, string> = {
+  dhcp: 'DHCP lease',
+  arp: 'ARP / ND claim',
+  traffic: 'traffic only',
+};
+const seenByText = (seenBy?: string[] | null) =>
+  (seenBy ?? []).map(s => SEEN_BY[s] ?? s).join(', ');
+
 function range(a: { firstSnapshot: number; lastSnapshot: number }): string {
   return a.firstSnapshot === a.lastSnapshot
     ? `snapshot ${a.firstSnapshot}`
@@ -680,6 +690,27 @@ function DeviceDetail({
           <thead>
             <tr className="text-muted-foreground">
               <th scope="col">Address</th>
+              <th scope="col" className="font-normal">
+                Seen by
+                <InfoHint
+                  id="device-address-seen-by"
+                  title="How it was seen holding the address"
+                  kind="How it works"
+                  source="DHCP leases, ARP and the capture's frames"
+                  docs="features/network-devices"
+                >
+                  <p className="mb-2">
+                    Strongest first. <strong>DHCP lease</strong>: a DHCP server gave this address to
+                    the device&apos;s MAC. <strong>ARP claim</strong>: the device announced the
+                    address as its own (ARP, or neighbour discovery for IPv6).
+                  </p>
+                  <p className="mb-0">
+                    <strong>Traffic only</strong>: frames from the address carried the MAC, and
+                    nothing else ties them. A router&apos;s MAC does this for every host beyond it,
+                    so it&apos;s the weakest.
+                  </p>
+                </InfoHint>
+              </th>
               {snapshots.map((s, i) => (
                 <th key={s.id} scope="col" className="text-center font-normal">
                   {i + 1}
@@ -693,6 +724,12 @@ function DeviceDetail({
                 <th scope="row" className="font-mono font-normal">
                   {a.ip}
                 </th>
+                <td
+                  className="text-sm text-muted-foreground whitespace-nowrap"
+                  data-testid="address-seen-by"
+                >
+                  {seenByText(a.seenBy) || '—'}
+                </td>
                 {snapshots.map((s, i) => {
                   const on =
                     seen.has(s.fileId) && i + 1 >= a.firstSnapshot && i + 1 <= a.lastSnapshot;

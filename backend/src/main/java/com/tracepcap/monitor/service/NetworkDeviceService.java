@@ -320,6 +320,7 @@ public class NetworkDeviceService {
       UUID fileId = chain.get(i).getFile().getId();
       int n = i + 1;
       Map<String, String> labelByKey = labels(fileId);
+      Map<String, Set<String>> evidence = bindingEvidence(fileId);
       for (HostFacts h : hosts.deviceInventory(fileId)) {
         if (h.mac() == null || h.mac().isBlank()) continue;
         if ("VIRTUAL_FAILOVER".equals(h.addressKind())) continue; // a shared router address, not a device
@@ -330,9 +331,32 @@ public class NetworkDeviceService {
         Acc a = byMac.computeIfAbsent(mac, Acc::new);
         a.see(n, fileId, chain.get(i).effectiveStartTime(), h,
             labelByKey.getOrDefault(h.ip(), labelByKey.get("mac:" + mac)));
+        a.seenBy(DeviceKeys.ipOf(h.ip()), evidence.get(DeviceKeys.ipOf(h.ip()) + "|" + mac));
       }
     }
     return byMac;
+  }
+
+  /** The strongest first: a server's lease, then the device's own ARP claim, then frames alone. */
+  static final List<String> BINDING_ORDER = List.of("dhcp", "arp", "traffic");
+
+  /**
+   * How each address and MAC were seen together in a file (#1681), keyed "ip|mac": {@code dhcp}
+   * when a DHCP server leased the address to the MAC, {@code arp} when the MAC claimed it in ARP.
+   * A pair in neither was seen only in traffic. ({@code arp} covers IPv6 neighbour discovery too.)
+   */
+  private Map<String, Set<String>> bindingEvidence(UUID fileId) {
+    Map<String, Set<String>> out = new HashMap<>();
+    jdbc.query("SELECT ip, lower(mac) FROM dhcp_leases WHERE file_id = ?",
+        rs -> {
+          out.computeIfAbsent(rs.getString(1) + "|" + rs.getString(2), k -> new LinkedHashSet<>()).add("dhcp");
+        }, fileId);
+    // Every row is a claim the device made for the address: ARP (IPv4) or neighbour discovery (IPv6).
+    jdbc.query("SELECT ip, lower(mac) FROM ip_mac_observations WHERE file_id = ?",
+        rs -> {
+          out.computeIfAbsent(rs.getString(1) + "|" + rs.getString(2), k -> new LinkedHashSet<>()).add("arp");
+        }, fileId);
+    return out;
   }
 
   /** The analyst's confirmed role labels in a file: by IP or device key, and by MAC as "mac:…". */
@@ -520,6 +544,8 @@ public class NetworkDeviceService {
     int firstSnapshot = Integer.MAX_VALUE;
     int lastSnapshot;
     final Map<String, int[]> addresses = new LinkedHashMap<>();
+    /** How it was seen holding each address, across snapshots (#1681). */
+    final Map<String, Set<String>> seenBy = new LinkedHashMap<>();
     /** Each name it was seen under (#648): first and last snapshot, and the latest source. */
     final Map<String, int[]> names = new LinkedHashMap<>();
     final Map<String, String> nameSources = new HashMap<>();
@@ -544,6 +570,13 @@ public class NetworkDeviceService {
 
     Acc(String mac) {
       this.mac = mac;
+    }
+
+    /** Records how an address was seen held by this MAC in one snapshot: its lease, ARP, or traffic. */
+    void seenBy(String ip, Set<String> evidence) {
+      Set<String> s = seenBy.computeIfAbsent(ip, k -> new LinkedHashSet<>());
+      if (evidence == null || evidence.isEmpty()) s.add("traffic");
+      else s.addAll(evidence);
     }
 
     void see(int n, UUID fileId, java.time.LocalDateTime capturedAt, HostFacts h, String labelHere) {
@@ -598,6 +631,7 @@ public class NetworkDeviceService {
     group.sort(Comparator.comparingInt((Acc a) -> a.lastSnapshot));
     Acc latest = group.get(group.size() - 1);
     Map<String, int[]> addresses = new LinkedHashMap<>();
+    Map<String, Set<String>> seenBy = new HashMap<>();
     Map<String, int[]> names = new LinkedHashMap<>();
     Map<String, String> nameSources = new HashMap<>();
     Set<UUID> seen = new LinkedHashSet<>();
@@ -611,6 +645,7 @@ public class NetworkDeviceService {
         m[0] = Math.min(m[0], r[0]);
         m[1] = Math.max(m[1], r[1]);
       });
+      a.seenBy.forEach((ip, s) -> seenBy.computeIfAbsent(ip, k -> new HashSet<>()).addAll(s));
       a.names.forEach((nm, r) -> {
         int[] m = names.computeIfAbsent(nm, k -> new int[] {r[0], r[1]});
         m[0] = Math.min(m[0], r[0]);
@@ -639,7 +674,9 @@ public class NetworkDeviceService {
     }
     List<NetworkDeviceDto.Address> addrs = new ArrayList<>();
     addresses.forEach((ip, r) ->
-        addrs.add(NetworkDeviceDto.Address.builder().ip(ip).firstSnapshot(r[0]).lastSnapshot(r[1]).build()));
+        addrs.add(NetworkDeviceDto.Address.builder().ip(ip).firstSnapshot(r[0]).lastSnapshot(r[1])
+            .seenBy(BINDING_ORDER.stream().filter(seenBy.getOrDefault(ip, Set.of())::contains).toList())
+            .build()));
     addrs.sort(Comparator.comparingInt(NetworkDeviceDto.Address::getFirstSnapshot));
     List<NetworkDeviceDto.Hostname> hostnames = new ArrayList<>();
     names.forEach((nm, r) -> hostnames.add(NetworkDeviceDto.Hostname.builder()

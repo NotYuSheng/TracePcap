@@ -24,8 +24,8 @@ const laptop = {
   macKind: 'HARDWARE',
   label: "Alice's laptop",
   addresses: [
-    { ip: '10.0.0.50', firstSnapshot: 1, lastSnapshot: 2 },
-    { ip: '10.0.0.73', firstSnapshot: 3, lastSnapshot: 3 },
+    { ip: '10.0.0.50', firstSnapshot: 1, lastSnapshot: 2, seenBy: ['dhcp', 'arp'] },
+    { ip: '10.0.0.73', firstSnapshot: 3, lastSnapshot: 3, seenBy: ['traffic'] },
   ],
   seenInFileIds: ['f1', 'f2', 'f3'],
   lastFileId: 'f3',
@@ -136,6 +136,11 @@ describe('NetworkDevicesModal (#918 slice 4)', () => {
     await user.click(await screen.findByRole('button', { name: 'LAPTOP-ALICE' }));
     const detail = screen.getByTestId('device-detail');
     expect(within(detail).getAllByRole('img', { name: 'Seen in snapshot 3' })).toHaveLength(1);
+    // How it was seen holding each address (#1681), strongest first.
+    expect(within(detail).getAllByTestId('address-seen-by').map(c => c.textContent)).toEqual([
+      'DHCP lease, ARP / ND claim',
+      'traffic only',
+    ]);
     expect(
       within(detail).getByRole('link', { name: 'Open the latest snapshot it was seen in' })
     ).toHaveAttribute('href', '/analysis/f3');
