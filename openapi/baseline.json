@@ -5699,6 +5699,83 @@
         },
         "type": "object"
       },
+      "NetworkStoryDto": {
+        "properties": {
+          "audience": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string"
+          },
+          "fromNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fromSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "modelUsed": {
+            "type": "string"
+          },
+          "networkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "snapshotCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "story": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "toNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkStoryRequest": {
+        "properties": {
+          "audience": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "string"
+          },
+          "fromSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "toSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "NetworkUserAgent": {
         "properties": {
           "seen": {
@@ -15196,7 +15273,7 @@
     "/api/v1/files/{fileId}/story-jobs": {
       "post": {
         "description": "Queues the story and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: it ends DONE with the story as its result, or FAILED with why (CONTEXT_LENGTH_EXCEEDED carries the prompt to cut down). The current story stays until the new one is written. Asking again while one waits or runs returns that job.",
-        "operationId": "start_6",
+        "operationId": "start_7",
         "parameters": [
           {
             "in": "path",
@@ -17617,7 +17694,7 @@
     "/api/v1/monitor/networks/{networkId}/insight-jobs": {
       "post": {
         "description": "Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight (whose own status says whether the model managed it). Asking again while one waits or runs returns that job.",
-        "operationId": "start_5",
+        "operationId": "start_6",
         "parameters": [
           {
             "in": "path",
@@ -18075,7 +18152,7 @@
     "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/insight-jobs": {
       "post": {
         "description": "Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight. Asking again while one waits or runs returns that job.",
-        "operationId": "start_4",
+        "operationId": "start_5",
         "parameters": [
           {
             "in": "path",
@@ -18379,6 +18456,99 @@
         "summary": "The hosts that moved the most in a snapshot, each against its usual (#429)",
         "tags": [
           "Monitor Snapshots"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/stories/latest": {
+      "get": {
+        "description": "With fromSnapshotId and toSnapshotId, the latest story over exactly that range; with neither, the network's latest story, whatever its range. 204 when there's none.",
+        "operationId": "latest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fromSnapshotId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "toSnapshotId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkStoryDto"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The latest story over a range",
+        "tags": [
+          "Network Story"
+        ]
+      }
+    },
+    "/api/v1/monitor/networks/{networkId}/story-jobs": {
+      "post": {
+        "description": "Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. Asking again while one waits or runs returns that job.",
+        "operationId": "start_4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "networkId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkStoryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiJobDto"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Write the network's story over a range of captures, in the background",
+        "tags": [
+          "Network Story"
         ]
       }
     },
@@ -20452,6 +20622,10 @@
     {
       "description": "A monitored network's artifacts across its snapshots",
       "name": "Network Artifacts"
+    },
+    {
+      "description": "The AI story of how a monitored network changed over a range of captures",
+      "name": "Network Story"
     },
     {
       "description": "Test the LLM server Story and Insights use",

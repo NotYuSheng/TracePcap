@@ -46,7 +46,30 @@ public class NetworkTools {
 
   /** The network tools, plus the drill-down over {@code captureTools}. */
   public ChatToolRegistry registry(ChatToolRegistry captureTools) {
-    return new ChatToolRegistry(List.of(new ChangeEvents(), new Snapshots(), new Devices(), new InSnapshot(captureTools)));
+    return registry(captureTools, Scope.ALL);
+  }
+
+  /**
+   * As above, over only the snapshots numbered {@code scope.first()} to {@code scope.last()} (from
+   * 1, both included): a story over a range of captures (the Monitor Story tab) investigates those
+   * and no others. Devices stay network-wide: a device's history is what tells a newcomer apart.
+   */
+  public ChatToolRegistry registry(ChatToolRegistry captureTools, Scope scope) {
+    Scope s = scope == null ? Scope.ALL : scope;
+    return new ChatToolRegistry(List.of(new ChangeEvents(s), new Snapshots(s), new Devices(), new InSnapshot(captureTools, s)));
+  }
+
+  /** Which snapshots the tools may read, numbered from 1, both ends included. */
+  public record Scope(int first, int last) {
+    public static final Scope ALL = new Scope(1, Integer.MAX_VALUE);
+
+    boolean holds(Integer number) {
+      return number != null && number >= first && number <= last;
+    }
+
+    String describe() {
+      return last == Integer.MAX_VALUE ? "all snapshots" : "snapshots " + first + " to " + last;
+    }
   }
 
   private List<NetworkSnapshotDto> ordered(UUID networkId) {
@@ -60,6 +83,12 @@ public class NetworkTools {
   }
 
   final class ChangeEvents extends Tool {
+    private final Scope scope;
+
+    ChangeEvents(Scope scope) {
+      this.scope = scope;
+    }
+
     public String name() { return "change_events"; }
     public String label() { return "Changes"; }
     public String summary() { return "what changed between snapshots"; }
@@ -96,6 +125,7 @@ public class NetworkTools {
         if (entity != null && (e.getEntityKey() == null
             || !e.getEntityKey().toLowerCase(Locale.ROOT).contains(entity.toLowerCase(Locale.ROOT)))) continue;
         Integer to = e.getToSnapshot() == null ? null : numberOf.get(e.getToSnapshot().getId());
+        if (!scope.holds(to)) continue; // outside the story's range
         if (snapshot != null && !snapshot.equals(to)) continue;
         total++;
         byType.merge(String.valueOf(e.getChangeType()), 1, Integer::sum);
@@ -118,6 +148,12 @@ public class NetworkTools {
   }
 
   final class Snapshots extends Tool {
+    private final Scope scope;
+
+    Snapshots(Scope scope) {
+      this.scope = scope;
+    }
+
     public String name() { return "snapshots"; }
     public String label() { return "Snapshots"; }
     public String summary() { return "the network's captures over time"; }
@@ -133,6 +169,7 @@ public class NetworkTools {
     public Result run(ChatToolContext ctx, JsonNode args) {
       List<Map<String, Object>> rows = new ArrayList<>();
       for (var s : ordered(ctx.networkId())) {
+        if (!scope.holds(s.getSnapshotOrder() + 1)) continue;
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("snapshot", s.getSnapshotOrder() + 1);
         r.put("capture", s.getFileName());
@@ -203,9 +240,11 @@ public class NetworkTools {
   /** Runs one capture tool on one snapshot's capture: the drill-down into what a change was. */
   final class InSnapshot extends Tool {
     private final ChatToolRegistry captureTools;
+    private final Scope scope;
 
-    InSnapshot(ChatToolRegistry captureTools) {
+    InSnapshot(ChatToolRegistry captureTools, Scope scope) {
       this.captureTools = captureTools;
+      this.scope = scope;
     }
 
     public String name() { return "in_snapshot"; }
@@ -235,6 +274,9 @@ public class NetworkTools {
       List<NetworkSnapshotDto> all = ordered(ctx.networkId());
       if (number < 1 || number > all.size()) {
         throw new IllegalArgumentException("This network has snapshots 1 to " + all.size() + ".");
+      }
+      if (!scope.holds(number)) {
+        throw new IllegalArgumentException("This investigation covers " + scope.describe() + ".");
       }
       NetworkSnapshotDto snap = all.get(number - 1);
       ChatTool inner = captureTools.find(tool).orElseThrow(() -> new IllegalArgumentException("No tool " + tool));
