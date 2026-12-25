@@ -356,16 +356,28 @@ function deduplicateEdges(edges: GraphEdge[]): GraphEdge[] {
     const dominant = group.reduce((b, e) => (e.data.packetCount > b.data.packetCount ? e : b));
     const totalPackets = group.reduce((s, e) => s + e.data.packetCount, 0);
     const totalBytes = group.reduce((s, e) => s + e.data.totalBytes, 0);
+    // Each conversation's own duration, so a rate isn't diluted by the gaps between them.
+    const activeMs = group.reduce((s, e) => s + activeMsOf(e), 0);
     const raw = dominant.data.appName ?? dominant.data.protocol;
     const display = raw.charAt(0).toUpperCase() + raw.slice(1);
     result.push({
       ...dominant,
       id: group.map(e => e.id).join('|'),
       label: `${display} (${totalPackets})`,
-      data: { ...dominant.data, packetCount: totalPackets, totalBytes },
+      data: { ...dominant.data, packetCount: totalPackets, totalBytes, activeMs },
     });
   }
   return result;
+}
+
+/** How long an edge carried traffic, in ms; 0 when it has no times. */
+function activeMsOf(e: GraphEdge): number {
+  if (e.data.activeMs != null) return e.data.activeMs;
+  const s = e.data.startTime;
+  const t = e.data.endTime ?? s;
+  return s != null && t != null && Number.isFinite(s) && Number.isFinite(t)
+    ? Math.max(0, t - s)
+    : 0;
 }
 
 /**
@@ -516,6 +528,12 @@ function buildGraph(
       // Kept on the edge so the colour mode can be switched by repainting in
       // place, without rebuilding the graph and throwing away the layout.
       totalBytes: e.data.totalBytes ?? 0,
+      // Bytes per second while it was active, for how fast its traffic dots move; null when
+      // the edge has no times.
+      bytesPerSec:
+        e.data.startTime != null
+          ? (e.data.totalBytes ?? 0) / Math.max(1, activeMsOf(e) / 1000)
+          : null,
       bidirectional: !!e.data.bidirectional,
       protocol: e.data.protocol,
       appName,
