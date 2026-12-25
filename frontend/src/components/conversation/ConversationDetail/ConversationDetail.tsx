@@ -657,6 +657,12 @@ export const ConversationDetail = ({
                   {conversation.appName}
                 </Badge>
               )}
+              {conversation.appNamedBy && (
+                <span className="text-xs text-muted-foreground" data-testid="app-named-by">
+                  named by rule “{conversation.appNamedBy}”
+                  {conversation.ndpiAppName ? ` · nDPI: ${conversation.ndpiAppName}` : ''}
+                </span>
+              )}
               {conversation.vlanId != null && (
                 <Badge variant="secondary">VLAN {conversation.vlanId}</Badge>
               )}

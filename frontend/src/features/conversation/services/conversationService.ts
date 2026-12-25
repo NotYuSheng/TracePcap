@@ -41,6 +41,10 @@ interface ConversationApiResponse {
   initiatorPort?: number | null;
   protocol: string;
   appName?: string | null;
+  /** The detection rule that named the protocol (#358); detail only. */
+  appNamedBy?: string | null;
+  /** nDPI's own name when a rule named the protocol (#358); detail only. */
+  ndpiAppName?: string | null;
   tsharkProtocol?: string | null;
   vlanId?: number | null;
   fragmentedPackets?: number | null;
@@ -132,8 +136,16 @@ function transformConversation(
   packets: Packet[] = []
 ): Conversation {
   // Each side's MAC (#462): the machine, or for outside traffic the site's router.
-  const srcEndpoint: NetworkEndpoint = { ip: apiData.srcIp, port: apiData.srcPort ?? 0, mac: apiData.srcMac ?? undefined };
-  const dstEndpoint: NetworkEndpoint = { ip: apiData.dstIp, port: apiData.dstPort ?? 0, mac: apiData.dstMac ?? undefined };
+  const srcEndpoint: NetworkEndpoint = {
+    ip: apiData.srcIp,
+    port: apiData.srcPort ?? 0,
+    mac: apiData.srcMac ?? undefined,
+  };
+  const dstEndpoint: NetworkEndpoint = {
+    ip: apiData.dstIp,
+    port: apiData.dstPort ?? 0,
+    mac: apiData.dstMac ?? undefined,
+  };
 
   return {
     id: apiData.conversationId,
@@ -142,6 +154,8 @@ function transformConversation(
     initiatorPort: apiData.initiatorPort ?? undefined,
     protocol: getProtocol(apiData.protocol),
     appName: apiData.appName ?? undefined,
+    appNamedBy: apiData.appNamedBy ?? undefined,
+    ndpiAppName: apiData.ndpiAppName ?? undefined,
     tsharkProtocol: apiData.tsharkProtocol ?? undefined,
     vlanId: apiData.vlanId ?? undefined,
     fragmentedPackets: apiData.fragmentedPackets ?? undefined,
@@ -175,11 +189,11 @@ function transformConversation(
     bytesDstToSrc: apiData.bytesDstToSrc ?? null,
     packetsSrcToDst: apiData.packetsSrcToDst ?? null,
     packetsDstToSrc: apiData.packetsDstToSrc ?? null,
-    anomalies: (apiData.anomalies ?? []).map((a) => ({
+    anomalies: (apiData.anomalies ?? []).map(a => ({
       ...a,
       time: a.time != null ? parseDateTime(a.time) : undefined,
     })),
-    idsAlerts: (apiData.idsAlerts ?? []).map((a) => ({
+    idsAlerts: (apiData.idsAlerts ?? []).map(a => ({
       ...a,
       time: a.time != null ? parseDateTime(a.time) : undefined,
     })),
@@ -477,7 +491,6 @@ export const conversationService = {
     }));
   },
 
-
   /** Conversations per filter value, for the counts on the filter chips. */
   getFacetCounts: async (fileId: string): Promise<ConversationFacetCounts> => {
     const response = await apiClient.get<ConversationFacetCounts>(
@@ -521,13 +534,17 @@ export const conversationService = {
 
   /** What a device advertised over mDNS, SSDP and WS-Discovery (#1458, #343, #1460). */
   getServiceAnnouncements: async (fileId: string, ip: string): Promise<ServiceAnnouncement[]> => {
-    const response = await apiClient.get<ServiceAnnouncement[]>(API_ENDPOINTS.SERVICE_ANNOUNCEMENTS(fileId, ip));
+    const response = await apiClient.get<ServiceAnnouncement[]>(
+      API_ENDPOINTS.SERVICE_ANNOUNCEMENTS(fileId, ip)
+    );
     return response.data;
   },
 
   /** What a network device on one host announced about itself over LLDP/CDP (#1459). */
   getLinkAnnouncements: async (fileId: string, ip: string): Promise<LinkAnnouncement[]> => {
-    const response = await apiClient.get<LinkAnnouncement[]>(API_ENDPOINTS.LINK_ANNOUNCEMENTS(fileId, ip));
+    const response = await apiClient.get<LinkAnnouncement[]>(
+      API_ENDPOINTS.LINK_ANNOUNCEMENTS(fileId, ip)
+    );
     return response.data;
   },
 
@@ -576,7 +593,10 @@ export const conversationService = {
   /**
    * Get detailed conversation info including the full packet stream.
    */
-  getConversationDetail: async (conversationId: string, networkId?: string): Promise<Conversation> => {
+  getConversationDetail: async (
+    conversationId: string,
+    networkId?: string
+  ): Promise<Conversation> => {
     const response = await apiClient.get<ConversationDetailApiResponse>(
       API_ENDPOINTS.CONVERSATION_DETAIL(conversationId),
       networkId ? { params: { networkId } } : undefined

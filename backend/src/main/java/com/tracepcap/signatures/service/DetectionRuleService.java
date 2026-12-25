@@ -459,7 +459,8 @@ public class DetectionRuleService {
    * out of date until someone re-applies.
    */
   private void refreshLabelsIfShown(DetectionRuleDto before, DetectionRuleDto after) {
-    if (before.isEnabled() != after.isEnabled() || !before.getName().equals(after.getName())) {
+    if (before.isEnabled() != after.isEnabled() || !before.getName().equals(after.getName())
+        || !Objects.equals(before.getProtocolName(), after.getProtocolName())) {
       // Its votes change when it's switched on or off, or when the same edit changed them.
       boolean votesChanged =
           before.isEnabled() != after.isEnabled()
@@ -491,6 +492,10 @@ public class DetectionRuleService {
     if (RuleCodec.upperOrNull(r.getAttackTacticId()) != null || RuleCodec.upperOrNull(r.getAttackTechniqueId()) != null) {
       throw new FieldValidationException("The rule isn't valid", Map.of("attackTacticId",
           "A network rule can't name an ATT&CK tactic yet; put the rule on the capture or make it global."));
+    }
+    if (r.getProtocolName() != null && !r.getProtocolName().isBlank()) {
+      throw new FieldValidationException("The rule isn't valid", Map.of("protocolName",
+          "A network rule can't name a protocol: its matches depend on the network being viewed. Put the rule on the capture or make it global."));
     }
   }
 
@@ -590,6 +595,7 @@ public class DetectionRuleService {
     e.setDeviceType(hint ? r.getDeviceType().trim() : null);
     e.setDeviceTypeWeight(
         hint ? (r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : CustomSignatureService.DEFAULT_HINT_WEIGHT) : null);
+    e.setProtocolName(r.getProtocolName() == null || r.getProtocolName().isBlank() ? null : r.getProtocolName().trim());
     // ATT&CK (#1481): upper-cased, so "t1071" from a form or a file is the same id.
     String tactic = RuleCodec.upperOrNull(r.getAttackTacticId());
     e.setAttackTacticId(tactic);
@@ -615,6 +621,7 @@ public class DetectionRuleService {
         .matchAll(e.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .protocolName(e.getProtocolName())
         .attackTacticId(e.getAttackTacticId())
         .attackTechniqueId(e.getAttackTechniqueId())
         .build();
@@ -638,6 +645,7 @@ public class DetectionRuleService {
         .matchAll(r.isMatchAll())
         .deviceType(e.getDeviceType())
         .deviceTypeWeight(e.getDeviceTypeWeight())
+        .protocolName(e.getProtocolName())
         .attackTacticId(e.getAttackTacticId())
         .attackTechniqueId(e.getAttackTechniqueId())
         .version(e.getVersion())
@@ -662,6 +670,7 @@ public class DetectionRuleService {
             .matchAll(d.isMatchAll())
             .deviceType(d.getDeviceType())
             .deviceTypeWeight(d.getDeviceTypeWeight())
+            .protocolName(d.getProtocolName())
             .attackTacticId(d.getAttackTacticId())
             .attackTechniqueId(d.getAttackTechniqueId())
             .build(),

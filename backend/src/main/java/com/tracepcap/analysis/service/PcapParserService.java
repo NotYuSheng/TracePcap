@@ -814,6 +814,14 @@ public class PcapParserService {
     /** IP fragments this flow's packets arrived in (#345), from tshark enrichment; null when none. */
     private Integer fragmentedPackets;
     private String appName;
+    /**
+     * The protocol name a detection rule gives it (#358); null for none. Kept apart from
+     * {@code appName}, which stays nDPI's for the rest of analysis, and written as the row's
+     * app_name when it's saved.
+     */
+    private String ruleAppName;
+    /** The rule that named it (#358); null when {@code appName} is nDPI's. */
+    private String appNamedBy;
     private String tsharkProtocol;
     private List<String> flowRisks = new ArrayList<>();
     private List<String> customSignatures = new ArrayList<>();

@@ -128,6 +128,28 @@ public class RuleSync {
     return out;
   }
 
+  /**
+   * Which conversations a rule names the protocol of (#358), from the same matches and rules as
+   * the labels: global and the capture's own, enabled, with a protocol name. Where two rules name
+   * one conversation, the first by rule name wins, as at analysis.
+   */
+  public Map<UUID, com.tracepcap.analysis.spi.CustomSignatureStore.ProtocolName> protocolNamesForFile(UUID fileId) {
+    Map<UUID, com.tracepcap.analysis.spi.CustomSignatureStore.ProtocolName> out = new LinkedHashMap<>();
+    jdbc.query(
+        "SELECT DISTINCT ON (m.conversation_id) m.conversation_id, r.name, r.protocol_name"
+            + " FROM rule_matches m JOIN detection_rules r ON r.id = m.rule_id"
+            + " WHERE m.file_id = ? AND r.enabled AND r.protocol_name IS NOT NULL AND r.protocol_name <> ''"
+            + " AND (r.scope = 'GLOBAL' OR (r.scope = 'CAPTURE' AND r.file_id = m.file_id))"
+            // The order CustomSignatureService.NAMING_ORDER uses at analysis.
+            + " ORDER BY m.conversation_id, r.name COLLATE \"C\", r.scope COLLATE \"C\", r.id::text COLLATE \"C\"",
+        rs -> {
+          out.put(rs.getObject(1, UUID.class),
+              new com.tracepcap.analysis.spi.CustomSignatureStore.ProtocolName(rs.getString(2), rs.getString(3)));
+        },
+        fileId);
+    return out;
+  }
+
   /** Rule id → the conversations it matched in a capture, for the given rules (#925 re-scoring). */
   public Map<UUID, List<UUID>> matchesForFile(UUID fileId, java.util.Collection<UUID> ruleIds) {
     Map<UUID, List<UUID>> out = new LinkedHashMap<>();

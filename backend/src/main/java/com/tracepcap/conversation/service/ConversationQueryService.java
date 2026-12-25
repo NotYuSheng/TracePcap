@@ -600,6 +600,7 @@ public class ConversationQueryService {
     if (conversation.flow().dstIp() != null) detailIps.add(conversation.flow().dstIp());
     Map<String, GeoIpService.GeoResult> geoMap = geoIpService.lookupExternal(detailIps);
 
+    var namedBy = conversationLookup.ruleNamedApp(conversation.id()).orElse(null);
     ConversationDetailResponse detail = ConversationDetailResponse.builder()
         .conversationId(conversation.id())
         .srcIp(conversation.flow().srcIp())
@@ -617,6 +618,8 @@ public class ConversationQueryService {
         .initiatorPort(conversation.flow().initiatorPort())
         .protocol(conversation.flow().protocol())
         .appName(conversation.findings().appName())
+        .appNamedBy(namedBy == null ? null : namedBy.rule())
+        .ndpiAppName(namedBy == null ? null : namedBy.ndpiAppName())
         .tsharkProtocol(conversation.findings().tsharkProtocol())
         .vlanId(conversation.flow().vlanId())
         .fragmentedPackets(conversation.flow().fragmentedPackets())

@@ -1615,6 +1615,9 @@
           "appName": {
             "type": "string"
           },
+          "appNamedBy": {
+            "type": "string"
+          },
           "bytesDstToSrc": {
             "format": "int64",
             "type": "integer"
@@ -1703,6 +1706,9 @@
             "type": "string"
           },
           "ja4Client": {
+            "type": "string"
+          },
+          "ndpiAppName": {
             "type": "string"
           },
           "packetCount": {
@@ -2591,6 +2597,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "protocolName": {
+            "type": "string"
+          },
           "scope": {
             "type": "string"
           },
@@ -2664,6 +2673,11 @@
             "maxItems": 50,
             "minItems": 0,
             "type": "array"
+          },
+          "protocolName": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string"
           },
           "severity": {
             "pattern": "low|medium|high|critical",

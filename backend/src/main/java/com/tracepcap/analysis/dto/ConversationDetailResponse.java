@@ -39,6 +39,10 @@ public class ConversationDetailResponse {
   private Integer initiatorPort;
   private String protocol;
   private String appName;
+  /** The detection rule that named the protocol {@code appName} (#358); null when it's nDPI's. */
+  private String appNamedBy;
+  /** nDPI's own application name, when a rule named the protocol instead (#358). */
+  private String ndpiAppName;
   private String tsharkProtocol;
   /** 802.1Q VLAN of its frames (#464); null when untagged. */
   private Integer vlanId;

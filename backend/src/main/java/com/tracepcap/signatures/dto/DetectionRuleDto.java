@@ -37,6 +37,9 @@ public class DetectionRuleDto {
   private String deviceType;
   /** The hint's weight, 1 to 100. */
   private Integer deviceTypeWeight;
+
+  /** The protocol its matches are named (#358); null for none. */
+  private String protocolName;
   /** The MITRE ATT&CK tactic its matches show (#1481); null for none. */
   private String attackTacticId;
   /** The technique under it; null for the tactic alone. */

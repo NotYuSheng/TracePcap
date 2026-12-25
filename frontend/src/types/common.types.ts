@@ -67,6 +67,10 @@ export interface Conversation {
   initiatorPort?: number;
   protocol: Protocol;
   appName?: string;
+  /** The detection rule that named the protocol `appName` (#358); undefined when it's nDPI's. */
+  appNamedBy?: string;
+  /** nDPI's own application name, when a rule named the protocol instead (#358). */
+  ndpiAppName?: string;
   tsharkProtocol?: string;
   /** 802.1Q VLAN its frames were tagged with (#464); undefined when untagged, as is usual. */
   vlanId?: number;

@@ -285,6 +285,12 @@ public interface ConversationLookup {
    */
   record ConversationFacts(UUID id, UUID fileId, FlowIdentity flow, TlsFacts tls, Findings findings) {}
 
+  /** A detection rule named this conversation's protocol (#358): which rule, and what nDPI said. */
+  record RuleNamedApp(String rule, String ndpiAppName) {}
+
+  /** Who named a conversation's protocol (#358); empty when the name is nDPI's. */
+  Optional<RuleNamedApp> ruleNamedApp(UUID conversationId);
+
   /** Every conversation in the file. Never contains null elements. */
   List<ConversationFacts> conversationFacts(UUID fileId);
 

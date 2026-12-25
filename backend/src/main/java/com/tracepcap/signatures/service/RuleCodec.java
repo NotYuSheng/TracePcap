@@ -46,6 +46,9 @@ public final class RuleCodec {
     Map<String, String> errors = new LinkedHashMap<>();
     if (r.getName() == null || r.getName().isBlank()) errors.put("name", "Give the rule a name.");
     else if (r.getName().length() > 200) errors.put("name", "Keep the name under 200 characters.");
+    if (r.getProtocolName() != null && r.getProtocolName().trim().length() > 50) {
+      errors.put("protocolName", "Keep the protocol name to 50 characters.");
+    }
     if (r.getSeverity() == null || !SEVERITIES.contains(r.getSeverity())) {
       errors.put("severity", "Choose low, medium, high or critical.");
     }
@@ -244,6 +247,7 @@ public final class RuleCodec {
         req.setDeviceType(deviceType);
         req.setDeviceTypeWeight(integer(rule.get("device_type_weight")));
       }
+      req.setProtocolName(text(rule.get("protocol_name")));
       req.setAttackTacticId(text(rule.get("attack_tactic")));
       req.setAttackTechniqueId(text(rule.get("attack_technique")));
       out.add(new ParsedRule(req, deviceType));
@@ -271,6 +275,7 @@ public final class RuleCodec {
       out.put("device_type", type);
       out.put("device_type_weight", r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : 80);
     }
+    if (notBlank(r.getProtocolName())) out.put("protocol_name", r.getProtocolName());
     if (notBlank(r.getAttackTacticId())) {
       out.put("attack_tactic", r.getAttackTacticId());
       if (notBlank(r.getAttackTechniqueId())) out.put("attack_technique", r.getAttackTechniqueId());
