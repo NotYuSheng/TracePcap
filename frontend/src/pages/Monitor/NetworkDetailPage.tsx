@@ -347,7 +347,7 @@ export const NetworkDetailPage = () => {
                 </Card>
 
                 {latest && (
-                  <div className="network-overview-grid">
+                  <div className="network-overview-stack">
                     <Card>
                       <CardContent>
                         <div className="flex items-baseline gap-2 flex-wrap mb-2">
@@ -396,7 +396,7 @@ export const NetworkDetailPage = () => {
                           span={timelineMap ? span : undefined}
                           settings={network.settings}
                           changeEvents={changeEvents}
-                          height={380}
+                          height={460}
                         />
                       </CardContent>
                     </Card>

@@ -52,17 +52,11 @@
 }
 
 /* Overview: the latest capture's map beside the insights. */
-.network-overview-grid {
+/* The map gets the full row; Insights (long LLM text) sits under it, full width (#1661). */
+.network-overview-stack {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
-}
-
-@media (max-width: 1199.98px) {
-  .network-overview-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Inventory: one card, three tabs. */
