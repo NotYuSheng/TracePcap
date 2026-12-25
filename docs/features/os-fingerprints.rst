@@ -53,6 +53,10 @@ Where it shows
   later captures in the Network Monitor yet.)
 - **A tool, not an OS**: p0f knows some tools' handshakes (Nmap's SYN scan, for
   example). Such a match is shown as a warning on the host, not as its OS.
+- **The story, the checks and the chat**: the host's best guess (an exact Windows
+  or Unix match at 60% or more, its own SYNs first) and any tool it matched go on
+  the knowledge board, so the story and the checks reason with it, and the capture chat's *Host* tool returns it. Monitor's OS-change events use the same choice.
+- **Reports**: the OS beside the device type in *Hosts, by network*.
 - **Device type**: a client's Windows guess votes for a desktop, iOS or Android for
   mobile, and Apple's shared macOS / iOS stack splits its vote between the two,
   weighted by confidence and below what a device says about itself (LLDP, CDP).

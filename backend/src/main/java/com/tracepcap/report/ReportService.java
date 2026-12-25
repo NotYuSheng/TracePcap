@@ -89,6 +89,8 @@ public class ReportService {
   private final StoryService storyService;
   private final com.tracepcap.analysis.spi.NetworkRuleOverlay networkRuleOverlay;
   private final CaptureNetworkLookup captureNetworkLookup;
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  private final com.tracepcap.analysis.spi.RoleLabelLookup roleLabels;
   private final NetworkClusterService clusterService;
   private final com.tracepcap.knowledge.service.AttackOverview attackOverview;
   private final com.tracepcap.extraction.render.RenderedViewService renderedViews;
@@ -218,7 +220,8 @@ public class ReportService {
         }
       }
     }
-    ReportNames names = new ReportNames(hosts, shared, networks, orgByIp, orgKindByIp);
+    ReportNames names = new ReportNames(hosts, shared, networks, orgByIp, orgKindByIp)
+        .withHostDetails(osByIp(fileId), roleByIp(fileId, hosts));
     StoryResponse story = safe(() -> storyService.getStoryByFileId(fileId).orElse(null), null);
     List<ExtractedFileEntity> extracted = extractedFileRepository.findByFileIdOrderByCreatedAtAsc(fileId);
     return new Facts(file, summary, all, flagged, hosts, networks, shared, moves, orgs, internet, names, story, extracted, clock);
@@ -346,6 +349,32 @@ public class ReportService {
 
   // ── Hosts by network ─────────────────────────────────────────────────────────
 
+  /** Each host's best OS guess, the same choice the board and Monitor make (#1665). */
+  private Map<String, String> osByIp(UUID fileId) {
+    Map<String, String> out = new HashMap<>();
+    var guesses = safe(() -> osFingerprints.guessesFor(fileId), List.<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess>of());
+    com.tracepcap.analysis.spi.OsFingerprintLookup.bestByIp(guesses).forEach((ip, g) -> out.put(ip, g.label()));
+    return out;
+  }
+
+  /** The analyst's role label per host address, by address or by its MAC; a stale one is marked. */
+  private Map<String, String> roleByIp(UUID fileId, List<HostFacts> hosts) {
+    Map<String, String> byIp = new HashMap<>();
+    Map<String, String> byMac = new HashMap<>();
+    for (var r : safe(() -> roleLabels.labelsFor(fileId), List.<com.tracepcap.analysis.spi.RoleLabelLookup.RoleLabel>of())) {
+      if (r.entityKey() == null) continue;
+      String label = r.label() + (r.stale() ? " (may be out of date)" : "");
+      if ("MAC".equalsIgnoreCase(r.entityType())) byMac.put(r.entityKey().toLowerCase(), label);
+      else byIp.put(r.entityKey(), label);
+    }
+    for (HostFacts h : hosts) {
+      if (h.ip() != null && !byIp.containsKey(h.ip()) && h.mac() != null && byMac.containsKey(h.mac().toLowerCase())) {
+        byIp.put(h.ip(), byMac.get(h.mac().toLowerCase()));
+      }
+    }
+    return byIp;
+  }
+
   private record HostRow(String name, String note, boolean redNote, String address, String mac, String device, String vendor) {}
 
   private void hosts(Document doc, Facts f) throws Exception {
@@ -439,10 +468,21 @@ public class ReportService {
         if (r.note() != null) name.add(ReportPdf.tag(r.note(), r.redNote()));
         String ip = r.address().split(" ")[0];
         if (flaggedTargets.contains(ip) && "—".equals(r.address()) == false && r.note() == null) name.add(ReportPdf.tag("flagged", true));
+        // The analyst's label and who was signed in, under the name; the OS beside the device
+        // (#1665). Not for an address several devices held in turn: those are the address's.
+        boolean oneDevice = r.note() == null && !(shared.containsKey(ip) && shared.get(ip).size() > 1);
+        String device = r.device();
+        if (oneDevice) {
+          List<String> under = new ArrayList<>();
+          if (names.role(ip) != null) under.add(names.role(ip));
+          if (names.user(ip) != null) under.add("signed in: " + names.user(ip));
+          if (!under.isEmpty()) name.add(new Phrase("\n" + String.join(" · ", under), small));
+          if (names.os(ip) != null) device = device + " · " + names.os(ip);
+        }
         t.addCell(cell(name));
         t.addCell(cell(r.address(), mono));
         t.addCell(cell(r.mac(), mono));
-        t.addCell(cell(r.device(), small));
+        t.addCell(cell(device, small));
         t.addCell(cell(r.vendor(), small));
       }
     }
@@ -453,7 +493,9 @@ public class ReportService {
       for (ClusterNodeDto n : orgs) {
         List<String> ips = new ArrayList<>(realHosts(n).keySet());
         ips.sort(com.tracepcap.common.net.Cidr.ADDRESS_ORDER);
-        t.addCell(cell(n.getLabel(), small));
+        // With what kind of organisation it is, when its name says (#295); never for a label.
+        String kind = com.tracepcap.common.net.OrgKind.of(n.getOrgKind()).phrase();
+        t.addCell(cell(kind.isEmpty() ? n.getLabel() : n.getLabel() + " · " + kind, small));
         // A big organisation's addresses would fill pages; the Conversations part lists them all.
         String shown = ips.size() <= INTERNET_ADDRESSES_SHOWN ? String.join(", ", ips)
             : String.join(", ", ips.subList(0, INTERNET_ADDRESSES_SHOWN)) + " and " + (ips.size() - INTERNET_ADDRESSES_SHOWN) + " more";

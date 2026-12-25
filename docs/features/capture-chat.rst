@@ -55,7 +55,11 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
      - Packets and bytes over the capture, for all of it or one host.
    * - **Host**
      - One address: name, device type, MAC and vendor, roles, its network, whether other devices
-       held it, and its traffic (top peers and applications).
+       held it, and its traffic (top peers and applications). When known: its OS (and a scanner
+       it matched), a VM, container or private MAC, a router-failover address, why it may be more
+       than one machine, your role label and whether it's confirmed or out of date, every
+       signed-in user, the MACs that claimed the address, and for an internet address its
+       country, organisation and organisation type. The knowledge board carries the same facts.
    * - **Who held an address**
      - Which device held an IP over the capture, and at a given time (from ARP and DHCP), and
        devices that moved address.

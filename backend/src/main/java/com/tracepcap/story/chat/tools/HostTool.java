@@ -22,6 +22,12 @@ class HostTool implements ChatTool {
   private final HostClassificationLookup hosts;
   private final ConversationLookup conversations;
   private final CaptureNetworkLookup networks;
+  // What else is known about the host (#1665), read exactly as the knowledge board does.
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  private final com.tracepcap.analysis.spi.RoleLabelLookup roleLabels;
+  private final com.tracepcap.analysis.spi.IpMacObservationLookup ipMacs;
+  private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogons;
+  private final com.tracepcap.analysis.spi.GeoOrgLookup geo;
 
   public String name() { return "get_host"; }
   public String label() { return "Host"; }
@@ -32,7 +38,15 @@ class HostTool implements ChatTool {
     return new LlmToolSpec(name(),
         "One host by IP address: its name, device type and confidence, MAC and vendor, service roles,"
             + " which network it is on, whether other devices held the address, and a summary of its"
-            + " traffic (conversations, bytes, top peers and apps).",
+            + " traffic (conversations, bytes, top peers and apps). When known, also: os and"
+            + " osConfidence (from TCP fingerprints); scanTool (its packets matched a scanner such as"
+            + " Nmap); macKind (VIRTUAL_MACHINE, CONTAINER, VIRTUAL_ROUTER or PRIVATE, with the"
+            + " hypervisor); addressKind (VIRTUAL_FAILOVER: a router pair's shared address);"
+            + " identityWarning (why it may be more than one machine); roleLabel and"
+            + " roleLabelStatus (the analyst's label: confirmed, unconfirmed or stale);"
+            + " signedInUsers; macsClaimingAddress. For an internet address: country, asn, org and"
+            + " orgKind (VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT; read from the org's name, so"
+            + " approximate).",
         LlmToolSpec.schema().property("ip", "string", "The host's IP address.").require("ip").build());
   }
 
@@ -55,6 +69,28 @@ class HostTool implements ChatTool {
       m.put("vendor", facts.manufacturer());
       m.put("serviceRoles", facts.serviceRoles());
       if (facts.loggedInUser() != null) m.put("signedInUser", facts.loggedInUser());
+      com.tracepcap.knowledge.spi.HostExtras.load(ctx.fileId(), osFingerprints, roleLabels, networks, ipMacs)
+          .addTo(m, facts);
+      if (facts.loggedInUserCount() > 1) {
+        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, ctx.fileId(), ip, m);
+      }
+    }
+    // Who owns an internet address, and what kind of org that is (#295).
+    if (geo != null) {
+      try {
+        var place = geo.placesFor(List.of(ip)).get(ip);
+        if (place != null) {
+          if (place.countryCode() != null) m.put("country", place.countryCode());
+          if (place.asn() != null) m.put("asn", place.asn());
+          if (place.org() != null) {
+            m.put("org", place.org());
+            String kind = com.tracepcap.common.net.OrgKind.label(place.org());
+            if (kind != null) m.put("orgKind", kind);
+          }
+        }
+      } catch (RuntimeException e) {
+        // optional
+      }
     }
     var segs = networks.networks(ctx.fileId());
     if (segs != null) {
