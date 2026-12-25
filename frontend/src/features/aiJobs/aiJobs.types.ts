@@ -3,6 +3,7 @@ export type AiJobKind =
   | 'STORY'
   | 'INSIGHTS'
   | 'SNAPSHOT_INSIGHTS'
+  | 'NETWORK_STORY'
   | 'ROLE_SUGGESTION'
   | 'ROLE_PREVIEW'
   | 'SUBNET_LABEL'

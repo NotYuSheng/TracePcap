@@ -2027,7 +2027,7 @@ export interface paths {
          * Write the story in the background
          * @description Queues the story and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: it ends DONE with the story as its result, or FAILED with why (CONTEXT_LENGTH_EXCEEDED carries the prompt to cut down). The current story stays until the new one is written. Asking again while one waits or runs returns that job.
          */
-        post: operations["start_6"];
+        post: operations["start_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2887,7 +2887,7 @@ export interface paths {
          * Generate insights in the background
          * @description Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight (whose own status says whether the model managed it). Asking again while one waits or runs returns that job.
          */
-        post: operations["start_5"];
+        post: operations["start_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3042,7 +3042,7 @@ export interface paths {
          * Generate a capture's insights in the background
          * @description Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight. Asking again while one waits or runs returns that job.
          */
-        post: operations["start_4"];
+        post: operations["start_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3115,6 +3115,46 @@ export interface paths {
         get: operations["listTopTalkers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/stories/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest story over a range
+         * @description With fromSnapshotId and toSnapshotId, the latest story over exactly that range; with neither, the network's latest story, whatever its range. 204 when there's none.
+         */
+        get: operations["latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/story-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write the network's story over a range of captures, in the background
+         * @description Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. Asking again while one waits or runs returns that job.
+         */
+        post: operations["start_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6023,6 +6063,40 @@ export interface components {
             subnetOverrides?: components["schemas"]["SnapshotSubnetOverrideDto"][];
             /** Format: int64 */
             totalBytes?: number;
+        };
+        NetworkStoryDto: {
+            audience?: string;
+            errorMessage?: string;
+            focus?: string;
+            /** Format: int32 */
+            fromNumber?: number;
+            /** Format: uuid */
+            fromSnapshotId?: string;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            modelUsed?: string;
+            /** Format: uuid */
+            networkId?: string;
+            /** Format: int32 */
+            snapshotCount?: number;
+            status?: string;
+            story?: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int32 */
+            toNumber?: number;
+            /** Format: uuid */
+            toSnapshotId?: string;
+        };
+        NetworkStoryRequest: {
+            audience?: string;
+            focus?: string;
+            /** Format: uuid */
+            fromSnapshotId?: string;
+            /** Format: uuid */
+            toSnapshotId?: string;
         };
         NetworkUserAgent: {
             seen?: components["schemas"]["ArtifactSeen"];
@@ -10436,7 +10510,7 @@ export interface operations {
             };
         };
     };
-    start_6: {
+    start_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -11833,7 +11907,7 @@ export interface operations {
             };
         };
     };
-    start_5: {
+    start_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -12120,7 +12194,7 @@ export interface operations {
             };
         };
     };
-    start_4: {
+    start_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -12270,6 +12344,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TopTalkerDto"][];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: {
+                fromSnapshotId?: string;
+                toSnapshotId?: string;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkStoryDto"];
+                };
+            };
+        };
+    };
+    start_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NetworkStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiJobDto"];
                 };
             };
         };

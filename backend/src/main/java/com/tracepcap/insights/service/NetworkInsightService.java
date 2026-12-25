@@ -182,13 +182,39 @@ public class NetworkInsightService {
   // ── Prompt construction ───────────────────────────────────────────────────
 
   private String buildSystemPrompt(String audience, String focus) {
-    String role = switch (audience) {
+    return audienceAndFocus(audience, focus) + """
+
+
+        Rules:
+        - Only reference change events, roles, and external events provided — do not invent facts.
+        - Correlations must link a specific external event to a specific change event.
+        - Keep the summary concise (2-4 sentences).
+        - Anomalies are changes that cannot be explained by any external event or expected behaviour.
+        - Severity for anomalies: LOW, MEDIUM, or HIGH.
+
+        Respond ONLY with valid JSON matching this schema exactly:
+        {
+          "summary": "string",
+          "narrativeSections": [{"title": "string", "content": "string"}],
+          "anomalies": [{"title": "string", "description": "string", "severity": "LOW|MEDIUM|HIGH"}],
+          "correlations": [{"externalEvent": "string", "networkChange": "string", "explanation": "string"}],
+          "recommendations": ["string"]
+        }
+        """;
+  }
+
+  /**
+   * Who the writer is and what to emphasise, by audience (TECHNICAL, EXECUTIVE, OT) and focus
+   * (SECURITY, OPERATIONAL, COMPLIANCE): the network insight and the network story share it.
+   */
+  static String audienceAndFocus(String audience, String focus) {
+    String role = switch (audience == null ? "" : audience) {
       case "EXECUTIVE" -> "You are a senior cybersecurity advisor preparing a briefing for executive leadership.";
       case "OT"        -> "You are an operational technology (OT) and industrial control systems (ICS) security specialist.";
       default          -> "You are an expert network and OT security analyst.";
     };
 
-    String audienceInstr = switch (audience) {
+    String audienceInstr = switch (audience == null ? "" : audience) {
       case "EXECUTIVE" -> """
           Write for a non-technical executive audience. Avoid raw protocol names, MAC addresses,
           and technical identifiers — instead translate them into business impact language.
@@ -206,7 +232,7 @@ public class NetworkInsightService {
           """;
     };
 
-    String focusInstr = switch (focus) {
+    String focusInstr = switch (focus == null ? "" : focus) {
       case "OPERATIONAL" -> """
           Focus on what changed from a network operations perspective — new devices, topology shifts,
           bandwidth anomalies, and whether changes were expected given the operational context provided.
@@ -225,32 +251,11 @@ public class NetworkInsightService {
           """;
     };
 
-    return """
-        %s
-
-        %s
-
-        %s
-
-        Rules:
-        - Only reference change events, roles, and external events provided — do not invent facts.
-        - Correlations must link a specific external event to a specific change event.
-        - Keep the summary concise (2-4 sentences).
-        - Anomalies are changes that cannot be explained by any external event or expected behaviour.
-        - Severity for anomalies: LOW, MEDIUM, or HIGH.
-
-        Respond ONLY with valid JSON matching this schema exactly:
-        {
-          "summary": "string",
-          "narrativeSections": [{"title": "string", "content": "string"}],
-          "anomalies": [{"title": "string", "description": "string", "severity": "LOW|MEDIUM|HIGH"}],
-          "correlations": [{"externalEvent": "string", "networkChange": "string", "explanation": "string"}],
-          "recommendations": ["string"]
-        }
-        """.formatted(role.strip(), audienceInstr.strip(), focusInstr.strip());
+    return role.strip() + "\n\n" + audienceInstr.strip() + "\n\n" + focusInstr.strip();
   }
 
-  private String buildUserPrompt(
+  /** The network's facts for a prompt; package-private so the network story builds on the same. */
+  String buildUserPrompt(
       NetworkEntity network,
       List<NetworkSnapshotEntity> snapshots,
       List<NetworkChangeEventEntity> changeEvents,
@@ -308,6 +313,12 @@ public class NetworkInsightService {
     }
 
     // Change Events (up to 50, most recent)
+    Map<UUID, Integer> numberOf = new java.util.HashMap<>();
+    Map<UUID, java.time.LocalDateTime> startOf = new java.util.HashMap<>();
+    for (NetworkSnapshotEntity s : snapshots) {
+      numberOf.put(s.getId(), s.getSnapshotOrder() + 1);
+      if (s.effectiveStartTime() != null) startOf.put(s.getId(), s.effectiveStartTime());
+    }
     sb.append("## Change Events\n");
     if (changeEvents.isEmpty()) {
       sb.append("No change events detected.\n");
@@ -315,7 +326,17 @@ public class NetworkInsightService {
       changeEvents.stream().limit(ChangeEventText.MAX_EVENTS).forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
           .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
-        if (e.getDetectedAt() != null) sb.append(" at ").append(e.getDetectedAt().format(FMT));
+        // Which capture it came in (and when that capture started): when it happened on the
+        // network. The detection time is only when the comparison ran.
+        Integer into = e.getToSnapshot() == null ? null : numberOf.get(e.getToSnapshot().getId());
+        if (into != null) {
+          sb.append(" (in snapshot ").append(into);
+          var at = startOf.get(e.getToSnapshot().getId());
+          if (at != null) sb.append(", ").append(at.format(FMT));
+          sb.append(")");
+        } else if (e.getDetectedAt() != null) {
+          sb.append(" at ").append(e.getDetectedAt().format(FMT));
+        }
         sb.append(ChangeEventText.change(e.getOldValue(), e.getNewValue()));
         if (e.isReviewed() && e.getNotes() != null) {
           sb.append(" [reviewed: ").append(e.getNotes()).append("]");
@@ -370,7 +391,7 @@ public class NetworkInsightService {
    * then round-trips through the lenient mapper to produce clean JSON without comments.
    * This ensures the result is safe to store in PostgreSQL jsonb columns.
    */
-  private String extractJson(String content) {
+  static String extractJson(String content) {
     if (content == null || content.isBlank()) throw new RuntimeException("Empty LLM response");
     content = content.replaceAll("```json\\s*", "").replaceAll("```\\s*", "");
     int start = content.indexOf('{');
@@ -420,7 +441,7 @@ public class NetworkInsightService {
   static final String CLOSING_LINE = "Respond ONLY with valid JSON as specified in the system prompt.";
 
   /** The insight's JSON with the agent's steps and conclusions added, for the page to show. */
-  private String withAgent(String json, com.tracepcap.story.service.AgentInvestigator.Result agent) {
+  static String withAgent(String json, com.tracepcap.story.service.AgentInvestigator.Result agent) {
     if (agent == null) return json;
     try {
       Map<String, Object> data = LENIENT_MAPPER.readValue(json, new TypeReference<>() {});

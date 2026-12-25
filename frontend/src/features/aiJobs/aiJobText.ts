@@ -32,6 +32,7 @@ export const KIND_LABEL: Record<string, string> = {
   STORY: 'Story',
   INSIGHTS: 'Insights',
   SNAPSHOT_INSIGHTS: 'Capture insights',
+  NETWORK_STORY: 'Network story',
   ROLE_SUGGESTION: 'Role',
   ROLE_PREVIEW: 'Role',
   SUBNET_LABEL: 'Subnet label',
@@ -49,6 +50,7 @@ export function jobPath(job: AiJob): string | null {
       return `/analysis/${job.subjectId}/network-diagram`;
     case 'INSIGHTS':
     case 'SNAPSHOT_INSIGHTS':
+    case 'NETWORK_STORY':
     case 'SUBNET_LABEL':
       return `/monitor/${job.subjectId}`;
     default:
