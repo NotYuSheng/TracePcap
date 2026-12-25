@@ -113,6 +113,11 @@ interface NetworkGraphProps {
     edgeIds: Set<string>;
     hiddenNodeIds?: Set<string>;
     faintNodeIds?: Set<string>;
+    /**
+     * How faint each faint node is, 0 (barely) to 1 (almost gone): the timeline map fades devices
+     * by how long ago they were seen (#367). A faint node not in it gets the usual ghost.
+     */
+    faintLevels?: Map<string, number>;
     window?: { from: number; to: number };
   } | null;
   /**
@@ -572,6 +577,18 @@ function applyHierarchicalLayout(graph: Graph, worker: Worker): Promise<void> {
 const EMPTY_SEGMENTS: NetworkSegment[] = [];
 const EMPTY_RANGES: CustomPrivateRange[] = [];
 
+/** How far a ghost node blends into the background (and so how faint its label is). */
+const GHOST = 0.82;
+
+/** How faint a node is drawn in the time window, or null when it isn't faint. */
+function faintAmount(
+  win: { faintNodeIds?: Set<string>; faintLevels?: Map<string, number> } | null | undefined,
+  key: string
+): number | null {
+  if (!win?.faintNodeIds?.has(key)) return null;
+  return win.faintLevels?.get(key) ?? GHOST;
+}
+
 export const NetworkGraph = memo(function NetworkGraph({
   nodes,
   edges,
@@ -951,9 +968,9 @@ export const NetworkGraph = memo(function NetworkGraph({
       minEdgeThickness: 0.5,
       zIndex: true,
       defaultDrawNodeLabel: (ctx, data) => {
-        const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
+        const faint = faintAmount(activeInWindowRef.current, data.key);
         ctx.save();
-        if (faint) ctx.globalAlpha = 0.3;
+        if (faint != null) ctx.globalAlpha = 1 - 0.85 * faint;
         drawNodeLabel(
           ctx,
           data,
@@ -970,9 +987,9 @@ export const NetworkGraph = memo(function NetworkGraph({
         ctx.restore();
       },
       defaultDrawNodeHover: (ctx, data) => {
-        const faint = activeInWindowRef.current?.faintNodeIds?.has(data.key) ?? false;
+        const faint = faintAmount(activeInWindowRef.current, data.key);
         ctx.save();
-        if (faint) ctx.globalAlpha = 0.3;
+        if (faint != null) ctx.globalAlpha = 1 - 0.85 * faint;
         drawNodeLabel(
           ctx,
           data,
@@ -1021,7 +1038,11 @@ export const NetworkGraph = memo(function NetworkGraph({
           res['hidden'] = true;
         } else if (win?.faintNodeIds?.has(node)) {
           // Not seen yet, shown faint: a ghost of the node, its label drawn at low alpha too.
-          res['color'] = blendColor(String(res['color'] ?? dimColor), bgColor, 0.82);
+          res['color'] = blendColor(
+            String(res['color'] ?? dimColor),
+            bgColor,
+            faintAmount(win, node) ?? GHOST
+          );
           res['zIndex'] = 0;
         } else if (win && !win.nodeIds.has(node)) {
           res['color'] = dimColor;

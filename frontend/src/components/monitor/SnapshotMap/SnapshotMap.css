@@ -95,3 +95,29 @@
 .snapshot-map-ghosts [data-slot='check'] > span {
   font-size: inherit;
 }
+
+/* Fade by how long ago (#367): the switch, its key and its explainer, on one wrapping row. */
+.snapshot-map-age {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.snapshot-map-age-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+/* From "just before" (half faded) to "long ago" (about a fifth left), as the nodes are drawn. */
+.snapshot-map-age-bar {
+  width: 64px;
+  height: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--tp-border, #d5d9e1);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--tp-text-muted, #6b7280) 57%, transparent),
+    color-mix(in srgb, var(--tp-text-muted, #6b7280) 23%, transparent)
+  );
+}
