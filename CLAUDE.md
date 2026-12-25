@@ -42,7 +42,7 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | Looking rows up by a caller-sized list of keys (`IN`) | `common/db/InBatches.of(keys, repo::findAllByXIn)`: Postgres binds at most 65,535 parameters, and a scan capture has 200k addresses | — |
 | A scheduled job, with several backend instances | `common/db/ClusterLock.runAlone(name, job)` (a Postgres advisory lock: one instance runs it, the others skip that tick); `SharedConceptTest` fails a `@Scheduled` method in a class without one (#381) | — |
 | Every row of a file, mapped to facts | `common/db/InPages.of` over keyset pages (`findByFileIdOrderByIdAsc` / `…AndIdGreaterThan…`, indexed on `(file_id, id)`): never load a whole file's entities and then map them | — |
-| What kind of org owns an address (VPN, cloud/CDN, rentable hosting, ISP, education, government) | `common/net/OrgKind` (`classify`, `isCdn`, `label`), read from the GeoIP org name; never a private brand list (#295) | `OrgKindBadge` in `components/common/OrgKindBadge` (shows the backend's `orgKind`) |
+| What kind of org owns an address (VPN, cloud/CDN, rentable hosting, ISP, education, government) | `common/net/OrgKind` (`classify`, `isCdn`, `label`), read from the GeoIP org name; never a private brand list (#295) | `utils/orgKind.ts` (`orgKindLabel`, the words for each kind) and `OrgKindBadge` in `components/common/OrgKindBadge`; both show the backend's `orgKind`, never classify a name themselves |
 | Well-known ports | `common/net/ServicePorts` | `utils/portUtils.ts` |
 | A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — (the API sends instants) |
 | A time shown to people, on the clock they chose | `report/ReportClock` (reports), `ServerTime.iso(at, zone)` (exports) | `utils/formatters/time.ts`: `formatDateTime` / `formatDate` / `formatClock` / `toMs`; never `toLocaleString` or `getHours` on a `Date` (#1413) |
@@ -97,6 +97,6 @@ All REST endpoints follow these rules. Match them when adding or changing endpoi
 
 This app must function fully offline (no external API calls at runtime). Keep this in mind for any new features:
 
-- **GeoIP**: **DB-IP Lite MMDB** (bundled in the Docker image) by default, with no outbound call. `ipinfo.io` is opt-in only (`GEO_FORCE_OFFLINE=false`), and then used when reachable with the MMDB as fallback. Keep `GEO_FORCE_OFFLINE` defaulting to `true` everywhere. Implemented in `GeoIpService.java` via `com.maxmind.geoip2`. Do not add any other external geo APIs.
+- **GeoIP**: **DB-IP Lite MMDBs** (city, and ASN for who owns an address; both bundled in the Docker image) by default, with no outbound call. `ipinfo.io` is opt-in only (`GEO_FORCE_OFFLINE=false`), and then used when reachable with the MMDB as fallback. Keep `GEO_FORCE_OFFLINE` defaulting to `true` everywhere. Implemented in `GeoIpService.java` via `com.maxmind.geoip2`. Do not add any other external geo APIs.
 - **Maps**: Use static SVG/GeoJSON bundled in the frontend — no tile servers (OpenStreetMap etc.).
 - **LLM**: Already configurable via `LLM_BASE_URL` env var pointing to a local inference server (e.g. LM Studio, Ollama).

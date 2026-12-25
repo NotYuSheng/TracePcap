@@ -29,7 +29,9 @@ class OrgKindTest {
     assertThat(OrgKind.classify("DigitalOcean, LLC")).isEqualTo(OrgKind.HOSTING);
     assertThat(OrgKind.classify("Hetzner Online GmbH")).isEqualTo(OrgKind.HOSTING);
     assertThat(OrgKind.classify("OVH SAS")).isEqualTo(OrgKind.HOSTING);
-    assertThat(OrgKind.classify("UAB Host Baltic Hosting")).isEqualTo(OrgKind.HOSTING);
+    assertThat(OrgKind.classify("UAB Host Baltic")).isEqualTo(OrgKind.HOSTING);
+    assertThat(OrgKind.classify("RouterHosting LLC")).isEqualTo(OrgKind.HOSTING);
+    assertThat(OrgKind.classify("Ace Data Centers, Inc.")).isEqualTo(OrgKind.HOSTING);
     assertThat(OrgKind.isCdn("DigitalOcean, LLC")).isFalse();
   }
 
@@ -39,6 +41,8 @@ class OrgKindTest {
     assertThat(OrgKind.classify("Comcast Cable Communications, LLC")).isEqualTo(OrgKind.ISP);
     assertThat(OrgKind.classify("Verizon Business")).isEqualTo(OrgKind.ISP);
     assertThat(OrgKind.classify("NTT Communications Corporation")).isEqualTo(OrgKind.ISP);
+    assertThat(OrgKind.classify("Limited liability company Kursktelecom")).isEqualTo(OrgKind.ISP);
+    assertThat(OrgKind.classify("1&1 Versatel GmbH")).isEqualTo(OrgKind.ISP);
   }
 
   @Test
@@ -55,6 +59,14 @@ class OrgKindTest {
     assertThat(OrgKind.classify("Kaws Networks")).isEqualTo(OrgKind.UNKNOWN);
     assertThat(OrgKind.classify("Metatel Ltd")).isEqualTo(OrgKind.UNKNOWN);
     assertThat(OrgKind.classify("Pinttech Ltd")).isEqualTo(OrgKind.UNKNOWN);
+  }
+
+  @Test
+  void lookalikesFromRealGeoIpNames_areNotMisread() {
+    // Names from the DB-IP ASN database that an earlier list got wrong.
+    assertThat(OrgKind.classify("AZURE TECHNOLOGY CO., LIMITED")).isNotEqualTo(OrgKind.CDN);
+    assertThat(OrgKind.classify("Internet Systems Consortium, Inc.")).isEqualTo(OrgKind.UNKNOWN);
+    assertThat(OrgKind.classify("London Internet Exchange Ltd.")).isEqualTo(OrgKind.UNKNOWN);
   }
 
   @Test

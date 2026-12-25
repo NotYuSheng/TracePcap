@@ -192,6 +192,31 @@ class StandardQuestionsTest {
   }
 
   @Test
+  void dataTransfer_carriesTheOrgKind_andSaysWhatItMeans() {
+    // Rentable hosting surfaces, with its kind on the answer and in the reasoning (#295).
+    List<Answer> a = new DataTransferQuestion().answer(transferBoard(8_000_000L, "DigitalOcean, LLC"));
+    assertThat(a).singleElement().satisfies(ans -> {
+      assertThat(ans.attributes()).containsEntry("orgKind", "HOSTING");
+      assertThat(ans.derivation().get(1).found()).contains("rentable hosting");
+    });
+    // An org it doesn't recognise carries no kind, and the reasoning adds nothing.
+    assertThat(new DataTransferQuestion().answer(transferBoard(8_000_000L, "Kaws Networks")))
+        .singleElement().satisfies(ans -> assertThat(ans.attributes()).doesNotContainKey("orgKind"));
+  }
+
+  @Test
+  void dataTransfer_readsTheBoardsVerdict() {
+    // GeoOrgContributor posts orgKind; the question goes by it rather than re-reading the name.
+    CaseKnowledgeBuilder b = new CaseKnowledgeBuilder(UUID.randomUUID());
+    EntityRef host = EntityRef.host("172.16.1.66");
+    EntityRef ext = EntityRef.external("199.232.196.209");
+    b.addEntity(ext, java.util.Map.of("org", "Some Name", "orgKind", "CDN"));
+    b.addRelationship(new Relationship(host, "communicates-with", ext, Grade.MEASURED, "traffic",
+        java.util.Map.of("bytes", 8_000_000L)));
+    assertThat(new DataTransferQuestion().answer(b.build())).isEmpty();
+  }
+
+  @Test
   void dataTransfer_ignoresTransfersBelowTheBulkThreshold() {
     assertThat(new DataTransferQuestion().answer(transferBoard(1_000_000L, "UAB Host Baltic"))).isEmpty();
   }

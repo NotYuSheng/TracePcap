@@ -46,11 +46,12 @@ public enum OrgKind {
   private static final List<String> CDN_BRANDS =
       List.of(
           "cloudflare", "cloudfront", "fastly", "akamai", "edgecast", "limelight", "cachefly",
-          "incapsula", "stackpath", "cdn77", "level3", "github");
+          "incapsula", "stackpath", "cdn77", "level3", "github", "microsoft azure");
 
   private static final Set<String> CDN_TOKENS =
       Set.of(
-          "aws", "amazon", "google", "microsoft", "azure", "apple", "netflix", "meta", "facebook",
+          // Not "azure" alone: "Azure Technology Co." is an unrelated Hong Kong host.
+          "aws", "amazon", "google", "microsoft", "apple", "netflix", "meta", "facebook",
           "lumen", "oracle", "cdn");
 
   /**
@@ -61,14 +62,18 @@ public enum OrgKind {
       List.of(
           "digitalocean", "linode", "vultr", "choopa", "hetzner", "leaseweb", "contabo",
           "scaleway", "online s.a.s", "alibaba", "tencent cloud", "rackspace", "hostinger",
-          "godaddy", "bluehost", "ionos", "1&1", "m247", "psychz", "quadranet", "colocrossing",
+          "godaddy", "bluehost", "ionos", "m247", "psychz", "quadranet", "colocrossing",
           "hostwinds", "kamatera", "upcloud", "gcore", "g-core", "netlify", "vercel", "heroku",
-          "fly.io");
+          "fly.io", "hivelocity", "fdcservers", "the constant company", "frantech", "tier.net",
+          "cyber wurx", "internap", "unified layer", "host europe", "strato ag", "hostroyale",
+          "cloudferro", "evoxt", "hyonix",
+          // Generic words safe to match inside a name ("RouterHosting", "FDCservers").
+          "hosting", "servers", "data center", "data centre");
 
   private static final Set<String> HOSTING_TOKENS =
       Set.of(
-          "ovh", "ovhcloud", "hosting", "datacenter", "datacentre", "colo", "colocation", "cloud",
-          "servers", "server", "vps");
+          "ovh", "ovhcloud", "host", "datacenter", "datacentre", "colo", "colocation", "cloud",
+          "server", "vps");
 
   private static final List<String> ISP_BRANDS =
       List.of(
@@ -78,18 +83,26 @@ public enum OrgKind {
           "bharti airtel", "reliance jio", "china telecom", "china unicom", "china mobile",
           "softbank", "korea telecom", "sk broadband", "rogers communications", "bell canada",
           "swisscom", "telia", "telenor", "free sas", "bouygues",
-          "maxis", "celcom", "pldt", "globe telecom", "true internet", "viettel", "chunghwa");
+          "maxis", "celcom", "pldt", "globe telecom", "true internet", "viettel", "chunghwa",
+          "rostelecom", "centurylink", "cogent", "hurricane electric", "gtt communications",
+          "colt technology", "windstream", "videotron", "kyivstar", "chinanet", "glasfaser",
+          "netcologne", "uninet", "pacific internet", "internet initiative japan",
+          "provedor de internet", "versatel",
+          // Inside a name too ("Kursktelecom", "Magyar Telekom").
+          "telecom", "telekom");
 
   private static final Set<String> ISP_TOKENS =
       Set.of(
-          "telecom", "telekom", "telecommunications", "telecomunicacoes", "telco", "broadband",
-          "isp", "cable", "wireless", "mobile", "cellular", "dsl", "fiber", "fibre", "internet", "ntt", "kddi", "telus",
-          "optus", "tpg");
+          // Not "internet": it names exchanges, registries and consortia as often as ISPs.
+          "telecomunicacoes", "telco", "broadband", "isp", "cable", "wireless", "mobile",
+          "cellular", "dsl", "fiber", "fibre", "ntt", "kddi", "telus", "optus", "tpg", "rcn");
 
   private static final List<String> EDUCATION_BRANDS =
-      List.of("university", "universit", "college", "institute of technology", "school");
+      List.of(
+          "university", "universit", "college", "institute of technology", "school",
+          "forschungsnetz", "research and education", "academic network");
 
-  private static final Set<String> EDUCATION_TOKENS = Set.of("edu", "academic");
+  private static final Set<String> EDUCATION_TOKENS = Set.of("edu", "academic", "education");
 
   private static final List<String> GOVERNMENT_BRANDS =
       List.of("government", "ministry", "department of", "federal", "national agency");

@@ -145,4 +145,20 @@ class SnapshotInsightJsonCharacterisationTest {
     assertThat(ChangeEventText.value(value)).isEqualTo("hosts=3, subnet=10.0.0.0/8");
     assertThat(ChangeEventText.value(null)).isEqualTo("—");
   }
+
+  @Test
+  void change_showsOneSidedValues_andDropsBlankFields() {
+    // A new ASN has only a new value; it used to reach the prompt as a bare AS number (#295).
+    Map<String, Object> asn = new LinkedHashMap<>();
+    asn.put("asn", "AS14061");
+    asn.put("org", "DigitalOcean, LLC");
+    asn.put("orgKind", "HOSTING");
+    asn.put("country", "");
+    assertThat(ChangeEventText.change(null, asn))
+        .isEqualTo(" (asn=AS14061, org=DigitalOcean, LLC, orgKind=HOSTING)");
+    assertThat(ChangeEventText.change(Map.of("ip", "1.1.1.1"), Map.of("ip", "2.2.2.2")))
+        .isEqualTo(" (was: ip=1.1.1.1, now: ip=2.2.2.2)");
+    assertThat(ChangeEventText.change(Map.of("ip", "1.1.1.1"), null)).isEqualTo(" (was: ip=1.1.1.1)");
+    assertThat(ChangeEventText.change(null, Map.of("org", ""))).isEmpty();
+  }
 }

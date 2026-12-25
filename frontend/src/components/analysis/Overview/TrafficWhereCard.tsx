@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { OrgKindBadge } from '@components/common/OrgKindBadge';
+import { orgKindLabel } from '@utils/orgKind';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SideDrawer } from '@components/common/SideDrawer';
@@ -158,6 +160,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
                 ? (names.get(c.id) ?? groupName(c.label))
                 : `${t.restCount} smaller ${noun}`;
               const hosts = c ? c.hostCount : t.restHosts;
+              const kind = orgKindLabel(c?.orgKind);
               const fit = Math.max(4, Math.floor(t.w / 7.4));
               const label = name.length > fit ? `${name.slice(0, fit - 1)}…` : name;
               const open = () => c && setPicked(c);
@@ -167,7 +170,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
                   className={`ov-tile ${tone(c?.id ?? 'other')}${c ? ' ov-tile-pick' : ''}`}
                   role={c ? 'button' : undefined}
                   tabIndex={c ? 0 : undefined}
-                  aria-label={`${name}: ${formatBytes(t.value)}, ${hostsText(hosts)}`}
+                  aria-label={`${name}${kind ? ` (${kind})` : ''}: ${formatBytes(t.value)}, ${hostsText(hosts)}`}
                   onClick={open}
                   onKeyDown={e => {
                     if (c && (e.key === 'Enter' || e.key === ' ')) {
@@ -196,6 +199,7 @@ export function TrafficWhereCard({ fileId, networkId, byOrg }: Props) {
                   {t.w > 64 && t.h > 48 && (
                     <text x={t.x + 9} y={t.y + 35} className="ov-tile-meta" fontSize={11}>
                       {formatBytes(t.value)} · {hostsText(hosts)}
+                      {kind && t.w > 190 ? ` · ${kind}` : ''}
                     </text>
                   )}
                 </g>
@@ -298,7 +302,10 @@ function GroupDrawer({
       >
         {group && (
           <div className="ov-group">
-            <p className="text-sm text-muted-foreground mb-4">{groupMeta(group)}</p>
+            <p className="text-sm text-muted-foreground mb-4">
+              {groupMeta(group)}
+              <OrgKindBadge kind={group.orgKind} id="ov-group-org-kind" className="ml-2" />
+            </p>
             <div className="ov-group-stats">
               <div>
                 <b>{group.hostCount.toLocaleString()}</b>

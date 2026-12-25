@@ -614,6 +614,7 @@ public class ChangeDetectionService {
                 Map.of(
                     "asn", orEmpty(geo.asn()),
                     "org", orEmpty(geo.org()),
+                    "orgKind", orEmpty(com.tracepcap.common.net.OrgKind.label(geo.org())),
                     "country", orEmpty(geo.countryCode())),
                 Severity.INFO));
       }
@@ -639,11 +640,13 @@ public class ChangeDetectionService {
               Map.of(
                   "ip", fromGateway,
                   "asn", fromGeoEntry != null ? orEmpty(fromGeoEntry.asn()) : "",
-                  "org", fromGeoEntry != null ? orEmpty(fromGeoEntry.org()) : ""),
+                  "org", fromGeoEntry != null ? orEmpty(fromGeoEntry.org()) : "",
+                  "orgKind", fromGeoEntry != null ? orEmpty(com.tracepcap.common.net.OrgKind.label(fromGeoEntry.org())) : ""),
               Map.of(
                   "ip", toGateway,
                   "asn", toGeoEntry != null ? orEmpty(toGeoEntry.asn()) : "",
-                  "org", toGeoEntry != null ? orEmpty(toGeoEntry.org()) : ""),
+                  "org", toGeoEntry != null ? orEmpty(toGeoEntry.org()) : "",
+                  "orgKind", toGeoEntry != null ? orEmpty(com.tracepcap.common.net.OrgKind.label(toGeoEntry.org())) : ""),
               Severity.CRITICAL));
     }
 

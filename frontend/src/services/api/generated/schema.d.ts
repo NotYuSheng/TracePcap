@@ -4154,6 +4154,7 @@ export interface components {
             /** Format: int64 */
             flowCount?: number;
             org?: string;
+            orgKind?: string;
             /** Format: double */
             pct?: number;
         };
@@ -4480,6 +4481,7 @@ export interface components {
             lat?: number;
             /** Format: double */
             lon?: number;
+            orgKind?: string;
             /** Format: int64 */
             riskCount?: number;
             sampleIps?: string[];
@@ -5457,6 +5459,7 @@ export interface components {
             hostnameSource?: string;
             ip?: string;
             org?: string;
+            orgKind?: string;
             /** Format: int64 */
             packetCount?: number;
             /** Format: int64 */

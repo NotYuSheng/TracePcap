@@ -1008,19 +1008,7 @@ public class StoryService {
             : "- Unknown application traffic: not measurable (nDPI did not complete for this"
                 + " capture — this is a tooling gap, not a property of the network)\n");
 
-    if (agg.getTopExternalAsns() != null && !agg.getTopExternalAsns().isEmpty()) {
-      prompt.append("### Top External Destinations\n");
-      for (int i = 0; i < agg.getTopExternalAsns().size(); i++) {
-        StoryAggregates.AsnEntry e = agg.getTopExternalAsns().get(i);
-        String label = e.getOrg() != null ? e.getOrg() : "Unknown";
-        if (e.getAsn() != null) label = e.getAsn() + " " + label;
-        if (e.getCountry() != null) label += " (" + e.getCountry() + ")";
-        prompt.append(
-            String.format(
-                "%d. %s — %d flows, %.1f%% of bytes\n",
-                i + 1, label, e.getFlowCount(), e.getPct()));
-      }
-    }
+    appendTopExternalDestinations(prompt, agg.getTopExternalAsns());
 
     if (agg.getProtocolRiskMatrix() != null && !agg.getProtocolRiskMatrix().isEmpty()) {
       prompt.append("### Protocol Risk Matrix\n");
@@ -1651,5 +1639,38 @@ public class StoryService {
       log.warn("Invalid event type '{}', using default 'normal'", type);
       return StoryTimelineEvent.EventType.normal;
     }
+  }
+
+  /** The biggest external organisations, each with its org kind when known (#295). */
+  void appendTopExternalDestinations(StringBuilder prompt, List<StoryAggregates.AsnEntry> asns) {
+    if (asns == null || asns.isEmpty()) return;
+    prompt.append("### Top External Destinations\n");
+    prompt.append(
+        "(A kind in [brackets] is read from the organisation's name, so it is approximate; no"
+            + " kind means it wasn't recognised, not that it is ordinary.)\n");
+    for (int i = 0; i < asns.size(); i++) {
+      StoryAggregates.AsnEntry e = asns.get(i);
+      String label = e.getOrg() != null ? e.getOrg() : "Unknown";
+      if (e.getAsn() != null) label = e.getAsn() + " " + label;
+      if (e.getCountry() != null) label += " (" + e.getCountry() + ")";
+      if (e.getOrgKind() != null) label += " [" + orgKindWords(e.getOrgKind()) + "]";
+      prompt.append(
+          String.format(
+              "%d. %s — %d flows, %.1f%% of bytes\n",
+              i + 1, label, e.getFlowCount(), e.getPct()));
+    }
+  }
+
+  /** The org kind as the prompt states it (#295); read from the name, so the LLM is told it's approximate. */
+  static String orgKindWords(String kind) {
+    return switch (kind) {
+      case "VPN" -> "VPN/proxy provider";
+      case "CDN" -> "big cloud/CDN provider";
+      case "HOSTING" -> "rentable hosting (VPS/datacentre)";
+      case "ISP" -> "ISP";
+      case "EDUCATION" -> "education";
+      case "GOVERNMENT" -> "government";
+      default -> kind;
+    };
   }
 }

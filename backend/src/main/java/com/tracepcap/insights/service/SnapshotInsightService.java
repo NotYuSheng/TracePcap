@@ -230,10 +230,7 @@ public class SnapshotInsightService {
       changeEvents.forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
             .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
-        if (e.getOldValue() != null && e.getNewValue() != null) {
-          sb.append(" (was: ").append(ChangeEventText.value(e.getOldValue()))
-              .append(", now: ").append(ChangeEventText.value(e.getNewValue())).append(")");
-        }
+        sb.append(ChangeEventText.change(e.getOldValue(), e.getNewValue()));
         if (e.isReviewed() && e.getNotes() != null) {
           sb.append(" [reviewed: ").append(e.getNotes()).append("]");
         }

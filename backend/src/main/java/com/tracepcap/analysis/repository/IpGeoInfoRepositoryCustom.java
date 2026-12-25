@@ -14,4 +14,14 @@ public interface IpGeoInfoRepositoryCustom {
    * scan capture's 200k addresses took ten minutes.
    */
   void upsertAll(Collection<IpGeoInfoEntity> entries);
+
+  /**
+   * Up to {@code limit} addresses the offline database cached with a country but no ASN, after
+   * {@code afterIp} in address-string order (null from the start): keyset pages for the owner
+   * backfill (#295).
+   */
+  java.util.List<String> findOfflineWithoutOwner(String afterIp, int limit);
+
+  /** Sets each {ip, asn, org} row's owner where it still has none, as one batch. */
+  void setOwners(java.util.List<String[]> rows);
 }

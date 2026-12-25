@@ -1,1 +1,1 @@
-export { OrgKindBadge, type OrgKind } from './OrgKindBadge';
+export { OrgKindBadge } from './OrgKindBadge';

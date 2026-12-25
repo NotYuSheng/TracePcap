@@ -492,6 +492,9 @@
           "org": {
             "type": "string"
           },
+          "orgKind": {
+            "type": "string"
+          },
           "pct": {
             "format": "double",
             "type": "number"
@@ -1377,6 +1380,9 @@
           "lon": {
             "format": "double",
             "type": "number"
+          },
+          "orgKind": {
+            "type": "string"
           },
           "riskCount": {
             "format": "int64",
@@ -4091,6 +4097,9 @@
             "type": "string"
           },
           "org": {
+            "type": "string"
+          },
+          "orgKind": {
             "type": "string"
           },
           "packetCount": {

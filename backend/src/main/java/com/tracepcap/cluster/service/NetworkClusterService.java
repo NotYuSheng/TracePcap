@@ -271,6 +271,17 @@ public class NetworkClusterService {
               }
             }
           }
+          // An ASN group's kind, from its org name; a labelled ("org:") group is the analyst's own.
+          String orgKind = null;
+          if ("asn".equals(groupBy) && e.getKey().startsWith("asn:")) {
+            for (String ip : acc.ips) {
+              IpPlace geo = geoByIp.get(ip);
+              if (geo != null && geo.org() != null) {
+                orgKind = com.tracepcap.common.net.OrgKind.label(geo.org());
+                break;
+              }
+            }
+          }
           return ClusterNodeDto.builder()
               .id(e.getKey())
               .label(clusterLabels.getOrDefault(e.getKey(), e.getKey()))
@@ -290,6 +301,7 @@ public class NetworkClusterService {
               .lat(lat)
               .lon(lon)
               .geoSource(geoSource)
+              .orgKind(orgKind)
               .build();
         })
         .collect(Collectors.toList());
@@ -403,6 +415,7 @@ public class NetworkClusterService {
               .deviceType(device != null ? device.deviceType() : null)
               .country(geo != null ? geo.countryCode() : null)
               .org(geo != null ? geo.org() : null)
+              .orgKind(geo != null ? com.tracepcap.common.net.OrgKind.label(geo.org()) : null)
               .role(role)
               .geoSource(geo != null ? geo.geoSource() : null)
               .build();

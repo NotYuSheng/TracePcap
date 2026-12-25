@@ -26,7 +26,9 @@ class TrafficDestinationsTool implements ChatTool {
   public LlmToolSpec spec() {
     return new LlmToolSpec(name(),
         "Traffic grouped by organisation (from GeoIP and the analyst's network labels) or by country:"
-            + " bytes, conversations and hosts per group, the biggest first, with each group's addresses.",
+            + " bytes, conversations and hosts per group, the biggest first, with each group's addresses."
+            + " An organisation may carry a kind (VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT) read from"
+            + " its name: approximate, and absent when the name wasn't recognised.",
         LlmToolSpec.schema()
             .enumProperty("by", "Group by organisation or by country (default organisation).", List.of("organisation", "country"))
             .property("limit", "integer", "How many groups (default 10, at most 30).")
@@ -42,6 +44,8 @@ class TrafficDestinationsTool implements ChatTool {
     List<Map<String, Object>> rows = groups.stream().limit(limit).map(n -> {
       Map<String, Object> m = new LinkedHashMap<>();
       m.put("group", n.getLabel());
+      // What kind of org (#295), read from its name: approximate, absent when not recognised.
+      if (n.getOrgKind() != null) m.put("kind", n.getOrgKind());
       m.put("bytes", n.getTotalBytes());
       m.put("conversations", n.getConversationCount());
       m.put("hosts", n.getHostCount());

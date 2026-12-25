@@ -320,6 +320,27 @@ public class GeoIpService {
     }
   }
 
+  /** Whether the offline ASN database is loaded, so {@link #ownerOf} can answer. */
+  public boolean hasOwnerDatabase() {
+    return asnReader != null;
+  }
+
+  /**
+   * {ASN, org} for an address from the offline ASN database, with no outbound call; null when it
+   * isn't loaded, the address isn't a literal, or the database has no entry.
+   */
+  public String[] ownerOf(String ip) {
+    if (asnReader == null) return null;
+    byte[] bytes = com.tracepcap.common.net.Cidr.addressBytes(ip);
+    if (bytes == null) return null;
+    try {
+      String[] owner = ownerFromMmdb(InetAddress.getByAddress(bytes));
+      return owner[0] == null && owner[1] == null ? null : owner;
+    } catch (java.net.UnknownHostException e) {
+      return null;
+    }
+  }
+
   /** {ASN ("AS16509"), org} from the ASN MMDB; both null when it is absent or has no entry. */
   private String[] ownerFromMmdb(InetAddress addr) {
     if (asnReader == null) return new String[2];

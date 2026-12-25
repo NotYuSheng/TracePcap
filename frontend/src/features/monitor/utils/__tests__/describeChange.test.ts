@@ -196,8 +196,48 @@ describe('device names on address-keyed changes (#648)', () => {
 
   it('reads as before when the device has no name', () => {
     const text = describeEvent(
-      event({ changeType: 'MAC_ADDED', entityKey: 'aa:bb:cc:00:00:01', newValue: { manufacturer: 'Samsung' } })
+      event({
+        changeType: 'MAC_ADDED',
+        entityKey: 'aa:bb:cc:00:00:01',
+        newValue: { manufacturer: 'Samsung' },
+      })
     );
     expect(text).toBe('New device: aa:bb:cc:00:00:01 (Samsung)');
+  });
+});
+
+describe('organisation kind on ISP changes (#295)', () => {
+  it('names the kind of a new ASN, and nothing when it is unknown', () => {
+    expect(
+      describeEvent(
+        event({
+          changeType: 'ASN_CHANGE',
+          entityType: 'ISP',
+          newValue: { asn: 'AS14061', org: 'DigitalOcean, LLC', orgKind: 'HOSTING', country: 'US' },
+        })
+      )
+    ).toBe('New ISP/ASN seen: AS14061 — DigitalOcean, LLC [Hosting] (US)');
+    expect(
+      describeEvent(
+        event({
+          changeType: 'ASN_CHANGE',
+          entityType: 'ISP',
+          newValue: { asn: 'AS1', org: 'Acme', orgKind: '', country: '' },
+        })
+      )
+    ).toBe('New ISP/ASN seen: AS1 — Acme');
+  });
+
+  it('names the kind on each side of a gateway change', () => {
+    expect(
+      describeEvent(
+        event({
+          changeType: 'GATEWAY_CHANGE',
+          entityType: 'ISP',
+          oldValue: { ip: '203.0.113.1', org: 'Singtel', orgKind: 'ISP' },
+          newValue: { ip: '198.51.100.1', org: 'Mullvad VPN AB', orgKind: 'VPN' },
+        })
+      )
+    ).toBe('Gateway changed: 203.0.113.1 (Singtel [ISP]) → 198.51.100.1 (Mullvad VPN AB [VPN])');
   });
 });

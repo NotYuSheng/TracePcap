@@ -39,6 +39,8 @@ export interface ClusterNode {
   lat: number | null;
   lon: number | null;
   geoSource: string | null;
+  /** For an organisation group, what kind of org it is (#295); null otherwise or when unknown. */
+  orgKind?: string | null;
 }
 
 export interface ClusterEdge {
@@ -67,6 +69,8 @@ export interface HostSummary {
   deviceType: string | null;
   country: string | null;
   org: string | null;
+  /** What kind of org owns the address (#295); null when its name doesn't say. */
+  orgKind?: string | null;
   role: string;
   geoSource: string | null;
 }
