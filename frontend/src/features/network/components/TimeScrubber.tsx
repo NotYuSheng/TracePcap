@@ -280,6 +280,10 @@ export function TimeScrubber({
           <label className="flex items-center gap-2 -label" htmlFor="ts-animate">
             Animate traffic
           </label>
+          <div className="ts-hint">
+            Dots move faster on edges that carried more bytes per second, and busier edges carry
+            more of them.
+          </div>
         </div>
         <div className="flex items-center gap-2 ts-setting-row">
           <input

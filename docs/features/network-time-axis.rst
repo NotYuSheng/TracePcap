@@ -55,7 +55,14 @@ With **Animate traffic** on (the default, unless your system asks for reduced
 motion), dots move along every edge shown, in the edge's colour:
 
 - **More dots** on busier conversations: one for a trickle, up to four for the
-  heaviest.
+  heaviest. The count says the volume (total bytes).
+- **Faster dots** on conversations that carried more bytes per second while they
+  were active: from about 3.6 seconds to cross an edge at 100 B/s or less, to
+  0.6 seconds at 10 MB/s or more, on a log scale. So a short burst moves faster
+  than a long trickle of the same size. An edge that merges several
+  conversations counts each one's own duration, not the gaps between them; an
+  edge with no times keeps the steady 2.2 seconds. The rate is over the whole
+  capture, not the time window shown.
 - **Both ways** when the conversation went both ways: every other dot runs back.
 - They follow the edge's own shape, curved or straight, and only edges in the
   time window (and not hidden by hovering a node) have them.
