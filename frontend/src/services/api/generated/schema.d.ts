@@ -3152,7 +3152,7 @@ export interface paths {
         put?: never;
         /**
          * Write the network's story over a range of captures, in the background
-         * @description Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. Asking again while one waits or runs returns that job.
+         * @description Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. The job's subjectKey is the range, "first:last" capture ids; asking again for the same range while its job waits or runs returns that job, and other ranges queue their own.
          */
         post: operations["start_4"];
         delete?: never;
