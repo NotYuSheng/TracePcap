@@ -25,6 +25,7 @@ Each rule is a YAML mapping under the top-level ``signatures`` list:
          - pattern: <regex>
            case_insensitive: <bool>   # optional, default false
        match_all: <bool>          # optional: AND all payload_contains / payload_regex entries
+       protocol_name: <string>    # optional: names the protocol of matched conversations
        device_type: <string>      # optional: classification hint for matched hosts
        device_type_weight: <int>  # optional: the hint's weight, 1-100 (default 40)
 
@@ -205,6 +206,14 @@ Boolean. Default ``false``. When ``true``, **all** ``payload_contains`` entries
 and **all** ``payload_regex`` entries must each find a match somewhere in the
 conversation's packets (AND semantics). When ``false`` or absent, any single
 entry matching is sufficient (OR semantics).
+
+``protocol_name``
+~~~~~~~~~~~~~~~~~
+
+Names the protocol of the conversations the rule matches, in place of nDPI's
+application (up to 50 characters); nDPI's own name is kept beside it. Add
+``app: Unknown`` to the match to name only what nDPI couldn't identify. See
+:ref:`naming-a-protocol`.
 
 ``device_type`` and ``device_type_weight``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -244,6 +244,7 @@ public final class RuleCodec {
         req.setDeviceType(deviceType);
         req.setDeviceTypeWeight(integer(rule.get("device_type_weight")));
       }
+      req.setProtocolName(text(rule.get("protocol_name")));
       req.setAttackTacticId(text(rule.get("attack_tactic")));
       req.setAttackTechniqueId(text(rule.get("attack_technique")));
       out.add(new ParsedRule(req, deviceType));
@@ -271,6 +272,7 @@ public final class RuleCodec {
       out.put("device_type", type);
       out.put("device_type_weight", r.getDeviceTypeWeight() != null ? r.getDeviceTypeWeight() : 80);
     }
+    if (notBlank(r.getProtocolName())) out.put("protocol_name", r.getProtocolName());
     if (notBlank(r.getAttackTacticId())) {
       out.put("attack_tactic", r.getAttackTacticId());
       if (notBlank(r.getAttackTechniqueId())) out.put("attack_technique", r.getAttackTechniqueId());

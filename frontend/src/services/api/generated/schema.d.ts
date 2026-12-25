@@ -4655,6 +4655,7 @@ export interface components {
         ConversationDetailResponse: {
             anomalies?: components["schemas"]["ProtocolAnomaly"][];
             appName?: string;
+            appNamedBy?: string;
             /** Format: int64 */
             bytesDstToSrc?: number;
             /** Format: int64 */
@@ -4687,6 +4688,7 @@ export interface components {
             ja3Client?: string;
             ja3Server?: string;
             ja4Client?: string;
+            ndpiAppName?: string;
             /** Format: int64 */
             packetCount?: number;
             packets?: components["schemas"]["PacketResponse"][];
@@ -5023,6 +5025,7 @@ export interface components {
             payloadRegex?: components["schemas"]["RegexPattern"][];
             /** Format: uuid */
             promotedFrom?: string;
+            protocolName?: string;
             scope?: string;
             severity?: string;
             /** Format: date-time */
@@ -5044,6 +5047,7 @@ export interface components {
             name: string;
             payloadContains?: components["schemas"]["PayloadPattern"][];
             payloadRegex?: components["schemas"]["RegexPattern"][];
+            protocolName?: string;
             severity: string;
         };
         DeviceLinkRequest: {

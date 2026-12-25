@@ -854,6 +854,8 @@ public class AnalysisService {
           convInfo.getConnectionOutcome() == null ? null : convInfo.getConnectionOutcome().name());
       conversation.setInitiatorPort(convInfo.getInitiatorPort());
       conversation.setAppName(convInfo.getAppName());
+      conversation.setNdpiAppName(convInfo.getNdpiAppName());
+      conversation.setAppNamedBy(convInfo.getAppNamedBy());
       conversation.setTsharkProtocol(convInfo.getTsharkProtocol());
       conversation.setVlanId(convInfo.getVlanId());
       conversation.setFragmentedPackets(convInfo.getFragmentedPackets());

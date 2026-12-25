@@ -121,12 +121,38 @@ public class CustomSignatureService implements SignatureApplier {
         }
       }
     }
+    nameProtocols(rules, matched, byId);
     // Record what was checked, at which versions, so a later rule edit shows this capture as stale.
     ruleSync.replaceResults(fileId, rules, matched, List.of());
     if (matchCount > 0) {
       log.info("Custom signatures: {} match(es) across {} conversations", matchCount, conversations.size());
     }
     return classificationHints(rules, matched, byId);
+  }
+
+  /**
+   * A rule with a protocol name names the conversations it matched (#358): nDPI's name is kept
+   * beside it. Where two rules name one conversation, the first by rule name wins, the same order
+   * the rebuild after a rule change uses.
+   */
+  static void nameProtocols(
+      List<DetectionRuleEntity> rules,
+      Map<UUID, List<UUID>> matched,
+      Map<UUID, PcapParserService.ConversationInfo> byId) {
+    List<DetectionRuleEntity> naming = new ArrayList<>();
+    for (DetectionRuleEntity r : rules) {
+      if (r.getProtocolName() != null && !r.getProtocolName().isBlank()) naming.add(r);
+    }
+    naming.sort(java.util.Comparator.comparing(DetectionRuleEntity::getName));
+    for (DetectionRuleEntity rule : naming) {
+      for (UUID convId : matched.getOrDefault(rule.getId(), List.of())) {
+        PcapParserService.ConversationInfo conv = byId.get(convId);
+        if (conv == null || conv.getAppNamedBy() != null) continue;
+        conv.setNdpiAppName(conv.getAppName());
+        conv.setAppName(rule.getProtocolName());
+        conv.setAppNamedBy(rule.getName());
+      }
+    }
   }
 
   /**

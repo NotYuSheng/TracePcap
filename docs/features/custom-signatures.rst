@@ -303,6 +303,41 @@ looks like ``T1571`` or ``T1071.001``. Ids are read in any case. In the rule edi
 these are the *Tactic* and *Technique* fields. Global and capture rules tag; the tag
 counts the conversations a rule matched in that capture.
 
+.. _naming-a-protocol:
+
+Naming a Protocol
+-----------------
+
+A rule can name the protocol of the conversations it matches, for traffic nDPI
+doesn't know (an in-house telemetry protocol, a vendor's management port) or
+names wrongly:
+
+.. code-block:: yaml
+
+   - name: acme_telemetry
+     severity: low
+     protocol_name: AcmeTelemetry
+     match:
+       dstPort: 7777
+       app: Unknown          # only what nDPI couldn't identify
+
+The name replaces nDPI's application on each conversation the rule matches, so it
+appears wherever the application does: the conversation list, its filters and
+detail, the protocol charts, the story and the chat, and Monitor's application
+changes between captures. nDPI's own name is kept: the conversation detail shows
+*named by rule "acme_telemetry" · nDPI: Unknown*, and a rule's ``app`` field still
+matches nDPI's name, not one a rule gave.
+
+- Without ``app: Unknown`` in the match, the rule renames whatever it matches,
+  including traffic nDPI recognised.
+- Where two rules name one conversation, the first by rule name wins.
+- Switching the rule off, deleting it or clearing the name puts nDPI's name back;
+  like the rule's label, this happens at once. Changing what it matches shows
+  captures as out of date until **Re-apply**.
+- Global and capture rules name protocols. A network rule can't: its matches
+  depend on the network being viewed.
+- In the rule editor this is the *Protocol name* field.
+
 Classification Hint
 -------------------
 
