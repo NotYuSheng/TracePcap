@@ -92,17 +92,32 @@ public class CredentialStore implements CredentialLookup {
             + " WHERE file_id = ? AND (? = '' OR position(? in lower(username || ' ' || protocol || ' ' || client_ip"
             + " || ' ' || server_ip || ' ' || COALESCE(target, ''))) > 0)"
             + " ORDER BY (outcome = 'ACCEPTED') DESC, (secret_kind = 'password') DESC, anonymous, seen DESC, id",
-        (rs, i) -> {
-          LocalDateTime first = rs.getObject("first_seen", LocalDateTime.class);
-          Integer mode = rs.getObject("hashcat_mode") == null ? null : rs.getInt("hashcat_mode");
-          return new Credential(rs.getLong("id"), rs.getString("protocol"), rs.getString("mechanism"),
-              rs.getString("client_ip"), rs.getInt("client_port"), rs.getString("server_ip"), rs.getInt("server_port"),
-              rs.getString("target"), rs.getString("username"), MASK, rs.getString("outcome"),
-              rs.getBoolean("anonymous"), rs.getLong("first_frame"),
-              first == null ? null : ServerTime.toInstant(first), rs.getInt("seen"),
-              rs.getString("secret_kind"), rs.getString("hash_type"), mode, rs.getBoolean("salted"));
-        },
+        CredentialStore::listed,
         page, pageSize, fileId, q, q);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PagedResponse<Credential> mostSevere(UUID fileId, int limit) {
+    // The secret column is never selected here either.
+    return PagedSql.page(jdbc,
+        "SELECT id, protocol, mechanism, client_ip, client_port, server_ip, server_port, target, username, outcome,"
+            + " anonymous, first_frame, first_seen, seen, secret_kind, hash_type, hashcat_mode, salted,"
+            + " count(*) OVER () AS total FROM captured_credentials WHERE file_id = ?"
+            + " ORDER BY (outcome = 'ACCEPTED' OR secret_kind = 'hash') DESC, anonymous, seen DESC, id",
+        CredentialStore::listed, 1, limit, fileId);
+  }
+
+  /** One listed row, its secret masked (the column isn't even selected). */
+  private static Credential listed(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+    LocalDateTime first = rs.getObject("first_seen", LocalDateTime.class);
+    Integer mode = rs.getObject("hashcat_mode") == null ? null : rs.getInt("hashcat_mode");
+    return new Credential(rs.getLong("id"), rs.getString("protocol"), rs.getString("mechanism"),
+        rs.getString("client_ip"), rs.getInt("client_port"), rs.getString("server_ip"), rs.getInt("server_port"),
+        rs.getString("target"), rs.getString("username"), MASK, rs.getString("outcome"),
+        rs.getBoolean("anonymous"), rs.getLong("first_frame"),
+        first == null ? null : ServerTime.toInstant(first), rs.getInt("seen"),
+        rs.getString("secret_kind"), rs.getString("hash_type"), mode, rs.getBoolean("salted"));
   }
 
   @Override

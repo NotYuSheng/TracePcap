@@ -16,6 +16,9 @@ public interface LinkAnnouncementRepository extends JpaRepository<LinkAnnounceme
   /** A capture's announcements over one protocol: its STP bridges (#1463). */
   List<LinkAnnouncementEntity> findByFileIdAndProtocol(UUID fileId, String protocol);
 
+  /** Every host's announcements in a capture, in the per-host order. */
+  List<LinkAnnouncementEntity> findByFileIdOrderByIpAscProtocolAscIdAsc(UUID fileId);
+
   @Modifying
   @Query("DELETE FROM LinkAnnouncementEntity a WHERE a.fileId = :fileId")
   void deleteByFileId(@Param("fileId") UUID fileId);

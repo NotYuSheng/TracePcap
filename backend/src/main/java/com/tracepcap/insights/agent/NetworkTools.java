@@ -38,7 +38,7 @@ public class NetworkTools {
   /** Capture tools a snapshot drill-down may run: the ones that read one capture's facts. */
   static final Set<String> DRILLABLE =
       Set.of("get_host", "find_conversations", "ids_alerts", "extracted_files", "dns_lookups", "who_held_address", "get_findings",
-          "count");
+          "count", "artifacts", "credentials");
 
   private final NetworkChangeEventRepository changes;
   private final SnapshotService snapshots;
@@ -217,10 +217,12 @@ public class NetworkTools {
           "Look inside one snapshot's capture with a capture tool: get_host (one address: name,"
               + " type, MAC, peers), find_conversations (flows by ip, port, protocol, app), ids_alerts"
               + " (Suricata alerts by signature), extracted_files (files transferred), dns_lookups,"
-              + " who_held_address, get_findings. Pass that tool's own arguments in 'arguments'.",
+              + " who_held_address, get_findings, artifacts (websites, certificates, user agents),"
+              + " credentials (logins sent in the clear, never the secret). Pass that tool's own"
+              + " arguments in 'arguments'.",
           LlmToolSpec.schema()
               .property("snapshot", "integer", "The snapshot's number, from 1.")
-              .property("tool", "string", "get_host, find_conversations, ids_alerts, extracted_files, dns_lookups, who_held_address or get_findings.")
+              .property("tool", "string", "get_host, find_conversations, ids_alerts, extracted_files, dns_lookups, who_held_address, get_findings, artifacts or credentials.")
               .property("arguments", "object", "The tool's arguments, e.g. {\"ip\": \"10.0.0.5\"}.")
               .build());
     }

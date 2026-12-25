@@ -33,6 +33,8 @@ public class HostIdentityContributor implements KnowledgeContributor {
   private final com.tracepcap.analysis.spi.CaptureNetworkLookup captureNetworks;
   private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogons;
   private final com.tracepcap.analysis.spi.IpMacObservationLookup ipMacs;
+  private final com.tracepcap.analysis.spi.LinkAnnouncementLookup announcements;
+  private final com.tracepcap.analysis.spi.ConversationArtifactLookup artifacts;
 
 
   @Override
@@ -42,7 +44,7 @@ public class HostIdentityContributor implements KnowledgeContributor {
 
   @Override
   public void contribute(KnowledgeContext context, CaseKnowledgeBuilder board) {
-    com.tracepcap.knowledge.spi.HostExtras extras = com.tracepcap.knowledge.spi.HostExtras.load(context.fileId(), osFingerprints, roleLabels, captureNetworks, ipMacs);
+    com.tracepcap.knowledge.spi.HostExtras extras = com.tracepcap.knowledge.spi.HostExtras.load(context.fileId(), osFingerprints, roleLabels, captureNetworks, ipMacs, announcements, artifacts);
     for (HostFacts host : context.hostFacts()) {
       EntityRef hostRef = EntityRef.host(host.ip());
       Map<String, Object> attrs = hostAttributes(host);

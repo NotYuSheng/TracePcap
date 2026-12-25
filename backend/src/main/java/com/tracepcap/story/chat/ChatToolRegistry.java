@@ -61,7 +61,9 @@ public class ChatToolRegistry {
       case "where_traffic_goes" -> 7;
       case "ids_alerts" -> 8;
       case "extracted_files" -> 9;
-      case "check_filter" -> 10;
+      case "artifacts" -> 10;
+      case "credentials" -> 11;
+      case "check_filter" -> 12;
       default -> 50;
     };
   }
