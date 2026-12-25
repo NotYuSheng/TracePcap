@@ -236,12 +236,14 @@ public class IdsAlertContributor implements KnowledgeContributor {
     return null;
   }
 
-  /** Suricata severity 1 is CRITICAL, 2 HIGH, 3 LOW; an alert that doesn't say stays CRITICAL. */
+  /**
+   * Suricata severity 1 is CRITICAL, 2 HIGH, 3 and above LOW (as {@code isRisk}: not a risk); an
+   * alert that doesn't say stays CRITICAL.
+   */
   static Severity weightOf(String alert) {
-    return switch (com.tracepcap.analysis.spi.IdsAlertLookup.levelOf(alert)) {
-      case 2 -> Severity.HIGH;
-      case 3 -> Severity.LOW;
-      default -> Severity.CRITICAL;
-    };
+    int level = com.tracepcap.analysis.spi.IdsAlertLookup.levelOf(alert);
+    if (level == 2) return Severity.HIGH;
+    if (level >= 3) return Severity.LOW;
+    return Severity.CRITICAL;
   }
 }

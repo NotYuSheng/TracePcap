@@ -238,6 +238,9 @@ class IdsAlertContributorTest {
         .isEqualTo(com.tracepcap.knowledge.spi.Severity.HIGH);
     org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("ET POLICY curl (sid:3, sev:3)"))
         .isEqualTo(com.tracepcap.knowledge.spi.Severity.LOW);
+    // Above 3 (custom rules can set any priority) is no risk on the map, so not CRITICAL here.
+    org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("Custom (sid:9 sev:4)"))
+        .isEqualTo(com.tracepcap.knowledge.spi.Severity.LOW);
     org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("no severity given"))
         .isEqualTo(com.tracepcap.knowledge.spi.Severity.CRITICAL);
   }

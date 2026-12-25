@@ -137,7 +137,8 @@ IDS Alerts appear wherever conversations are shown:
 
 Severity 3 is Suricata's *informational* level (``ET POLICY curl User-Agent``,
 a version check): worth seeing on the conversation, not a risk on its own, so
-it doesn't flag the map or count in a group's risks.
+it doesn't flag the map, count in a group's risks, or match the *has risks*
+filters. A custom rule's own priority 4 or above reads the same way.
 
 Lateral movement
 ~~~~~~~~~~~~~~~~
