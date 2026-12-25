@@ -37,12 +37,13 @@ public class NetworkStoryController {
   @ResponseStatus(HttpStatus.CREATED)
   @Operation(
       summary = "Write the network's story over a range of captures, in the background",
-      description = "Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. Asking again while one waits or runs returns that job.")
+      description = "Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. The job's subjectKey is the range, \"first:last\" capture ids; asking again for the same range while its job waits or runs returns that job, and other ranges queue their own.")
   public AiJobDto start(@PathVariable UUID networkId, @RequestBody(required = false) NetworkStoryRequest request) {
     permissionService.require(PermissionAction.ASK_AI);
-    stories.checkRange(networkId, request);
+    String range = stories.checkRange(networkId, request);
     String name = stories.networkName(networkId);
-    return jobs.submit(KIND, networkId, name, () -> stories.generate(networkId, request));
+    // One job per range ("first:last" capture ids): another range can queue while one is written.
+    return jobs.submitFor(KIND, networkId, range, name, () -> stories.generate(networkId, request));
   }
 
   @GetMapping("/monitor/networks/{networkId}/stories/latest")

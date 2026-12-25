@@ -29,7 +29,8 @@ import { SubnetsPanel } from '@/components/monitor/SubnetsPanel/SubnetsPanel';
 import { BaselineDefinitionPanel } from '@/components/monitor/BaselineDefinitionPanel/BaselineDefinitionPanel';
 import { ExternalEventsPanel } from '@/components/monitor/ExternalEventsPanel/ExternalEventsPanel';
 import { NetworkAnnotationsPanel } from '@/components/monitor/NetworkAnnotationsPanel/NetworkAnnotationsPanel';
-import { NetworkInsightsPanel } from '@/components/monitor/NetworkInsightsPanel/NetworkInsightsPanel';
+import { NetworkStoryTab } from '@/components/monitor/NetworkStory';
+import { StorySummaryCard } from '@/components/monitor/NetworkStory/StorySummaryCard';
 import { AddSnapshotModal } from '@/components/monitor/AddSnapshotModal/AddSnapshotModal';
 import { ManagePcapsModal } from '@/components/monitor/ManagePcapsModal/ManagePcapsModal';
 import { SnapshotTrafficChart } from '@/components/monitor/SnapshotTrafficChart/SnapshotTrafficChart';
@@ -58,7 +59,7 @@ export const NetworkDetailPage = () => {
     definitions,
     externalEvents,
     annotations,
-    insight,
+    latestStory,
     subnets,
     loading,
     error,
@@ -158,6 +159,12 @@ export const NetworkDetailPage = () => {
       badge: toReview || undefined,
     },
     {
+      key: 'story',
+      label: "Story: the AI's account of how the network changed",
+      short: 'Story',
+      icon: 'bi-journal-text',
+    },
+    {
       key: 'inventory',
       label: 'Devices, addresses and apps',
       short: 'Inventory',
@@ -176,7 +183,7 @@ export const NetworkDetailPage = () => {
     captures: 'timeline',
     notes: 'timeline',
     events: 'timeline',
-    insights: 'overview',
+    insights: 'story',
     devices: 'inventory',
     addresses: 'inventory',
     apps: 'inventory',
@@ -400,58 +407,11 @@ export const NetworkDetailPage = () => {
                         />
                       </CardContent>
                     </Card>
-                    <Card>
-                      <CardContent>
-                        <div className="flex items-center mb-2">
-                          <h2 className="h6 mb-0">Insights</h2>
-                          <SourceTag
-                            id="network-insights-info"
-                            title="Network Insights"
-                            kind="How it works"
-                            source="the LLM"
-                            docs="features/network-monitor"
-                            className="ml-2"
-                          >
-                            <p className="mb-2">
-                              Clicking <strong>Generate</strong> sends your network's snapshots,
-                              change events, device roles, external events, and analyst annotations
-                              to the configured LLM. It returns a structured narrative explaining
-                              observed behaviour in operational context.
-                            </p>
-                            <p className="font-semibold mb-1">Output sections</p>
-                            <ul className="mb-2 pl-4">
-                              <li className="mb-1">
-                                <strong>Summary</strong> — one-paragraph overview of the period
-                              </li>
-                              <li className="mb-1">
-                                <strong>Narrative</strong> — detailed section-by-section analysis
-                              </li>
-                              <li className="mb-1">
-                                <strong>Anomalies</strong> — flagged deviations with severity
-                              </li>
-                              <li className="mb-1">
-                                <strong>Correlations</strong> — links between external events and
-                                network changes
-                              </li>
-                              <li>
-                                <strong>Recommendations</strong> — suggested follow-up actions
-                              </li>
-                            </ul>
-                            <p className="mb-0 text-muted-foreground italic">
-                              Assign device roles and add external events first to get richer, more
-                              contextual insights.
-                            </p>
-                          </SourceTag>
-                        </div>
-                        <NetworkInsightsPanel
-                          insight={insight}
-                          llmAvailable={true}
-                          onGenerate={data.handleGenerateInsights}
-                          job={data.insightJob}
-                          onCancelJob={data.cancelInsightJob}
-                        />
-                      </CardContent>
-                    </Card>
+                    <StorySummaryCard
+                      story={latestStory}
+                      captures={ordered.length}
+                      onOpen={() => pick('story')}
+                    />
                   </div>
                 )}
 
@@ -491,12 +451,21 @@ export const NetworkDetailPage = () => {
                 onPatchChange={data.handlePatchChange}
                 onSnapshotUpdated={data.handleSnapshotUpdated}
                 onTimelineChanged={() => reload(false)}
+                onOpenStory={id => setParams({ section: 'story', from: id, to: id }, { replace: true })}
                 onAddNote={() => setShowNotes(true)}
                 onAddEvent={() => setShowEvents(true)}
                 onManage={() => setShowManage(true)}
               />
             )}
 
+            {section === 'story' && networkId && (
+              <NetworkStoryTab
+                networkId={networkId}
+                ordered={ordered}
+                initial={{ from: params.get('from'), to: params.get('to') }}
+                onWritten={() => reload(false)}
+              />
+            )}
             {section === 'artifacts' && networkId && (
               <NetworkArtifacts networkId={networkId} snapshotCount={snapshots.length} />
             )}

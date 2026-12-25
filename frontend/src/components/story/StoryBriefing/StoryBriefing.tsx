@@ -46,8 +46,8 @@ interface StoryBriefingProps {
   traffic?: TimelineDataPoint[];
   /** The full traffic chart (protocols, granularity), opened from under the strip. */
   trafficChart?: ReactNode;
-  /** Opens the chat with this text ready to send. */
-  onAsk: (prompt: string) => void;
+  /** Opens the chat with this text ready to send; without it (no chat here), no "Ask" buttons. */
+  onAsk?: (prompt: string) => void;
 }
 
 interface Part {
@@ -100,7 +100,7 @@ const ordered = (events: StoryTimelineEvent[]) =>
     : events;
 
 /** The numbers a section rests on and the hosts it names, beside its text. */
-function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => void }) {
+function Margin({ section, onAsk }: { section: NarrativeSection; onAsk?: () => void }) {
   const facts = section.keyFacts ?? [];
   const hosts = (section.relatedData?.hosts ?? []).slice(0, 4);
   return (
@@ -120,9 +120,11 @@ function Margin({ section, onAsk }: { section: NarrativeSection; onAsk: () => vo
           ))}
         </div>
       )}
-      <button type="button" className="briefing-ask" onClick={onAsk}>
-        Ask about this section <span aria-hidden="true">→</span>
-      </button>
+      {onAsk && (
+        <button type="button" className="briefing-ask" onClick={onAsk}>
+          Ask about this section <span aria-hidden="true">→</span>
+        </button>
+      )}
     </aside>
   );
 }
@@ -233,7 +235,7 @@ export function StoryBriefing({
     const partOf = new Map<Finding, string>();
     byPart.forEach((fs, s) => fs.forEach(f => partOf.set(f, s.title)));
     const verdictSeverity = worst([...sections.map(partSeverity), ...events.map(e => e.type)]);
-    const ask = (title: string) => () => onAsk(`About "${title}": `);
+    const ask = (title: string) => (onAsk ? () => onAsk(`About "${title}": `) : undefined);
     const go = (id: string) => () =>
       document.getElementById(id)?.scrollIntoView({ block: 'start' });
 
@@ -386,9 +388,11 @@ export function StoryBriefing({
                     : 'until it was settled'}
                 </div>
               )}
-              <button type="button" className="briefing-ask" onClick={ask('what was tested')}>
-                Ask about this section <span aria-hidden="true">→</span>
-              </button>
+              {onAsk && (
+                <button type="button" className="briefing-ask" onClick={ask('what was tested')}>
+                  Ask about this section <span aria-hidden="true">→</span>
+                </button>
+              )}
             </aside>
           </div>
         ),

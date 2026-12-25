@@ -1604,7 +1604,7 @@ public class StoryService {
    * which is how capture times are stored ({@link com.tracepcap.common.time.ServerTime}). An explicit offset or "Z", or a number (epoch seconds or
    * milliseconds), is read as given. Anything else is no time, never 1970.
    */
-  static Long eventTime(Object value) {
+  public static Long eventTime(Object value) {
     if (value instanceof Number n) {
       long v = n.longValue();
       if (v <= 0) return null;
