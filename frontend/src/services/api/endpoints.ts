@@ -79,6 +79,10 @@ export const API_ENDPOINTS = {
   FILE_NETWORK_SEGMENTS: (fileId: string) => `/files/${fileId}/network-segments`,
   FILE_PACKETS: (fileId: string) => `/files/${fileId}/packets`,
   FILE_NETWORK_MAP_EDITS: (fileId: string) => `/files/${fileId}/network-map-edits`,
+  /** Named arrangements of the map (#1685): saved copies the analyst can apply. */
+  FILE_NETWORK_MAP_ARRANGEMENTS: (fileId: string) => `/files/${fileId}/network-map-arrangements`,
+  FILE_NETWORK_MAP_ARRANGEMENT: (fileId: string, id: string) =>
+    `/files/${fileId}/network-map-arrangements/${id}`,
   /** Devices that moved to another address within a capture (same MAC, a new address). */
   FILE_DEVICE_MOVES: (fileId: string) => `/files/${fileId}/device-moves`,
   /** Every address more than one device held, with each device's classification (#918 slice 2). */

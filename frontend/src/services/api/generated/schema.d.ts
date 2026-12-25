@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -35,7 +35,7 @@ export interface paths {
          * One job's progress or result
          * @description WAITING with its place in line, RUNNING, then DONE with the result or FAILED with why.
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -195,7 +195,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -678,7 +678,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -705,7 +705,7 @@ export interface paths {
          * Delete a custom private range from the shared default
          * @description Needs ADDRESS_DEFAULTS. Audited.
          */
-        delete: operations["delete_9"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -722,7 +722,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -834,12 +834,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get one detection rule */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /** Replace a detection rule (audited; bumps its version if anything changed) */
         put: operations["update"];
         post?: never;
         /** Delete a detection rule (audited) */
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -878,7 +878,7 @@ export interface paths {
         put: operations["upsert_1"];
         post?: never;
         /** Delete an entity's note */
-        delete: operations["delete_7"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1030,12 +1030,12 @@ export interface paths {
             cookie?: never;
         };
         /** The human override for a question about an entity, if one is set */
-        get: operations["get_3"];
+        get: operations["get_4"];
         /** Set or replace the human override; re-runs adjudication (actor from token) */
         put: operations["put_1"];
         post?: never;
         /** Clear the human override, letting the machine vote decide again */
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1243,7 +1243,7 @@ export interface paths {
          * How complete a capture is
          * @description Connections already open when the capture began, gaps in TCP streams, undecodable packets, and sessions Suricata stopped inspecting, as plain-language notes. Suricata's counters are null for captures it didn't run on (or analysed before they were kept).
          */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1300,7 +1300,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1698,7 +1698,7 @@ export interface paths {
          * The capture's indicators of compromise
          * @description Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).
          */
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1813,6 +1813,54 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/network-map-arrangements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A capture's named map arrangements
+         * @description Each saved arrangement's name, when and by whom it was saved, and how many groups, placements and notes it holds. Sorted by name.
+         */
+        get: operations["list_15"];
+        put?: never;
+        /**
+         * Save the map under a name
+         * @description Saves the given edits (the map as shown) under a name: 201 for a new name; a name already used for this capture is replaced (200). Needs the NETWORK_MAP permission. Audited.
+         */
+        post: operations["save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/network-map-arrangements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One named arrangement, with its edits
+         * @description To apply it, save its edits as the capture's network map (PUT network-map-edits).
+         */
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a named arrangement
+         * @description Needs the NETWORK_MAP permission. Audited.
+         */
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5074,6 +5122,21 @@ export interface components {
             serverIp?: string;
             suspicious?: boolean;
         };
+        Dto: {
+            edits?: components["schemas"]["NetworkMapEdits"];
+            /** Format: int32 */
+            groups?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            notes?: number;
+            /** Format: int32 */
+            placements?: number;
+            /** Format: date-time */
+            savedAt?: string;
+            savedBy?: string;
+        };
         EntityDto: {
             attributes?: {
                 [key: string]: Record<string, never>;
@@ -6778,6 +6841,10 @@ export interface components {
             /** Format: int32 */
             srcPort?: number;
         };
+        SaveRequest: {
+            edits: components["schemas"]["NetworkMapEdits"];
+            name: string;
+        };
         SavedHuntDto: {
             /** Format: date-time */
             createdAt?: string;
@@ -7441,7 +7508,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 kind?: string;
@@ -7465,7 +7532,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7677,7 +7744,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -8415,7 +8482,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -8459,7 +8526,7 @@ export interface operations {
             };
         };
     };
-    delete_9: {
+    delete_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8479,7 +8546,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -8635,7 +8702,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -8683,7 +8750,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8776,7 +8843,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_8: {
         parameters: {
             query: {
                 entityType: string;
@@ -9092,7 +9159,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -9153,7 +9220,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -9468,7 +9535,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9539,7 +9606,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -10072,7 +10139,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -10230,6 +10297,98 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CaseKnowledgeResponse"];
                 };
+            };
+        };
+    };
+    list_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"][];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"];
+                };
+            };
+        };
+    };
+    delete_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
