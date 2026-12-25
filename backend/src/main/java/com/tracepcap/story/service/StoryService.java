@@ -384,11 +384,25 @@ public class StoryService {
             .orElseThrow(() -> new ResourceNotFoundException("Story not found: " + storyId));
 
     try {
-      return objectMapper.readValue(story.getContent(), StoryResponse.class);
+      return withOrgKinds(objectMapper.readValue(story.getContent(), StoryResponse.class));
     } catch (Exception e) {
       log.error("Failed to parse story content", e);
       throw new RuntimeException("Failed to parse story content: " + e.getMessage(), e);
     }
+  }
+
+  /**
+   * A stored story's aggregates are a snapshot of when it was written; the org kind is read from
+   * the org name (#295), so a story written before it existed gets it on read, like a new one.
+   */
+  static StoryResponse withOrgKinds(StoryResponse story) {
+    if (story == null || story.getAggregates() == null) return story;
+    var asns = story.getAggregates().getTopExternalAsns();
+    if (asns == null) return story;
+    for (StoryAggregates.AsnEntry e : asns) {
+      if (e.getOrgKind() == null) e.setOrgKind(com.tracepcap.common.net.OrgKind.label(e.getOrg()));
+    }
+    return story;
   }
 
   /** A capture's deterministic ground truth (confirmed findings and the board), as prompt text. */
@@ -417,7 +431,7 @@ public class StoryService {
         .map(
             story -> {
               try {
-                return objectMapper.readValue(story.getContent(), StoryResponse.class);
+                return withOrgKinds(objectMapper.readValue(story.getContent(), StoryResponse.class));
               } catch (Exception e) {
                 log.error("Failed to parse story content for file: {}", fileId, e);
                 throw new RuntimeException("Failed to parse story content for file: " + fileId, e);
@@ -1008,19 +1022,7 @@ public class StoryService {
             : "- Unknown application traffic: not measurable (nDPI did not complete for this"
                 + " capture — this is a tooling gap, not a property of the network)\n");
 
-    if (agg.getTopExternalAsns() != null && !agg.getTopExternalAsns().isEmpty()) {
-      prompt.append("### Top External Destinations\n");
-      for (int i = 0; i < agg.getTopExternalAsns().size(); i++) {
-        StoryAggregates.AsnEntry e = agg.getTopExternalAsns().get(i);
-        String label = e.getOrg() != null ? e.getOrg() : "Unknown";
-        if (e.getAsn() != null) label = e.getAsn() + " " + label;
-        if (e.getCountry() != null) label += " (" + e.getCountry() + ")";
-        prompt.append(
-            String.format(
-                "%d. %s — %d flows, %.1f%% of bytes\n",
-                i + 1, label, e.getFlowCount(), e.getPct()));
-      }
-    }
+    appendTopExternalDestinations(prompt, agg.getTopExternalAsns());
 
     if (agg.getProtocolRiskMatrix() != null && !agg.getProtocolRiskMatrix().isEmpty()) {
       prompt.append("### Protocol Risk Matrix\n");
@@ -1650,6 +1652,26 @@ public class StoryService {
     } catch (IllegalArgumentException e) {
       log.warn("Invalid event type '{}', using default 'normal'", type);
       return StoryTimelineEvent.EventType.normal;
+    }
+  }
+
+  /** The biggest external organisations, each with its org kind when known (#295). */
+  void appendTopExternalDestinations(StringBuilder prompt, List<StoryAggregates.AsnEntry> asns) {
+    if (asns == null || asns.isEmpty()) return;
+    prompt.append("### Top External Destinations\n");
+    prompt.append(
+        "(A kind in [brackets] is read from the organisation's name, so it is approximate; no"
+            + " kind means it wasn't recognised, not that it is ordinary.)\n");
+    for (int i = 0; i < asns.size(); i++) {
+      StoryAggregates.AsnEntry e = asns.get(i);
+      String label = e.getOrg() != null ? e.getOrg() : "Unknown";
+      if (e.getAsn() != null) label = e.getAsn() + " " + label;
+      if (e.getCountry() != null) label += " (" + e.getCountry() + ")";
+      if (e.getOrgKind() != null) label += " [" + com.tracepcap.common.net.OrgKind.of(e.getOrgKind()).phrase() + "]";
+      prompt.append(
+          String.format(
+              "%d. %s — %d flows, %.1f%% of bytes\n",
+              i + 1, label, e.getFlowCount(), e.getPct()));
     }
   }
 }

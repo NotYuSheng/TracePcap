@@ -374,10 +374,15 @@ what data was available during analysis:
   - **ipinfo.io** (green badge) — looked up via the ipinfo.io API. Provides
     country, region, city, ASN, and organisation. Results are cached locally
     so the API is not called again for known IPs.
-  - **Offline DB** (grey badge) — resolved from the bundled DB-IP Lite MMDB.
-    Used when the app is offline or ipinfo.io is unreachable. Accuracy may be
-    lower, especially for cloud-provider IP ranges. ASN is not available from
-    this source.
+  - **Offline DB** (grey badge) — resolved from the bundled DB-IP Lite
+    databases (city, and ASN for the organisation). Used when the app is
+    offline or ipinfo.io is unreachable. Accuracy may be lower, especially for
+    cloud-provider IP ranges.
+
+- **Organisation type** — a badge beside the organisation name: VPN, Cloud /
+  CDN, Hosting, ISP, Education or Government. It's read from the organisation's
+  name, so it's approximate, and an organisation it doesn't recognise has none;
+  see :ref:`organisation-type`.
 
 **Protocol fields**
 

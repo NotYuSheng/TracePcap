@@ -1,0 +1,1 @@
+export { OrgKindBadge } from './OrgKindBadge';

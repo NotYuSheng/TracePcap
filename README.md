@@ -229,3 +229,4 @@ Everything published before the switch was MIT, and those copies stay MIT. That 
 ### Third-party data
 
 - **p0f's OS fingerprint database** (`backend/src/main/resources/osfp/p0f.fp`), Copyright (C) 2012 Michal Zalewski, is distributed unmodified under the GNU LGPL 2.1 ([`LICENSE-p0f.txt`](backend/src/main/resources/osfp/LICENSE-p0f.txt)). It applies only to that file.
+- **DB-IP Lite** city and ASN databases, downloaded into the backend image at build time: [IP Geolocation by DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

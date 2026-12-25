@@ -16,6 +16,8 @@ public class HostSummaryDto {
   private String deviceType;
   private String country;
   private String org;
+  /** What kind of org that is (#295), from {@code OrgKind}; null when the name doesn't say. */
+  private String orgKind;
   private String role;
   private String geoSource;
 }

@@ -29,4 +29,10 @@ public class ClusterNodeDto {
   private Double lon;
   /** Source of geo data for this cluster: "ipinfo" or "mmdb". Null if not a geo-based grouping. */
   private String geoSource;
+  /**
+   * For an organisation (ASN) group, what kind of org it is (#295): VPN, CDN, HOSTING, ISP,
+   * EDUCATION or GOVERNMENT, from {@code OrgKind}. Null for other groupings, for a group the
+   * analyst labelled, and when the name doesn't say.
+   */
+  private String orgKind;
 }

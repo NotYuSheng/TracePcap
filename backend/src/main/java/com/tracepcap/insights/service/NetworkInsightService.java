@@ -312,14 +312,11 @@ public class NetworkInsightService {
     if (changeEvents.isEmpty()) {
       sb.append("No change events detected.\n");
     } else {
-      changeEvents.stream().limit(50).forEach(e -> {
+      changeEvents.stream().limit(ChangeEventText.MAX_EVENTS).forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
           .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
         if (e.getDetectedAt() != null) sb.append(" at ").append(e.getDetectedAt().format(FMT));
-        if (e.getOldValue() != null && e.getNewValue() != null) {
-          sb.append(" (was: ").append(ChangeEventText.value(e.getOldValue()))
-            .append(", now: ").append(ChangeEventText.value(e.getNewValue())).append(")");
-        }
+        sb.append(ChangeEventText.change(e.getOldValue(), e.getNewValue()));
         if (e.isReviewed() && e.getNotes() != null) {
           sb.append(" [reviewed: ").append(e.getNotes()).append("]");
         }

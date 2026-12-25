@@ -56,7 +56,9 @@ class GeoOrgContributorTest {
         .satisfies(e -> assertThat(e.attributes())
             .containsEntry("country", "LT")
             .containsEntry("org", "UAB Host Baltic")
-            .containsEntry("asn", "AS209605"));
+            .containsEntry("asn", "AS209605")
+            // What kind of org it is, for every question to read (#295).
+            .containsEntry("orgKind", "HOSTING"));
     // the internal host is not treated as an external endpoint
     assertThat(k.entitiesOfType(EntityType.HOST)).isEmpty();
   }
@@ -74,6 +76,8 @@ class GeoOrgContributorTest {
     new GeoOrgContributor(geoOrgLookup).contribute(KnowledgeContext.of(FILE, conversationLookup, null, com.tracepcap.common.net.LocalityRules.RFC_ONLY), board);
 
     assertThat(board.build().entity(EntityRef.external("8.8.8.8"))).isPresent().get()
-        .satisfies(e -> assertThat(e.attributes()).containsEntry("org", "Google LLC"));
+        .satisfies(e -> assertThat(e.attributes())
+            .containsEntry("org", "Google LLC")
+            .containsEntry("orgKind", "CDN")); // the board's verdict, read by every question (#295)
   }
 }

@@ -46,4 +46,16 @@ describe('TrafficWhereCard', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: /^Deutsche Telekom AG:/ }), { key: 'Enter' })
     expect(screen.getByRole('button', { name: '84.146.135.221' })).toBeInTheDocument()
   })
+
+  it('says what kind of organisation a group is, on the tile and in its drawer (#295)', () => {
+    const withKind: ClusterGraphResponse = {
+      ...byOrg,
+      clusters: byOrg.clusters.map(c => (c.id === 'asn:AS3320' ? { ...c, orgKind: 'ISP' } : c)),
+    }
+    render(<TrafficWhereCard fileId="f" byOrg={withKind} />)
+    const tile = screen.getByRole('button', { name: /^Deutsche Telekom AG \(ISP\):/ })
+    expect(screen.getByRole('button', { name: /^Internal Network:/ })).toBeInTheDocument()
+    fireEvent.click(tile)
+    expect(screen.getByTestId('org-kind')).toHaveTextContent('ISP')
+  })
 })

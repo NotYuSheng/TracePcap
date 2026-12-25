@@ -173,6 +173,12 @@ associated autonomous systems:
   gateway heuristic) changes between snapshots. This can indicate ISP failover,
   a routing change, or a man-in-the-middle scenario.
 
+Both carry the organisation and its type (VPN, Cloud / CDN, Hosting, ISP…,
+see :ref:`organisation-type`), so a gateway that moves from an ISP to a
+hosting provider reads as such, in the event list and in what insights and
+the investigation agent are given. ASN and organisation come from the bundled
+offline database, so these events fire offline too.
+
 Private addresses (RFC 1918: ``10.0.0.0/8``, ``172.16.0.0/12``,
 ``192.168.0.0/16``), loopback, and link-local addresses are excluded from
 external IP analysis.

@@ -185,6 +185,7 @@ public class StoryAggregatesService {
                 AsnEntry.builder()
                     .asn(e.getKey().asn())
                     .org(e.getKey().org())
+                    .orgKind(com.tracepcap.common.net.OrgKind.label(e.getKey().org()))
                     .country(e.getKey().country())
                     .bytes(e.getValue())
                     .pct(

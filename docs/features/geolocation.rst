@@ -4,42 +4,89 @@ Geolocation & Device Classification
 Geolocation
 -----------
 
-TracePcap enriches every external (non-RFC-1918) IP address with country and
-city, from one of two sources:
+TracePcap enriches every external (non-RFC-1918) IP address with its country,
+city and owner, from one of two sources:
 
-1. **DB-IP Lite MMDB** (the default) — bundled inside the Docker image, so
-   lookups never leave the host. Returns country, region, and city. ASN data
-   is not available from the MMDB source.
-2. **ipinfo.io** (opt-in, online) — only when ``GEO_FORCE_OFFLINE=false``, and
-   then queried first when it's reachable, with the MMDB as the fallback.
-   Returns country, region, city, ASN, and organisation name. The ``org``
-   field (e.g. ``AS8075 Microsoft Corporation``) is split into the ASN number
-   and organisation name. Results are cached permanently in PostgreSQL.
+1. **DB-IP Lite MMDBs** (the default): a city database and an ASN database,
+   both downloaded into the Docker image when it is built, so lookups never
+   leave the host. Together they return country, region, city, ASN and the
+   organisation that owns the address.
+2. **ipinfo.io** (opt-in, online): only when ``GEO_FORCE_OFFLINE=false``, and
+   then queried first when it's reachable, with the MMDBs as the fallback.
+   Returns the same fields. Its ``org`` field (e.g. ``AS8075 Microsoft
+   Corporation``) is split into the ASN and the organisation name.
 
 ``GEO_FORCE_OFFLINE`` is ``true`` by default in every stack, so TracePcap
-doesn't probe or query ipinfo.io unless you opt in (see
-:doc:`../configuration/environment-variables`).
+doesn't probe or query ipinfo.io unless you opt in. ``GEO_MMDB_PATH`` and
+``GEO_ASN_MMDB_PATH`` point at your own databases instead of the bundled ones
+(see :doc:`../configuration/environment-variables`).
 
-The source used for each cached entry (``"ipinfo"`` or ``"mmdb"``) is stored
-and can be surfaced in the UI so users understand the data accuracy context.
-With the default setting, or on an air-gapped machine, the MMDB is used exclusively.
+Results are cached in PostgreSQL with their source (``"ipinfo"`` or
+``"mmdb"``), which the UI shows beside the country. Cached entries older than
+**30 days** are treated as stale and looked up again on the next analysis.
 
-Cached entries older than **30 days** are treated as stale and re-looked up
-on the next analysis run.
+Before the ASN database was bundled, offline lookups cached no owner. When the
+backend starts it fills in the ASN and organisation of those cached addresses
+from the bundled database, once, locally, so captures analysed earlier show
+their organisations without being analysed again.
 
 Data Shown
 ~~~~~~~~~~
 
-- **Country** — ISO 3166-1 alpha-2 code and flag displayed inline.
-- **Region / City** — state/province and city name (where available).
-- **ASN** — Autonomous System number and organisation name (ipinfo.io only, so only when you've opted in).
+- **Country**: ISO 3166-1 alpha-2 code and flag displayed inline.
+- **Region / City**: state/province and city name (where available).
+- **ASN and organisation**: the Autonomous System and the organisation that
+  owns the address.
+- **Organisation type**: what kind of organisation that is (see below).
 
 These fields appear in:
 
-- The **Conversations** tab (src country, dst country columns).
-- The **Network Visualization** — flag badge on external host nodes.
-- The **node details dialog** on the network map.
-- The **Overview** tab — top countries by conversation count.
+- The **Conversations** tab (src country, dst country columns) and a
+  conversation's details.
+- The **Network Visualization**: flag badge on external host nodes, and
+  grouping by ASN.
+- A host's details (identity card).
+- The **Overview** tab: *Where the traffic goes* and *Flows between
+  organisations* (see :doc:`traffic-groups`).
+
+.. _organisation-type:
+
+Organisation Type
+~~~~~~~~~~~~~~~~~
+
+TracePcap reads the organisation's name against lists of known providers and
+says what kind of organisation owns the address:
+
+- **VPN**: a VPN or proxy provider; whoever is behind it is somewhere else.
+- **Cloud / CDN**: a big cloud, CDN or content provider (Amazon, Microsoft,
+  Google, Cloudflare, Fastly…); traffic there is usually an ordinary service.
+- **Hosting**: rented servers (VPS, datacentre: DigitalOcean, Hetzner, OVH…).
+  Anyone can rent one, so they often host C2 and exfiltration endpoints.
+- **ISP**: a telco or ISP; often a home or mobile connection.
+- **Education**, **Government**.
+
+It is approximate and offline: an organisation it doesn't recognise has no
+type, which doesn't mean it is an ordinary business. The type is worked out
+when it is read, not stored, so an improved list applies to every capture
+already analysed.
+
+Everything that already uses the organisation gets its type too:
+
+- **Screens**: a badge beside the organisation in a conversation's details, a
+  host's identity card, the story briefing's *Outside networks*, and the
+  *Where the traffic goes* group drawer (the tile's label names it too).
+- **Checks**: the knowledge board records each external address's type. The
+  *large transfer worth reviewing* check skips Cloud / CDN destinations, still
+  surfaces Hosting, VPN, ISP and unrecognised ones, and its reasoning says what
+  the type means. A C2's reasoning names its host's type.
+- **Story and chat**: the story's prompt lists each top destination with its
+  type, marked as approximate; the chat's *traffic destinations* tool returns
+  it; subnet label suggestions see it on the organisations a subnet talks to.
+- **Network Monitor**: new-ASN and gateway-change events carry the type
+  ("New ISP/ASN seen: AS14061 — DigitalOcean, LLC [Hosting]"), and insights
+  and the investigation agent read it from the events.
+- **Reports**: a sentence about an internet host names its organisation's
+  type.
 
 Private / Reserved IPs
 ~~~~~~~~~~~~~~~~~~~~~~~

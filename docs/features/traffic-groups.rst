@@ -22,7 +22,9 @@ The switch above the tiles picks the grouping:
   not). An address in a range you labelled under **Network labels** (Settings ›
   Address defaults › Organisations, or a network's own Addresses) shows as that
   label first. Label your own public range, and it shows as yours, not as your
-  ISP.
+  ISP. An organisation the GeoIP data recognises also says what kind it is
+  (VPN, Cloud / CDN, Hosting, ISP, Education, Government) on its tile and in its
+  drawer; see :ref:`organisation-type`.
 - **Country**: the address's country, from the same GeoIP data.
 - **Map**: the countries on a world map, shaded by traffic. Click a country to
   see its cities.

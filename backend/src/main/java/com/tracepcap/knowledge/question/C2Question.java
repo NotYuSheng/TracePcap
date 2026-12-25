@@ -147,6 +147,8 @@ public class C2Question implements StandardQuestion {
     Object org = entity.attributes().get("org");
     if (country != null) attrs.put("country", country);
     if (org != null) attrs.put("org", org);
+    Object orgKind = entity.attributes().get("orgKind");
+    if (orgKind != null) attrs.put("orgKind", orgKind);
     if (country != null && org != null) return country + " · " + org;
     if (org != null) return org.toString();
     if (country != null) return country.toString();

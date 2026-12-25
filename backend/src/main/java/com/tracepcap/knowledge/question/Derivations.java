@@ -122,7 +122,8 @@ final class Derivations {
     Object country = e.get("country"), org = e.get("org");
     if (country != null || org != null) {
       steps.add(Step.of(c2.key() + (org != null ? " is hosted by " + org + (country != null ? " in " + country : "")
-          : " is in " + country) + ", from the GeoIP database.", null, Grade.INFERRED));
+          : " is in " + country) + ", from the GeoIP database."
+          + kindSentence(e.get("orgKind")), null, Grade.INFERRED));
     }
     if (e.get("firstSeen") != null) {
       steps.add(Step.of("First contacted at "
@@ -190,5 +191,11 @@ final class Derivations {
     if (s.contains("ldap")) return RULE_LDAP_SIGN_IN;
     if (s.contains("samr")) return RULE_SAMR_SIGN_IN;
     return null;
+  }
+
+  /** " It is rentable hosting …" for the board's orgKind (#295), or "" when there is none. */
+  static String kindSentence(Object orgKind) {
+    String sentence = com.tracepcap.common.net.OrgKind.of(orgKind == null ? null : orgKind.toString()).sentence();
+    return sentence.isEmpty() ? "" : " " + sentence;
   }
 }

@@ -239,8 +239,8 @@ The visualization supports several grouping modes that cluster nodes together:
 
 - **Individual IP** (default) — one node per IP address.
 - **ASN** — nodes sharing the same Autonomous System are grouped into a cluster
-  node. Only available for IPs enriched via ipinfo.io (ASN is not available
-  from the MMDB fallback).
+  node. The ASN comes from ipinfo.io when opted in, or offline from the bundled
+  DB-IP ASN Lite database.
 - **Country** — nodes grouped by country code from the geo lookup.
 - **City** — nodes grouped by city from the geo lookup.
 - **Device type** — nodes grouped by predicted device class.

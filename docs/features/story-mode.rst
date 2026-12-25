@@ -384,8 +384,12 @@ LLM.
 It shows:
 
 - **Outside networks**: up to 7 external ASNs/orgs ranked by bytes, each with its
-  country, flow count, data volume and share of the bytes (four show, the rest
+  organisation type when known (see :ref:`organisation-type`), country, flow
+  count, data volume and share of the bytes (four show, the rest
   under *All N networks*).
+  A story keeps the list from when it was written. One written offline before
+  the ASN database was bundled lists its networks as *Unknown*: generate the
+  story again to name them.
 - **Protocols, by flows with an nDPI risk**: per protocol, how many of its
   conversations are *at risk* (their ``flow_risks``, populated by nDPI, are
   non-empty), most at risk first (five show, the rest under *All N protocols*).

@@ -51,6 +51,8 @@ public class GeoOrgContributor implements KnowledgeContributor {
       put(attrs, "country", a.countryCode());
       put(attrs, "asn", a.asn());
       put(attrs, "org", a.org());
+      // What kind of org (#295), so a question, the story and the agent read the same verdict.
+      put(attrs, "orgKind", com.tracepcap.common.net.OrgKind.label(a.org()));
       if (!attrs.isEmpty()) board.addEntity(EntityRef.external(ip), attrs);
     }
   }

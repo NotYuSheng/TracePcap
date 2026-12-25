@@ -88,6 +88,8 @@ public class StoryAggregates {
   public static class AsnEntry {
     private String asn;
     private String org;
+    /** What kind of org (#295): VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT; null if unknown. */
+    private String orgKind;
     private String country;
     private long bytes;
     private double pct;

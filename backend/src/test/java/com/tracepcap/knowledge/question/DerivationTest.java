@@ -54,6 +54,15 @@ class DerivationTest {
   }
 
   @Test
+  void theC2sHost_saysWhatKindOfOrgItIs_whenTheBoardKnows() {
+    // GeoOrgContributor posts orgKind (#295); the C2's "hosted by" step says what it means.
+    assertThat(Derivations.kindSentence("HOSTING"))
+        .isEqualTo(" It is rentable hosting (VPS or datacentre): anyone can run a server there.");
+    assertThat(Derivations.kindSentence(null)).isEmpty();
+    assertThat(Derivations.kindSentence("NOT_A_KIND")).isEmpty();
+  }
+
+  @Test
   void theVictim_followsFromTheC2_andTalkingToIt() {
     Answer a = new VictimQuestion().answer(strrat()).get(0);
     assertThat(a.derivation()).hasSize(3);

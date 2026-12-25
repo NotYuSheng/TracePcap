@@ -4154,6 +4154,7 @@ export interface components {
             /** Format: int64 */
             flowCount?: number;
             org?: string;
+            orgKind?: string;
             /** Format: double */
             pct?: number;
         };
@@ -4480,6 +4481,7 @@ export interface components {
             lat?: number;
             /** Format: double */
             lon?: number;
+            orgKind?: string;
             /** Format: int64 */
             riskCount?: number;
             sampleIps?: string[];
@@ -5296,6 +5298,7 @@ export interface components {
             countryCode?: string;
             geoSource?: string;
             org?: string;
+            orgKind?: string;
         };
         GoalOutcomeDto: {
             answered?: boolean;
@@ -5418,6 +5421,7 @@ export interface components {
             manufacturer?: string;
             ndpiApps?: string[];
             org?: string;
+            orgKind?: string;
             osGuesses?: components["schemas"]["OsGuess"][];
             /** Format: int32 */
             peerCount?: number;
@@ -5455,6 +5459,7 @@ export interface components {
             hostnameSource?: string;
             ip?: string;
             org?: string;
+            orgKind?: string;
             /** Format: int64 */
             packetCount?: number;
             /** Format: int64 */
