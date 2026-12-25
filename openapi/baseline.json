@@ -3611,6 +3611,9 @@
           },
           "org": {
             "type": "string"
+          },
+          "orgKind": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3967,6 +3970,9 @@
             "type": "array"
           },
           "org": {
+            "type": "string"
+          },
+          "orgKind": {
             "type": "string"
           },
           "osGuesses": {

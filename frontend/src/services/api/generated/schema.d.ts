@@ -5296,6 +5296,7 @@ export interface components {
             countryCode?: string;
             geoSource?: string;
             org?: string;
+            orgKind?: string;
         };
         GoalOutcomeDto: {
             answered?: boolean;
@@ -5418,6 +5419,7 @@ export interface components {
             manufacturer?: string;
             ndpiApps?: string[];
             org?: string;
+            orgKind?: string;
             osGuesses?: components["schemas"]["OsGuess"][];
             /** Format: int32 */
             peerCount?: number;

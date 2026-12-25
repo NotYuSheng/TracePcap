@@ -1,4 +1,5 @@
 import { formatClock } from '@/utils/formatters/time';
+import { OrgKindBadge } from '@components/common/OrgKindBadge';
 import { RuleScopeTag } from '@/features/detectionRules/RuleScopeTag';
 import { Fragment, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { SuricataRulesetNote } from '@components/common/SuricataRulesetNote';
@@ -182,7 +183,12 @@ function GeoInfoRows({ geo, label, ip }: { geo?: ConversationGeoInfo; label: str
         {countryFlag(geo.countryCode)} {geo.country} ({geo.countryCode})
         {geo.asn && <small className="text-muted-foreground ml-2">{geo.asn}</small>}
         <GeoSourceBadge source={geo.geoSource} />
-        {geo.org && <small className="text-muted-foreground block">{geo.org}</small>}
+        {geo.org && (
+          <small className="text-muted-foreground block">
+            {geo.org}
+            <OrgKindBadge kind={geo.orgKind} id={`org-kind-${label}-${ip}`} className="ml-2" />
+          </small>
+        )}
       </dd>
     </>
   );

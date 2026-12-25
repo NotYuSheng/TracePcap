@@ -1,4 +1,5 @@
 import { Badge, badgeVariants } from '@/components/ui/badge';
+import { OrgKindBadge } from '@components/common/OrgKindBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDateTime } from '@/utils/formatters/time';
 
@@ -145,7 +146,10 @@ function GeoBlock({ ev, isPrivate }: { ev: HostIdentityEvidence; isPrivate: bool
         {ev.org && (
           <>
             <dt className="col-span-4 text-muted-foreground font-normal">Organisation</dt>
-            <dd className="col-span-8 mb-1">{ev.org}</dd>
+            <dd className="col-span-8 mb-1">
+              {ev.org}
+              <OrgKindBadge kind={ev.orgKind} id={`host-org-kind-${ev.ip}`} className="ml-2" />
+            </dd>
           </>
         )}
       </dl>

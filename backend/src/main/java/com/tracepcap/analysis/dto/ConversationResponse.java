@@ -24,6 +24,11 @@ public class ConversationResponse {
     private String countryCode;
     private String asn;
     private String org;
+    /**
+     * What kind of org owns the address (#295): VPN, CDN, HOSTING, ISP, EDUCATION or GOVERNMENT,
+     * read from its name by {@code OrgKind}; null when the name doesn't say.
+     */
+    private String orgKind;
     private String geoSource;
   }
 

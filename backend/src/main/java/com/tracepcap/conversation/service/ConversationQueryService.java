@@ -555,6 +555,7 @@ public class ConversationQueryService {
         .countryCode(result.countryCode())
         .asn(result.asn())
         .org(result.org())
+        .orgKind(com.tracepcap.common.net.OrgKind.label(result.org()))
         .geoSource(result.geoSource())
         .build();
   }

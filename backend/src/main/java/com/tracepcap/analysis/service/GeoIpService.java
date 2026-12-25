@@ -52,6 +52,10 @@ public class GeoIpService {
   @Value("${tracepcap.geo.mmdb-path:}")
   private String mmdbPathOverride;
 
+  /** A DB-IP ASN Lite MMDB to read instead of the bundled one (owner of an address, offline). */
+  @Value("${tracepcap.geo.asn-mmdb-path:}")
+  private String asnMmdbPathOverride;
+
   /**
    * When true, all outbound egress (the connectivity probe and ipinfo.io lookups) is suppressed
    * and geo is resolved exclusively from the bundled MMDB. For strict air-gapped or
@@ -64,6 +68,9 @@ public class GeoIpService {
   private final ObjectMapper objectMapper;
 
   private DatabaseReader dbReader;
+
+  /** DB-IP ASN Lite: who owns an address (ASN and org) with no outbound call; null if absent. */
+  private DatabaseReader asnReader;
 
   /** How long before a cached entry is considered stale and re-looked up. */
   private static final int CACHE_TTL_DAYS = 30;
@@ -106,12 +113,18 @@ public class GeoIpService {
     } else {
       log.info("GeoIP MMDB loaded successfully (offline fallback ready)");
     }
+    this.asnReader = tryOpen(asnMmdbPathOverride, "dbip-asn-lite.mmdb");
+    if (asnReader == null) {
+      log.info("No ASN MMDB found — offline lookups give no ASN/org. "
+          + "Bundle a DB-IP ASN Lite MMDB at /app/geoip/dbip-asn-lite.mmdb.");
+    }
   }
 
   @PreDestroy
   void close() {
-    if (dbReader != null) {
-      try { dbReader.close(); } catch (Exception e) {
+    for (DatabaseReader r : new DatabaseReader[] {dbReader, asnReader}) {
+      if (r == null) continue;
+      try { r.close(); } catch (Exception e) {
         log.warn("Failed to close GeoIP MMDB reader: {}", e.getMessage());
       }
     }
@@ -297,12 +310,31 @@ public class GeoIpService {
       Double lat         = resp.getLocation() != null ? resp.getLocation().getLatitude() : null;
       Double lon         = resp.getLocation() != null ? resp.getLocation().getLongitude() : null;
 
-      return new GeoResult(country, countryCode, null, null, region, city, lat, lon, "mmdb");
+      String[] owner = ownerFromMmdb(addr);
+      return new GeoResult(country, countryCode, owner[0], owner[1], region, city, lat, lon, "mmdb");
     } catch (com.maxmind.geoip2.exception.AddressNotFoundException e) {
       return new GeoResult(null, null, null, null, null, null, null, null, "mmdb");
     } catch (Exception e) {
       log.warn("MMDB lookup failed for {}: {}", ip, e.getMessage());
       return null;
+    }
+  }
+
+  /** {ASN ("AS16509"), org} from the ASN MMDB; both null when it is absent or has no entry. */
+  private String[] ownerFromMmdb(InetAddress addr) {
+    if (asnReader == null) return new String[2];
+    try {
+      com.maxmind.geoip2.model.AsnResponse a = asnReader.asn(addr);
+      Long number = a.getAutonomousSystemNumber();
+      String org = a.getAutonomousSystemOrganization();
+      return new String[] {
+        number != null ? "AS" + number : null, org != null && !org.isBlank() ? org : null
+      };
+    } catch (com.maxmind.geoip2.exception.AddressNotFoundException e) {
+      return new String[2];
+    } catch (Exception e) {
+      log.debug("ASN MMDB lookup failed for {}: {}", addr, e.getMessage());
+      return new String[2];
     }
   }
 
@@ -394,6 +426,17 @@ public class GeoIpService {
       log.debug("Classpath MMDB load failed: {}", e.getMessage());
     }
     return null;
+  }
+
+  /** An MMDB from the override path, else the image's /app/geoip/{name}; null if neither. */
+  private DatabaseReader tryOpen(String override, String name) {
+    if (override != null && !override.isBlank()) {
+      File f = new File(override);
+      if (f.exists()) return openFile(f);
+      log.warn("GeoIP MMDB override {} not found", override);
+    }
+    File bundled = new File("/app/geoip/" + name);
+    return bundled.exists() ? openFile(bundled) : null;
   }
 
   private DatabaseReader openFile(File f) {

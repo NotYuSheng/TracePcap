@@ -175,6 +175,22 @@ RULES.append({
     "dirs": ["backend/src/main/java"],
 })
 
+RULES.append({
+    "name": "a provider brand list (VPN, CDN, hosting, ISP)",
+    "why": "\"is this a CDN\" had a private brand list in the data-transfer question; a second copy"
+    " would drift from it and disagree about which destinations are ordinary (#295)",
+    "owner": "backend common/net/OrgKind (classify, isCdn)",
+    # Brands only a provider list would spell out as a string literal.
+    "pattern": re.compile(
+        r"""["'](?:cloudfront|edgecast|limelight|digitalocean|hetzner|leaseweb|nordvpn|mullvad"""
+        r"""|expressvpn|surfshark)["']""",
+        re.IGNORECASE,
+    ),
+    "owners": {"backend/src/main/java/com/tracepcap/common/net/OrgKind.java"},
+    "exempt": set(),
+    "dirs": ["backend/src/main/java"],
+})
+
 SCAN_DIRS = ["backend/src/main/java", "frontend/src"]
 SCAN_SUFFIXES = {".java", ".ts", ".tsx"}
 

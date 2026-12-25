@@ -581,9 +581,9 @@ columns and the geo-based scanning signals for no egress benefit. See
      - ``true``
      - ``true`` (every stack) resolves from the bundled DB-IP Lite MMDB only
        (``geo_source = mmdb``), with no ``ipinfo.io`` connectivity probe and no
-       lookups. ``false`` opts in to ipinfo.io when reachable, which adds ASN and
-       organisation; the MMDB doesn't have them, so those fields stay empty by
-       default.
+       lookups. ASN and organisation come from the bundled DB-IP ASN Lite MMDB
+       (see ``GEO_ASN_MMDB_PATH``). ``false`` opts in to ipinfo.io when
+       reachable.
    * - ``GEO_MMDB_PATH``
      - *(bundled)*
      - Override the location of the offline MMDB. Empty (the default) uses the
@@ -597,6 +597,14 @@ columns and the geo-based scanning signals for no egress benefit. See
        back: it logs ``Failed to open GeoIP MMDB`` and leaves the deployment
        with no offline database at all. Check the startup log for
        ``GeoIP MMDB loaded successfully`` after pointing this at your own file.
+   * - ``GEO_ASN_MMDB_PATH``
+     - *(bundled)*
+     - Override the location of the offline ASN database, which says who owns
+       an address (its ASN and organisation) and so what kind of organisation it
+       is (VPN, cloud/CDN, hosting, ISP, education, government). Empty (the
+       default) uses DB-IP ASN Lite, bundled at ``/app/geoip/dbip-asn-lite.mmdb``.
+       Any GeoLite2-ASN-compatible MMDB works. Without one, offline lookups
+       carry no ASN or organisation.
 
 Results are cached in ``ip_geo_cache`` with the source that produced them, and
 re-looked up after 30 days. Switching a deployment offline therefore does not

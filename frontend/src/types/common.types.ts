@@ -45,6 +45,8 @@ export interface ConversationGeoInfo {
   countryCode: string;
   asn?: string;
   org?: string;
+  /** What kind of org owns the address (#295); absent when its name doesn't say. */
+  orgKind?: string;
   geoSource?: string;
 }
 
@@ -652,6 +654,8 @@ export interface HostIdentityEvidence {
   countryCode?: string | null;
   asn?: string | null;
   org?: string | null;
+  /** What kind of org owns the address (#295); null when its name doesn't say. */
+  orgKind?: string | null;
   geoSource?: string | null;
 }
 
