@@ -17,6 +17,13 @@ What Each Row Shows
   is a virtual machine's, a container's, or private (below).
 - **Addresses it used:** each address with the snapshots it used it in, for
   example ``10.0.0.50 snapshots 1–3`` then ``10.0.0.73 snapshot 4``.
+  Opened, each address also says how the device was seen holding it,
+  strongest first: **DHCP lease** (a DHCP server gave the address to its MAC),
+  **ARP / ND claim** (the device announced the address as its own, in ARP or
+  IPv6 neighbour discovery) or **traffic
+  only** (frames from the address carried the MAC and nothing else ties them;
+  a router's MAC does this for every host beyond it). The Monitor
+  investigation's *Devices* lookup gives the same.
 - **Seen in:** one square per snapshot, filled where the device was seen.
 - **Label:** your confirmed role label on it, from the latest snapshot that has
   one. Labels follow a device's MAC into later snapshots

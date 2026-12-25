@@ -67,6 +67,12 @@ public class NetworkDeviceDto {
     String ip;
     int firstSnapshot;
     int lastSnapshot;
+    /**
+     * How the device was seen holding it (#1681), strongest first: {@code dhcp} (a DHCP server
+     * leased it to this MAC), {@code arp} (the device claimed it in ARP, or IPv6 neighbour discovery), {@code traffic} (only
+     * frames from the address carried this MAC, which a router's MAC does for hosts beyond it).
+     */
+    java.util.List<String> seenBy;
   }
 
   /**

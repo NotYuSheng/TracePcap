@@ -15,7 +15,8 @@ export interface NetworkDevice {
   vendor?: string | null;
   macKind: 'HARDWARE' | 'PRIVATE' | 'VIRTUAL_MACHINE' | 'CONTAINER';
   label?: string | null;
-  addresses: { ip: string; firstSnapshot: number; lastSnapshot: number }[];
+  /** seenBy (#1681): how it was seen holding the address, strongest first: dhcp, arp, traffic. */
+  addresses: { ip: string; firstSnapshot: number; lastSnapshot: number; seenBy?: string[] | null }[];
   /** Every name it was seen under, oldest first (#648); its current one is `name`. */
   hostnames?: { name: string; source?: string | null; firstSnapshot: number; lastSnapshot: number }[];
   seenInFileIds: string[];

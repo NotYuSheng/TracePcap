@@ -196,8 +196,10 @@ public class NetworkTools {
     public LlmToolSpec spec() {
       return new LlmToolSpec(name(),
           "The network's devices across its snapshots, one per MAC (rotated private MACs an"
-              + " analyst linked count as one): name, type, vendor, label, each address it used and"
-              + " in which snapshots, and irregularities (virtual-machine or container MAC, a MAC"
+              + " analyst linked count as one): name, type, vendor, label, each address it used, in which"
+              + " snapshots and how it was seen holding it (dhcp: a server leased it; arp: the device"
+              + " claimed it in ARP or IPv6 neighbour discovery; traffic: only frames carried the MAC, which a router's does for hosts"
+              + " beyond it), and irregularities (virtual-machine or container MAC, a MAC"
               + " seen as two machines, a private MAC).",
           LlmToolSpec.schema()
               .property("query", "string", "Part of a name, address, MAC or vendor.")
@@ -222,7 +224,9 @@ public class NetworkTools {
         if (d.getAddresses() != null) {
           for (var a : d.getAddresses()) {
             // Already numbered from 1 by NetworkDeviceService, as change_events and in_snapshot are.
-            addrs.add(a.getIp() + " (snapshots " + a.getFirstSnapshot() + "–" + a.getLastSnapshot() + ")");
+            // How it was seen holding it (#1681): a DHCP lease beats an ARP claim beats traffic alone.
+            String how = a.getSeenBy() == null || a.getSeenBy().isEmpty() ? "" : "; seen by " + String.join(", ", a.getSeenBy());
+            addrs.add(a.getIp() + " (snapshots " + a.getFirstSnapshot() + "–" + a.getLastSnapshot() + how + ")");
           }
         }
         r.put("addresses", addrs);
