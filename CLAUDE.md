@@ -110,6 +110,16 @@ All REST endpoints follow these rules. Match them when adding or changing endpoi
   - **Every LLM action in the app runs this way** (story, insights, snapshot insights, role and subnet-label suggestions, the tracer's packet explanations). Do the cheap checks before queueing (a subnet with no members fails at once with 422, not after waiting its turn), and answer what needs no model time at once with `AiJobService.finished(…)` (cached explanations) rather than queueing it. The legacy synchronous endpoints (`POST /stories`, `POST /monitor/networks/{id}/insights` and `…/snapshots/{snapshotId}/insights`, `POST /node-roles/suggest` and `/suggest-preview`, `POST /subnets/{id}/suggest-label`, `POST /tracer/{conversationId}/explanations`, `POST /filter/{fileId}/generate`) stay for API clients only; the app doesn't call them, and new code mustn't.
 - **OpenAPI**: every controller has a `@Tag`, every method an `@Operation`. Swagger UI at `/swagger-ui/index.html` (disabled in prod).
 
+## Scope
+
+TracePcap analyses **packet captures**: tshark, nDPI and Suricata read packets, and every derived
+fact rests on them. It doesn't ingest flow records (NetFlow/IPFIX/sFlow), Zeek logs or other logs
+as a source (decided 2026-12, closing #428/#425). Deeper correlation with other logs happens
+outside TracePcap, from what it **exports** (STIX, Zeek Intel, block lists, the report; SIEM
+events if #1697 is built). Context from elsewhere comes in by hand: role labels, notes, identity
+overrides, evidence, Monitor's external events. Measure a new input against this before building
+it: a feature that needs data other than a capture belongs in an export, or is out of scope.
+
 ## Offline Requirement
 
 This app must function fully offline (no external API calls at runtime). Keep this in mind for any new features:

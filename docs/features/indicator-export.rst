@@ -4,7 +4,8 @@ Indicator Export
 A capture's indicators of compromise, exported as files you can feed to MISP, OpenCTI or a
 firewall's block list, offline. Open a capture's **Capture** tab and choose **Export
 indicators**: a side drawer lists them, with **STIX 2.1 bundle**, **CSV** and **JSON**
-downloads at the bottom (downloading needs the *Download report* permission).
+downloads at the bottom, and a **For sensors** menu with a Zeek Intel file and plain block
+lists (downloading needs the *Download report* permission).
 
 What is exported
 ----------------
@@ -65,6 +66,35 @@ list should strip a leading ``'``.
 
 **JSON** (``tracepcap-indicators-<fileId>.json``): the same list as the API returns.
 
+For sensors
+-----------
+
+These hold only the **malicious** indicators: confidence 50 or more, the line the STIX bundle
+uses for *malicious-activity*. A suspected C2 (40), and the server names and TLS fingerprints
+seen with a C2, are context to look into, not something to alert or block on.
+
+**Zeek Intel file** (``tracepcap-zeek-intel-<fileId>.dat``), for a Zeek sensor's Intel
+framework: addresses (``Intel::ADDR``), domains (``Intel::DOMAIN``), URLs (``Intel::URL``,
+without the scheme, as Zeek matches them) and file hashes (``Intel::FILE_HASH``). It's
+tab-separated, with only the base meta fields (``meta.source`` names the capture, ``meta.desc``
+gives the confidence, malware and sources), so it loads with no extra scripts:
+
+.. code-block:: zeek
+
+   @load frameworks/intel/seen
+   redef Intel::read_files += { "/opt/zeek/intel/tracepcap-zeek-intel.dat" };
+
+Matches appear in ``intel.log``. A file hash matches only if the sensor computes SHA-256
+(``@load frameworks/files/hash-all-files`` with SHA-256 enabled). Zeek has no type for JA3,
+JA4 or HASSH, so they're left out.
+
+**Block lists**, one value per line, nothing else:
+
+- ``tracepcap-blocklist-addresses-<fileId>.txt``: the malicious IPv4 and IPv6 addresses, for
+  a firewall's address list.
+- ``tracepcap-blocklist-domains-<fileId>.txt``: the malicious domains, for a DNS filter or
+  proxy. Server names seen on a C2's address stay out, since a CDN address hosts other sites.
+
 API
 ---
 
@@ -72,3 +102,6 @@ API
 - ``GET /api/v1/files/{fileId}/indicators/json``: the JSON file.
 - ``GET /api/v1/files/{fileId}/indicators/csv``: the CSV file.
 - ``GET /api/v1/files/{fileId}/indicators/stix-bundle``: the STIX 2.1 bundle.
+- ``GET /api/v1/files/{fileId}/indicators/zeek-intel``: the Zeek Intel file.
+- ``GET /api/v1/files/{fileId}/indicators/blocklist/addresses`` and ``…/blocklist/domains``:
+  the block lists.

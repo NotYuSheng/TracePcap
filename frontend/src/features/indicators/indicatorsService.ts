@@ -26,22 +26,41 @@ export const TYPE_LABEL: Record<Indicator['type'], string> = {
   HASSH: 'HASSH',
 };
 
-export type IndicatorFormat = 'stix' | 'csv' | 'json';
+export type IndicatorFormat =
+  | 'stix'
+  | 'csv'
+  | 'json'
+  | 'zeek-intel'
+  | 'blocklist-addresses'
+  | 'blocklist-domains';
+
+/** Where each format comes from, and the file it saves as. */
+const FILES: Record<IndicatorFormat, (fileId: string) => { url: string; name: string }> = {
+  stix: id => ({ url: API_ENDPOINTS.INDICATORS_STIX(id), name: `tracepcap-stix-${id}.json` }),
+  csv: id => ({ url: API_ENDPOINTS.INDICATORS_CSV(id), name: `tracepcap-indicators-${id}.csv` }),
+  json: id => ({ url: API_ENDPOINTS.INDICATORS_JSON(id), name: `tracepcap-indicators-${id}.json` }),
+  'zeek-intel': id => ({
+    url: API_ENDPOINTS.INDICATORS_ZEEK_INTEL(id),
+    name: `tracepcap-zeek-intel-${id}.dat`,
+  }),
+  'blocklist-addresses': id => ({
+    url: API_ENDPOINTS.INDICATORS_BLOCKLIST(id, 'addresses'),
+    name: `tracepcap-blocklist-addresses-${id}.txt`,
+  }),
+  'blocklist-domains': id => ({
+    url: API_ENDPOINTS.INDICATORS_BLOCKLIST(id, 'domains'),
+    name: `tracepcap-blocklist-domains-${id}.txt`,
+  }),
+};
 
 export const indicatorsService = {
-  list: async (fileId: string) => (await apiClient.get<Indicator[]>(API_ENDPOINTS.INDICATORS(fileId))).data,
+  list: async (fileId: string) =>
+    (await apiClient.get<Indicator[]>(API_ENDPOINTS.INDICATORS(fileId))).data,
 
-  /** Downloads them as a STIX 2.1 bundle, CSV, or the JSON list. */
+  /** Downloads them as a STIX 2.1 bundle, CSV, the JSON list, or a file for a sensor. */
   download: async (fileId: string, format: IndicatorFormat) => {
-    const url =
-      format === 'stix' ? API_ENDPOINTS.INDICATORS_STIX(fileId)
-      : format === 'csv' ? API_ENDPOINTS.INDICATORS_CSV(fileId)
-      : API_ENDPOINTS.INDICATORS_JSON(fileId);
+    const { url, name } = FILES[format](fileId);
     const response = await apiClient.get(url, { responseType: 'blob' });
-    const name =
-      format === 'stix' ? `tracepcap-stix-${fileId}.json`
-      : format === 'csv' ? `tracepcap-indicators-${fileId}.csv`
-      : `tracepcap-indicators-${fileId}.json`;
     saveBlob(response.data as Blob, name);
   },
 };

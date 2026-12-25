@@ -1707,6 +1707,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/indicators/blocklist/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a plain block list of the capture's malicious addresses or domains
+         * @description One value per line, confidence 50 or more: 'addresses' for a firewall, 'domains' for a DNS filter. Server names seen on a C2's address stay out, since a CDN hosts other sites.
+         */
+        get: operations["blockList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/indicators/csv": {
         parameters: {
             query?: never;
@@ -1753,6 +1773,26 @@ export interface paths {
          * @description An indicator and a sighting per indicator, the malware families and ATT&CK techniques as malware and attack-patterns, and 'indicates' relationships, for MISP or OpenCTI. Ids are derived from the content, so a re-export updates rather than duplicates.
          */
         get: operations["stix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/zeek-intel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's indicators as a Zeek Intel file
+         * @description For a Zeek sensor's Intel framework: the malicious addresses, domains, URLs and file hashes (confidence 50 or more), tab-separated with the base meta fields. Load it with Intel::read_files; file hashes match only if the sensor computes SHA-256.
+         */
+        get: operations["zeekIntel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10165,6 +10205,29 @@ export interface operations {
             };
         };
     };
+    blockList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     csv: {
         parameters: {
             query?: never;
@@ -10229,6 +10292,28 @@ export interface operations {
                     "*/*": {
                         [key: string]: Record<string, never>;
                     };
+                };
+            };
+        };
+    };
+    zeekIntel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

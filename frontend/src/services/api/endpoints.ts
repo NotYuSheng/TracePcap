@@ -106,6 +106,10 @@ export const API_ENDPOINTS = {
   INDICATORS_CSV: (fileId: string) => `/files/${fileId}/indicators/csv`,
   INDICATORS_JSON: (fileId: string) => `/files/${fileId}/indicators/json`,
   INDICATORS_STIX: (fileId: string) => `/files/${fileId}/indicators/stix-bundle`,
+  /** For sensors (#1698): a Zeek Intel file, and plain block lists of addresses or domains. */
+  INDICATORS_ZEEK_INTEL: (fileId: string) => `/files/${fileId}/indicators/zeek-intel`,
+  INDICATORS_BLOCKLIST: (fileId: string, kind: 'addresses' | 'domains') =>
+    `/files/${fileId}/indicators/blocklist/${kind}`,
   /** One host's honeypot role, with no signal too, so an analyst can mark any host. */
   HONEYPOT_ROLE: (fileId: string, ip: string) => `/files/${fileId}/honeypots/${encodeURIComponent(ip)}`,
   HOST_IDENTITIES: (fileId: string) => `/files/${fileId}/host-identities`,

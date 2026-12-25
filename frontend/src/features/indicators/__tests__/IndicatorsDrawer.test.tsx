@@ -25,6 +25,21 @@ describe('IndicatorsDrawer (#1489)', () => {
     download.mockRestore();
   });
 
+  it('offers a Zeek Intel file and block lists for sensors (#1698)', async () => {
+    const download = vi.spyOn(indicatorsService, 'download').mockResolvedValue(undefined);
+    server.use(http.get('*/files/f1/indicators', () => HttpResponse.json([C2])));
+    render(<IndicatorsDrawer show onHide={() => {}} fileId="f1" canDownload />);
+    await screen.findByTestId('indicators-table');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'For sensors' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Zeek Intel file' }));
+    await waitFor(() => expect(download).toHaveBeenCalledWith('f1', 'zeek-intel'));
+    await user.click(screen.getByRole('button', { name: 'For sensors' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Block list: domains (DNS filter)' }));
+    await waitFor(() => expect(download).toHaveBeenCalledWith('f1', 'blocklist-domains'));
+    download.mockRestore();
+  });
+
   it('says when there are none, and offers no download', async () => {
     server.use(http.get('*/files/f1/indicators', () => HttpResponse.json([])));
     render(<IndicatorsDrawer show onHide={() => {}} fileId="f1" canDownload />);
