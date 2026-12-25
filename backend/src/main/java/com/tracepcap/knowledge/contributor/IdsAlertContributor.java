@@ -107,7 +107,9 @@ public class IdsAlertContributor implements KnowledgeContributor {
             new Finding(
                 IDS_ALERT,
                 alert,
-                Severity.CRITICAL,
+                // Suricata's own weight (#452): an informational rule ("curl User-Agent") isn't a
+                // CRITICAL finding the story must headline.
+                weightOf(alert),
                 Grade.INFERRED,
                 "suricata",
                 List.of(srcRef, dstRef),
@@ -232,5 +234,14 @@ public class IdsAlertContributor implements KnowledgeContributor {
       if (!NON_FAMILY_TOKENS.contains(family.toUpperCase(java.util.Locale.ROOT))) return family;
     }
     return null;
+  }
+
+  /** Suricata severity 1 is CRITICAL, 2 HIGH, 3 LOW; an alert that doesn't say stays CRITICAL. */
+  static Severity weightOf(String alert) {
+    return switch (com.tracepcap.analysis.spi.IdsAlertLookup.levelOf(alert)) {
+      case 2 -> Severity.HIGH;
+      case 3 -> Severity.LOW;
+      default -> Severity.CRITICAL;
+    };
   }
 }

@@ -228,4 +228,17 @@ class IdsAlertContributorTest {
                 List.of("ET DROP Spamhaus DROP Listed Traffic Inbound group 7 (sid:2400006 sev:2)")));
     assertThat(k.relationshipsWithPredicate("c2-of")).isEmpty();
   }
+
+  @org.junit.jupiter.api.Test
+  void anAlertsWeight_followsSuricatasSeverity() {
+    // #452: an informational rule isn't a CRITICAL finding the story must headline.
+    org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("ET MALWARE X (sid:1, sev:1)"))
+        .isEqualTo(com.tracepcap.knowledge.spi.Severity.CRITICAL);
+    org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("ET SCAN Y (sid:2, sev:2)"))
+        .isEqualTo(com.tracepcap.knowledge.spi.Severity.HIGH);
+    org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("ET POLICY curl (sid:3, sev:3)"))
+        .isEqualTo(com.tracepcap.knowledge.spi.Severity.LOW);
+    org.assertj.core.api.Assertions.assertThat(IdsAlertContributor.weightOf("no severity given"))
+        .isEqualTo(com.tracepcap.knowledge.spi.Severity.CRITICAL);
+  }
 }
