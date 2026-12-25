@@ -601,6 +601,7 @@ public class StoryService {
             - suggestedQuestions: exactly 3, specific to the actual findings, not generic.
             - Narrative: "summary" section first covering overall picture, then "detail" sections per major finding cluster, "conclusion" last with recommendations.
             - Write for a technical security analyst. Reference specific IPs, ports, counts, and ratios from the findings.
+            - Identify the victim host fully where the narrative first names it: its IP and, when the findings give them, its hostname, MAC address and signed-in user. An analyst needs them to find the machine.
             - The aggregates section provides full-dataset context — use it to frame the scale of findings.
             - If an "Alternatives considered and ruled out" block is given, add one "detail" section titled "Alternatives considered" before the conclusion: name each alternative and say why it was ruled out, as given. Never present one as a finding, and never add alternatives that aren't listed.
             - FORMAT each section's "content" as readable Markdown, never one long paragraph: keep paragraphs to 2-3 sentences, separate them with a blank line (\\n\\n), and use "- " bullet lists for enumerations or key facts (one item per line). You may bold a key term with **like this**. Do NOT use headings inside content.
