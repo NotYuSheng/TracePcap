@@ -192,10 +192,11 @@ appear or disappear:
 - **PROTOCOL_ADDED** (INFO) — a network protocol not seen before appears.
 - **APP_ADDED** (INFO or WARNING) — a new application appears; VPN-related
   app names are elevated to WARNING.
-- **VPN_DRIFT / CRITICAL** — a VPN risk fingerprint (e.g. ``VPN Protocol``)
-  appears in the new snapshot.
-- **VPN_DRIFT / WARNING** — a VPN risk fingerprint that was present is no
-  longer seen (device stopped using a VPN).
+- **VPN_DRIFT / CRITICAL** — a VPN appears in the new snapshot: an application
+  nDPI files under its VPN category (WireGuard, OpenVPN, IPsec, Tailscale…),
+  named on the event, or an nDPI risk that names a VPN.
+- **VPN_DRIFT / WARNING** — a VPN that was present is no longer seen (someone
+  stopped using it).
 
 Removed protocols and applications are surfaced as absent entities in the drift
 panels rather than as events.

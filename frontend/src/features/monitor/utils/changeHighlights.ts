@@ -14,7 +14,7 @@ export function labelForChange(changeType: string, oldValue: Record<string, unkn
     case 'ASN_CHANGE':     return 'New ISP';
     case 'PROTOCOL_ADDED': return 'New protocol';
     case 'APP_ADDED':      return 'New app';
-    case 'VPN_DRIFT':      return newValue?.['riskType'] ? 'VPN detected' : 'VPN stopped';
+    case 'VPN_DRIFT':      return newValue?.['vpn'] || newValue?.['riskType'] ? 'VPN detected' : 'VPN stopped';
     case 'SECURITY_ALERT_ADDED':   return 'Security alert';
     case 'SECURITY_ALERT_REMOVED': return 'Security alert cleared';
     case 'ATTACK_TECHNIQUE_NEW':   return 'New ATT&CK technique';

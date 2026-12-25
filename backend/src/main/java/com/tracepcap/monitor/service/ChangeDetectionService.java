@@ -659,7 +659,10 @@ public class ChangeDetectionService {
     // App drift
     for (String app : toApps) {
       if (!fromApps.contains(app)) {
-        boolean vpnRelated = app.toUpperCase().contains("VPN");
+        // appSet upper-cases names; the VPN set keeps nDPI's (#294).
+        boolean vpnRelated =
+            app.toUpperCase().contains("VPN")
+                || toVpn.stream().anyMatch(v -> v.equalsIgnoreCase(app));
         events.add(
             buildEvent(
                 toSnapshot.getNetwork().getId(),
@@ -705,7 +708,7 @@ public class ChangeDetectionService {
                 EntityType.APP,
                 risk,
                 null,
-                Map.of("riskType", risk),
+                Map.of("vpn", risk),
                 Severity.CRITICAL));
       }
     }
@@ -720,7 +723,7 @@ public class ChangeDetectionService {
                 ChangeType.VPN_DRIFT,
                 EntityType.APP,
                 risk,
-                Map.of("riskType", risk),
+                Map.of("vpn", risk),
                 null,
                 Severity.WARNING));
       }
@@ -961,11 +964,24 @@ public class ChangeDetectionService {
         .collect(Collectors.toSet());
   }
 
-  private Set<String> vpnSet(List<ConversationFacts> convs) {
-    return convs.stream()
-        .flatMap(c -> c.findings().flowRisks().stream())
-        .filter(r -> r != null && r.toUpperCase().contains("VPN"))
-        .collect(Collectors.toSet());
+  /**
+   * The VPNs a capture shows (#294): each application nDPI files under its VPN category
+   * (WireGuard, OpenVPN, IPsec, Tailscale…), by name. nDPI reports a VPN as an application, not a
+   * flow risk, so a flow-risk check alone never fired; a risk that names a VPN still counts.
+   */
+  static Set<String> vpnSet(List<ConversationFacts> convs) {
+    Set<String> out = new java.util.TreeSet<>();
+    for (ConversationFacts c : convs) {
+      var f = c.findings();
+      if (f == null) continue;
+      if (f.category() != null && "VPN".equalsIgnoreCase(f.category().trim())) {
+        out.add(f.appName() != null && !f.appName().isBlank() ? f.appName() : "VPN");
+      }
+      if (f.flowRisks() != null) {
+        for (String r : f.flowRisks()) if (r != null && r.toUpperCase().contains("VPN")) out.add(r);
+      }
+    }
+    return out;
   }
 
   /**
