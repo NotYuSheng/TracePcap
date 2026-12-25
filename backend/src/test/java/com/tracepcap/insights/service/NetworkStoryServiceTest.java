@@ -134,4 +134,39 @@ class NetworkStoryServiceTest {
     assertThatThrownBy(() -> service.checkRange(NET, new NetworkStoryRequest(UUID.randomUUID(), null, null, null)))
         .hasMessageContaining("isn't one of this network's");
   }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void aNearlyRightReply_isNormalised_andOneThatIsntAStoryFails() throws Exception {
+    ObjectMapper m = new ObjectMapper();
+    String out = NetworkStoryService.normalise("""
+        {"headline": "h",
+         "narrative": [{"content": "no title", "type": "weird"}, "not an object"],
+         "timeline": [{"timestamp": "2024-02-19T09:00:00", "title": "memo"}],
+         "highlights": "not a list",
+         "correlations": [{"externalEvent": "memo", "networkChange": "gw", "explanation": "x", "extra": 1}],
+         "suggestedQuestions": ["q1", 2]}
+        """, m);
+    var story = m.readValue(out, java.util.Map.class);
+    var narrative = (java.util.List<java.util.Map<String, Object>>) story.get("narrative");
+    assertThat(narrative).singleElement().satisfies(n -> {
+      assertThat(n).containsEntry("title", "").containsEntry("type", "detail");
+    });
+    var timeline = (java.util.List<java.util.Map<String, Object>>) story.get("timeline");
+    assertThat(timeline.get(0).get("timestamp")).isInstanceOf(Number.class);
+    assertThat((java.util.List<?>) story.get("highlights")).isEmpty();
+    assertThat((java.util.List<Object>) story.get("suggestedQuestions")).containsExactly("q1");
+    assertThat(((java.util.List<java.util.Map<String, Object>>) story.get("correlations")).get(0)).doesNotContainKey("extra");
+
+    assertThatThrownBy(() -> NetworkStoryService.normalise("[1, 2]", m)).hasMessageContaining("wasn't a story");
+    assertThatThrownBy(() -> NetworkStoryService.normalise("{\"narrative\": []}", m)).hasMessageContaining("no story in it");
+  }
+
+  @Test
+  void eachRange_isItsOwnJob() {
+    given();
+    assertThat(service.checkRange(NET, new NetworkStoryRequest(caps.get(1).getId(), null, null, null)))
+        .isEqualTo(caps.get(1).getId() + ":" + caps.get(2).getId());
+    assertThat(service.checkRange(NET, null)).isEqualTo(caps.get(0).getId() + ":" + caps.get(2).getId());
+  }
 }

@@ -25,14 +25,22 @@ import { AUDIENCE_OPTIONS, FOCUS_OPTIONS, labelOf, rangeLabel } from './storyTex
 /** The stored story as the Analysis briefing reads it: no capture of its own, no ATT&CK block. */
 function asStory(s: NetworkStory): Story {
   const c = s.story ?? {};
+  // The backend normalises the model's reply; this keeps a story stored before it from crashing.
+  const list = <T,>(v: unknown): T[] =>
+    Array.isArray(v) ? (v.filter(x => x && typeof x === 'object') as T[]) : [];
   return {
     ...c,
     id: s.id,
     fileId: '',
     generatedAt: new Date(s.generatedAt).getTime(),
-    narrative: c.narrative ?? [],
-    highlights: c.highlights ?? [],
-    timeline: c.timeline ?? [],
+    narrative: list<Story['narrative'][number]>(c.narrative).map(n => ({
+      ...n,
+      title: n.title ?? '',
+    })),
+    highlights: list<Story['highlights'][number]>(c.highlights),
+    timeline: list<Story['timeline'][number]>(c.timeline).filter(
+      e => e.timestamp == null || typeof e.timestamp === 'number'
+    ),
   } as Story;
 }
 
@@ -46,12 +54,15 @@ export function NetworkStoryTab({
   networkId,
   ordered,
   initial,
+  onWritten,
 }: {
   networkId: string;
   /** The network's captures, oldest first. */
   ordered: NetworkSnapshot[];
   /** A range to open on (from a capture's "Story of this capture"), as capture ids. */
   initial?: { from?: string | null; to?: string | null };
+  /** Called when a story is written, so Overview's summary shows it. */
+  onWritten?: (story: NetworkStory) => void;
 }) {
   const last = Math.max(0, ordered.length - 1);
   const indexOf = (id?: string | null, fallback = 0) => {
@@ -86,14 +97,22 @@ export function NetworkStoryTab({
     };
   }, [networkId, fromId, toId, key]);
 
-  // Written in the background (minutes on a local model): the tab follows the job.
-  const job = useAiJob<NetworkStory>('NETWORK_STORY', networkId, {
-    onDone: story => {
-      if (story && `${story.fromSnapshotId}|${story.toSnapshotId}` === key)
-        setLoaded({ key, story });
+  // Written in the background (minutes on a local model). Each range is its own job (its key is
+  // "first:last" capture ids), so the tab follows the one for the range it shows, and another
+  // range can be written meanwhile.
+  const job = useAiJob<NetworkStory>(
+    'NETWORK_STORY',
+    networkId,
+    {
+      onDone: story => {
+        if (!story) return;
+        if (`${story.fromSnapshotId}|${story.toSnapshotId}` === key) setLoaded({ key, story });
+        onWritten?.(story);
+      },
+      onFailed: j => setError(j.error?.message ?? "The story couldn't be written."),
     },
-    onFailed: j => setError(j.error?.message ?? "The story couldn't be written."),
-  });
+    fromId && toId ? `${fromId}:${toId}` : null
+  );
   const generate = async () => {
     setError(null);
     try {

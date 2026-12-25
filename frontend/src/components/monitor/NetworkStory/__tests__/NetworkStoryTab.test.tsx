@@ -86,4 +86,19 @@ describe('NetworkStoryTab', () => {
     // No chat on a network yet: the briefing has no "Ask" buttons.
     expect(screen.queryByText(/Ask about this section/)).not.toBeInTheDocument();
   });
+
+  it('survives a story stored with a malformed reply (sections without titles, odd timeline)', async () => {
+    latest.mockResolvedValue({
+      id: 'st', networkId: 'n', fromSnapshotId: 's1', toSnapshotId: 's3', fromNumber: 1, toNumber: 3,
+      snapshotCount: 3, generatedAt: '2026-12-25T09:00:00Z', status: 'COMPLETED',
+      story: {
+        headline: 'Still readable',
+        narrative: [{ content: 'no title', type: 'summary' }, 'junk'],
+        highlights: 'not a list',
+        timeline: [{ timestamp: '2024-02-19', title: 'string time' }],
+      },
+    } as never);
+    render(<MemoryRouter><NetworkStoryTab networkId="n" ordered={ordered} /></MemoryRouter>);
+    expect(await screen.findByText('Still readable')).toBeInTheDocument();
+  });
 });

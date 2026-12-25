@@ -20,7 +20,8 @@ export function StorySummaryCard({
   onOpen: () => void;
 }) {
   const done = story?.status === 'COMPLETED' ? story : null;
-  const summary = done?.story?.narrative?.find(s => s.type === 'summary');
+  const narrative = Array.isArray(done?.story?.narrative) ? done.story.narrative : [];
+  const summary = narrative.find(s => s && s.type === 'summary');
   const whole = done && done.fromNumber === 1 && done.toNumber === captures;
   return (
     <Card data-testid="story-summary-card">

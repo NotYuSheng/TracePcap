@@ -463,6 +463,7 @@ export const NetworkDetailPage = () => {
                 networkId={networkId}
                 ordered={ordered}
                 initial={{ from: params.get('from'), to: params.get('to') }}
+                onWritten={() => reload(false)}
               />
             )}
             {section === 'artifacts' && networkId && (

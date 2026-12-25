@@ -89,8 +89,17 @@ public class NetworkStoryService {
    * range that runs backwards, and for a network with no captures.
    */
   @Transactional(readOnly = true)
-  public void checkRange(UUID networkId, NetworkStoryRequest req) {
-    resolve(networkId, req);
+  public String checkRange(UUID networkId, NetworkStoryRequest req) {
+    Range r = resolve(networkId, req);
+    return rangeKey(r.all().get(r.from()).getId(), r.all().get(r.to()).getId());
+  }
+
+  /**
+   * The range as its AI job's subject key, "first:last" capture ids: each range is its own job, so
+   * one range's story can be written while another's waits, and the page follows the one it shows.
+   */
+  public static String rangeKey(UUID from, UUID to) {
+    return from + ":" + to;
   }
 
   /** The latest story over exactly this range, or the network's latest when neither end is given. */
@@ -158,8 +167,8 @@ public class NetworkStoryService {
     NetworkStoryEntity entity;
     try {
       String raw = llm.generateCompletion(systemPrompt(audience, focus, scope), userPrompt);
-      entity = saved.status("COMPLETED")
-          .content(NetworkInsightService.withAgent(NetworkInsightService.extractJson(raw), agent)).build();
+      String content = normalise(NetworkInsightService.extractJson(raw), json);
+      entity = saved.status("COMPLETED").content(NetworkInsightService.withAgent(content, agent)).build();
     } catch (Exception e) {
       log.error("The story of network {} failed: {}", networkId, e.getMessage());
       entity = saved.status("FAILED").errorMessage(e.getMessage()).build();
@@ -245,6 +254,75 @@ public class NetworkStoryService {
         .focus(e.getFocus())
         .story(story)
         .build();
+  }
+
+  /**
+   * The model's reply in the shape the Story tab reads, so a reply that's nearly right still renders
+   * and one that isn't a story fails here, not in the page: lists stay lists of objects, a section
+   * has a title, content and type, an event's time becomes epoch milliseconds (as the Analysis
+   * story's), correlations and questions keep only their text.
+   */
+  static String normalise(String reply, ObjectMapper json) throws Exception {
+    Map<String, Object> in;
+    try {
+      in = json.readValue(reply, new TypeReference<>() {});
+    } catch (Exception e) {
+      throw new IllegalStateException("The model's reply wasn't a story (not a JSON object).");
+    }
+    Map<String, Object> out = new java.util.LinkedHashMap<>();
+    if (in.get("headline") instanceof String h && !h.isBlank()) out.put("headline", h);
+    java.util.List<Map<String, Object>> narrative = new java.util.ArrayList<>();
+    for (Map<String, Object> s : objects(in.get("narrative"))) {
+      Map<String, Object> n = new java.util.LinkedHashMap<>(s);
+      n.put("title", text(s.get("title")));
+      n.put("content", text(s.get("content")));
+      String type = text(s.get("type"));
+      n.put("type", java.util.Set.of("summary", "detail", "anomaly", "conclusion").contains(type) ? type : "detail");
+      if (!(s.get("keyFacts") instanceof java.util.List)) n.remove("keyFacts");
+      if (!(s.get("relatedData") instanceof Map)) n.remove("relatedData");
+      narrative.add(n);
+    }
+    out.put("narrative", narrative);
+    java.util.List<Map<String, Object>> highlights = new java.util.ArrayList<>();
+    for (Map<String, Object> h : objects(in.get("highlights"))) {
+      Map<String, Object> n = new java.util.LinkedHashMap<>(h);
+      n.put("title", text(h.get("title")));
+      n.put("description", text(h.get("description")));
+      n.put("timestamp", com.tracepcap.story.service.StoryService.eventTime(h.get("timestamp")));
+      highlights.add(n);
+    }
+    out.put("highlights", highlights);
+    java.util.List<Map<String, Object>> timeline = new java.util.ArrayList<>();
+    for (Map<String, Object> t : objects(in.get("timeline"))) {
+      Map<String, Object> n = new java.util.LinkedHashMap<>(t);
+      n.put("title", text(t.get("title")));
+      n.put("description", text(t.get("description")));
+      n.put("timestamp", com.tracepcap.story.service.StoryService.eventTime(t.get("timestamp")));
+      timeline.add(n);
+    }
+    out.put("timeline", timeline);
+    java.util.List<Map<String, Object>> correlations = new java.util.ArrayList<>();
+    for (Map<String, Object> c : objects(in.get("correlations"))) {
+      correlations.add(Map.of("externalEvent", text(c.get("externalEvent")),
+          "networkChange", text(c.get("networkChange")), "explanation", text(c.get("explanation"))));
+    }
+    out.put("correlations", correlations);
+    out.put("suggestedQuestions", in.get("suggestedQuestions") instanceof java.util.List<?> q
+        ? q.stream().filter(String.class::isInstance).toList() : java.util.List.of());
+    if (narrative.isEmpty() && !out.containsKey("headline")) {
+      throw new IllegalStateException("The model's reply had no story in it (no headline, no parts).");
+    }
+    return json.writeValueAsString(out);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static java.util.List<Map<String, Object>> objects(Object v) {
+    if (!(v instanceof java.util.List<?> list)) return java.util.List.of();
+    return list.stream().filter(Map.class::isInstance).map(m -> (Map<String, Object>) m).toList();
+  }
+
+  private static String text(Object v) {
+    return v == null ? "" : v.toString();
   }
 
   /**
