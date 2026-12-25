@@ -63,11 +63,12 @@ class IpGeoInfoRepositoryImpl implements IpGeoInfoRepositoryCustom {
   }
 
   @Override
-  public List<String> findOfflineWithoutOwner(String afterIp, int limit) {
+  public List<String> findOfflineWithoutOwner(
+      String afterIp, java.time.LocalDateTime cachedBefore, int limit) {
     return jdbc.queryForList(
         "SELECT ip FROM ip_geo_cache WHERE geo_source = 'mmdb' AND asn IS NULL"
-            + " AND country_code IS NOT NULL AND ip > ? ORDER BY ip LIMIT ?",
-        String.class, afterIp == null ? "" : afterIp, limit);
+            + " AND looked_up_at < ? AND ip > ? ORDER BY ip LIMIT ?",
+        String.class, Timestamp.valueOf(cachedBefore), afterIp == null ? "" : afterIp, limit);
   }
 
   @Override

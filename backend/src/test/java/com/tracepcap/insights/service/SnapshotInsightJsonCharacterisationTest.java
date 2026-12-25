@@ -161,4 +161,11 @@ class SnapshotInsightJsonCharacterisationTest {
     assertThat(ChangeEventText.change(Map.of("ip", "1.1.1.1"), null)).isEqualTo(" (was: ip=1.1.1.1)");
     assertThat(ChangeEventText.change(null, Map.of("org", ""))).isEmpty();
   }
+
+  @Test
+  void aLongValue_isClipped_soOneEventCantFloodThePrompt() {
+    String label = "x".repeat(500);
+    String text = ChangeEventText.value(Map.of("label", label));
+    assertThat(text).hasSize("label=".length() + ChangeEventText.MAX_VALUE).endsWith("…");
+  }
 }

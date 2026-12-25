@@ -26,12 +26,23 @@ final class ReportNames {
   private final List<NetworkSegmentsResponse.Segment> segments;
   private final Set<String> gateways = new HashSet<>();
   private final Map<String, String> orgs;
+  /** Each internet host's org kind from its traffic group (#295); absent for analyst labels. */
+  private final Map<String, String> orgKinds;
 
   ReportNames(
       List<HostFacts> hostFacts,
       List<HostOccupancyResponse.ReusedAddress> sharedAddresses,
       NetworkSegmentsResponse networks,
       Map<String, String> orgByIp) {
+    this(hostFacts, sharedAddresses, networks, orgByIp, Map.of());
+  }
+
+  ReportNames(
+      List<HostFacts> hostFacts,
+      List<HostOccupancyResponse.ReusedAddress> sharedAddresses,
+      NetworkSegmentsResponse networks,
+      Map<String, String> orgByIp,
+      Map<String, String> orgKindByIp) {
     for (HostFacts h : hostFacts) if (h.ip() != null) hosts.putIfAbsent(h.ip(), h);
     for (var r : sharedAddresses) shared.put(r.ip(), r.occupancies());
     this.segments = networks == null ? List.of() : networks.segments();
@@ -44,6 +55,7 @@ final class ReportNames {
       for (var c : s.clients()) networkOf.put(c.ip(), s.label());
     }
     this.orgs = orgByIp == null ? Map.of() : orgByIp;
+    this.orgKinds = orgKindByIp == null ? Map.of() : orgKindByIp;
   }
 
   /** The device's name at that moment, or null when the capture never named it. */
@@ -89,7 +101,8 @@ final class ReportNames {
     if (where != null) parts.add(where);
     else if (org != null) {
       // An internet host's organisation, with what kind it is when known (#295).
-      String kind = com.tracepcap.common.net.OrgKind.classify(orgs.get(ip)).phrase();
+      // The group's kind, never a re-read of the label: an analyst's "Acme Cloud Backup" is theirs.
+      String kind = com.tracepcap.common.net.OrgKind.of(orgKinds.get(ip)).phrase();
       parts.add(kind.isEmpty() ? org : org + ", " + kind);
     }
     if (!parts.isEmpty()) sb.append(" (").append(String.join(", ", parts)).append(")");

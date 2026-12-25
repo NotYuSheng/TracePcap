@@ -312,7 +312,7 @@ public class NetworkInsightService {
     if (changeEvents.isEmpty()) {
       sb.append("No change events detected.\n");
     } else {
-      changeEvents.stream().limit(50).forEach(e -> {
+      changeEvents.stream().limit(ChangeEventText.MAX_EVENTS).forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
           .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
         if (e.getDetectedAt() != null) sb.append(" at ").append(e.getDetectedAt().format(FMT));

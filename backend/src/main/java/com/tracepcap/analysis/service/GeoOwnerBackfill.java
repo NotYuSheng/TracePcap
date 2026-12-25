@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,14 +14,19 @@ import org.springframework.stereotype.Component;
  * no owner; the views that read the cache directly (where the traffic goes, the host panel, the
  * knowledge board) would have shown them as unknown until each capture was analysed again.
  *
- * <p>Local only: it reads the bundled ASN database, never the network. It runs once at startup
- * on one instance, in address-order pages, and touches only rows that still have no ASN, so a
- * restart after it has finished finds nothing to do.
+ * <p>Local only: it reads the bundled ASN database, never the network. It runs during startup,
+ * before the web server takes requests and before the startup jobs (Monitor's change detection
+ * among them) run, so nothing reads a half-filled cache: one side of a capture comparison with
+ * owners and the other without would raise a "new ASN" event for every organisation. Other
+ * instances wait on the same lock rather than skip it, then find nothing left. It goes in
+ * address-order pages and touches only rows cached, with no ASN, before the ASN database file
+ * was written (a later lookup already asked it), so a restart costs one empty query and a new
+ * image re-asks only the addresses its database didn't know. About 20 s for 600k addresses, once, on the upgrade.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class GeoOwnerBackfill {
+public class GeoOwnerBackfill implements org.springframework.beans.factory.SmartInitializingSingleton {
 
   static final int PAGE = 2_000;
 
@@ -31,21 +34,29 @@ public class GeoOwnerBackfill {
   private final IpGeoInfoRepository cache;
   private final ClusterLock clusterLock;
 
-  @EventListener(ApplicationReadyEvent.class)
-  public void onStartup() {
+  @Override
+  public void afterSingletonsInstantiated() {
+    onStartup();
+  }
+
+  void onStartup() {
     if (!geo.hasOwnerDatabase()) return;
-    Thread.ofVirtual()
-        .name("geo-owner-backfill")
-        .start(() -> clusterLock.runAlone("geo-owner-backfill", this::run));
+    try {
+      clusterLock.runExclusively("geo-owner-backfill", this::run);
+    } catch (Exception e) {
+      log.warn("Owner backfill skipped: {}", e.getMessage());
+    }
   }
 
   /** Fills every page; how many addresses got an owner. */
   int run() {
     int filled = 0;
     String after = null;
+    java.time.LocalDateTime since = geo.ownerDatabaseSince();
+    if (since == null) return 0;
     try {
       while (true) {
-        List<String> ips = cache.findOfflineWithoutOwner(after, PAGE);
+        List<String> ips = cache.findOfflineWithoutOwner(after, since, PAGE);
         if (ips.isEmpty()) break;
         List<String[]> rows = new ArrayList<>(ips.size());
         for (String ip : ips) {

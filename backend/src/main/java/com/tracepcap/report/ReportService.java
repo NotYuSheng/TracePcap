@@ -204,17 +204,21 @@ public class ReportService {
     ClusterGraphResponse orgs = safe(() -> clusterService.computeClusters(fileId, "asn", null, List.of(), networkId), null);
 
     Map<String, String> orgByIp = new HashMap<>();
+    // The group's own kind (#295): null for a range the analyst labelled, so their label is never
+    // re-read as a provider name.
+    Map<String, String> orgKindByIp = new HashMap<>();
     Set<String> internet = new HashSet<>();
     if (orgs != null && orgs.getClusters() != null) {
       for (ClusterNodeDto n : orgs.getClusters()) {
         if ("cluster:internal".equals(n.getId()) || n.getIpBytes() == null) continue;
         for (String ip : realHosts(n).keySet()) {
           orgByIp.put(ip, n.getLabel());
+          if (n.getOrgKind() != null) orgKindByIp.put(ip, n.getOrgKind());
           internet.add(ip);
         }
       }
     }
-    ReportNames names = new ReportNames(hosts, shared, networks, orgByIp);
+    ReportNames names = new ReportNames(hosts, shared, networks, orgByIp, orgKindByIp);
     StoryResponse story = safe(() -> storyService.getStoryByFileId(fileId).orElse(null), null);
     List<ExtractedFileEntity> extracted = extractedFileRepository.findByFileIdOrderByCreatedAtAsc(fileId);
     return new Facts(file, summary, all, flagged, hosts, networks, shared, moves, orgs, internet, names, story, extracted, clock);

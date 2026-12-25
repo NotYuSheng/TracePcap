@@ -72,6 +72,9 @@ public class GeoIpService {
   /** DB-IP ASN Lite: who owns an address (ASN and org) with no outbound call; null if absent. */
   private DatabaseReader asnReader;
 
+  /** When the ASN database file was written (UTC): lookups cached after it already used it. */
+  private LocalDateTime asnDatabaseSince;
+
   /** How long before a cached entry is considered stale and re-looked up. */
   private static final int CACHE_TTL_DAYS = 30;
 
@@ -320,6 +323,14 @@ public class GeoIpService {
     }
   }
 
+  /**
+   * When the loaded ASN database was written; an offline lookup cached before then had no owner
+   * database to ask. Null when none is loaded.
+   */
+  public LocalDateTime ownerDatabaseSince() {
+    return asnReader == null ? null : asnDatabaseSince;
+  }
+
   /** Whether the offline ASN database is loaded, so {@link #ownerOf} can answer. */
   public boolean hasOwnerDatabase() {
     return asnReader != null;
@@ -451,13 +462,19 @@ public class GeoIpService {
 
   /** An MMDB from the override path, else the image's /app/geoip/{name}; null if neither. */
   private DatabaseReader tryOpen(String override, String name) {
+    File f = null;
     if (override != null && !override.isBlank()) {
-      File f = new File(override);
-      if (f.exists()) return openFile(f);
-      log.warn("GeoIP MMDB override {} not found", override);
+      File o = new File(override);
+      if (o.exists()) f = o;
+      else log.warn("GeoIP MMDB override {} not found", override);
     }
-    File bundled = new File("/app/geoip/" + name);
-    return bundled.exists() ? openFile(bundled) : null;
+    if (f == null) {
+      File bundled = new File("/app/geoip/" + name);
+      if (bundled.exists()) f = bundled;
+    }
+    if (f == null) return null;
+    asnDatabaseSince = com.tracepcap.common.time.ServerTime.of(java.time.Instant.ofEpochMilli(f.lastModified()));
+    return openFile(f);
   }
 
   private DatabaseReader openFile(File f) {

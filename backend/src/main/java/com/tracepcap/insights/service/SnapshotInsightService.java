@@ -227,7 +227,8 @@ public class SnapshotInsightService {
     if (changeEvents.isEmpty()) {
       sb.append("No changes detected for this snapshot.\n");
     } else {
-      changeEvents.forEach(e -> {
+      // At most 50, as the network prompt: a busy snapshot's events must not outgrow the context.
+      changeEvents.stream().limit(ChangeEventText.MAX_EVENTS).forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
             .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
         sb.append(ChangeEventText.change(e.getOldValue(), e.getNewValue()));
@@ -236,6 +237,9 @@ public class SnapshotInsightService {
         }
         sb.append("\n");
       });
+      if (changeEvents.size() > ChangeEventText.MAX_EVENTS) {
+        sb.append("- … and ").append(changeEvents.size() - ChangeEventText.MAX_EVENTS).append(" more\n");
+      }
     }
 
     // External events in capture window

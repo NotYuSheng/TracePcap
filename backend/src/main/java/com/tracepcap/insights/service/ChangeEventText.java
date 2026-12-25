@@ -8,13 +8,19 @@ final class ChangeEventText {
 
   private ChangeEventText() {}
 
+  /** Events an insight prompt lists at most (network and snapshot alike). */
+  static final int MAX_EVENTS = 50;
+
+  /** One value at most this long in a prompt: an artifact label can run to 500 characters. */
+  static final int MAX_VALUE = 160;
+
   /** "vendor=Dell, type=LAPTOP", or "—" for none. */
   static String value(Map<String, Object> value) {
     if (value == null) return "—";
     // Blank fields (an org GeoIP didn't name, an unknown org kind) say nothing; leave them out.
     return value.entrySet().stream()
         .filter(e -> e.getValue() != null && !e.getValue().toString().isBlank())
-        .map(e -> e.getKey() + "=" + e.getValue())
+        .map(e -> e.getKey() + "=" + clip(e.getValue().toString()))
         .collect(Collectors.joining(", "));
   }
 
@@ -30,5 +36,9 @@ final class ChangeEventText {
     if (now) return " (" + value(newValue) + ")";
     if (was) return " (was: " + value(oldValue) + ")";
     return "";
+  }
+
+  private static String clip(String v) {
+    return v.length() <= MAX_VALUE ? v : v.substring(0, MAX_VALUE - 1) + "…";
   }
 }
