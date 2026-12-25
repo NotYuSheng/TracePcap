@@ -95,6 +95,16 @@ class ReportFindingsTest {
   }
 
   @Test
+  void anAddressSeveralDevicesHeld_getsNoOneDevicesRoleOrUser() {
+    // 10.20.20.51 was LAPTOP-ANNA's, then Visitors-iPhone's (SHARED): neither gets the other's facts.
+    HostFacts h = new HostFacts("10.20.20.51", "8c:71:f8:b0:00:01", null, "Galaxy-A55", "dhcp", "anna",
+        "kerberos_as_req", null, 1, 64, "MOBILE", 40, List.of(), List.of(64), null, null, null);
+    ReportNames n = new ReportNames(List.of(h), SHARED, NETWORKS, Map.of())
+        .withHostDetails(Map.of(), Map.of("10.20.20.51", "Finance laptop"));
+    assertThat(n.describe("10.20.20.51", T0.plusMinutes(25))).doesNotContain("Finance laptop").doesNotContain("anna");
+  }
+
+  @Test
   void aRareFlagIsToldPerConversation_aFlagOnMostIsOneLowLine() {
     List<ConversationFacts> flagged = new ArrayList<>();
     flagged.add(conv("10.20.20.51", "10.20.30.41", 23, "Telnet", T0.plusMinutes(25), "unsafe_protocol", "malicious_fingerprint"));

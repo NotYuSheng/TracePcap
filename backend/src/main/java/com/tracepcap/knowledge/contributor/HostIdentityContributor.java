@@ -48,7 +48,7 @@ public class HostIdentityContributor implements KnowledgeContributor {
       Map<String, Object> attrs = hostAttributes(host);
       extras.addTo(attrs, host);
       if (host.loggedInUserCount() > 1) {
-        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, context.fileId(), host.ip(), attrs);
+        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, context.fileId(), host, attrs);
       }
       board.addEntity(hostRef, attrs);
 

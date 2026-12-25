@@ -17,8 +17,44 @@ public interface RoleLabelLookup {
    */
   record RoleLabel(
       String entityType, String entityKey, String label, String description, boolean confirmed,
-      boolean stale) {}
+      boolean stale) {
+
+    /**
+     * Whether it can be taken as settled: {@code stale} (the host drifted from it), {@code
+     * unconfirmed} (an AI suggestion nobody confirmed) or {@code confirmed}. Every surface shows
+     * this beside the label, so a guess never reads as the analyst's.
+     */
+    public String status() {
+      return stale ? "stale" : confirmed ? "confirmed" : "unconfirmed";
+    }
+  }
 
   /** The capture's labels; empty when none. */
   List<RoleLabel> labelsFor(UUID fileId);
+
+  /**
+   * Each host's label by address, else by its MAC (labels follow a device's MAC, #363): the one
+   * resolution the board, the chat and reports share.
+   */
+  static java.util.Map<String, RoleLabel> byHost(
+      List<RoleLabel> labels, java.util.Collection<HostClassificationLookup.HostFacts> hosts) {
+    java.util.Map<String, RoleLabel> byIp = new java.util.HashMap<>();
+    java.util.Map<String, RoleLabel> byMac = new java.util.HashMap<>();
+    if (labels != null) {
+      for (RoleLabel r : labels) {
+        if (r.entityKey() == null) continue;
+        if ("MAC".equalsIgnoreCase(r.entityType())) byMac.put(r.entityKey().toLowerCase(java.util.Locale.ROOT), r);
+        else byIp.put(r.entityKey(), r);
+      }
+    }
+    java.util.Map<String, RoleLabel> out = new java.util.HashMap<>(byIp);
+    if (hosts != null) {
+      for (var h : hosts) {
+        if (h.ip() == null || out.containsKey(h.ip()) || h.mac() == null) continue;
+        RoleLabel r = byMac.get(h.mac().toLowerCase(java.util.Locale.ROOT));
+        if (r != null) out.put(h.ip(), r);
+      }
+    }
+    return out;
+  }
 }

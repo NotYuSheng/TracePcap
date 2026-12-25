@@ -357,22 +357,20 @@ public class ReportService {
     return out;
   }
 
-  /** The analyst's role label per host address, by address or by its MAC; a stale one is marked. */
+  /**
+   * The role label per host address (by address, else its MAC), marked when it can't be taken as
+   * settled: an AI suggestion nobody confirmed, or one the host has drifted from.
+   */
   private Map<String, String> roleByIp(UUID fileId, List<HostFacts> hosts) {
-    Map<String, String> byIp = new HashMap<>();
-    Map<String, String> byMac = new HashMap<>();
-    for (var r : safe(() -> roleLabels.labelsFor(fileId), List.<com.tracepcap.analysis.spi.RoleLabelLookup.RoleLabel>of())) {
-      if (r.entityKey() == null) continue;
-      String label = r.label() + (r.stale() ? " (may be out of date)" : "");
-      if ("MAC".equalsIgnoreCase(r.entityType())) byMac.put(r.entityKey().toLowerCase(), label);
-      else byIp.put(r.entityKey(), label);
-    }
-    for (HostFacts h : hosts) {
-      if (h.ip() != null && !byIp.containsKey(h.ip()) && h.mac() != null && byMac.containsKey(h.mac().toLowerCase())) {
-        byIp.put(h.ip(), byMac.get(h.mac().toLowerCase()));
-      }
-    }
-    return byIp;
+    Map<String, String> out = new HashMap<>();
+    var labels = safe(() -> roleLabels.labelsFor(fileId), List.<com.tracepcap.analysis.spi.RoleLabelLookup.RoleLabel>of());
+    com.tracepcap.analysis.spi.RoleLabelLookup.byHost(labels, hosts).forEach((ip, r) -> out.put(ip, r.label()
+        + switch (r.status()) {
+          case "stale" -> " (may be out of date)";
+          case "unconfirmed" -> " (suggested)";
+          default -> "";
+        }));
+    return out;
   }
 
   private record HostRow(String name, String note, boolean redNote, String address, String mac, String device, String vendor) {}

@@ -26,17 +26,15 @@ public final class HostExtras {
 
   private final Map<String, OsGuess> os;
   private final Map<String, OsGuess> tools;
-  private final Map<String, RoleLabel> rolesByIp;
-  private final Map<String, RoleLabel> rolesByMac;
+  private final List<RoleLabel> roles;
   private final Map<String, String> networkByIp;
   private final Map<String, List<String>> macsByIp;
 
-  private HostExtras(Map<String, OsGuess> os, Map<String, OsGuess> tools, Map<String, RoleLabel> rolesByIp,
-      Map<String, RoleLabel> rolesByMac, Map<String, String> networkByIp, Map<String, List<String>> macsByIp) {
+  private HostExtras(Map<String, OsGuess> os, Map<String, OsGuess> tools, List<RoleLabel> roles,
+      Map<String, String> networkByIp, Map<String, List<String>> macsByIp) {
     this.os = os;
     this.tools = tools;
-    this.rolesByIp = rolesByIp;
-    this.rolesByMac = rolesByMac;
+    this.roles = roles;
     this.networkByIp = networkByIp;
     this.macsByIp = macsByIp;
   }
@@ -44,13 +42,7 @@ public final class HostExtras {
   public static HostExtras load(UUID fileId, OsFingerprintLookup osLookup, RoleLabelLookup roleLookup,
       CaptureNetworkLookup networkLookup, IpMacObservationLookup macLookup) {
     List<OsGuess> guesses = safe(() -> osLookup == null ? List.<OsGuess>of() : osLookup.guessesFor(fileId), List.of());
-    Map<String, RoleLabel> byIp = new HashMap<>();
-    Map<String, RoleLabel> byMac = new HashMap<>();
-    for (RoleLabel r : safe(() -> roleLookup == null ? List.<RoleLabel>of() : roleLookup.labelsFor(fileId), List.<RoleLabel>of())) {
-      if (r.entityKey() == null) continue;
-      if ("MAC".equalsIgnoreCase(r.entityType())) byMac.put(r.entityKey().toLowerCase(), r);
-      else byIp.put(r.entityKey(), r);
-    }
+    List<RoleLabel> roles = safe(() -> roleLookup == null ? List.<RoleLabel>of() : roleLookup.labelsFor(fileId), List.<RoleLabel>of());
     Map<String, String> networks = safe(
         () -> networkLookup == null ? Map.<String, String>of() : CaptureNetworkLookup.networkByIp(networkLookup.networks(fileId)),
         Map.of());
@@ -59,7 +51,7 @@ public final class HostExtras {
         List.<IpMacObservationLookup.IpMacs>of())) {
       if (o.macs().size() > 1) macs.put(o.ip(), o.macs());
     }
-    return new HostExtras(OsFingerprintLookup.bestByIp(guesses), OsFingerprintLookup.toolByIp(guesses), byIp, byMac, networks, macs);
+    return new HostExtras(OsFingerprintLookup.bestByIp(guesses), OsFingerprintLookup.toolByIp(guesses), roles, networks, macs);
   }
 
   public void addTo(Map<String, Object> attrs, HostFacts host) {
@@ -85,28 +77,27 @@ public final class HostExtras {
     }
     String network = networkByIp.get(ip);
     if (network != null) attrs.put("network", network);
-    RoleLabel role = rolesByIp.get(ip);
-    if (role == null && host.mac() != null) role = rolesByMac.get(host.mac().toLowerCase());
+    RoleLabel role = RoleLabelLookup.byHost(roles, List.of(host)).get(ip);
     if (role != null) {
       attrs.put("roleLabel", role.label());
-      // Who gave it and whether it still holds: an AI suggestion nobody confirmed, or one the host
-      // has drifted from, must not read as settled.
-      attrs.put("roleLabelStatus", role.stale() ? "stale" : role.confirmed() ? "confirmed" : "unconfirmed");
+      // Whether it still holds: an AI suggestion nobody confirmed, or one the host has drifted
+      // from, must not read as settled.
+      attrs.put("roleLabelStatus", role.status());
     }
     List<String> claimed = macsByIp.get(ip);
     if (claimed != null) attrs.put("macsClaimingAddress", claimed);
   }
 
   /**
-   * Every account seen signing in on a host that had more than one ({@code signedInUsers}); the
-   * primary is already on the host as its signed-in user. Custom-folder candidates aren't counted.
+   * Every account that signed in on a host with more than one ({@code signedInUsers}), by the
+   * host label's rule ({@link com.tracepcap.analysis.spi.WindowsLogonLookup#signedInAccounts}):
+   * an account only looked up in the directory isn't one that signed in.
    */
   public static void signedInUsers(
-      com.tracepcap.analysis.spi.WindowsLogonLookup logons, UUID fileId, String ip, Map<String, Object> attrs) {
+      com.tracepcap.analysis.spi.WindowsLogonLookup logons, UUID fileId, HostFacts host, Map<String, Object> attrs) {
     if (logons == null) return;
-    List<String> users = safe(() -> logons.logonsFor(fileId, ip).stream()
-        .filter(l -> !l.candidateOnly() && l.username() != null)
-        .map(l -> l.username()).distinct().toList(), List.<String>of());
+    List<String> users = safe(() -> com.tracepcap.analysis.spi.WindowsLogonLookup.signedInAccounts(
+        logons.logonsFor(fileId, host.ip()), host.deviceType()), List.<String>of());
     if (users.size() > 1) attrs.put("signedInUsers", users);
   }
 

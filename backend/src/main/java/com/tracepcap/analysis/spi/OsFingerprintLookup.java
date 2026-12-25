@@ -48,7 +48,8 @@ public interface OsFingerprintLookup {
     java.util.Map<String, OsGuess> out = new java.util.HashMap<>();
     if (guesses == null) return out;
     for (var g : guesses) {
-      if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
+      // A generic signature is too loose to name an OS (HoneypotRoleService refuses it too).
+      if (g.tool() || g.fuzzy() || g.generic() || g.confidence() < 60) continue;
       if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
       var cur = out.get(g.ip());
       boolean better = cur == null

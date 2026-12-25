@@ -124,10 +124,12 @@ final class ReportNames {
     sb.append(n != null ? n : ip);
     List<String> parts = new java.util.ArrayList<>();
     if (n != null) parts.add(ip);
-    // What the analyst calls it and who was on it (#1665), before where it is.
-    String role = role(ip);
+    // What the analyst calls it and who was on it (#1665), before where it is. Not for an address
+    // several devices held in turn: those facts are the address's, not this holder's.
+    boolean oneDevice = shared.getOrDefault(ip, List.of()).size() <= 1;
+    String role = oneDevice ? role(ip) : null;
     if (role != null) parts.add(role);
-    String user = user(ip);
+    String user = oneDevice ? user(ip) : null;
     if (user != null) parts.add("signed in: " + user);
     if (where != null) parts.add(where);
     else if (org != null) {

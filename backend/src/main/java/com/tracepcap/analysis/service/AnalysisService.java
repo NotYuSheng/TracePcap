@@ -1537,13 +1537,9 @@ public class AnalysisService {
    * winning source appear (a shared machine), the first observed is recorded; the full set stays
    * visible in the classification evidence.
    */
-  /**
-   * Device types where an LDAP lookup is not taken as a sign-in (#812 decision 1): servers and
-   * routers look users up all day (directory sync, mail, file ACLs). String literals because
-   * DeviceTypes lives in hostclassification, which analysis must not depend on.
-   */
+  /** One list for analysis, the board and the chat (#1665). */
   private static final Set<String> NO_LDAP_SIGN_IN =
-      Set.of("SERVER", "ROUTER", "DNS_SERVER", "WEB_SERVER", "API_SERVER");
+      com.tracepcap.analysis.spi.WindowsLogonLookup.NO_LDAP_SIGN_IN;
 
   /**
    * Sets the host's sign-in label (#812). A name is only set when exactly one account is in
@@ -1588,11 +1584,8 @@ public class AnalysisService {
     }
   }
 
-  /** Accounts once each, ignoring case: Kerberos and NTLM can spell the same account differently. */
   private static List<String> distinctIgnoreCase(List<String> names) {
-    java.util.Map<String, String> seen = new java.util.LinkedHashMap<>();
-    for (String n : names) seen.putIfAbsent(n.toLowerCase(java.util.Locale.ROOT), n);
-    return List.copyOf(seen.values());
+    return com.tracepcap.analysis.spi.WindowsLogonLookup.distinctIgnoreCase(names);
   }
 
   /** A SUM from a native query (numeric or bigint), as a long; null when there were no rows. */

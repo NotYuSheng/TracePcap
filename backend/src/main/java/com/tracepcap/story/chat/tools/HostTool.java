@@ -72,7 +72,7 @@ class HostTool implements ChatTool {
       com.tracepcap.knowledge.spi.HostExtras.load(ctx.fileId(), osFingerprints, roleLabels, networks, ipMacs)
           .addTo(m, facts);
       if (facts.loggedInUserCount() > 1) {
-        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, ctx.fileId(), ip, m);
+        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, ctx.fileId(), facts, m);
       }
     }
     // Who owns an internet address, and what kind of org that is (#295).

@@ -32,6 +32,41 @@ public interface WindowsLogonLookup {
   List<WindowsLogon> logonsFor(UUID fileId, String ip);
 
   /**
+   * Device types where an LDAP lookup is not taken as a sign-in (#812 decision 1): servers and
+   * routers look users up all day (directory sync, mail, file ACLs). String literals because
+   * DeviceTypes lives in hostclassification, which analysis must not depend on.
+   */
+  java.util.Set<String> NO_LDAP_SIGN_IN =
+      java.util.Set.of("SERVER", "ROUTER", "DNS_SERVER", "WEB_SERVER", "API_SERVER");
+
+  /**
+   * The accounts that signed in on a host, by the host label's rule: Kerberos and NTLM sign-ins
+   * when there are any, otherwise LDAP lookups in the default Users folder, never on a server or
+   * router, never a custom-folder candidate; each account once, ignoring case. What "the host's
+   * signed-in users" means everywhere (the board, the chat, the host label in analysis).
+   */
+  static List<String> signedInAccounts(List<WindowsLogon> logons, String deviceType) {
+    if (logons == null || logons.isEmpty()) return List.of();
+    List<String> signIns = distinctIgnoreCase(logons.stream()
+        .filter(l -> !l.candidateOnly() && l.username() != null
+            && com.tracepcap.analysis.service.WindowsIdentityResolverService.isSignIn(l.evidence()))
+        .map(WindowsLogon::username).toList());
+    if (!signIns.isEmpty()) return signIns;
+    if (deviceType != null && NO_LDAP_SIGN_IN.contains(deviceType)) return List.of();
+    return distinctIgnoreCase(logons.stream()
+        .filter(l -> !l.candidateOnly() && l.username() != null
+            && com.tracepcap.analysis.service.WindowsIdentityResolverService.SOURCE_LDAP_DN.equals(l.evidence()))
+        .map(WindowsLogon::username).toList());
+  }
+
+  /** Accounts once each, ignoring case: Kerberos and NTLM can spell the same account differently. */
+  static List<String> distinctIgnoreCase(List<String> names) {
+    java.util.Map<String, String> seen = new java.util.LinkedHashMap<>();
+    for (String n : names) seen.putIfAbsent(n.toLowerCase(java.util.Locale.ROOT), n);
+    return List.copyOf(seen.values());
+  }
+
+  /**
    * Who was on a host at a given moment (#812 follow-up), answered only when it's unambiguous.
    *
    * @param username the one account, or null when there are several

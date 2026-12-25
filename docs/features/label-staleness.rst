@@ -39,7 +39,8 @@ the checks use it, and the capture chat's *Host* tool returns it. Each says
 whether the label is **confirmed** (by a person), **unconfirmed** (an AI
 suggestion nobody confirmed) or **stale** (flagged here), so an out-of-date
 label never reads as settled. Reports name it in sentences about the host and
-under its name in *Hosts, by network*, marked *(may be out of date)* when stale.
+under its name in *Hosts, by network*, marked *(may be out of date)* when stale
+and *(suggested)* when nobody confirmed it.
 
 How it works
 ------------
