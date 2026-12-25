@@ -864,21 +864,23 @@ public class SuricataService implements Extractor {
    * and the URL filter state). A literal comma in the value would be mis-split into two bogus
    * tokens, so the stored label must be comma-free.
    */
-  private String formatAlert(String signature, long sid, int severity) {
-    StringBuilder sb = new StringBuilder(signature);
+  static String formatAlert(String signature, long sid, int severity) {
+    StringBuilder tail = new StringBuilder();
     if (sid > 0 || severity > 0) {
-      sb.append(" (");
-      if (sid > 0) sb.append("sid:").append(sid);
+      tail.append(" (");
+      if (sid > 0) tail.append("sid:").append(sid);
       if (severity > 0) {
-        if (sid > 0) sb.append(' ');
-        sb.append("sev:").append(severity);
+        if (sid > 0) tail.append(' ');
+        tail.append("sev:").append(severity);
       }
-      sb.append(')');
+      tail.append(')');
     }
-    String s = sb.toString().replace(',', ';');
-    return s.length() > ConversationEntity.SURICATA_ALERT_MAX_LENGTH
-        ? s.substring(0, ConversationEntity.SURICATA_ALERT_MAX_LENGTH)
-        : s;
+    // Shorten the signature, never the "(sid sev)" tail: readers weigh an alert by its severity
+    // (#452), and a cut tail turned an informational alert into an unknown one, counted as a risk.
+    String sig = signature == null ? "" : signature.replace(',', ';');
+    int room = ConversationEntity.SURICATA_ALERT_MAX_LENGTH - tail.length();
+    if (sig.length() > room) sig = sig.substring(0, Math.max(0, room - 1)) + "…";
+    return sig + tail;
   }
 
   /**

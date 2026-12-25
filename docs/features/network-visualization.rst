@@ -206,10 +206,11 @@ sources:
    * - **Risk indicator**
      - A warning badge appears if any conversation involving this node has one
        or more nDPI risk flags (e.g. ``TLS Self Signed Certificate``,
-       ``Suspicious Entropy``).
+       ``Suspicious Entropy``) or a Suricata alert of severity 1 or 2 (see
+       :doc:`ids-threat-detection`).
    * - **ASN**
-     - Autonomous System number and organisation name, available only when
-       the ipinfo.io source was used (not available from the MMDB fallback).
+     - Autonomous System number and organisation name, from ipinfo.io when
+       opted in, or offline from the bundled DB-IP ASN Lite database.
 
 Technology
 ----------

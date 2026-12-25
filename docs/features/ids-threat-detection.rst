@@ -128,6 +128,17 @@ IDS Alerts appear wherever conversations are shown:
   security-alert total alongside nDPI risk flags.
 - **CSV export** — the ``suricataAlerts`` column is included in conversation CSV
   exports.
+- **Network map** — a conversation with an alert of severity 1 or 2 is flagged
+  as a risk: its edge and both hosts are marked, and **Has risks** keeps it.
+- **Where the traffic goes** — the same alerts count in a group's risks, listed
+  by signature (``IDS: ET MALWARE …``) beside nDPI's risk flags.
+- **Story and checks** — each alert is a finding on the knowledge board, weighed
+  by Suricata's severity: 1 is critical, 2 high, 3 low.
+
+Severity 3 is Suricata's *informational* level (``ET POLICY curl User-Agent``,
+a version check): worth seeing on the conversation, not a risk on its own, so
+it doesn't flag the map, count in a group's risks, or match the *has risks*
+filters. A custom rule's own priority 4 or above reads the same way.
 
 Lateral movement
 ~~~~~~~~~~~~~~~~

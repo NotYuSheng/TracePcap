@@ -46,6 +46,7 @@ Some concepts have **one definition and one way in**. Before writing a helper th
 | Well-known ports | `common/net/ServicePorts` | `utils/portUtils.ts` |
 | A stored time (`LocalDateTime`) to or from an instant | `common/time/ServerTime`: every `LocalDateTime` is UTC (`main` pins the JVM to UTC, whatever `TZ` is), capture times included; never a zone of your own (#1403) | — (the API sends instants) |
 | A time shown to people, on the clock they chose | `report/ReportClock` (reports), `ServerTime.iso(at, zone)` (exports) | `utils/formatters/time.ts`: `formatDateTime` / `formatDate` / `formatClock` / `toMs`; never `toLocaleString` or `getHours` on a `Date` (#1413) |
+| A Suricata alert's severity and signature, and whether it counts as a risk (1–2 yes, 3 informational no) | `IdsAlertLookup.levelOf` / `isRisk` / `signatureOf` / `sidOf` (the stored label `"<signature> (sid:<id>, sev:<n>)"`) (#452) | `idsAlertLevel` / `isIdsAlertRisk` in `utils/idsAlerts.ts` |
 | Severity colours | — | `utils/severityColors.ts` |
 | MITRE ATT&CK: the tactic ids, a rule class's tactic, an alert's tags | `common/attack/AttackMatrix` (tactics, `forAlert`) and `AttackTag` (each tag says its source: rule, check or rule class); a check's techniques in `knowledge/service/CheckTechniques`. Never a tactic id written out (#1477) | — |
 
