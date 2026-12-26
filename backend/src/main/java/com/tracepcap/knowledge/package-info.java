@@ -21,6 +21,6 @@
  * <p><b>Built on read, not stored</b>: the board is assembled from the stored analysis when it's
  * read. Materialising it once after extraction, so every stage reads one stored graph, is a
  * deliberate later step, worth it only if Scan modules need the board or assembling it becomes
- * slow (#822; the likely triggers are #819's continuous investigation and #1702's log sources).
+ * slow (#822; the likely trigger is #1702's log sources joining the board).
  */
 package com.tracepcap.knowledge;

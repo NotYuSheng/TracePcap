@@ -169,8 +169,7 @@ reads a capture's ATT&CK techniques through ``monitor.spi.CaptureTechniques``).
 **Built on read, not stored.** The board is assembled from the stored analysis each time it's
 read. Materialising it once after extraction, so Scan and every later stage read one stored graph,
 is a deliberate later step: worth it only when Scan modules need the board, or assembling it gets
-slow on large captures. The likely triggers are #819's continuous investigation (running the
-techniques on every capture and snapshot) and #1702's log sources joining the board (#822).
+slow on large captures. The likely trigger is #1702's log sources joining the board (#822).
 
 *Add a module when:* a new source of facts should reach every consumer (a contributor), or a new
 question should be answered from what the board holds (a question).
