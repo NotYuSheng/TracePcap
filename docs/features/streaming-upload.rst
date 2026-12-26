@@ -1,5 +1,8 @@
-Streaming / Automated PCAP Upload
-==================================
+Automated PCAP Upload
+=====================
+
+Uploading finished capture files from a script is supported; capturing live packets into TracePcap
+is not (:doc:`../architecture/decisions/0002-capture-files-not-live-streams`).
 
 TracePcap does not include a built-in folder watcher, but its REST API
 makes it straightforward to automate uploads from any script or tool running
