@@ -194,7 +194,7 @@ More in [System architecture](docs/architecture/c4.rst) and the
 - **PostgreSQL (5432) and the MinIO console (9001) are published on the host** by every stack.
   Firewall them, or remove those ports, on any machine others can reach; see
   [Production hardening](https://notyusheng.github.io/TracePcap/operations/production-hardening.html).
-- **Found a vulnerability?** Report it privately, as described in [SECURITY.md](SECURITY.md).
+- **Found a vulnerability?** See [SECURITY.md](SECURITY.md) for how to report it.
 
 ## Documentation
 

@@ -1,29 +1,28 @@
 # Security policy
 
+TracePcap hasn't had a thorough security review and isn't positioned as production-ready yet, so
+expect vulnerabilities beyond the ones listed in its issues.
+
 ## Reporting a vulnerability
 
-Please report it privately, not in a public issue or pull request:
-[**Report a vulnerability**](https://github.com/NotYuSheng/TracePcap/security/advisories/new)
-(the repository's **Security** tab, then **Report a vulnerability**).
+Open an issue with the
+[**Security Report** template](https://github.com/NotYuSheng/TracePcap/issues/new?template=security.md).
+For anything that isn't a security problem, use the
+[Bug Report template](https://github.com/NotYuSheng/TracePcap/issues/new?template=bug.md).
 
-Helpful to include:
+Issues are public, so leave out real credentials, real people's traffic and details of anyone's
+live deployment. If you'd rather report privately, use
+[GitHub's private report form](https://github.com/NotYuSheng/TracePcap/security/advisories/new).
 
-- the version or commit you looked at;
-- what an attacker needs (network access, a crafted capture, a click by the analyst) and what
-  they get;
-- steps to reproduce, and whether you ran them or worked it out from the code;
-- whether login was on or off.
+Test only on an instance you run yourself.
 
-Please don't attach captures holding real people's traffic or credentials; a small synthetic one
-is best. Test only on an instance you run yourself.
+## What happens next
 
-One person maintains TracePcap, so there is no guaranteed response time and no paid bounty.
-Reporters are credited in the published advisory or the fix, unless they'd rather not be.
+Reports are welcome and will be tracked, but fixes may stay in the backlog until there's demand or
+support for production use. There is no guaranteed response time and no paid bounty. Reporters are
+credited, unless they'd rather not be.
 
-## Supported versions
-
-Fixes go into the latest code on `main`. Older releases don't get backports, so please update
-to get a fix.
+Fixes, when made, go into the latest code only; older releases don't get backports.
 
 ## What counts
 
