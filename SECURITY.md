@@ -23,7 +23,8 @@ support for production use. There is no guaranteed response time and no paid bou
 credited, unless they'd rather not be.
 
 **Pull requests are welcome**, and are the quickest way to get something fixed. Branch from `dev` and
-open the PR against `dev`; [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+open the PR against `dev`; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Every
+PR is reviewed closely, and some will be declined.
 
 Fixes, when made, go into the latest code only; older releases don't get backports.
 
