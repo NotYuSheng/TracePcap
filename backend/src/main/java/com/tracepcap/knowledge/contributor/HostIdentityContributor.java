@@ -1,7 +1,7 @@
 package com.tracepcap.knowledge.contributor;
 
-import com.tracepcap.analysis.service.WindowsIdentityResolverService;
 import com.tracepcap.analysis.spi.HostClassificationLookup.HostFacts;
+import com.tracepcap.analysis.spi.WindowsLogonLookup;
 import com.tracepcap.knowledge.spi.CaseKnowledgeBuilder;
 import com.tracepcap.knowledge.spi.EntityRef;
 import com.tracepcap.knowledge.spi.Grade;
@@ -93,9 +93,8 @@ public class HostIdentityContributor implements KnowledgeContributor {
    * lookup is REPORTED (a party named an account). Anything else is treated as inferred.
    */
   private Grade gradeForSource(String source) {
-    if (WindowsIdentityResolverService.isSignIn(source)) return Grade.MEASURED;
-    if (WindowsIdentityResolverService.SOURCE_LDAP_DN.equals(source)
-        || WindowsIdentityResolverService.SOURCE_SAMR_USER_INFO.equals(source)) return Grade.REPORTED;
+    if (WindowsLogonLookup.isSignInEvidence(source)) return Grade.MEASURED;
+    if (WindowsLogonLookup.isLookupEvidence(source)) return Grade.REPORTED;
     return Grade.INFERRED;
   }
 

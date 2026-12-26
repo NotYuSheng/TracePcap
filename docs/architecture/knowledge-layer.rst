@@ -7,6 +7,8 @@ sits between the adjudicated analysis and the surfaces that present it (Story mo
 the Q&A). It exists so that *adding a new source of information reaches every consumer automatically*,
 instead of each presenter hand-picking its inputs.
 
+In the pipeline it is the **Represent** stage, between Adjudicate and Narrate (:doc:`layers`).
+
 Why it exists
 -------------
 

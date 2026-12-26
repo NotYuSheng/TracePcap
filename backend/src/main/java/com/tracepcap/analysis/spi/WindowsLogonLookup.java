@@ -32,6 +32,24 @@ public interface WindowsLogonLookup {
   List<WindowsLogon> logonsFor(UUID fileId, String ip);
 
   /**
+   * Evidence where the host itself signed in as the account (a Kerberos AS-REQ or an NTLM
+   * AUTHENTICATE): MEASURED. For modules outside {@code analysis}, which read it here rather than
+   * from the resolver service.
+   */
+  static boolean isSignInEvidence(String evidence) {
+    return com.tracepcap.analysis.service.WindowsIdentityResolverService.isSignIn(evidence);
+  }
+
+  /**
+   * Evidence where a party looked an account up rather than signing in as it (an LDAP directory
+   * entry, or a SAMR answer naming the account's owner): REPORTED.
+   */
+  static boolean isLookupEvidence(String evidence) {
+    return com.tracepcap.analysis.service.WindowsIdentityResolverService.SOURCE_LDAP_DN.equals(evidence)
+        || com.tracepcap.analysis.service.WindowsIdentityResolverService.SOURCE_SAMR_USER_INFO.equals(evidence);
+  }
+
+  /**
    * Device types where an LDAP lookup is not taken as a sign-in (#812 decision 1): servers and
    * routers look users up all day (directory sync, mail, file ACLs). String literals because
    * DeviceTypes lives in hostclassification, which analysis must not depend on.

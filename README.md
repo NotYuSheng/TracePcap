@@ -181,7 +181,7 @@ TracePcap's conclusions go **out** to the tools that correlate them with other l
 - block lists for firewalls.
 
 More in [System architecture](docs/architecture/c4.rst) and the
-[five-stage pipeline](https://notyusheng.github.io/TracePcap/architecture/layers.html).
+[six-stage pipeline](https://notyusheng.github.io/TracePcap/architecture/layers.html).
 
 ## Security
 
