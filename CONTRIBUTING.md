@@ -17,7 +17,6 @@ and know that some pull requests will be declined, even when the code works.
 - **Understand everything you submit.** AI-assisted work is fine, but you answer for it.
 - **New dependencies, outbound network calls and changes to login, roles or CI** get extra scrutiny.
   The app must keep working fully offline.
-- **No need to squash your commits.** They're squashed when the PR is merged.
 
 ## Branching
 
