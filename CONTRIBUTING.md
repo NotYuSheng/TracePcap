@@ -4,6 +4,20 @@ Thanks for contributing! This guide covers workflows that aren't obvious from th
 code alone. For architecture and coding conventions (stack, UI components, REST
 API rules, the offline requirement), see [`CLAUDE.md`](./CLAUDE.md).
 
+## Pull requests from outside
+
+Contributions are welcome and appreciated. TracePcap handles hostile traffic and sensitive captures,
+so every pull request is reviewed closely, however small. Expect questions and requests for changes,
+and know that some pull requests will be declined, even when the code works.
+
+- **Fork the repository**, branch from `dev`, and open the PR against `dev`.
+- **For anything beyond a small fix, open an issue first**, so you don't spend time on something that
+  doesn't fit.
+- **Keep it to one change**, and say what it does, why, and how you tested it. Say what you didn't test.
+- **Understand everything you submit.** AI-assisted work is fine, but you answer for it.
+- **New dependencies, outbound network calls and changes to login, roles or CI** get extra scrutiny.
+  The app must keep working fully offline.
+
 ## Branching
 
 `dev` is the integration branch. `main` is the release branch, and stays the **default** — it is
