@@ -22,6 +22,9 @@ Reports are welcome and will be tracked, but fixes may stay in the backlog until
 support for production use. There is no guaranteed response time and no paid bounty. Reporters are
 credited, unless they'd rather not be.
 
+**Pull requests are welcome**, and are the quickest way to get something fixed. Branch from `dev` and
+open the PR against `dev`; [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+
 Fixes, when made, go into the latest code only; older releases don't get backports.
 
 ## What counts
