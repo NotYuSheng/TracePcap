@@ -58,6 +58,25 @@ Current baseline
      - **0**
      - #416's invariant — clean, and frozen to keep it that way.
 
+Green rules
+-----------
+
+A rule with no violations when it's added is **green** rather than frozen: it has no store entry,
+and any violation fails the build.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 55 45
+
+   * - Rule
+     - Meaning
+   * - ``knowledge_reads_other_modules_through_their_ports``
+     - The Represent stage (``knowledge``) depends on other modules only through ``*.spi``,
+       ``analysis.dto`` and ``common`` (#822).
+   * - ``only_narrate_and_present_read_knowledge``
+     - Only ``story`` and ``report`` depend on ``knowledge``; another stage asks through a port it
+       owns, which ``knowledge`` implements (#822).
+
 
 Working with the rules
 ----------------------
