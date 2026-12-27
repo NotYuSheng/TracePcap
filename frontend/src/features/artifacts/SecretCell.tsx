@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { usePermission } from '@/features/me/useMe';
 import { PermissionLock } from '@components/common/PermissionLock';
 import { artifactsService } from './artifactsService';
+import { EyeIcon } from 'lucide-react';
 
 /**
  * A captured password: masked, with a Reveal button for those allowed to (#1528). Each reveal is a
@@ -42,37 +43,37 @@ export function SecretCell({
 
   if (secret != null) {
     return (
-      <span className="d-inline-flex align-items-center gap-2">
+      <span className="inline-flex items-center gap-2">
         <code className="artifact-secret artifact-secret-wrap" data-testid="revealed-secret">
-          {secret === '' ? <em className="text-muted">(empty)</em> : secret}
+          {secret === '' ? <em className="text-muted-foreground">(empty)</em> : secret}
         </code>
-        <Button size="sm" variant="link" className="p-0" onClick={() => setSecret(null)}>
+        <Button variant="link" size="sm" className="p-0" onClick={() => setSecret(null)}>
           Hide
         </Button>
       </span>
     );
   }
   return (
-    <span className="d-inline-flex align-items-center gap-2 text-nowrap">
-      <span className="font-monospace text-muted" aria-label="Password hidden">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="font-mono text-muted-foreground" aria-label="Password hidden">
         {masked}
       </span>
       {reveal.allowed ? (
         <Button
+          variant="outline"
           size="sm"
-          variant="outline-secondary"
-          className="py-0 text-nowrap"
+          className="py-0 whitespace-nowrap"
           disabled={busy}
           onClick={show}
           aria-label={`Reveal the ${noun} for ${username || 'this login'}`}
         >
-          <i className="bi bi-eye me-1" aria-hidden="true" />
+          <EyeIcon aria-hidden="true" className="mr-1" />
           Reveal
         </Button>
       ) : (
         <PermissionLock action="REVEAL_CREDENTIALS" />
       )}
-      {error && <span className="small text-danger">{error}</span>}
+      {error && <span className="text-sm text-destructive">{error}</span>}
     </span>
   );
 }

@@ -131,6 +131,69 @@ public final class IndicatorFormats {
   }
 
   /** The type's short name: "ipv4", "domain", "sha256", "ja3". */
+  /**
+   * The confidence from which an indicator counts as malicious, as the STIX bundle marks it: below
+   * it (a suspected C2, a server name or TLS fingerprint seen with one) is context, not something to
+   * alert or block on.
+   */
+  public static final int MALICIOUS_FROM = 50;
+
+  /**
+   * A Zeek Intel framework file (#1698): what a Zeek sensor should flag in intel.log.
+   * The malicious addresses, domains, URLs and file hashes; Zeek has no type for JA3, JA4 or HASSH.
+   * Tab-separated, with only the base meta fields (source, desc, url), so it loads with no extra
+   * scripts. A URL loses its scheme, as Zeek matches it.
+   */
+  public static String zeekIntel(UUID fileId, String fileName, List<Indicator> indicators) {
+    StringBuilder out = new StringBuilder("#fields\tindicator\tindicator_type\tmeta.source\tmeta.desc\tmeta.url\n");
+    String source = zeekField("TracePcap: " + (fileName == null ? fileId.toString() : fileName));
+    for (Indicator i : indicators) {
+      if (i.confidence() < MALICIOUS_FROM) continue;
+      String type = switch (i.type()) {
+        case IPV4_ADDR, IPV6_ADDR -> "Intel::ADDR";
+        case DOMAIN_NAME -> "Intel::DOMAIN";
+        case URL -> "Intel::URL";
+        case FILE_SHA256 -> "Intel::FILE_HASH";
+        default -> null;
+      };
+      if (type == null) continue;
+      String value = i.type() == Type.URL ? i.value().replaceFirst("(?i)^[a-z][a-z0-9+.-]*://", "") : i.value();
+      StringBuilder desc = new StringBuilder("confidence ").append(i.confidence());
+      if (!i.malware().isEmpty()) desc.append("; ").append(String.join(", ", i.malware()));
+      if (!i.sources().isEmpty()) desc.append("; ").append(String.join("; ", i.sources()));
+      out.append(zeekField(value)).append('\t').append(type).append('\t').append(source).append('\t')
+          .append(zeekField(desc.toString())).append("\t-\n");
+    }
+    return out.toString();
+  }
+
+  /** Which values a block list holds: addresses for a firewall, domains for a DNS filter. */
+  public enum BlockListKind { ADDRESSES, DOMAINS }
+
+  /**
+   * A plain block list (#1698): one value per line, only the malicious ones. Server names
+   * seen on a C2's address stay out, since a CDN address hosts other sites too.
+   */
+  public static String blockList(List<Indicator> indicators, BlockListKind kind) {
+    java.util.Set<String> values = new java.util.LinkedHashSet<>();
+    for (Indicator i : indicators) {
+      if (i.confidence() < MALICIOUS_FROM) continue;
+      boolean wanted = kind == BlockListKind.ADDRESSES
+          ? i.type() == Type.IPV4_ADDR || i.type() == Type.IPV6_ADDR
+          : i.type() == Type.DOMAIN_NAME;
+      if (wanted) values.add(i.value());
+    }
+    StringBuilder out = new StringBuilder();
+    for (String v : values) out.append(v).append('\n');
+    return out.toString();
+  }
+
+  /** A Zeek field: no tabs or line breaks, and "-" for empty, as Zeek's reader expects. */
+  private static String zeekField(String v) {
+    if (v == null || v.isBlank()) return "-";
+    return v.replaceAll("[\\t\\r\\n]+", " ").strip();
+  }
+
   public static String label(Type t) {
     return switch (t) {
       case IPV4_ADDR -> "ipv4";

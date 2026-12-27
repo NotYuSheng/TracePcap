@@ -137,6 +137,7 @@ public class HostIdentityEvidenceService {
           .countryCode(place.countryCode())
           .asn(place.asn())
           .org(place.org())
+          .orgKind(com.tracepcap.common.net.OrgKind.label(place.org()))
           .geoSource(place.geoSource());
     }
 

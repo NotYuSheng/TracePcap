@@ -5,6 +5,11 @@ import { Pagination } from '@components/common/Pagination/Pagination';
 import { WindowsLogonTimeline } from '@components/common/WindowsLogonTimeline';
 import { Alert } from '@components/common/Alert';
 import { formatBytes, formatNumber } from '../format';
+import { buttonVariants } from '@/components/ui/button';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { BanIcon, CircleArrowRightIcon } from 'lucide-react';
+import { readableTextOn } from '@/utils/readableText';
 
 const PEERS_PAGE_SIZE = 15;
 
@@ -86,19 +91,23 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
     <>
       {/* Ghost node warning */}
       {node.data.ghostFlags && node.data.ghostFlags.length > 0 && (
-        <Alert variant="warning" className="d-flex align-items-start gap-2 p-2 mb-3 small">
-          <i className="bi bi-slash-circle mt-1 flex-shrink-0" aria-hidden="true" />
+        <Alert variant="warning" className="flex items-start gap-2 p-2 mb-4 text-sm">
+          <BanIcon aria-hidden="true" className="mt-1 shrink-0" />
           <div>
-            <span className="fw-semibold">Phantom node</span>
-            <span className="ms-2">{ghostMessages(node.data.ghostFlags).join(' ')}</span>
-            <div className="mt-1 d-flex flex-wrap gap-1">
+            <span className="font-semibold">Phantom node</span>
+            <span className="ml-2">{ghostMessages(node.data.ghostFlags).join(' ')}</span>
+            <div className="mt-1 flex flex-wrap gap-1">
               {node.data.ghostFlags.map(flag => {
                 const { label, color } = GHOST_META[flag] ?? { label: flag, color: '#6c757d' };
                 return (
                   <span
                     key={flag}
-                    className="badge"
-                    style={{ backgroundColor: color, color: '#fff', fontSize: '0.7rem' }}
+                    className={cn(badgeVariants({ variant: 'secondary' }))}
+                    style={{
+                      backgroundColor: color,
+                      color: readableTextOn(color),
+                      fontSize: '0.7rem',
+                    }}
                   >
                     {label}
                   </span>
@@ -110,7 +119,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
       )}
 
       {/* Measured traffic counters. Who the host is sits in the identity card beside this. */}
-      <div className="node-stats mb-3" data-testid="node-stats">
+      <div className="node-stats mb-4" data-testid="node-stats">
         <div className="node-stat">
           <div className="node-stat-value">{formatNumber(node.data.packetsSent)}</div>
           <div className="node-stat-label">packets sent</div>
@@ -122,7 +131,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
         <div className="node-stat">
           <div className="node-stat-value">{formatBytes(node.data.totalBytes)}</div>
           <div className="node-stat-label">in total</div>
-          <div className="node-stat-sub">
+          <div className="node-stat-sub text-[11px] text-(--tp-text-muted)">
             {formatBytes(node.data.bytesSent)} out · {formatBytes(node.data.bytesReceived)} in
           </div>
         </div>
@@ -135,13 +144,16 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
       <WindowsLogonTimeline fileId={fileId} ip={node.data.ip} deviceType={node.data.deviceType} />
 
       {/* Protocols */}
-      <div className="d-flex flex-wrap align-items-center gap-1 mb-3 small">
-        <span className="text-muted me-1">Protocols</span>
+      <div className="flex flex-wrap items-center gap-1 mb-4 text-sm">
+        <span className="text-muted-foreground mr-1">Protocols</span>
         {node.data.protocols.map(p => (
           <span
             key={p}
-            className="badge"
-            style={{ backgroundColor: getProtocolColor(p), color: '#fff' }}
+            className={cn(badgeVariants({ variant: 'secondary' }))}
+            style={{
+              backgroundColor: getProtocolColor(p),
+              color: readableTextOn(getProtocolColor(p)),
+            }}
           >
             {p}
           </span>
@@ -151,22 +163,25 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
       {/* Who it talked to, biggest first, each bar scaled to the biggest peer. */}
       <div>
         <h6 className="mb-2">
-          Peers <span className="text-muted fw-normal small">· click an address to inspect it</span>
+          Peers{' '}
+          <span className="text-muted-foreground font-normal text-sm">
+            · click an address to inspect it
+          </span>
         </h6>
-        <div className="table-responsive">
-          <table className="table table-sm mb-0 small align-middle node-peers">
+        <div className="overflow-x-auto">
+          <table className="data-table data-table-sm mb-0 text-sm align-middle node-peers">
             <thead>
               <tr>
                 <th scope="col">Peer</th>
                 <th scope="col">App</th>
-                <th scope="col" className="node-peers-traffic">
+                <th scope="col" className="node-peers-traffic w-[38%]">
                   Traffic
                 </th>
-                <th scope="col" className="text-end">
+                <th scope="col" className="text-right">
                   Packets
                 </th>
                 <th scope="col">
-                  <span className="visually-hidden">Conversations</span>
+                  <span className="sr-only">Conversations</span>
                 </th>
               </tr>
             </thead>
@@ -176,30 +191,38 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
                   <td>
                     <button
                       type="button"
-                      className="btn btn-link btn-sm p-0 font-monospace text-start"
+                      className={cn(
+                        buttonVariants({ variant: 'link', size: 'sm' }),
+                        'p-0 font-mono text-left'
+                      )}
                       style={{ fontSize: 'inherit' }}
                       onClick={() => onOpenPeer(ip)}
                     >
                       {ip}
                     </button>
                   </td>
-                  <td className="text-muted">{Array.from(info.apps).join(', ')}</td>
+                  <td className="text-muted-foreground">{Array.from(info.apps).join(', ')}</td>
                   <td>
-                    <div className="node-peer-bar-row">
-                      <div className="node-peer-bar" aria-hidden="true">
+                    <div className="node-peer-bar-row flex items-center gap-2">
+                      <div
+                        className="node-peer-bar flex-1 h-1.5 rounded-[3px] bg-(--tp-border)"
+                        aria-hidden="true"
+                      >
                         <div
-                          className="node-peer-bar-fill"
+                          className="node-peer-bar-fill h-1.5 rounded-[3px] bg-[#5925dc]"
                           style={{ width: `${Math.max(2, (info.bytes / maxBytes) * 100)}%` }}
                         />
                       </div>
-                      <span className="node-peer-bytes">{formatBytes(info.bytes)}</span>
+                      <span className="node-peer-bytes w-18 text-right tabular-nums text-(--tp-text-muted)">
+                        {formatBytes(info.bytes)}
+                      </span>
                     </div>
                   </td>
-                  <td className="text-end text-muted">{formatNumber(info.packets)}</td>
-                  <td className="text-end">
+                  <td className="text-right text-muted-foreground">{formatNumber(info.packets)}</td>
+                  <td className="text-right">
                     <button
                       type="button"
-                      className="btn btn-link btn-sm p-0"
+                      className={cn(buttonVariants({ variant: 'link', size: 'sm' }), 'p-0')}
                       aria-label={`Conversations with ${ip}`}
                       onClick={() =>
                         onNavigate?.(
@@ -207,7 +230,7 @@ export function GraphNodeDetailsSection({ node, edges, fileId, onOpenPeer, onNav
                         )
                       }
                     >
-                      <i className="bi bi-arrow-right-circle" aria-hidden="true" />
+                      <CircleArrowRightIcon aria-hidden="true" />
                     </button>
                   </td>
                 </tr>

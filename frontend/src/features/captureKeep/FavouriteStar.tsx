@@ -3,6 +3,7 @@ import { apiClient } from '@/services/api/client';
 import { API_ENDPOINTS } from '@/services/api/endpoints';
 import { captureKeepService } from './captureKeepService';
 import './captureKeep.css';
+import { Icon } from '@components/common/Icon';
 
 /** A capture's favourite star, beside its name on every analysis tab. Personal, per account. */
 export function FavouriteStar({ fileId, fileName }: { fileId: string; fileName: string }) {
@@ -41,7 +42,7 @@ export function FavouriteStar({ fileId, fileName }: { fileId: string; fileName: 
       disabled={busy}
       onClick={toggle}
     >
-      <i className={`bi ${on ? 'bi-star-fill' : 'bi-star'}`} aria-hidden="true" />
+      <Icon name={on ? 'bi-star-fill' : 'bi-star'} aria-hidden="true" />
     </button>
   );
 }

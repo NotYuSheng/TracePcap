@@ -58,6 +58,14 @@ public class DetectionRuleRequest {
   private Integer deviceTypeWeight;
 
   /**
+   * The protocol its matches are named (#358), e.g. {@code AcmeTelemetry}: it replaces nDPI's
+   * application name on every conversation the rule matches (nDPI's is kept beside it), so it shows
+   * in the conversation list, the story and Monitor. Optional.
+   */
+  @Size(max = 50)
+  private String protocolName;
+
+  /**
    * The MITRE ATT&CK tactic its matches show (#1481), e.g. {@code TA0011}: they then tag that tactic
    * on the ATT&CK tab and in the conversation filter. Optional.
    */

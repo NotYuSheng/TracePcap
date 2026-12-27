@@ -67,8 +67,13 @@ export interface NetworkSnapshot {
   fileId: string;
   fileName: string;
   snapshotOrder: number;
+  /** When it starts: set by hand if `startTimeOverridden` (#359), else its first packet's. */
   startTime: string | null;
   endTime: string | null;
+  /** The start was set by hand (#359); `capturedStartTime` is then the capture's own. */
+  startTimeOverridden?: boolean;
+  /** The capture's own first packet time, whatever `startTime` says. */
+  capturedStartTime?: string | null;
   packetCount: number | null;
   totalBytes: number | null;
   changeCount: number;

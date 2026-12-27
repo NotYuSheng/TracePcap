@@ -160,7 +160,11 @@ public class NetworkClusterService {
     for (ConversationFacts conv : conversations) {
       String srcKey = ipToCluster.get(conv.flow().srcIp());
       String dstKey = ipToCluster.get(conv.flow().dstIp());
-      boolean hasRisk = !conv.findings().flowRisks().isEmpty();
+      // An nDPI risk, or a Suricata alert above informational (#452): a group's risks count both.
+      List<String> idsRisks = conv.findings().suricataAlerts() == null ? List.of()
+          : conv.findings().suricataAlerts().stream().filter(com.tracepcap.analysis.spi.IdsAlertLookup::isRisk)
+              .map(com.tracepcap.analysis.spi.IdsAlertLookup::signatureOf).toList();
+      boolean hasRisk = !conv.findings().flowRisks().isEmpty() || !idsRisks.isEmpty();
 
       ClusterAcc srcAcc = clusters.computeIfAbsent(srcKey, k -> new ClusterAcc());
       srcAcc.ips.add(conv.flow().srcIp());
@@ -187,6 +191,7 @@ public class NetworkClusterService {
           srcAcc.ipRisks.merge(dstIp, 1L, Long::sum);
           {
             for (String rt : conv.findings().flowRisks()) srcAcc.riskTypeCounts.merge(rt, 1L, Long::sum);
+            for (String sig : idsRisks) srcAcc.riskTypeCounts.merge("IDS: " + sig, 1L, Long::sum);
           }
         }
         srcAcc.protocolCounts.merge(conv.flow().protocol(), 1L, Long::sum);
@@ -208,6 +213,7 @@ public class NetworkClusterService {
           srcAcc.ipRisks.merge(srcIp, 1L, Long::sum);
           {
             for (String rt : conv.findings().flowRisks()) srcAcc.riskTypeCounts.merge(rt, 1L, Long::sum);
+            for (String sig : idsRisks) srcAcc.riskTypeCounts.merge("IDS: " + sig, 1L, Long::sum);
           }
         }
         srcAcc.protocolCounts.merge(proto, 1L, Long::sum);
@@ -223,6 +229,7 @@ public class NetworkClusterService {
           dstAcc.ipRisks.merge(dstIp, 1L, Long::sum);
           {
             for (String rt : conv.findings().flowRisks()) dstAcc.riskTypeCounts.merge(rt, 1L, Long::sum);
+            for (String sig : idsRisks) dstAcc.riskTypeCounts.merge("IDS: " + sig, 1L, Long::sum);
           }
         }
         dstAcc.protocolCounts.merge(proto, 1L, Long::sum);
@@ -271,6 +278,17 @@ public class NetworkClusterService {
               }
             }
           }
+          // An ASN group's kind, from its org name; a labelled ("org:") group is the analyst's own.
+          String orgKind = null;
+          if ("asn".equals(groupBy) && e.getKey().startsWith("asn:")) {
+            for (String ip : acc.ips) {
+              IpPlace geo = geoByIp.get(ip);
+              if (geo != null && geo.org() != null) {
+                orgKind = com.tracepcap.common.net.OrgKind.label(geo.org());
+                break;
+              }
+            }
+          }
           return ClusterNodeDto.builder()
               .id(e.getKey())
               .label(clusterLabels.getOrDefault(e.getKey(), e.getKey()))
@@ -290,6 +308,7 @@ public class NetworkClusterService {
               .lat(lat)
               .lon(lon)
               .geoSource(geoSource)
+              .orgKind(orgKind)
               .build();
         })
         .collect(Collectors.toList());
@@ -403,6 +422,7 @@ public class NetworkClusterService {
               .deviceType(device != null ? device.deviceType() : null)
               .country(geo != null ? geo.countryCode() : null)
               .org(geo != null ? geo.org() : null)
+              .orgKind(geo != null ? com.tracepcap.common.net.OrgKind.label(geo.org()) : null)
               .role(role)
               .geoSource(geo != null ? geo.geoSource() : null)
               .build();

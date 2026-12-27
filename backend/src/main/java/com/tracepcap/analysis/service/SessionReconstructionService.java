@@ -353,7 +353,8 @@ public class SessionReconstructionService {
       if (upper.contains("RTSP")) return "RTSP";
       if (upper.contains("RTP") && !upper.contains("RTSP")) return "RTP";
     }
-    String app = conv.getAppName();
+    // nDPI's name, not one a detection rule gave (#358): it's what says HTTP or TLS.
+    String app = conv.getAppNamedBy() != null ? conv.getNdpiAppName() : conv.getAppName();
     if (app != null) {
       String upper = app.toUpperCase();
       if (upper.contains("HTTP")) return "HTTP";

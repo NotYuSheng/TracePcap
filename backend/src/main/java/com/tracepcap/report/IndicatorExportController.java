@@ -80,6 +80,42 @@ public class IndicatorExportController {
         .body(bundle);
   }
 
+  @GetMapping(value = "/zeek-intel", produces = "text/plain")
+  @Operation(
+      summary = "Download the capture's indicators as a Zeek Intel file",
+      description = "For a Zeek sensor's Intel framework: the malicious addresses, domains, URLs and file"
+          + " hashes (confidence 50 or more), tab-separated with the base meta fields. Load it with"
+          + " Intel::read_files; file hashes match only if the sensor computes SHA-256.")
+  public ResponseEntity<String> zeekIntel(@PathVariable UUID fileId) {
+    permissionService.require(PermissionAction.DOWNLOAD_REPORT);
+    var file = files.findById(fileId).orElseThrow(() -> new ResourceNotFoundException("File not found: " + fileId));
+    return text("tracepcap-zeek-intel-" + fileId + ".dat",
+        IndicatorFormats.zeekIntel(fileId, file.getFileName(), indicators.forFile(fileId)));
+  }
+
+  @GetMapping(value = "/blocklist/{kind}", produces = "text/plain")
+  @Operation(
+      summary = "Download a plain block list of the capture's malicious addresses or domains",
+      description = "One value per line, confidence 50 or more: 'addresses' for a firewall, 'domains' for a"
+          + " DNS filter. Server names seen on a C2's address stay out, since a CDN hosts other sites.")
+  public ResponseEntity<String> blockList(@PathVariable UUID fileId, @PathVariable String kind) {
+    permissionService.require(PermissionAction.DOWNLOAD_REPORT);
+    IndicatorFormats.BlockListKind k = switch (kind) {
+      case "addresses" -> IndicatorFormats.BlockListKind.ADDRESSES;
+      case "domains" -> IndicatorFormats.BlockListKind.DOMAINS;
+      default -> throw new ResourceNotFoundException("No block list of " + kind + ": use addresses or domains");
+    };
+    return text("tracepcap-blocklist-" + kind + "-" + fileId + ".txt",
+        IndicatorFormats.blockList(indicators.forFile(requireFile(fileId)), k));
+  }
+
+  private static ResponseEntity<String> text(String name, String body) {
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, attachment(name))
+        .contentType(new MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8))
+        .body(body);
+  }
+
   private UUID requireFile(UUID fileId) {
     if (!files.existsById(fileId)) throw new ResourceNotFoundException("File not found: " + fileId);
     return fileId;

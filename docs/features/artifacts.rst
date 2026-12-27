@@ -61,6 +61,14 @@ matches user names, protocols and addresses, never passwords.
 written to the audit log as ``REVEAL_CREDENTIAL``, naming the capture, protocol, user
 and server, never the password itself. **Hide** forgets it.
 
+**Where it goes.** Each credential (up to 50, the most severe first: logins that
+worked and password hashes, then refused ones, anonymous last) is a finding
+on the knowledge board: the host that sent it, the server, the protocol, the user
+name and whether the login worked, or for a hash its type. The story and the checks
+can name it, and the capture chat's **Credentials** tool lists the same. Never the
+password, the hash or even its mask: the AI can't read one, and only **Reveal**, with
+its permission and audit entry, shows it.
+
 **Hashes.** NTLM authentication doesn't send the password; it sends a response to
 the server's challenge. TracePcap finds it wherever tshark dissects the carrier
 (SMB, HTTP, LDAP, DCE/RPC, mail), and — for an in-house or unusual protocol tshark
@@ -70,6 +78,11 @@ base64, ``TlRMTVNTUA``, in a text protocol) and reading the message directly. Th
 are **salted** by the challenge, so a lookup table can't reverse them, only a wordlist
 run offline. Reveal shows the hashcat line, under the same permission and audit as a
 password.
+
+**Websites, certificates and user agents** reach the AI too: the capture chat's
+**Websites, certificates, user agents** tool searches all three lists, and each
+host on the knowledge board (and the chat's *Host* tool) carries the websites it
+reached most.
 
 What isn't here:
 

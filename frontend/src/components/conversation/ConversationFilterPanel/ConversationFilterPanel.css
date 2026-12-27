@@ -15,7 +15,7 @@
 
 .filter-section-action {
   font-size: 0.7rem;
-  color: #adb5bd;
+  color: var(--muted-foreground);
   line-height: 1;
   text-decoration: none;
   background: none;
@@ -26,7 +26,7 @@
 }
 
 .filter-section-action:hover {
-  color: #0d6efd;
+  color: var(--primary);
 }
 
 .filter-pill {
@@ -42,7 +42,7 @@
   border: 1px solid transparent !important;
 }
 
-/* Override Bootstrap .badge's white text for the inactive (deselected) state */
+/* Inactive (deselected) pills read in the body text colour. */
 .filter-pill:not(.active) {
   color: var(--tp-text, #333);
 }
@@ -53,21 +53,15 @@
 }
 
 .filter-pill.active {
-  background-color: #0d6efd;
-  color: #fff;
-  border-color: #0d6efd !important;
-  box-shadow: 0 1px 4px rgb(13 110 253 / 30%);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary) !important;
+  box-shadow: 0 1px 4px color-mix(in oklab, var(--primary) 30%, transparent);
 }
 
 .filter-pill-scroll {
   max-height: 5rem;
   overflow-y: auto;
-}
-
-.filter-panel-body {
-  border: 1px solid var(--tp-border, #dee2e6);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
-  background-color: var(--tp-surface, #fff);
 }
 
 .filter-section-row {
@@ -128,7 +122,4 @@
 }
 .conversation-filter-panel > .cfp-quick {
   margin-bottom: 0;
-}
-.conversation-filter-panel > .filter-panel-body {
-  flex-basis: 100%;
 }

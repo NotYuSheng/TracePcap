@@ -6,10 +6,14 @@ const LABEL: Record<string, string> = { GLOBAL: 'global', CAPTURE: 'capture' };
  */
 export function RuleScopeTag({ scope }: { scope?: string }) {
   // A network rule's scope arrives as "NETWORK:<network name>" and is labelled with the name.
-  const label = !scope ? null : scope.startsWith('NETWORK:') ? scope.slice(8) : (LABEL[scope] ?? scope.toLowerCase());
+  const label = !scope
+    ? null
+    : scope.startsWith('NETWORK:')
+      ? scope.slice(8)
+      : (LABEL[scope] ?? scope.toLowerCase());
   if (!label) return null;
   return (
-    <span className="ms-1" style={{ opacity: 0.75, fontWeight: 400, fontSize: '0.85em' }}>
+    <span className="ml-1" style={{ opacity: 0.75, fontWeight: 400, fontSize: '0.85em' }}>
       · {label}
     </span>
   );

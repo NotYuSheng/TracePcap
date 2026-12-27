@@ -9,11 +9,6 @@ export const API_ENDPOINTS = {
   FILE_VERSIONS: (fileId: string) => `/files/${fileId}/versions`,
   FILE_DELETE: (fileId: string) => `/files/${fileId}`,
   FILE_DOWNLOAD: (fileId: string) => `/files/${fileId}/download`,
-  /** Hunts (#1491): the catalogue, running one against a capture, and saved hunts. */
-  HUNT_SOURCES: '/hunt-sources',
-  HUNT_RESULTS: (fileId: string) => `/files/${fileId}/hunt-results`,
-  SAVED_HUNTS: '/hunts',
-  SAVED_HUNT: (id: string) => `/hunts/${id}`,
   /** Anonymised exports of a capture (#1485). */
   ANONYMISED_EXPORTS: (fileId: string) => `/files/${fileId}/anonymised-exports`,
   ANONYMISED_EXPORT: (id: string) => `/anonymised-exports/${id}`,
@@ -84,6 +79,10 @@ export const API_ENDPOINTS = {
   FILE_NETWORK_SEGMENTS: (fileId: string) => `/files/${fileId}/network-segments`,
   FILE_PACKETS: (fileId: string) => `/files/${fileId}/packets`,
   FILE_NETWORK_MAP_EDITS: (fileId: string) => `/files/${fileId}/network-map-edits`,
+  /** Named arrangements of the map (#1685): saved copies the analyst can apply. */
+  FILE_NETWORK_MAP_ARRANGEMENTS: (fileId: string) => `/files/${fileId}/network-map-arrangements`,
+  FILE_NETWORK_MAP_ARRANGEMENT: (fileId: string, id: string) =>
+    `/files/${fileId}/network-map-arrangements/${id}`,
   /** Devices that moved to another address within a capture (same MAC, a new address). */
   FILE_DEVICE_MOVES: (fileId: string) => `/files/${fileId}/device-moves`,
   /** Every address more than one device held, with each device's classification (#918 slice 2). */
@@ -107,6 +106,10 @@ export const API_ENDPOINTS = {
   INDICATORS_CSV: (fileId: string) => `/files/${fileId}/indicators/csv`,
   INDICATORS_JSON: (fileId: string) => `/files/${fileId}/indicators/json`,
   INDICATORS_STIX: (fileId: string) => `/files/${fileId}/indicators/stix-bundle`,
+  /** For sensors (#1698): a Zeek Intel file, and plain block lists of addresses or domains. */
+  INDICATORS_ZEEK_INTEL: (fileId: string) => `/files/${fileId}/indicators/zeek-intel`,
+  INDICATORS_BLOCKLIST: (fileId: string, kind: 'addresses' | 'domains') =>
+    `/files/${fileId}/indicators/blocklist/${kind}`,
   /** One host's honeypot role, with no signal too, so an analyst can mark any host. */
   HONEYPOT_ROLE: (fileId: string, ip: string) => `/files/${fileId}/honeypots/${encodeURIComponent(ip)}`,
   HOST_IDENTITIES: (fileId: string) => `/files/${fileId}/host-identities`,
@@ -272,17 +275,14 @@ export const MONITOR_ENDPOINTS = {
   ANNOTATIONS: (networkId: string) => `/monitor/networks/${networkId}/annotations`,
   ANNOTATION: (networkId: string, annotationId: string) =>
     `/monitor/networks/${networkId}/annotations/${annotationId}`,
-  INSIGHTS_LATEST: (networkId: string) => `/monitor/networks/${networkId}/insights/latest`,
-  INSIGHTS_GENERATE: (networkId: string) => `/monitor/networks/${networkId}/insights`,
-  INSIGHT_JOBS: (networkId: string) => `/monitor/networks/${networkId}/insight-jobs`,
+  /** The network's story over a range of captures (the Story tab): POST a job, GET the latest. */
+  STORY_JOBS: (networkId: string) => `/monitor/networks/${networkId}/story-jobs`,
+  STORY_LATEST: (networkId: string) => `/monitor/networks/${networkId}/stories/latest`,
+  /** A capture's start time set by hand (#359): PUT to set, DELETE to go back to its own. */
+  SNAPSHOT_START_TIME: (networkId: string, snapshotId: string) =>
+    `/monitor/networks/${networkId}/snapshots/${snapshotId}/start-time`,
   SNAPSHOT_PATCH: (networkId: string, snapshotId: string) =>
     `/monitor/networks/${networkId}/snapshots/${snapshotId}`,
-  SNAPSHOT_INSIGHT_LATEST: (networkId: string, snapshotId: string) =>
-    `/monitor/networks/${networkId}/snapshots/${snapshotId}/insights/latest`,
-  SNAPSHOT_INSIGHT_JOBS: (networkId: string, snapshotId: string) =>
-    `/monitor/networks/${networkId}/snapshots/${snapshotId}/insight-jobs`,
-  SNAPSHOT_INSIGHT_GENERATE: (networkId: string, snapshotId: string) =>
-    `/monitor/networks/${networkId}/snapshots/${snapshotId}/insights`,
 };
 
 export const SUBNET_ENDPOINTS = {

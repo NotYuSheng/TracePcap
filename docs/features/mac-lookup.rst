@@ -48,6 +48,9 @@ Where Vendor Names Appear
 - **Conversations** — a ``Vendor`` column (hidden by default; enable via
   Column Picker).
 - **Overview** — top vendors by conversation count.
+- **The story, the checks and the chat** — the vendor, and whether the MAC is a
+  virtual machine's (with its hypervisor), a container's, a virtual router's or a
+  private (randomised) one, go on the knowledge board, so the story and the checks reason with it, and the capture chat's *Host* tool returns it.
 
 Limitations
 -----------

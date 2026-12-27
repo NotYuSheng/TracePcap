@@ -54,6 +54,24 @@ public class ConversationArtifactAdapter implements ConversationArtifactLookup {
 
   @Override
   @Transactional(readOnly = true)
+  public java.util.Map<String, List<String>> websitesByClient(UUID fileId, String client, int perClient) {
+    String only = client == null ? "" : client;
+    java.util.Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+    jdbc.query(
+        "WITH c AS (SELECT " + CLIENT + " AS cli, lower(hostname) AS h FROM conversations"
+            + " WHERE file_id = ? AND hostname IS NOT NULL AND hostname <> ''),"
+            + " r AS (SELECT cli, h, row_number() OVER (PARTITION BY cli ORDER BY count(*) DESC, h) AS rk"
+            + " FROM c WHERE (? = '' OR cli = ?) GROUP BY cli, h)"
+            + " SELECT cli, h FROM r WHERE rk <= ? ORDER BY cli, rk",
+        rs -> {
+          out.computeIfAbsent(rs.getString("cli"), k -> new java.util.ArrayList<>()).add(rs.getString("h"));
+        },
+        fileId, only, only, perClient);
+    return out;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public PagedResponse<Certificate> certificates(UUID fileId, String query, int page, int pageSize) {
     String q = search(query);
     return PagedSql.page(jdbc,

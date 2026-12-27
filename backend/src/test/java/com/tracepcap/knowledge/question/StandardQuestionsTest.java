@@ -47,6 +47,29 @@ class StandardQuestionsTest {
   }
 
   @Test
+  void victim_namesTheMachine_hostnameMacAndVendor_whenTheBoardHasThem() {
+    // The story was told only the address, so it left the victim's hostname and MAC out (the agent
+    // eval's only misses) though the analysis had them.
+    CaseKnowledgeBuilder b = new CaseKnowledgeBuilder(UUID.randomUUID());
+    EntityRef host = EntityRef.host("172.16.1.66");
+    EntityRef c2 = EntityRef.external("141.98.10.79");
+    b.addEntity(host, java.util.Map.of("hostname", "DESKTOP-SKBR25F", "hostnameSource", "nbns",
+        "mac", "00:1e:64:ec:f3:08", "manufacturer", "Intel Corporate"));
+    b.addRelationship(Relationship.of(host, "communicates-with", c2, Grade.MEASURED, "ids-alerts"));
+    b.addRelationship(Relationship.of(c2, "c2-of", EntityRef.malware("STRRAT"), Grade.INFERRED, "suricata"));
+    b.addFinding(new Finding("ids-alert", "ET MALWARE STRRAT CnC Checkin (sid:2030358 sev:1)",
+        Severity.CRITICAL, Grade.INFERRED, "suricata", List.of(host, c2), List.of("conv-1"), null));
+
+    assertThat(new VictimQuestion().answer(b.build())).singleElement().satisfies(ans -> {
+      assertThat(ans.headline()).startsWith("172.16.1.66 (DESKTOP-SKBR25F, 00:1e:64:ec:f3:08 (Intel Corporate))");
+      assertThat(ans.attributes()).containsEntry("hostname", "DESKTOP-SKBR25F")
+          .containsEntry("mac", "00:1e:64:ec:f3:08").containsEntry("vendor", "Intel Corporate");
+      assertThat(ans.derivation()).anySatisfy(st -> assertThat(st.found())
+          .contains("DESKTOP-SKBR25F (name from nbns)").contains("MAC 00:1e:64:ec:f3:08"));
+    });
+  }
+
+  @Test
   void c2_isTheExternalEndpoint_withMalwareFamily() {
     List<Answer> a = new C2Question().answer(strratBoard());
     assertThat(a).singleElement().satisfies(ans -> {
@@ -189,6 +212,31 @@ class StandardQuestionsTest {
     assertThat(new DataTransferQuestion().answer(transferBoard(8_000_000L, "Level 3 Communications"))).isEmpty();
     // A VPS/IaaS host (DigitalOcean) is NOT a CDN — it routinely fronts C2/exfil, so it must surface.
     assertThat(new DataTransferQuestion().answer(transferBoard(8_000_000L, "DigitalOcean, LLC"))).hasSize(1);
+  }
+
+  @Test
+  void dataTransfer_carriesTheOrgKind_andSaysWhatItMeans() {
+    // Rentable hosting surfaces, with its kind on the answer and in the reasoning (#295).
+    List<Answer> a = new DataTransferQuestion().answer(transferBoard(8_000_000L, "DigitalOcean, LLC"));
+    assertThat(a).singleElement().satisfies(ans -> {
+      assertThat(ans.attributes()).containsEntry("orgKind", "HOSTING");
+      assertThat(ans.derivation().get(1).found()).contains("rentable hosting");
+    });
+    // An org it doesn't recognise carries no kind, and the reasoning adds nothing.
+    assertThat(new DataTransferQuestion().answer(transferBoard(8_000_000L, "Kaws Networks")))
+        .singleElement().satisfies(ans -> assertThat(ans.attributes()).doesNotContainKey("orgKind"));
+  }
+
+  @Test
+  void dataTransfer_readsTheBoardsVerdict() {
+    // GeoOrgContributor posts orgKind; the question goes by it rather than re-reading the name.
+    CaseKnowledgeBuilder b = new CaseKnowledgeBuilder(UUID.randomUUID());
+    EntityRef host = EntityRef.host("172.16.1.66");
+    EntityRef ext = EntityRef.external("199.232.196.209");
+    b.addEntity(ext, java.util.Map.of("org", "Some Name", "orgKind", "CDN"));
+    b.addRelationship(new Relationship(host, "communicates-with", ext, Grade.MEASURED, "traffic",
+        java.util.Map.of("bytes", 8_000_000L)));
+    assertThat(new DataTransferQuestion().answer(b.build())).isEmpty();
   }
 
   @Test

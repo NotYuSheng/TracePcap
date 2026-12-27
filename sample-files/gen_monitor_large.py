@@ -32,10 +32,12 @@ Core named devices
 
 External IPs
 ────────────
-  GW_PRIMARY    203.0.113.1   ISP primary (weeks 1-3, 7-8)
-  GW_SECONDARY  198.51.100.1  ISP secondary failover (weeks 4-6)
-  EXFIL_IP      192.0.2.99    External FTP server (Bob exfiltrates week 4-5)
-  VPN_ENDPOINT  198.51.100.50 VPN server Bob tunnels to (weeks 2-6)
+  Real public addresses, so the bundled offline ASN database names their owners
+  and Monitor raises ASN changes (#294):
+  GW_PRIMARY    116.12.200.1  ISP primary, SingNet AS3758 (weeks 1-3, 7-8)
+  GW_SECONDARY  203.116.1.1   ISP secondary failover, StarHub AS4657 (weeks 4-6)
+  EXFIL_IP      51.79.200.1   External FTP server, OVH hosting (Bob exfiltrates week 4-5)
+  VPN_ENDPOINT  138.68.1.1    VPN server Bob tunnels to, DigitalOcean hosting (weeks 2-6)
 
 Policy violations story arc
 ───────────────────────────
@@ -233,10 +235,10 @@ BRANCH_B_B_MAC  = "52:54:00:b0:00:0b";  BRANCH_B_B_IP   = "10.0.1.11"   # collid
 BRANCH_B_C_MAC  = "52:54:00:b0:00:0c";  BRANCH_B_C_IP   = "10.0.1.12"   # collides with WS_CAROL
 
 # External
-GW_PRIMARY      = "203.0.113.1"
-GW_SECONDARY    = "198.51.100.1"
-EXFIL_IP        = "192.0.2.99"
-VPN_ENDPOINT    = "198.51.100.50"
+GW_PRIMARY      = "116.12.200.1"
+GW_SECONDARY    = "203.116.1.1"
+EXFIL_IP        = "51.79.200.1"
+VPN_ENDPOINT    = "138.68.1.1"
 
 # Convenience
 BROADCAST_MAC   = "ff:ff:ff:ff:ff:ff"
@@ -918,7 +920,7 @@ Policy violations visible in captures
 - WireGuard VPN bypass (LAPTOP_BOB → VPN_ENDPOINT, weeks 2-6)
 - BitTorrent P2P (LAPTOP_BOB, weeks 3-6)
 - Telnet cleartext to file server (WS_CAROL, weeks 3-6)
-- FTP data exfiltration to external IP (WS_BOB → 192.0.2.99, weeks 4-6)
+- FTP data exfiltration to external IP (WS_BOB → 51.79.200.1, weeks 4-6)
 - Unauthorised shadow device with RPi OUI (weeks 5-6)
 - ARP spoofing by shadow device claiming Bob's IP (week 5, CRITICAL)
 - Personal devices on corporate network (LAPTOP_BOB, MOBILE_EVE — weeks 2-8)

@@ -19,50 +19,23 @@
   cursor: pointer;
   font: inherit;
   border: 1px solid #9ca3af;
-  background: #fff;
-  color: #374151;
+  background: var(--card);
+  color: var(--foreground);
 }
 
 .attack-tile:focus-visible {
-  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
-.attack-tile-id {
-  font-family: var(--bs-font-monospace, monospace);
-  font-size: 0.7rem;
-  opacity: 0.85;
-}
-
-.attack-tile-name {
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.attack-tile-status {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.attack-tile-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: auto;
-}
-
 .attack-chip {
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: 0.68rem;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #f8fafc;
-  border: 1px solid #e5e7eb;
-  color: #374151;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
 }
 
 .attack-tile.is-ANSWERED {
@@ -84,43 +57,26 @@
 }
 
 .attack-tile.is-UNCHECKED {
-  background: #fff;
+  background: var(--card);
   border-color: #9ca3af;
-  color: #374151;
+  color: var(--foreground);
 }
 
 .attack-tile.is-RULED_OUT {
-  background: #e5e7eb;
-  border-color: #e5e7eb;
-  color: #525a68;
+  background: var(--border);
+  border-color: var(--border);
+  color: var(--muted-foreground);
 }
 
 .attack-tile.is-NOT_OBSERVABLE {
-  background: #fff;
+  background: var(--card);
   border: 1px dashed #9ca3af;
-  color: #525a68;
+  color: var(--muted-foreground);
 }
 
 .attack-tile.is-selected {
-  outline: 3px solid var(--sgds-primary, #5925dc);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
-}
-
-.attack-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 0.75rem;
-  color: #525a68;
-}
-
-.attack-legend-swatch {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  border-radius: 3px;
-  margin-right: 6px;
-  vertical-align: -2px;
 }
 
 .attack-source {
@@ -132,11 +88,26 @@
   white-space: nowrap;
 }
 
-.attack-source.src-RULE { background: #dbeafe; color: #1e3a8a; }
-.attack-source.src-CHECK { background: #ede9fe; color: #4c1d95; }
-.attack-source.src-RULE_CLASS { background: #f1f5f9; color: #334155; }
-.attack-source.src-ANALYST { background: #ccfbf1; color: #115e59; }
-.attack-source.src-DETECTION_RULE { background: #fce7f3; color: #831843; }
+.attack-source.src-RULE {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.attack-source.src-CHECK {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+.attack-source.src-RULE_CLASS {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.attack-source.src-ANALYST {
+  background: #ccfbf1;
+  color: #115e59;
+}
+.attack-source.src-DETECTION_RULE {
+  background: #fce7f3;
+  color: #831843;
+}
 
 .attack-mini {
   display: grid;
@@ -164,37 +135,18 @@
   gap: 6px;
 }
 
-.attack-flow-rail {
-  display: flex;
-  align-items: center;
-}
-
 .attack-flow-dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   flex: 0 0 auto;
   border: 3px solid #b45309;
-  background: #fff;
+  background: var(--card);
 }
 
 .attack-flow-dot.is-ANSWERED {
   border-color: #166534;
   background: #166534;
-}
-
-.attack-flow-line {
-  flex: 1 1 auto;
-  height: 2px;
-  background: #d1d5db;
-}
-
-.attack-flow-body {
-  padding-right: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 0.8rem;
 }
 
 .attack-status {
@@ -208,11 +160,29 @@
   border: 1px solid transparent;
 }
 
-.attack-status.is-ANSWERED { background: #166534; color: #fff; }
-.attack-status.is-OPEN { background: #fef3c7; color: #92400e; border-color: #b45309; }
-.attack-status.is-UNCHECKED { background: #fff; color: #374151; border-color: #9ca3af; }
-.attack-status.is-RULED_OUT { background: #e5e7eb; color: #525a68; }
-.attack-status.is-NOT_OBSERVABLE { background: #fff; color: #525a68; border: 1px dashed #9ca3af; }
+.attack-status.is-ANSWERED {
+  background: #166534;
+  color: #fff;
+}
+.attack-status.is-OPEN {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #b45309;
+}
+.attack-status.is-UNCHECKED {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: #9ca3af;
+}
+.attack-status.is-RULED_OUT {
+  background: var(--border);
+  color: var(--muted-foreground);
+}
+.attack-status.is-NOT_OBSERVABLE {
+  background: var(--card);
+  color: var(--muted-foreground);
+  border: 1px dashed #9ca3af;
+}
 
 /* A check's headline can carry a URL and a hash: four lines, the rest in the tactic's drawer. */
 .attack-flow-what {
@@ -221,4 +191,82 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* Dark theme: the same five states, on the dark card colours. */
+:root {
+  --attack-answered: #166534;
+  --attack-open-bg: #fef3c7;
+  --attack-open-border: #b45309;
+  --attack-plain-bg: #fff;
+  --attack-plain-border: #9ca3af;
+  --attack-ruled: #e5e7eb;
+}
+[data-theme='dark'] {
+  --attack-open-bg: rgb(180 83 9 / 0.22);
+  --attack-open-border: #d97706;
+  --attack-plain-bg: var(--card);
+  --attack-plain-border: #6b7280;
+  --attack-ruled: #374151;
+}
+[data-theme='dark'] .attack-tile,
+[data-theme='dark'] .attack-tile.is-UNCHECKED,
+[data-theme='dark'] .attack-tile.is-NOT_OBSERVABLE {
+  background: var(--card);
+  border-color: #6b7280;
+  color: #d1d5db;
+}
+[data-theme='dark'] .attack-tile.is-NOT_OBSERVABLE {
+  color: #9ca3af;
+}
+[data-theme='dark'] .attack-tile.is-OPEN {
+  background: rgb(180 83 9 / 0.22);
+  border-color: #d97706;
+  color: #fcd34d;
+}
+[data-theme='dark'] .attack-tile.is-RULED_OUT {
+  background: #374151;
+  border-color: #374151;
+  color: #9ca3af;
+}
+[data-theme='dark'] .attack-chip {
+  border-color: var(--border);
+}
+[data-theme='dark'] .attack-tile.is-ANSWERED .attack-chip {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: transparent;
+  color: #fff;
+}
+
+[data-theme='dark'] .attack-source.src-RULE {
+  background: rgb(59 130 246 / 0.2);
+  color: #93c5fd;
+}
+[data-theme='dark'] .attack-source.src-CHECK {
+  background: rgb(139 92 246 / 0.22);
+  color: #c4b5fd;
+}
+[data-theme='dark'] .attack-source.src-ANALYST {
+  background: rgb(20 184 166 / 0.2);
+  color: #5eead4;
+}
+[data-theme='dark'] .attack-source.src-DETECTION_RULE {
+  background: rgb(236 72 153 / 0.2);
+  color: #f9a8d4;
+}
+
+[data-theme='dark'] .attack-status.is-OPEN {
+  background: rgb(180 83 9 / 0.22);
+  color: #fcd34d;
+  border-color: #d97706;
+}
+[data-theme='dark'] .attack-status.is-UNCHECKED,
+[data-theme='dark'] .attack-status.is-NOT_OBSERVABLE {
+  background: transparent;
+  color: #d1d5db;
+  border-color: #6b7280;
+}
+[data-theme='dark'] .attack-status.is-RULED_OUT {
+  background: #374151;
+  color: #9ca3af;
 }

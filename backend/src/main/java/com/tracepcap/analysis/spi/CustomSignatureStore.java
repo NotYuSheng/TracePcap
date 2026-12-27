@@ -16,4 +16,17 @@ public interface CustomSignatureStore {
    * conversations in {@code byConversation}, none for the rest. Must run inside a transaction.
    */
   void replaceForFile(UUID fileId, Map<UUID, List<String>> byConversation);
+
+  /** A rule's name for a conversation's protocol (#358): the rule, and the name it gives. */
+  record ProtocolName(String rule, String name) {}
+
+  /**
+   * Sets which conversations in {@code fileId} a rule named the protocol of (#358): each one in
+   * {@code byConversation} takes the rule's name, nDPI's kept beside it; every other goes back to
+   * nDPI's. Must run inside a transaction.
+   */
+  void replaceProtocolNames(UUID fileId, Map<UUID, ProtocolName> byConversation);
+
+  /** nDPI's own names for the conversations a rule renamed (#358), so rules match what nDPI saw. */
+  Map<UUID, String> ndpiNamesForFile(UUID fileId);
 }

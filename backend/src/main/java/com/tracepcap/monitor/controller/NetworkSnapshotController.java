@@ -54,6 +54,29 @@ public class NetworkSnapshotController {
     return snapshotService.patchSnapshot(networkId, snapshotId, request);
   }
 
+  /** A capture's start time, set by hand (#359). */
+  public record StartTimeRequest(@jakarta.validation.constraints.NotNull java.time.Instant startTime) {}
+
+  @PutMapping("/{snapshotId}/start-time")
+  @Operation(
+      summary = "Set a snapshot's start time by hand",
+      description = "For a capture recorded on a wrong clock (#359). The network's captures are put"
+          + " back in time order, and its changes worked out again if that moved any.")
+  public NetworkSnapshotDto setStartTime(
+      @PathVariable UUID networkId,
+      @PathVariable UUID snapshotId,
+      @Valid @RequestBody StartTimeRequest request) {
+    permissionService.require(PermissionAction.NETWORK_CAPTURES);
+    return snapshotService.setStartTime(networkId, snapshotId, request.startTime());
+  }
+
+  @DeleteMapping("/{snapshotId}/start-time")
+  @Operation(summary = "Go back to a snapshot's own start time, from its first packet")
+  public NetworkSnapshotDto clearStartTime(@PathVariable UUID networkId, @PathVariable UUID snapshotId) {
+    permissionService.require(PermissionAction.NETWORK_CAPTURES);
+    return snapshotService.setStartTime(networkId, snapshotId, null);
+  }
+
   @DeleteMapping("/{snapshotId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(summary = "Remove a snapshot from a network")

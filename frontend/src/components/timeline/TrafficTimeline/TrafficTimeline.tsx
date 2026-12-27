@@ -1,6 +1,8 @@
 import { formatClock, formatDate } from '@/utils/formatters/time';
 import { useState, useMemo } from 'react';
-import { Button, ButtonGroup, Card, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { NativeSelect } from '@/components/ui/native-select';
 import {
   BarChart,
   Bar,
@@ -64,23 +66,23 @@ function CustomTooltip({ active, payload, label, viewMode }: CustomTooltipProps)
   const total = payload.reduce((s, e) => s + (e.value ?? 0), 0);
   return (
     <Card className="shadow-sm" style={{ minWidth: '220px' }}>
-      <Card.Body className="p-2">
-        <p className="mb-2 fw-semibold small">{formatTimestamp(label)}</p>
-        <div className="mb-1 small">
+      <CardContent className="p-2">
+        <p className="mb-2 font-semibold text-sm">{formatTimestamp(label)}</p>
+        <div className="mb-1 text-sm">
           <strong>Total {viewMode === 'packets' ? 'Packets' : 'Bytes'}:</strong>{' '}
           {viewMode === 'packets' ? formatNumber(total) : formatBytes(total)}
         </div>
         {viewMode === 'packets' && payload.length > 1 && (
-          <ul className="list-unstyled mb-0 mt-1 small">
+          <ul className="list-none pl-0 mb-0 mt-1 text-sm">
             {[...payload].reverse().map(entry => (
-              <li key={entry.name} className="d-flex justify-content-between gap-3">
+              <li key={entry.name} className="flex justify-between gap-4">
                 <span style={{ color: entry.color }}>{entry.name}</span>
                 <span>{formatNumber(entry.value ?? 0)}</span>
               </li>
             ))}
           </ul>
         )}
-      </Card.Body>
+      </CardContent>
     </Card>
   );
 }
@@ -124,21 +126,22 @@ export const TrafficTimeline = ({
     const secs = effectiveInterval(data);
     return (ts: number) => {
       if (secs !== null && secs >= 86400) return formatDate(ts, { year: false });
-      if (secs !== null && secs >= 3600) return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
+      if (secs !== null && secs >= 3600)
+        return `${formatDate(ts, { year: false })} ${formatClock(ts, { seconds: false })}`;
       return formatClock(ts, { seconds: false });
     };
   }, [data]);
 
   return (
     <div className="traffic-timeline">
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
         <h5 className="mb-0">Traffic Over Time</h5>
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <div className="d-flex align-items-center gap-1">
-            <label htmlFor="granularity-select" className="text-muted small mb-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1">
+            <label htmlFor="granularity-select" className="text-muted-foreground text-sm mb-0">
               Granularity:
             </label>
-            <Form.Select
+            <NativeSelect
               id="granularity-select"
               size="sm"
               style={{ width: 'auto' }}
@@ -154,24 +157,24 @@ export const TrafficTimeline = ({
                   {label}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           </div>
-          <ButtonGroup size="sm" aria-label="View mode">
+          <div aria-label="View mode" role="group" className="inline-flex items-center gap-1">
             <Button
               type="button"
-              variant={viewMode === 'packets' ? 'primary' : 'outline-primary'}
+              variant={viewMode === 'packets' ? 'default' : 'outline'}
               onClick={() => setViewMode('packets')}
             >
               Packets
             </Button>
             <Button
               type="button"
-              variant={viewMode === 'bytes' ? 'primary' : 'outline-primary'}
+              variant={viewMode === 'bytes' ? 'default' : 'outline'}
               onClick={() => setViewMode('bytes')}
             >
               Bytes
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
       </div>
 
@@ -188,10 +191,15 @@ export const TrafficTimeline = ({
               viewMode === 'packets' ? formatNumber(value) : formatBytes(value)
             }
           />
-          <Tooltip content={<CustomTooltip viewMode={viewMode} />} wrapperStyle={{ zIndex: 9999 }} />
+          <Tooltip
+            content={<CustomTooltip viewMode={viewMode} />}
+            wrapperStyle={{ zIndex: 9999 }}
+          />
           {viewMode === 'packets' ? (
             <>
-              <Legend />
+              <Legend
+                formatter={(value: string) => <span className="text-foreground">{value}</span>}
+              />
               {protocolSeries.protocols.map((proto, i) => (
                 <Bar
                   key={proto}
@@ -220,8 +228,8 @@ export const TrafficTimeline = ({
         </BarChart>
       </ResponsiveContainer>
 
-      <div className="mt-3">
-        <small className="text-muted">
+      <div className="mt-4">
+        <small className="text-muted-foreground">
           <strong>Tip:</strong> Hover over a bar to see the protocol breakdown for that time window.
           Each colour represents a protocol, with the less common ones grouped as Other. Use
           granularity to zoom in or out.

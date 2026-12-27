@@ -68,9 +68,23 @@ public class VictimQuestion implements StandardQuestion {
       String user = signedInUser(board, host);
       Map<String, Object> attrs = new LinkedHashMap<>();
       attrs.put("host", host.key());
+      // Which machine it is (#1665 follow-up): its name, MAC and vendor, from the host's own board
+      // entry. The story used to be told only the address, so it named the victim by IP and left
+      // the hostname and MAC out even though the analysis had them.
+      Map<String, Object> hostFacts = board.entity(host).map(e -> e.attributes()).orElse(Map.of());
+      String hostname = text(hostFacts.get("hostname"));
+      String mac = text(hostFacts.get("mac"));
+      String vendor = text(hostFacts.get("manufacturer"));
+      if (hostname != null) attrs.put("hostname", hostname);
+      if (mac != null) attrs.put("mac", mac);
+      if (vendor != null) attrs.put("vendor", vendor);
       if (user != null) attrs.put("signedInUser", user);
+      List<String> machine = new ArrayList<>();
+      if (hostname != null) machine.add(hostname);
+      if (mac != null) machine.add(mac + (vendor != null ? " (" + vendor + ")" : ""));
       String headline =
           host.key()
+              + (machine.isEmpty() ? "" : " (" + String.join(", ", machine) + ")")
               + " — contacted a known malware C2"
               + (user != null ? " (signed in as " + user + ")" : "");
       List<com.tracepcap.knowledge.spi.Step> steps = new ArrayList<>();
@@ -88,6 +102,13 @@ public class VictimQuestion implements StandardQuestion {
         steps.add(new com.tracepcap.knowledge.spi.Step(host.key() + " talked to " + c2.key() + ".",
             Derivations.RULE_VICTIM, Grade.INFERRED, Derivations.conversationsBetween(board, host, c2)));
       }
+      if (hostname != null || mac != null) {
+        String how = text(hostFacts.get("hostnameSource"));
+        steps.add(com.tracepcap.knowledge.spi.Step.of(host.key() + " is "
+            + (hostname != null ? hostname + (how != null ? " (name from " + how + ")" : "") : "a machine")
+            + (mac != null ? ", MAC " + mac + (vendor != null ? " (" + vendor + ")" : "") : "")
+            + ", from the host's classification.", null, Grade.MEASURED));
+      }
       if (user != null) {
         Grade signIn = board.relationshipsFrom(host, "signed-in-as").get(0).grade();
         steps.add(com.tracepcap.knowledge.spi.Step.of(host.key() + " was signed in as " + user
@@ -98,6 +119,10 @@ public class VictimQuestion implements StandardQuestion {
               .withDerivation(steps));
     });
     return answers;
+  }
+
+  private static String text(Object v) {
+    return v == null || v.toString().isBlank() ? null : v.toString();
   }
 
   private String signedInUser(CaseKnowledge board, EntityRef host) {

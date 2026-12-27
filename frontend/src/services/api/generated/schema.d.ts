@@ -15,7 +15,7 @@ export interface paths {
          * What the model is working on
          * @description Waiting and running jobs first, in the order they'll run, then those finished in the last 30 minutes. Results are left out; get a job by id for its result.
          */
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -35,7 +35,7 @@ export interface paths {
          * One job's progress or result
          * @description WAITING with its place in line, RUNNING, then DONE with the result or FAILED with why.
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -195,7 +195,7 @@ export interface paths {
          * List audited changes, newest first
          * @description search matches the actor, action, target type or target id. targetTypes (repeatable) limits the list to entries about those kinds of thing, e.g. detection-rule.
          */
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -678,7 +678,7 @@ export interface paths {
             cookie?: never;
         };
         /** List custom private ranges */
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         /**
          * Set a custom private range in the shared default
@@ -705,7 +705,7 @@ export interface paths {
          * Delete a custom private range from the shared default
          * @description Needs ADDRESS_DEFAULTS. Audited.
          */
-        delete: operations["delete_9"];
+        delete: operations["delete_10"];
         options?: never;
         head?: never;
         patch?: never;
@@ -722,7 +722,7 @@ export interface paths {
          * List the global detection rules, by name
          * @description With fileId, also that capture's own rules (scope CAPTURE): every rule that labels it.
          */
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         /** Create a global detection rule (audited) */
         post: operations["create_6"];
@@ -834,12 +834,12 @@ export interface paths {
             cookie?: never;
         };
         /** Get one detection rule */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /** Replace a detection rule (audited; bumps its version if anything changed) */
         put: operations["update"];
         post?: never;
         /** Delete a detection rule (audited) */
-        delete: operations["delete_8"];
+        delete: operations["delete_9"];
         options?: never;
         head?: never;
         patch?: never;
@@ -878,7 +878,7 @@ export interface paths {
         put: operations["upsert_1"];
         post?: never;
         /** Delete an entity's note */
-        delete: operations["delete_7"];
+        delete: operations["delete_8"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1030,12 +1030,12 @@ export interface paths {
             cookie?: never;
         };
         /** The human override for a question about an entity, if one is set */
-        get: operations["get_3"];
+        get: operations["get_4"];
         /** Set or replace the human override; re-runs adjudication (actor from token) */
         put: operations["put_1"];
         post?: never;
         /** Clear the human override, letting the machine vote decide again */
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1243,7 +1243,7 @@ export interface paths {
          * How complete a capture is
          * @description Connections already open when the capture began, gaps in TCP streams, undecodable packets, and sessions Suricata stopped inspecting, as plain-language notes. Suricata's counters are null for captures it didn't run on (or analysed before they were kept).
          */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1300,7 +1300,7 @@ export interface paths {
             cookie?: never;
         };
         /** This capture's own rules */
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         /** Add a rule to this capture; it's checked at once (audited) */
         post: operations["create_5"];
@@ -1698,7 +1698,27 @@ export interface paths {
          * The capture's indicators of compromise
          * @description Only from answered checks (C2 servers and the URLs, server names and TLS/SSH fingerprints of the traffic with them, remote-access servers, downloaded files), each with its confidence (0 to 100), sources and when it was seen (#1489).
          */
-        get: operations["list_15"];
+        get: operations["list_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/indicators/blocklist/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a plain block list of the capture's malicious addresses or domains
+         * @description One value per line, confidence 50 or more: 'addresses' for a firewall, 'domains' for a DNS filter. Server names seen on a C2's address stay out, since a CDN hosts other sites.
+         */
+        get: operations["blockList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1761,6 +1781,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/files/{fileId}/indicators/zeek-intel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the capture's indicators as a Zeek Intel file
+         * @description For a Zeek sensor's Intel framework: the malicious addresses, domains, URLs and file hashes (confidence 50 or more), tab-separated with the base meta fields. Load it with Intel::read_files; file hashes match only if the sensor computes SHA-256.
+         */
+        get: operations["zeekIntel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{fileId}/investigation": {
         parameters: {
             query?: never;
@@ -1813,6 +1853,54 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/network-map-arrangements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A capture's named map arrangements
+         * @description Each saved arrangement's name, when and by whom it was saved, and how many groups, placements and notes it holds. Sorted by name.
+         */
+        get: operations["list_15"];
+        put?: never;
+        /**
+         * Save the map under a name
+         * @description Saves the given edits (the map as shown) under a name: 201 for a new name; a name already used for this capture is replaced (200). Needs the NETWORK_MAP permission. Audited.
+         */
+        post: operations["save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{fileId}/network-map-arrangements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One named arrangement, with its edits
+         * @description To apply it, save its edits as the capture's network map (PUT network-map-edits).
+         */
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a named arrangement
+         * @description Needs the NETWORK_MAP permission. Audited.
+         */
+        delete: operations["delete_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2027,7 +2115,7 @@ export interface paths {
          * Write the story in the background
          * @description Queues the story and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: it ends DONE with the story as its result, or FAILED with why (CONTEXT_LENGTH_EXCEEDED carries the prompt to cut down). The current story stays until the new one is written. Asking again while one waits or runs returns that job.
          */
-        post: operations["start_6"];
+        post: operations["start_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2608,7 +2696,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List change events, optionally filtered by type and severity */
+        /**
+         * List change events, optionally filtered by type, severity and time
+         * @description from / to (ISO-8601 instants, either optional) keep the changes a capture starting in that window brought (#359), by its start time as set by hand if it was.
+         */
         get: operations["listChanges"];
         put?: never;
         post?: never;
@@ -2884,7 +2975,7 @@ export interface paths {
          * Generate insights in the background
          * @description Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight (whose own status says whether the model managed it). Asking again while one waits or runs returns that job.
          */
-        post: operations["start_5"];
+        post: operations["start_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3039,7 +3130,7 @@ export interface paths {
          * Generate a capture's insights in the background
          * @description Queues the insights and returns at once with the job WAITING. Check on it at /ai-jobs/{id}: DONE carries the new insight. Asking again while one waits or runs returns that job.
          */
-        post: operations["start_4"];
+        post: operations["start_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3080,6 +3171,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/start-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a snapshot's start time by hand
+         * @description For a capture recorded on a wrong clock (#359). The network's captures are put back in time order, and its changes worked out again if that moved any.
+         */
+        put: operations["setStartTime"];
+        post?: never;
+        /** Go back to a snapshot's own start time, from its first packet */
+        delete: operations["clearStartTime"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monitor/networks/{networkId}/snapshots/{snapshotId}/top-talkers": {
         parameters: {
             query?: never;
@@ -3091,6 +3203,46 @@ export interface paths {
         get: operations["listTopTalkers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/stories/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest story over a range
+         * @description With fromSnapshotId and toSnapshotId, the latest story over exactly that range; with neither, the network's latest story, whatever its range. 204 when there's none.
+         */
+        get: operations["latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor/networks/{networkId}/story-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write the network's story over a range of captures, in the background
+         * @description Queues the story and returns at once with the job WAITING; check on it at /ai-jobs/{id}. The range is fromSnapshotId to toSnapshotId, both included; leaving either out means the network's first or last capture, so an empty body covers the whole timeline. A bad range fails at once with 400. The job's subjectKey is the range, "first:last" capture ids; asking again for the same range while its job waits or runs returns that job, and other ranges queue their own.
+         */
+        post: operations["start_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3957,6 +4109,7 @@ export interface components {
             ip?: string;
             /** Format: int32 */
             lastSnapshot?: number;
+            seenBy?: string[];
         };
         AgentHypothesis: {
             confidence?: string;
@@ -4130,6 +4283,7 @@ export interface components {
             /** Format: int64 */
             flowCount?: number;
             org?: string;
+            orgKind?: string;
             /** Format: double */
             pct?: number;
         };
@@ -4456,6 +4610,7 @@ export interface components {
             lat?: number;
             /** Format: double */
             lon?: number;
+            orgKind?: string;
             /** Format: int64 */
             riskCount?: number;
             sampleIps?: string[];
@@ -4540,6 +4695,7 @@ export interface components {
         ConversationDetailResponse: {
             anomalies?: components["schemas"]["ProtocolAnomaly"][];
             appName?: string;
+            appNamedBy?: string;
             /** Format: int64 */
             bytesDstToSrc?: number;
             /** Format: int64 */
@@ -4572,6 +4728,7 @@ export interface components {
             ja3Client?: string;
             ja3Server?: string;
             ja4Client?: string;
+            ndpiAppName?: string;
             /** Format: int64 */
             packetCount?: number;
             packets?: components["schemas"]["PacketResponse"][];
@@ -4908,6 +5065,7 @@ export interface components {
             payloadRegex?: components["schemas"]["RegexPattern"][];
             /** Format: uuid */
             promotedFrom?: string;
+            protocolName?: string;
             scope?: string;
             severity?: string;
             /** Format: date-time */
@@ -4929,6 +5087,7 @@ export interface components {
             name: string;
             payloadContains?: components["schemas"]["PayloadPattern"][];
             payloadRegex?: components["schemas"]["RegexPattern"][];
+            protocolName?: string;
             severity: string;
         };
         DeviceLinkRequest: {
@@ -5006,6 +5165,21 @@ export interface components {
             resolvedCount?: number;
             serverIp?: string;
             suspicious?: boolean;
+        };
+        Dto: {
+            edits?: components["schemas"]["NetworkMapEdits"];
+            /** Format: int32 */
+            groups?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            notes?: number;
+            /** Format: int32 */
+            placements?: number;
+            /** Format: date-time */
+            savedAt?: string;
+            savedBy?: string;
         };
         EntityDto: {
             attributes?: {
@@ -5272,6 +5446,7 @@ export interface components {
             countryCode?: string;
             geoSource?: string;
             org?: string;
+            orgKind?: string;
         };
         GoalOutcomeDto: {
             answered?: boolean;
@@ -5394,6 +5569,7 @@ export interface components {
             manufacturer?: string;
             ndpiApps?: string[];
             org?: string;
+            orgKind?: string;
             osGuesses?: components["schemas"]["OsGuess"][];
             /** Format: int32 */
             peerCount?: number;
@@ -5431,6 +5607,7 @@ export interface components {
             hostnameSource?: string;
             ip?: string;
             org?: string;
+            orgKind?: string;
             /** Format: int64 */
             packetCount?: number;
             /** Format: int64 */
@@ -5962,6 +6139,8 @@ export interface components {
         NetworkSnapshotDto: {
             /** Format: date-time */
             addedAt?: string;
+            /** Format: date-time */
+            capturedStartTime?: string;
             /** Format: int64 */
             changeCount?: number;
             context?: string;
@@ -5988,9 +6167,44 @@ export interface components {
             snapshotOrder?: number;
             /** Format: date-time */
             startTime?: string;
+            startTimeOverridden?: boolean;
             subnetOverrides?: components["schemas"]["SnapshotSubnetOverrideDto"][];
             /** Format: int64 */
             totalBytes?: number;
+        };
+        NetworkStoryDto: {
+            audience?: string;
+            errorMessage?: string;
+            focus?: string;
+            /** Format: int32 */
+            fromNumber?: number;
+            /** Format: uuid */
+            fromSnapshotId?: string;
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            modelUsed?: string;
+            /** Format: uuid */
+            networkId?: string;
+            /** Format: int32 */
+            snapshotCount?: number;
+            status?: string;
+            story?: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int32 */
+            toNumber?: number;
+            /** Format: uuid */
+            toSnapshotId?: string;
+        };
+        NetworkStoryRequest: {
+            audience?: string;
+            focus?: string;
+            /** Format: uuid */
+            fromSnapshotId?: string;
+            /** Format: uuid */
+            toSnapshotId?: string;
         };
         NetworkUserAgent: {
             seen?: components["schemas"]["ArtifactSeen"];
@@ -6671,6 +6885,10 @@ export interface components {
             /** Format: int32 */
             srcPort?: number;
         };
+        SaveRequest: {
+            edits: components["schemas"]["NetworkMapEdits"];
+            name: string;
+        };
         SavedHuntDto: {
             /** Format: date-time */
             createdAt?: string;
@@ -6785,6 +7003,10 @@ export interface components {
         StartReapplyRequest: {
             /** Format: uuid */
             fileId?: string;
+        };
+        StartTimeRequest: {
+            /** Format: date-time */
+            startTime: string;
         };
         Step: {
             detail?: string;
@@ -7330,7 +7552,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 kind?: string;
@@ -7354,7 +7576,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -7566,7 +7788,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: {
                 page?: number;
@@ -8304,7 +8526,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -8348,7 +8570,7 @@ export interface operations {
             };
         };
     };
-    delete_9: {
+    delete_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -8368,7 +8590,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 fileId?: string;
@@ -8524,7 +8746,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -8572,7 +8794,7 @@ export interface operations {
             };
         };
     };
-    delete_8: {
+    delete_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -8665,7 +8887,7 @@ export interface operations {
             };
         };
     };
-    delete_7: {
+    delete_8: {
         parameters: {
             query: {
                 entityType: string;
@@ -8981,7 +9203,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -9042,7 +9264,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -9357,7 +9579,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9428,7 +9650,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -9961,7 +10183,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -9979,6 +10201,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Indicator"][];
+                };
+            };
+        };
+    };
+    blockList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -10051,6 +10296,28 @@ export interface operations {
             };
         };
     };
+    zeekIntel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     getInvestigation: {
         parameters: {
             query?: never;
@@ -10119,6 +10386,98 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CaseKnowledgeResponse"];
                 };
+            };
+        };
+    };
+    list_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"][];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dto"];
+                };
+            };
+        };
+    };
+    delete_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10400,7 +10759,7 @@ export interface operations {
             };
         };
     };
-    start_6: {
+    start_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -11348,6 +11707,8 @@ export interface operations {
             query?: {
                 changeType?: string;
                 severity?: string;
+                from?: string;
+                to?: string;
             };
             header?: never;
             path: {
@@ -11795,7 +12156,7 @@ export interface operations {
             };
         };
     };
-    start_5: {
+    start_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -12082,7 +12443,7 @@ export interface operations {
             };
         };
     };
-    start_4: {
+    start_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -12159,6 +12520,56 @@ export interface operations {
             };
         };
     };
+    setStartTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTimeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkSnapshotDto"];
+                };
+            };
+        };
+    };
+    clearStartTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+                snapshotId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkSnapshotDto"];
+                };
+            };
+        };
+    };
     listTopTalkers: {
         parameters: {
             query?: {
@@ -12182,6 +12593,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TopTalkerDto"][];
+                };
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: {
+                fromSnapshotId?: string;
+                toSnapshotId?: string;
+            };
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NetworkStoryDto"];
+                };
+            };
+        };
+    };
+    start_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                networkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NetworkStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiJobDto"];
                 };
             };
         };

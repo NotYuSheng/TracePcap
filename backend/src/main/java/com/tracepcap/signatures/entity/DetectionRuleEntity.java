@@ -86,6 +86,10 @@ public class DetectionRuleEntity {
   @Column(name = "device_type_weight")
   private Integer deviceTypeWeight;
 
+  /** The protocol its matches are named (#358): replaces nDPI's application name; null for none. */
+  @Column(name = "protocol_name", length = 50)
+  private String protocolName;
+
   /** The MITRE ATT&CK tactic its matches show (#1481), e.g. TA0011; null for none. */
   @Column(name = "attack_tactic_id", length = 8)
   private String attackTacticId;

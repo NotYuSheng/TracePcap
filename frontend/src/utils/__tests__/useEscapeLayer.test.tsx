@@ -1,41 +1,53 @@
 /**
  * Escape ownership across stacked popups (#535). The two rules under test are the ones the app
  * kept getting wrong: an Escape must close exactly *one* layer, and the one it closes must be the
- * one on top — including when the layer above is an SGDS/react-bootstrap modal, which handles the
+ * one on top — including when the layer above is a Radix dialog, which handles the
  * key itself through its own `document` listener rather than through this stack.
  */
 import { act, fireEvent, render } from '@testing-library/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useEscapeLayer, useEscapeLayerRoot, __resetEscapeLayers } from '../useEscapeLayer';
+import { useEscapeLayer, __resetEscapeLayers } from '../useEscapeLayer';
 
 afterEach(() => __resetEscapeLayers());
 
 function pressEscape(): void {
   act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    );
   });
 }
 
 /** A hand-rolled overlay: registers a layer and renders an element at `zIndex`. */
-function Layer({ onEscape, zIndex, enabled = true }: { onEscape: () => void; zIndex: number; enabled?: boolean }) {
+function Layer({
+  onEscape,
+  zIndex,
+  enabled = true,
+}: {
+  onEscape: () => void;
+  zIndex: number;
+  enabled?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEscapeLayer(onEscape, { enabled, ref });
   return <div ref={ref} data-testid="layer" style={{ position: 'fixed', zIndex }} />;
 }
 
 /**
- * Stand-in for a react-bootstrap modal: the same `.modal.show` markup, and the same
- * document-level (bubble phase) Escape listener @restart/ui installs.
+ * Stand-in for a Radix dialog: the same open `dialog-content` markup, and a document-level
+ * (bubble phase) Escape listener.
  */
 function ForeignModal({ onEscape, zIndex }: { onEscape: () => void; zIndex: number }) {
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onEscape(); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onEscape();
+    };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [onEscape]);
-  return <div className="modal show" style={{ position: 'fixed', zIndex }} />;
+  return <div data-slot="dialog-content" data-state="open" style={{ position: 'fixed', zIndex }} />;
 }
 
 describe('useEscapeLayer', () => {
@@ -66,7 +78,15 @@ describe('useEscapeLayer', () => {
         <>
           <Layer onEscape={closeOuter} zIndex={1055} />
           <button onClick={() => setInnerOpen(true)}>open</button>
-          {innerOpen && <Layer onEscape={() => { closeInner(); setInnerOpen(false); }} zIndex={1065} />}
+          {innerOpen && (
+            <Layer
+              onEscape={() => {
+                closeInner();
+                setInnerOpen(false);
+              }}
+              zIndex={1065}
+            />
+          )}
         </>
       );
     }
@@ -89,7 +109,7 @@ describe('useEscapeLayer', () => {
       <>
         <Layer onEscape={closeLayer} zIndex={1055} />
         <ForeignModal onEscape={closeModal} zIndex={2000} />
-      </>,
+      </>
     );
 
     pressEscape();
@@ -105,7 +125,7 @@ describe('useEscapeLayer', () => {
       <>
         <ForeignModal onEscape={closeModal} zIndex={1055} />
         <Layer onEscape={closeLayer} zIndex={1060} />
-      </>,
+      </>
     );
 
     pressEscape();
@@ -146,7 +166,11 @@ describe('useEscapeLayer', () => {
       const ref = useRef<HTMLDivElement>(null);
       useEscapeLayer(exitFullscreen, { ref });
       return (
-        <div className="modal show" style={{ position: 'fixed', zIndex: 1055 }}>
+        <div
+          data-slot="dialog-content"
+          data-state="open"
+          style={{ position: 'fixed', zIndex: 1055 }}
+        >
           <div ref={ref} style={{ position: 'fixed', zIndex: 1080 }} />
         </div>
       );
@@ -155,7 +179,7 @@ describe('useEscapeLayer', () => {
       <>
         <DialogWithFullscreen />
         <ForeignModal onEscape={closeFilterModal} zIndex={1055} />
-      </>,
+      </>
     );
 
     pressEscape();
@@ -187,53 +211,18 @@ describe('useEscapeLayer', () => {
     expect(exitFullscreen).not.toHaveBeenCalled();
   });
 
-  it('leaves an open info popover to close itself, sparing the modal under it', () => {
+  it('leaves an open Radix popover to close itself', () => {
     const closeLayer = vi.fn();
-    const closeModal = vi.fn();
-    /** An OverlayTrigger popover: bootstrap markup plus rootClose's Escape-on-*keyup* dismissal. */
-    function Popover({ onDismiss }: { onDismiss: () => void }) {
-      useEffect(() => {
-        const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onDismiss(); };
-        document.addEventListener('keyup', handler);
-        return () => document.removeEventListener('keyup', handler);
-      }, [onDismiss]);
-      return <div className="popover show" />;
-    }
-    const dismissPopover = vi.fn();
     render(
       <>
-        <ForeignModal onEscape={closeModal} zIndex={1055} />
         <Layer onEscape={closeLayer} zIndex={1060} />
-        <Popover onDismiss={dismissPopover} />
-      </>,
+        <div data-slot="popover-content" data-state="open" />
+      </>
     );
 
     pressEscape();
 
     expect(closeLayer).not.toHaveBeenCalled();
-    expect(closeModal).not.toHaveBeenCalled();
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
-    });
-    expect(dismissPopover).toHaveBeenCalledTimes(1);
-  });
-
-  it('applies the popover rule on pages with no layer of their own', () => {
-    const closeModal = vi.fn();
-    function Root() {
-      useEscapeLayerRoot();
-      return (
-        <>
-          <ForeignModal onEscape={closeModal} zIndex={1055} />
-          <div className="popover show" />
-        </>
-      );
-    }
-    render(<Root />);
-
-    pressEscape();
-
-    expect(closeModal).not.toHaveBeenCalled();
   });
 
   it('falls back to the nearest positioned ancestor for a layer with no z-index of its own', () => {
@@ -252,7 +241,7 @@ describe('useEscapeLayer', () => {
       <>
         <InheritingLayer onEscape={closeLayer} />
         <ForeignModal onEscape={closeModal} zIndex={1055} />
-      </>,
+      </>
     );
 
     pressEscape();

@@ -45,6 +45,8 @@ export interface ConversationGeoInfo {
   countryCode: string;
   asn?: string;
   org?: string;
+  /** What kind of org owns the address (#295); absent when its name doesn't say. */
+  orgKind?: string;
   geoSource?: string;
 }
 
@@ -65,6 +67,10 @@ export interface Conversation {
   initiatorPort?: number;
   protocol: Protocol;
   appName?: string;
+  /** The detection rule that named the protocol `appName` (#358); undefined when it's nDPI's. */
+  appNamedBy?: string;
+  /** nDPI's own application name, when a rule named the protocol instead (#358). */
+  ndpiAppName?: string;
   tsharkProtocol?: string;
   /** 802.1Q VLAN its frames were tagged with (#464); undefined when untagged, as is usual. */
   vlanId?: number;
@@ -290,6 +296,8 @@ export interface StoryCoverage {
 export interface AsnEntry {
   asn: string | null;
   org: string;
+  /** What kind of org (#295): VPN, CDN, HOSTING, ISP, EDUCATION, GOVERNMENT; absent if unknown. */
+  orgKind?: string | null;
   country: string | null;
   bytes: number;
   pct: number;
@@ -652,6 +660,8 @@ export interface HostIdentityEvidence {
   countryCode?: string | null;
   asn?: string | null;
   org?: string | null;
+  /** What kind of org owns the address (#295); null when its name doesn't say. */
+  orgKind?: string | null;
   geoSource?: string | null;
 }
 

@@ -119,6 +119,25 @@ class NetworkToolsTest {
   }
 
   @Test
+  void aScopedRegistry_readsOnlyItsRangesSnapshotsAndChanges() throws Exception {
+    // A story over snapshot 1 alone: snapshot 2 and the change into it are out of reach.
+    SnapshotService snaps = mock(SnapshotService.class);
+    when(snaps.listSnapshots(NET)).thenReturn(List.of(snap(S2, F2, 1), snap(S1, F1, 0)));
+    NetworkChangeEventRepository changes = mock(NetworkChangeEventRepository.class);
+    when(changes.findByNetworkIdOrderByDetectedAtDesc(NET)).thenReturn(List.of(
+        change(NetworkChangeEventEntity.ChangeType.IP_MAC_DRIFT, NetworkChangeEventEntity.Severity.CRITICAL, "10.0.0.9")));
+    var reg = new NetworkTools(changes, snaps, mock(NetworkDeviceService.class))
+        .registry(new ChatToolRegistry(List.of(new FakeHostTool())), new NetworkTools.Scope(1, 1));
+
+    assertThat(reg.find("change_events").orElseThrow().run(CTX, JSON.readTree("{}")).summary()).startsWith("0 changes");
+    assertThat(JSON.writeValueAsString(reg.find("snapshots").orElseThrow().run(CTX, JSON.readTree("{}")).data()))
+        .contains("week1.pcap").doesNotContain("week2.pcap");
+    assertThatThrownBy(() -> reg.find("in_snapshot").orElseThrow()
+        .run(CTX, JSON.readTree("{\"snapshot\":2,\"tool\":\"get_host\"}")))
+        .hasMessageContaining("covers snapshots 1 to 1");
+  }
+
+  @Test
   void aStepReadsBackFromStoredJsonWithAPlainMapper() throws Exception {
     // Insights store their steps in their JSON and read them back with their own mapper.
     var step = com.tracepcap.story.chat.dto.ChatTurnDto.ChatStepDto.builder()

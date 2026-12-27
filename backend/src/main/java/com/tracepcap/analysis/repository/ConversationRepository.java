@@ -122,7 +122,7 @@ public interface ConversationRepository
           "SELECT * FROM conversations WHERE file_id = :fileId"
               + " AND ((flow_risks IS NOT NULL AND array_length(flow_risks, 1) > 0)"
               + " OR (custom_signatures IS NOT NULL AND array_length(custom_signatures, 1) > 0)"
-              + " OR (suricata_alerts IS NOT NULL AND array_length(suricata_alerts, 1) > 0))",
+              + " OR ids_alerts_risky(suricata_alerts))",
       nativeQuery = true)
   List<ConversationEntity> findByFileIdWithRisks(@Param("fileId") UUID fileId);
 
@@ -750,13 +750,14 @@ public interface ConversationRepository
       if (Boolean.TRUE.equals(params.getFragmented())) {
         predicates.add(cb.greaterThan(root.get("fragmentedPackets"), 0));
       }
-      // Has flow risks, custom signature, or Suricata IDS alert matches
+      // Has flow risks, custom signature, or a Suricata alert that is a risk (severity 1-2, #452:
+      // an informational alert alone isn't, as on the map and in the traffic groups)
       if (Boolean.TRUE.equals(params.getHasRisks())) {
         predicates.add(
             cb.or(
                 cb.isNotNull(root.get("flowRisks")),
                 cb.isNotNull(root.get("customSignatures")),
-                cb.isNotNull(root.get("suricataAlerts"))));
+                cb.isTrue(cb.function("ids_alerts_risky", Boolean.class, root.get("suricataAlerts")))));
       }
 
       // Risk type filter (nDPI flow risks)

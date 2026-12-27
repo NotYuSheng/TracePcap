@@ -1,7 +1,7 @@
 package com.tracepcap.knowledge.contributor;
 
-import com.tracepcap.analysis.service.WindowsIdentityResolverService;
 import com.tracepcap.analysis.spi.HostClassificationLookup.HostFacts;
+import com.tracepcap.analysis.spi.WindowsLogonLookup;
 import com.tracepcap.knowledge.spi.CaseKnowledgeBuilder;
 import com.tracepcap.knowledge.spi.EntityRef;
 import com.tracepcap.knowledge.spi.Grade;
@@ -25,6 +25,17 @@ public class HostIdentityContributor implements KnowledgeContributor {
 
   static final String SIGNED_IN_AS = "signed-in-as";
 
+  // What else the app worked out about each host (#1665): on the board, the story, the checks and
+  // the chat hear it too, not only the host card. Each is optional; a lookup that fails leaves its
+  // fact off rather than the host.
+  private final com.tracepcap.analysis.spi.OsFingerprintLookup osFingerprints;
+  private final com.tracepcap.analysis.spi.RoleLabelLookup roleLabels;
+  private final com.tracepcap.analysis.spi.CaptureNetworkLookup captureNetworks;
+  private final com.tracepcap.analysis.spi.WindowsLogonLookup windowsLogons;
+  private final com.tracepcap.analysis.spi.IpMacObservationLookup ipMacs;
+  private final com.tracepcap.analysis.spi.LinkAnnouncementLookup announcements;
+  private final com.tracepcap.analysis.spi.ConversationArtifactLookup artifacts;
+
 
   @Override
   public String name() {
@@ -33,9 +44,15 @@ public class HostIdentityContributor implements KnowledgeContributor {
 
   @Override
   public void contribute(KnowledgeContext context, CaseKnowledgeBuilder board) {
+    com.tracepcap.knowledge.spi.HostExtras extras = com.tracepcap.knowledge.spi.HostExtras.load(context.fileId(), osFingerprints, roleLabels, captureNetworks, ipMacs, announcements, artifacts);
     for (HostFacts host : context.hostFacts()) {
       EntityRef hostRef = EntityRef.host(host.ip());
-      board.addEntity(hostRef, hostAttributes(host));
+      Map<String, Object> attrs = hostAttributes(host);
+      extras.addTo(attrs, host);
+      if (host.loggedInUserCount() > 1) {
+        com.tracepcap.knowledge.spi.HostExtras.signedInUsers(windowsLogons, context.fileId(), host, attrs);
+      }
+      board.addEntity(hostRef, attrs);
 
       String user = host.loggedInUser();
       if (user != null && !user.isBlank()) {
@@ -76,9 +93,8 @@ public class HostIdentityContributor implements KnowledgeContributor {
    * lookup is REPORTED (a party named an account). Anything else is treated as inferred.
    */
   private Grade gradeForSource(String source) {
-    if (WindowsIdentityResolverService.isSignIn(source)) return Grade.MEASURED;
-    if (WindowsIdentityResolverService.SOURCE_LDAP_DN.equals(source)
-        || WindowsIdentityResolverService.SOURCE_SAMR_USER_INFO.equals(source)) return Grade.REPORTED;
+    if (WindowsLogonLookup.isSignInEvidence(source)) return Grade.MEASURED;
+    if (WindowsLogonLookup.isLookupEvidence(source)) return Grade.REPORTED;
     return Grade.INFERRED;
   }
 

@@ -8,13 +8,15 @@
   height: 58px;
   border-radius: 50%;
   border: 0;
-  background: var(--sgds-primary, #5925dc);
+  background: var(--primary);
   color: #fff;
   font-size: 1.4rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 20px rgb(89 37 220 / 35%), 0 2px 6px rgb(16 24 40 / 15%);
+  box-shadow:
+    0 6px 20px rgb(89 37 220 / 35%),
+    0 2px 6px rgb(16 24 40 / 15%);
 }
 
 .chat-launcher-button:hover {
@@ -37,15 +39,17 @@
   display: flex;
   flex-direction: column;
   border-radius: 16px;
-  box-shadow: 0 18px 48px rgb(16 24 40 / 18%), 0 4px 12px rgb(16 24 40 / 8%);
+  box-shadow:
+    0 18px 48px rgb(16 24 40 / 18%),
+    0 4px 12px rgb(16 24 40 / 8%);
 }
 
 .chat-launcher-panel[hidden] {
   display: none;
 }
 
-/* The chat's card fills the panel; scoped to beat SGDS's .card.sgds. */
-.chat-launcher-panel .story-chat-panel.card {
+/* The chat's card fills the panel. */
+.chat-launcher-panel .story-chat-panel[data-slot='card'] {
   flex: 1;
   min-height: 0;
   display: flex;

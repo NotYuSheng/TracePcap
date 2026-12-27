@@ -1,8 +1,28 @@
 import type Sigma from 'sigma';
 import { pointAlong, type Pt } from '@/features/network/services/edgeRouting';
 
-/** How long a dot takes to cross an edge, in ms. */
+/** How long a dot takes to cross an edge whose rate isn't known, in ms. */
 const CROSS_MS = 2200;
+/** The slowest and fastest crossings, in ms: a trickle and a flood. */
+const SLOWEST_MS = 3600;
+const FASTEST_MS = 600;
+/** The rates those map to, bytes per second (log scale between them): 100 B/s and 10 MB/s. */
+const SLOW_RATE = 1e2;
+const FAST_RATE = 1e7;
+
+/**
+ * How long a dot takes to cross an edge: faster for more bytes per second while it was active,
+ * on a log scale, so a short burst moves faster than a long trickle of the same size. How many
+ * dots it carries says the volume instead.
+ */
+export function crossMsFor(bytesPerSec: number | null | undefined): number {
+  if (bytesPerSec == null || !Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return CROSS_MS;
+  const t =
+    (Math.log10(bytesPerSec) - Math.log10(SLOW_RATE)) /
+    (Math.log10(FAST_RATE) - Math.log10(SLOW_RATE));
+  const k = Math.min(1, Math.max(0, t));
+  return SLOWEST_MS - k * (SLOWEST_MS - FASTEST_MS);
+}
 /** At most this many edges animate at once: the busiest, so a huge graph stays smooth. */
 const MAX_EDGES = 400;
 
@@ -10,6 +30,8 @@ interface EdgeShape {
   key: string;
   bytes: number;
   bidirectional: boolean;
+  /** How long one of its dots takes to cross it, ms: from its rate. */
+  crossMs: number;
   /** A stable 0–1 phase, so dots on different edges aren't in lockstep. */
   phase: number;
 }
@@ -28,6 +50,7 @@ export function animatedEdges(sigma: Sigma): EdgeShape[] {
       key,
       bytes: Number(attrs['totalBytes'] ?? 0),
       bidirectional: !!attrs['bidirectional'],
+      crossMs: crossMsFor(attrs['bytesPerSec'] as number | null | undefined),
       phase: phaseOf(key),
     });
   });
@@ -50,7 +73,7 @@ export function drawParticles(
   ctx: CanvasRenderingContext2D,
   sigma: Sigma,
   edges: EdgeShape[],
-  now: number,
+  now: number
 ): void {
   const { width, height } = ctx.canvas;
   const ratio = window.devicePixelRatio || 1;
@@ -70,16 +93,22 @@ export function drawParticles(
     const dy = b.y - a.y;
     if (dx * dx + dy * dy < 16) continue; // too short to see anything move
     // A routed edge (the map's "Along the gaps") follows its route, in screen coordinates.
-    const route = (display as unknown as { route?: Pt[] }).route?.map(p => sigma.graphToViewport(p));
-    const curvature = display.type === 'curved' ? Number((display as unknown as { curvature?: number }).curvature ?? 0) : 0;
+    const route = (display as unknown as { route?: Pt[] }).route?.map(p =>
+      sigma.graphToViewport(p)
+    );
+    const curvature =
+      display.type === 'curved'
+        ? Number((display as unknown as { curvature?: number }).curvature ?? 0)
+        : 0;
     // The curve's control point, in screen coordinates (y down).
     const cx = (a.x + b.x) / 2 + dy * curvature;
     const cy = (a.y + b.y) / 2 - dx * curvature;
     const n = dotsFor(e.bytes);
-    ctx.fillStyle = (display as unknown as { routeColor?: string }).routeColor || display.color || '#888';
+    ctx.fillStyle =
+      (display as unknown as { routeColor?: string }).routeColor || display.color || '#888';
     ctx.globalAlpha = 0.9;
     for (let i = 0; i < n; i++) {
-      let p = (now / CROSS_MS + e.phase + i / n) % 1;
+      let p = (now / e.crossMs + e.phase + i / n) % 1;
       // Two-way traffic: every other dot runs back.
       if (e.bidirectional && i % 2 === 1) p = 1 - p;
       const q = 1 - p;
@@ -99,7 +128,7 @@ export function drawDeviceLinks(
   ctx: CanvasRenderingContext2D,
   sigma: Sigma,
   links: { from: string; to: string; label: string; hideLabel?: boolean }[],
-  dark: boolean,
+  dark: boolean
 ): void {
   if (links.length === 0) return;
   const ratio = window.devicePixelRatio || 1;
@@ -183,7 +212,7 @@ export function windowEffects(
   prev: WindowState | null | undefined,
   cur: WindowState | null | undefined,
   links: { from: string; to: string; at?: number; label: string }[],
-  now: number,
+  now: number
 ): GraphEffect[] {
   if (!prev?.window || !cur?.window || cur.window.to <= prev.window.to) return [];
   const out: GraphEffect[] = [];
@@ -211,7 +240,15 @@ export function effectAlive(e: GraphEffect, now: number): boolean {
   return now - e.t0 < (e.kind === 'appear' ? APPEAR_MS : MOVE_MS + NOTE_MS);
 }
 
-function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r0: number, p: number, colour: string, ratio: number) {
+function ring(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r0: number,
+  p: number,
+  colour: string,
+  ratio: number
+) {
   ctx.globalAlpha = (1 - p) * 0.85;
   ctx.lineWidth = 2.5 * ratio;
   ctx.strokeStyle = colour;
@@ -221,8 +258,15 @@ function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r0: number, p
 }
 
 /** Draws live effects over the graph; drops finished ones from `effects` in place. */
-export function drawEffects(ctx: CanvasRenderingContext2D, sigma: Sigma, effects: GraphEffect[], now: number, dark: boolean): void {
-  for (let i = effects.length - 1; i >= 0; i--) if (!effectAlive(effects[i], now)) effects.splice(i, 1);
+export function drawEffects(
+  ctx: CanvasRenderingContext2D,
+  sigma: Sigma,
+  effects: GraphEffect[],
+  now: number,
+  dark: boolean
+): void {
+  for (let i = effects.length - 1; i >= 0; i--)
+    if (!effectAlive(effects[i], now)) effects.splice(i, 1);
   if (effects.length === 0) return;
   const ratio = window.devicePixelRatio || 1;
   const graph = sigma.getGraph();
@@ -296,8 +340,14 @@ export interface LiveFlight {
 }
 
 /** Draws in-flight packets (a dot with a short trail, a ring where it lands); drops finished ones in place. */
-export function drawFlights(ctx: CanvasRenderingContext2D, sigma: Sigma, flights: LiveFlight[], now: number): void {
-  for (let i = flights.length - 1; i >= 0; i--) if (now - flights[i].t0 > flights[i].dur * 1.5) flights.splice(i, 1);
+export function drawFlights(
+  ctx: CanvasRenderingContext2D,
+  sigma: Sigma,
+  flights: LiveFlight[],
+  now: number
+): void {
+  for (let i = flights.length - 1; i >= 0; i--)
+    if (now - flights[i].t0 > flights[i].dur * 1.5) flights.splice(i, 1);
   if (flights.length === 0) return;
   const ratio = window.devicePixelRatio || 1;
   const graph = sigma.getGraph();

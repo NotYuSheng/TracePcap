@@ -497,4 +497,11 @@ public class ConversationLookupAdapter implements ConversationLookup {
         Boolean.TRUE.equals(e.getTlsSelfSigned()),
         e.getTlsChainLength() == null ? 1 : e.getTlsChainLength());
   }
+
+  @Override
+  public Optional<RuleNamedApp> ruleNamedApp(UUID conversationId) {
+    return repository.findById(conversationId)
+        .filter(c -> c.getAppNamedBy() != null)
+        .map(c -> new RuleNamedApp(c.getAppNamedBy(), c.getNdpiAppName()));
+  }
 }

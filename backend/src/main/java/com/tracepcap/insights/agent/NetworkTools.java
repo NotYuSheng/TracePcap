@@ -37,7 +37,8 @@ public class NetworkTools {
 
   /** Capture tools a snapshot drill-down may run: the ones that read one capture's facts. */
   static final Set<String> DRILLABLE =
-      Set.of("get_host", "find_conversations", "ids_alerts", "extracted_files", "dns_lookups", "who_held_address", "get_findings");
+      Set.of("get_host", "find_conversations", "ids_alerts", "extracted_files", "dns_lookups", "who_held_address", "get_findings",
+          "count", "artifacts", "credentials");
 
   private final NetworkChangeEventRepository changes;
   private final SnapshotService snapshots;
@@ -45,7 +46,30 @@ public class NetworkTools {
 
   /** The network tools, plus the drill-down over {@code captureTools}. */
   public ChatToolRegistry registry(ChatToolRegistry captureTools) {
-    return new ChatToolRegistry(List.of(new ChangeEvents(), new Snapshots(), new Devices(), new InSnapshot(captureTools)));
+    return registry(captureTools, Scope.ALL);
+  }
+
+  /**
+   * As above, over only the snapshots numbered {@code scope.first()} to {@code scope.last()} (from
+   * 1, both included): a story over a range of captures (the Monitor Story tab) investigates those
+   * and no others. Devices stay network-wide: a device's history is what tells a newcomer apart.
+   */
+  public ChatToolRegistry registry(ChatToolRegistry captureTools, Scope scope) {
+    Scope s = scope == null ? Scope.ALL : scope;
+    return new ChatToolRegistry(List.of(new ChangeEvents(s), new Snapshots(s), new Devices(), new InSnapshot(captureTools, s)));
+  }
+
+  /** Which snapshots the tools may read, numbered from 1, both ends included. */
+  public record Scope(int first, int last) {
+    public static final Scope ALL = new Scope(1, Integer.MAX_VALUE);
+
+    boolean holds(Integer number) {
+      return number != null && number >= first && number <= last;
+    }
+
+    String describe() {
+      return last == Integer.MAX_VALUE ? "all snapshots" : "snapshots " + first + " to " + last;
+    }
   }
 
   private List<NetworkSnapshotDto> ordered(UUID networkId) {
@@ -59,6 +83,12 @@ public class NetworkTools {
   }
 
   final class ChangeEvents extends Tool {
+    private final Scope scope;
+
+    ChangeEvents(Scope scope) {
+      this.scope = scope;
+    }
+
     public String name() { return "change_events"; }
     public String label() { return "Changes"; }
     public String summary() { return "what changed between snapshots"; }
@@ -95,6 +125,7 @@ public class NetworkTools {
         if (entity != null && (e.getEntityKey() == null
             || !e.getEntityKey().toLowerCase(Locale.ROOT).contains(entity.toLowerCase(Locale.ROOT)))) continue;
         Integer to = e.getToSnapshot() == null ? null : numberOf.get(e.getToSnapshot().getId());
+        if (!scope.holds(to)) continue; // outside the story's range
         if (snapshot != null && !snapshot.equals(to)) continue;
         total++;
         byType.merge(String.valueOf(e.getChangeType()), 1, Integer::sum);
@@ -117,6 +148,12 @@ public class NetworkTools {
   }
 
   final class Snapshots extends Tool {
+    private final Scope scope;
+
+    Snapshots(Scope scope) {
+      this.scope = scope;
+    }
+
     public String name() { return "snapshots"; }
     public String label() { return "Snapshots"; }
     public String summary() { return "the network's captures over time"; }
@@ -132,6 +169,7 @@ public class NetworkTools {
     public Result run(ChatToolContext ctx, JsonNode args) {
       List<Map<String, Object>> rows = new ArrayList<>();
       for (var s : ordered(ctx.networkId())) {
+        if (!scope.holds(s.getSnapshotOrder() + 1)) continue;
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("snapshot", s.getSnapshotOrder() + 1);
         r.put("capture", s.getFileName());
@@ -158,8 +196,10 @@ public class NetworkTools {
     public LlmToolSpec spec() {
       return new LlmToolSpec(name(),
           "The network's devices across its snapshots, one per MAC (rotated private MACs an"
-              + " analyst linked count as one): name, type, vendor, label, each address it used and"
-              + " in which snapshots, and irregularities (virtual-machine or container MAC, a MAC"
+              + " analyst linked count as one): name, type, vendor, label, each address it used, in which"
+              + " snapshots and how it was seen holding it (dhcp: a server leased it; arp: the device"
+              + " claimed it in ARP or IPv6 neighbour discovery; traffic: only frames carried the MAC, which a router's does for hosts"
+              + " beyond it), and irregularities (virtual-machine or container MAC, a MAC"
               + " seen as two machines, a private MAC).",
           LlmToolSpec.schema()
               .property("query", "string", "Part of a name, address, MAC or vendor.")
@@ -184,7 +224,9 @@ public class NetworkTools {
         if (d.getAddresses() != null) {
           for (var a : d.getAddresses()) {
             // Already numbered from 1 by NetworkDeviceService, as change_events and in_snapshot are.
-            addrs.add(a.getIp() + " (snapshots " + a.getFirstSnapshot() + "–" + a.getLastSnapshot() + ")");
+            // How it was seen holding it (#1681): a DHCP lease beats an ARP claim beats traffic alone.
+            String how = a.getSeenBy() == null || a.getSeenBy().isEmpty() ? "" : "; seen by " + String.join(", ", a.getSeenBy());
+            addrs.add(a.getIp() + " (snapshots " + a.getFirstSnapshot() + "–" + a.getLastSnapshot() + how + ")");
           }
         }
         r.put("addresses", addrs);
@@ -202,9 +244,11 @@ public class NetworkTools {
   /** Runs one capture tool on one snapshot's capture: the drill-down into what a change was. */
   final class InSnapshot extends Tool {
     private final ChatToolRegistry captureTools;
+    private final Scope scope;
 
-    InSnapshot(ChatToolRegistry captureTools) {
+    InSnapshot(ChatToolRegistry captureTools, Scope scope) {
       this.captureTools = captureTools;
+      this.scope = scope;
     }
 
     public String name() { return "in_snapshot"; }
@@ -216,10 +260,12 @@ public class NetworkTools {
           "Look inside one snapshot's capture with a capture tool: get_host (one address: name,"
               + " type, MAC, peers), find_conversations (flows by ip, port, protocol, app), ids_alerts"
               + " (Suricata alerts by signature), extracted_files (files transferred), dns_lookups,"
-              + " who_held_address, get_findings. Pass that tool's own arguments in 'arguments'.",
+              + " who_held_address, get_findings, artifacts (websites, certificates, user agents),"
+              + " credentials (logins sent in the clear, never the secret). Pass that tool's own"
+              + " arguments in 'arguments'.",
           LlmToolSpec.schema()
               .property("snapshot", "integer", "The snapshot's number, from 1.")
-              .property("tool", "string", "get_host, find_conversations, ids_alerts, extracted_files, dns_lookups, who_held_address or get_findings.")
+              .property("tool", "string", "get_host, find_conversations, ids_alerts, extracted_files, dns_lookups, who_held_address, get_findings, artifacts or credentials.")
               .property("arguments", "object", "The tool's arguments, e.g. {\"ip\": \"10.0.0.5\"}.")
               .build());
     }
@@ -232,6 +278,9 @@ public class NetworkTools {
       List<NetworkSnapshotDto> all = ordered(ctx.networkId());
       if (number < 1 || number > all.size()) {
         throw new IllegalArgumentException("This network has snapshots 1 to " + all.size() + ".");
+      }
+      if (!scope.holds(number)) {
+        throw new IllegalArgumentException("This investigation covers " + scope.describe() + ".");
       }
       NetworkSnapshotDto snap = all.get(number - 1);
       ChatTool inner = captureTools.find(tool).orElseThrow(() -> new IllegalArgumentException("No tool " + tool));

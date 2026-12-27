@@ -76,7 +76,7 @@
 
 .story-chat-chip:hover,
 .story-chat-chip:focus-visible {
-  border-color: var(--sgds-primary, #5925dc);
+  border-color: var(--primary);
 }
 
 .story-chat-composer {
@@ -85,7 +85,7 @@
   align-items: stretch;
 }
 
-.story-chat-composer .btn {
+.story-chat-composer button {
   min-width: 56px;
 }
 
@@ -99,7 +99,7 @@
   border-radius: 14px;
 }
 
-.story-start-card .card-body {
+.story-start-card [data-slot='card-content'] {
   padding: 26px 28px;
 }
 

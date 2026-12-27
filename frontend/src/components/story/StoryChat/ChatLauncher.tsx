@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useEscapeLayer } from '@utils/useEscapeLayer';
 import './ChatLauncher.css';
+import { ChevronDownIcon, MessageCircleMoreIcon } from 'lucide-react';
 
 interface ChatLauncherProps {
   open: boolean;
@@ -23,7 +24,11 @@ export function ChatLauncher({ open, onOpenChange, children }: ChatLauncherProps
   const wasOpen = useRef(open);
   useEffect(() => {
     const active = document.activeElement;
-    if (wasOpen.current && !open && (active === document.body || panelRef.current?.contains(active))) {
+    if (
+      wasOpen.current &&
+      !open &&
+      (active === document.body || panelRef.current?.contains(active))
+    ) {
       buttonRef.current?.focus();
     }
     wasOpen.current = open;
@@ -50,9 +55,9 @@ export function ChatLauncher({ open, onOpenChange, children }: ChatLauncherProps
         onClick={() => onOpenChange(!open)}
       >
         {open ? (
-          <i className="bi bi-chevron-down" aria-hidden="true"></i>
+          <ChevronDownIcon aria-hidden="true" />
         ) : (
-          <i className="bi bi-chat-dots-fill" aria-hidden="true"></i>
+          <MessageCircleMoreIcon aria-hidden="true" />
         )}
       </button>
     </>

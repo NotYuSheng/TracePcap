@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Alert } from '@components/common/Alert';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { Spinner } from '@components/common/Spinner/Spinner';
@@ -67,9 +70,15 @@ export function LlmConnectionDrawer({
       settingsService
         .listLlmModels(candidate)
         .then(r => id === asked.current && setList(r))
-        .catch(err =>
-          id === asked.current &&
-          setList({ ok: false, baseUrl, models: [], detail: apiMessage(err) ?? "Couldn't list the models." })
+        .catch(
+          err =>
+            id === asked.current &&
+            setList({
+              ok: false,
+              baseUrl,
+              models: [],
+              detail: apiMessage(err) ?? "Couldn't list the models.",
+            })
         )
         .finally(() => id === asked.current && setListing(false));
     }, LIST_DELAY_MS);
@@ -82,7 +91,8 @@ export function LlmConnectionDrawer({
   const offered = models.some(m => m.id === model);
 
   const changes: Record<string, string> = {};
-  if (urlSetting?.editable && urlChanged && baseUrl.trim()) changes.LLM_API_BASE_URL = baseUrl.trim();
+  if (urlSetting?.editable && urlChanged && baseUrl.trim())
+    changes.LLM_API_BASE_URL = baseUrl.trim();
   if (keySetting?.editable && apiKey.trim()) changes.LLM_API_KEY = apiKey.trim();
   if (modelSetting?.editable && model.trim() && model.trim() !== (modelSetting?.value ?? ''))
     changes.LLM_MODEL = model.trim();
@@ -115,7 +125,11 @@ export function LlmConnectionDrawer({
     });
 
   const locked = (s?: SystemSetting) =>
-    s && !s.editable ? <Form.Text muted>{s.lockedReason ?? "You can't change this here."}</Form.Text> : null;
+    s && !s.editable ? (
+      <p className="mt-1 block text-xs text-muted-foreground">
+        {s.lockedReason ?? "You can't change this here."}
+      </p>
+    ) : null;
 
   return (
     <SideDrawer
@@ -126,22 +140,27 @@ export function LlmConnectionDrawer({
       footer={
         <>
           {overridden.length > 0 && (
-            <Button type="button" variant="link" className="me-auto" disabled={saving} onClick={reset}>
+            <Button
+              variant="link"
+              type="button"
+              className="mr-auto"
+              disabled={saving}
+              onClick={reset}
+            >
               Reset to the deployment's values
             </Button>
           )}
-          <Button type="button" variant="outline-secondary" onClick={onHide} disabled={saving}>
+          <Button variant="outline" type="button" onClick={onHide} disabled={saving}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="llm-connection-form"
-            variant="primary"
             disabled={saving || !changed || incomplete}
           >
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Saving…
               </>
             ) : (
@@ -163,13 +182,13 @@ export function LlmConnectionDrawer({
             {error}
           </Alert>
         )}
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           The server Story, Insights and the chat send captures' details to. Enter its URL and key,
           pick one of its models, and test before saving.
         </p>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-base-url">Server URL</Form.Label>
-          <Form.Control
+        <div className="mb-4">
+          <Label htmlFor="llm-base-url">Server URL</Label>
+          <Input
             id="llm-base-url"
             type="url"
             value={baseUrl}
@@ -178,25 +197,33 @@ export function LlmConnectionDrawer({
             onChange={e => setBaseUrl(e.target.value)}
             disabled={saving || !urlSetting?.editable}
           />
-          {locked(urlSetting) ?? <Form.Text muted>The API's base URL; it usually ends in /v1.</Form.Text>}
-        </Form.Group>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-api-key">API key</Form.Label>
-          <Form.Control
+          {locked(urlSetting) ?? (
+            <p className="mt-1 block text-xs text-muted-foreground">
+              The API's base URL; it usually ends in /v1.
+            </p>
+          )}
+        </div>
+        <div className="mb-4">
+          <Label htmlFor="llm-api-key">API key</Label>
+          <Input
             id="llm-api-key"
             type="password"
             value={apiKey}
             autoComplete="new-password"
-            placeholder={keySetting?.set ? 'Leave blank to keep the current key' : 'Blank if the server needs none'}
+            placeholder={
+              keySetting?.set
+                ? 'Leave blank to keep the current key'
+                : 'Blank if the server needs none'
+            }
             onChange={e => setApiKey(e.target.value)}
             disabled={saving || !keySetting?.editable}
           />
           {locked(keySetting)}
-        </Form.Group>
-        <Form.Group className="mb-3">
-          <Form.Label htmlFor="llm-model">Model</Form.Label>
+        </div>
+        <div className="mb-4">
+          <Label htmlFor="llm-model">Model</Label>
           {picking ? (
-            <Form.Select
+            <NativeSelect
               id="llm-model"
               value={offered ? model : UNLISTED}
               onChange={e =>
@@ -207,7 +234,9 @@ export function LlmConnectionDrawer({
               disabled={saving || !modelSetting?.editable}
             >
               {!offered && (
-                <option value={UNLISTED}>{model ? `${model} (not on this server)` : 'Pick a model'}</option>
+                <option value={UNLISTED}>
+                  {model ? `${model} (not on this server)` : 'Pick a model'}
+                </option>
               )}
               {models.map(m => (
                 <option key={m.id} value={m.id}>
@@ -216,9 +245,9 @@ export function LlmConnectionDrawer({
                 </option>
               ))}
               <option value={OTHER}>Type another name…</option>
-            </Form.Select>
+            </NativeSelect>
           ) : (
-            <Form.Control
+            <Input
               id="llm-model"
               value={model}
               autoComplete="off"
@@ -227,14 +256,14 @@ export function LlmConnectionDrawer({
             />
           )}
           {locked(modelSetting) ?? (
-            <Form.Text muted aria-live="polite">
+            <p aria-live="polite" className="mt-1 block text-xs text-muted-foreground">
               {listing ? (
                 <>
-                  <Spinner animation="border" size="sm" className="me-1" />
+                  <Spinner animation="border" size="sm" className="mr-1" />
                   Asking the server for its models…
                 </>
               ) : list && !list.ok ? (
-                <span className="text-danger">{list.detail}</span>
+                <span className="text-destructive">{list.detail}</span>
               ) : list && models.length === 0 ? (
                 list.detail
               ) : picking ? (
@@ -244,20 +273,23 @@ export function LlmConnectionDrawer({
                   Pick from the server's models
                 </Button>
               ) : null}
-            </Form.Text>
+            </p>
           )}
-        </Form.Group>
-        <div className="mb-3">
+        </div>
+        <div className="mb-4">
           <LlmTestPanel
             // Only what differs from the saved values: testing those needs no permission.
             candidate={{
               ...candidate,
-              model: model.trim() && model.trim() !== (modelSetting?.value ?? '') ? model.trim() : undefined,
+              model:
+                model.trim() && model.trim() !== (modelSetting?.value ?? '')
+                  ? model.trim()
+                  : undefined,
             }}
             label="Test these values"
           />
         </div>
-        <p className="small mb-0">
+        <p className="text-sm mb-0">
           Applies to everyone using this install, and each change is recorded in the audit log (that
           the key changed, not the key).
         </p>

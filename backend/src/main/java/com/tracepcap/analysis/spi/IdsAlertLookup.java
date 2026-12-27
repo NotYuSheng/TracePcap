@@ -88,6 +88,33 @@ public interface IdsAlertLookup {
     return m.find() ? Long.parseLong(m.group(1)) : null;
   }
 
+  java.util.regex.Pattern LABEL_LEVEL = java.util.regex.Pattern.compile("sev:\\s*(\\d+)");
+  java.util.regex.Pattern LABEL_TAIL = java.util.regex.Pattern.compile("\\s*\\(sid:[^)]*\\)\\s*$");
+
+  /**
+   * Suricata's severity in a stored alert label, 1 (high) to 3 (informational, e.g. "ET POLICY
+   * curl User-Agent"); 0 when the label doesn't say (#452).
+   */
+  static int levelOf(String label) {
+    if (label == null) return 0;
+    java.util.regex.Matcher m = LABEL_LEVEL.matcher(label);
+    return m.find() ? Integer.parseInt(m.group(1)) : 0;
+  }
+
+  /**
+   * Whether a stored alert counts as a risk: severity 1 or 2, or unknown (an unknown isn't
+   * dropped). One rule for the map's risk flag, the traffic groups and the knowledge board (#452).
+   */
+  static boolean isRisk(String label) {
+    int level = levelOf(label);
+    return level == 0 || level <= 2;
+  }
+
+  /** The signature alone, without its sid and severity: "ET MALWARE STRRAT CnC Checkin". */
+  static String signatureOf(String label) {
+    return label == null ? null : LABEL_TAIL.matcher(label).replaceFirst("").trim();
+  }
+
   /** How many alerts one rule fired in a capture, with the class they logged. */
   record SignatureCount(long sid, String signature, String category, long count) {}
 

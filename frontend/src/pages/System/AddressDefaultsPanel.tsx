@@ -9,7 +9,7 @@ import { defaultSource } from '@/features/networkAddress/networkAddressService';
 export function AddressDefaultsPanel() {
   return (
     <div style={{ fontSize: '0.85rem' }}>
-      <p className="text-muted small">
+      <p className="text-muted-foreground text-sm">
         What every network starts from, and what captures outside any network use. A network can
         override, hide or add to these for itself from its page's <strong>Addresses</strong> button.
       </p>

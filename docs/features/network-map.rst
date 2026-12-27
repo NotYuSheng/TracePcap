@@ -224,3 +224,17 @@ it goes back to its own box: a device always sits in a box.
   it under a different group), it's skipped and the device shows in its
   automatic group.
 - The draw.io download includes the moves.
+
+Saved Arrangements
+------------------
+
+**Arrangements** (beside **Groups**) keeps named copies of the map: save it as it
+is (your groups, where you moved devices, names and notes) under a name, and
+apply it again later, a working view and one for a briefing, say. Saving under a
+name already used replaces that arrangement.
+
+The map you see stays the one arrangement the draw.io download, the report and
+the next snapshot of a monitored network use. **Apply** makes a saved
+arrangement that map, like any other edit: **Undo move** takes it back, and it's
+in the audit log. Saving, applying and deleting need the **Edit network maps**
+permission; deleting asks first and leaves the map as it is.

@@ -60,12 +60,12 @@ public class SnapshotInsightService {
 
     // External events overlapping the snapshot's capture window (if timestamps available)
     List<NetworkExternalEventEntity> externalEvents;
-    if (snapshot.getFile().getStartTime() != null && snapshot.getFile().getEndTime() != null) {
+    if (snapshot.effectiveStartTime() != null && snapshot.effectiveEndTime() != null) {
       externalEvents = externalEventRepository
           .findByNetworkIdAndEventTimeBetweenOrderByEventTimeAsc(
               networkId,
-              snapshot.getFile().getStartTime(),
-              snapshot.getFile().getEndTime());
+              snapshot.effectiveStartTime(),
+              snapshot.effectiveEndTime());
     } else {
       externalEvents = externalEventRepository.findByNetworkIdOrderByEventTimeDesc(networkId);
     }
@@ -192,8 +192,9 @@ public class SnapshotInsightService {
     sb.append("## Snapshot\n");
     sb.append("File: ").append(snapshot.getFile().getFileName()).append("\n");
     sb.append("Order: ").append(snapshot.getSnapshotOrder() + 1).append("\n");
-    if (snapshot.getFile().getStartTime() != null) {
-      sb.append("Capture start: ").append(snapshot.getFile().getStartTime().format(FMT)).append("\n");
+    if (snapshot.effectiveStartTime() != null) {
+      sb.append("Capture start: ").append(snapshot.effectiveStartTime().format(FMT))
+          .append(snapshot.getStartTimeOverride() != null ? " (set by the analyst)" : "").append("\n");
     }
     if (snapshot.getFile().getEndTime() != null) {
       sb.append("Capture end: ").append(snapshot.getFile().getEndTime().format(FMT)).append("\n");
@@ -226,18 +227,19 @@ public class SnapshotInsightService {
     if (changeEvents.isEmpty()) {
       sb.append("No changes detected for this snapshot.\n");
     } else {
-      changeEvents.forEach(e -> {
+      // At most 50, as the network prompt: a busy snapshot's events must not outgrow the context.
+      changeEvents.stream().limit(ChangeEventText.MAX_EVENTS).forEach(e -> {
         sb.append("- [").append(e.getSeverity()).append("] ")
             .append(e.getChangeType()).append(" — ").append(e.getEntityKey());
-        if (e.getOldValue() != null && e.getNewValue() != null) {
-          sb.append(" (was: ").append(ChangeEventText.value(e.getOldValue()))
-              .append(", now: ").append(ChangeEventText.value(e.getNewValue())).append(")");
-        }
+        sb.append(ChangeEventText.change(e.getOldValue(), e.getNewValue()));
         if (e.isReviewed() && e.getNotes() != null) {
           sb.append(" [reviewed: ").append(e.getNotes()).append("]");
         }
         sb.append("\n");
       });
+      if (changeEvents.size() > ChangeEventText.MAX_EVENTS) {
+        sb.append("- … and ").append(changeEvents.size() - ChangeEventText.MAX_EVENTS).append(" more\n");
+      }
     }
 
     // External events in capture window

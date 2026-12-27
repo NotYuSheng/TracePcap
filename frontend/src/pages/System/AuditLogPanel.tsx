@@ -1,7 +1,8 @@
 import { formatClock, formatDate, formatDateTime } from '@/utils/formatters/time';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { meService, type AuditLogEntry, type Paged } from '@/features/me/meService';
@@ -14,6 +15,7 @@ import {
 } from '@/features/me/auditDiff';
 import { useEscapeLayer } from '@utils/useEscapeLayer';
 import './AuditLogPanel.css';
+import { LockIcon, XIcon } from 'lucide-react';
 
 const PAGE_SIZE = 25;
 const SEARCH_DELAY_MS = 300;
@@ -35,18 +37,20 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
     <aside ref={ref} className="audit-details" aria-labelledby="audit-details-title">
       <div className="audit-details-head">
         <div>
-          <div className="audit-details-kind">{describeAction(entry.action)}</div>
+          <div className="audit-details-kind text-[11px] font-bold tracking-[0.04em] uppercase text-[#5925dc]">
+            {describeAction(entry.action)}
+          </div>
           <h3 id="audit-details-title" className="audit-details-title">
             {summarize(entry)}
           </h3>
         </div>
         <button
           type="button"
-          className="audit-details-close"
+          className="audit-details-close flex-none w-7.5 h-7.5 border border-(--tp-border) rounded-[8px] bg-transparent text-inherit"
           onClick={onClose}
           aria-label="Close the details"
         >
-          <i className="bi bi-x-lg" aria-hidden="true" />
+          <XIcon aria-hidden="true" />
         </button>
       </div>
       <dl className="audit-details-facts">
@@ -60,19 +64,26 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
           {entry.targetId && (
             <>
               {' · '}
-              <span className="font-monospace audit-target">{entry.targetId}</span>
+              <span className="font-mono audit-target wrap-anywhere">{entry.targetId}</span>
             </>
           )}
         </dd>
       </dl>
-      <div className="audit-details-section">{whole ?? 'What changed'}</div>
+      <div className="audit-details-section text-[13px] font-semibold">
+        {whole ?? 'What changed'}
+      </div>
       {changes.length === 0 ? (
-        <p className="text-muted small mb-0">No field changed.</p>
+        <p className="text-muted-foreground text-sm mb-0">No field changed.</p>
       ) : (
-        <div className="audit-details-changes">
+        <div className="audit-details-changes flex flex-col gap-2">
           {changes.map(c => (
-            <div key={c.field} className="audit-change-card">
-              <div className="audit-change-field">{c.field}</div>
+            <div
+              key={c.field}
+              className="audit-change-card py-2.5 px-3 border border-(--tp-border) rounded-[10px] text-[13px]"
+            >
+              <div className="audit-change-field font-medium text-(--tp-text-muted) mb-1 wrap-anywhere">
+                {c.field}
+              </div>
               {c.kind === 'changed' ? (
                 <div className="audit-change-values">
                   <span className="audit-change-label">Before</span>
@@ -103,16 +114,16 @@ function Details({ entry, onClose }: { entry: AuditLogEntry; onClose: () => void
         </div>
       )}
       <Button
-        variant="outline-secondary"
+        variant="outline"
         size="sm"
-        className="align-self-start"
+        className="self-start"
         onClick={() => setRaw(r => !r)}
         aria-expanded={raw}
       >
         {raw ? 'Hide the raw record' : 'Show the raw record'}
       </Button>
       {raw && (
-        <pre className="audit-raw">
+        <pre className="audit-raw max-h-65 overflow-auto m-0 p-2.5 rounded-[8px] bg-(--tp-bg-subtle) text-[12px]">
           {JSON.stringify(
             { action: entry.action, before: entry.before, after: entry.after },
             null,
@@ -174,23 +185,23 @@ export function AuditLogPanel() {
 
   return (
     <div>
-      <p className="small text-muted">
+      <p className="text-sm text-muted-foreground">
         Every action anyone takes, with who took it: changes to settings, rules, maps and
-        permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept too.
-        Page views are not. With login off the actor is{' '}
-        <span className="font-monospace">system</span>, because there are no accounts. Select a row
-        for the details.
+        permissions, and uploads, deletes, downloads, labels and notes. Refused attempts are kept
+        too. Page views are not. With login off the actor is{' '}
+        <span className="font-mono">system</span>, because there are no accounts. Select a row for
+        the details.
       </p>
       <div className="audit-toolbar">
-        <Form.Control
+        <Input
           type="search"
-          size="sm"
           placeholder="Search by who, action or target…"
           aria-label="Search the audit log"
           value={search}
           onChange={e => setSearch(e.target.value)}
+          className="h-8 text-sm"
         />
-        <div className="audit-chips" role="group" aria-label="Show">
+        <div className="audit-chips flex flex-wrap gap-1.5" role="group" aria-label="Show">
           {[
             { key: null as string | null, label: 'All' },
             ...AUDIT_KINDS.map(k => ({ key: k.key as string | null, label: k.label })),
@@ -208,26 +219,28 @@ export function AuditLogPanel() {
         </div>
       </div>
       {error && (
-        <p className="small text-muted" data-testid="audit-error">
-          <i className="bi bi-lock me-1" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground" data-testid="audit-error">
+          <LockIcon aria-hidden="true" className="mr-1" />
           {error}
         </p>
       )}
       {!error && !result && (
-        <div className="text-muted small py-3">
-          <Spinner animation="border" size="sm" className="me-2" />
+        <div className="text-muted-foreground text-sm py-4">
+          <Spinner animation="border" size="sm" className="mr-2" />
           Loading…
         </div>
       )}
       {result && result.total === 0 && (
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           {query || kind ? 'No entries match.' : 'No changes recorded yet.'}
         </p>
       )}
       {result && result.total > 0 && (
-        <div className={`audit-layout${entry ? ' audit-layout-open' : ''}`}>
-          <div className="audit-table-wrap">
-            <table className="table table-sm small align-middle audit-table mb-0">
+        <div
+          className={`audit-layout${entry ? ' audit-layout-open [grid-template-columns:minmax(0,_1fr)_minmax(320px,_420px)]' : ''}`}
+        >
+          <div className="audit-table-wrap min-w-0 overflow-x-auto">
+            <table className="data-table data-table-sm text-sm align-middle audit-table mb-0">
               <thead>
                 <tr>
                   <th scope="col">When</th>
@@ -242,7 +255,7 @@ export function AuditLogPanel() {
                     className={e.id === selected ? 'audit-row-on' : undefined}
                     aria-selected={e.id === selected}
                   >
-                    <td className="text-nowrap text-muted">{when(e.at)}</td>
+                    <td className="whitespace-nowrap text-muted-foreground">{when(e.at)}</td>
                     <td>{e.actor}</td>
                     <td>
                       <button
@@ -251,7 +264,7 @@ export function AuditLogPanel() {
                         onClick={() => setSelected(s => (s === e.id ? null : e.id))}
                       >
                         <span
-                          className={`audit-kind audit-kind-${kindOf(e.targetType).toLowerCase()}`}
+                          className={`audit-kind flex-none py-[1px] px-2 rounded-[10px] text-[11px] font-semibold bg-[#f1f2f4] text-foreground dark:bg-[#2a2f40] dark:text-[#e2e8f0] audit-kind-${kindOf(e.targetType).toLowerCase()}`}
                         >
                           {kindOf(e.targetType)}
                         </span>

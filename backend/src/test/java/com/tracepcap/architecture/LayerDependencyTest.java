@@ -2,6 +2,8 @@ package com.tracepcap.architecture;
 
 import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -12,9 +14,11 @@ import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition;
 /**
  * Enforces the module boundaries described in {@code docs/architecture/layers.rst} (#512).
  *
- * <p><b>These rules are frozen, not green.</b> The codebase violates them today; freezing records
- * the current violations as an accepted baseline so the build fails only on <em>new</em> ones. Each
- * refactor slice deletes violations from the store. <b>The store must only ever shrink.</b>
+ * <p><b>Most of these rules are frozen, not green.</b> The codebase violates them today; freezing
+ * records the current violations as an accepted baseline so the build fails only on <em>new</em>
+ * ones. Each refactor slice deletes violations from the store. <b>The store must only ever
+ * shrink.</b> A rule with no violations when it's added (the knowledge rules, #822) is green
+ * instead: no store entry, and any violation fails the build.
  *
  * <p>This is the mechanism #416 lacked. That epic established "dependency direction is always
  * feature → analysis, never the reverse", and the rule eroded anyway — because nothing enforced it.
@@ -147,4 +151,53 @@ class LayerDependencyTest {
                   "com.tracepcap.filter..")
               .because(
                   "#416: dependency direction is always feature → analysis, never the reverse"));
+
+  /**
+   * The Represent stage (#822, {@code docs/architecture/layers.rst}) reads other modules only
+   * through their published ports: {@code *.spi}, plus {@code analysis.dto} and {@code common}.
+   * A contributor that reaches into a service, repository or entity ties the board to how another
+   * module works inside, and every consumer of the board inherits that coupling.
+   *
+   * <p><b>Green, not frozen</b>: there are no violations, so any new one fails the build.
+   */
+  @ArchTest
+  static final ArchRule knowledge_reads_other_modules_through_their_ports =
+      ArchRuleDefinition.noClasses()
+          .that()
+          .resideInAPackage("com.tracepcap.knowledge..")
+          .should()
+          .dependOnClassesThat(
+              JavaClass.Predicates.resideInAPackage("com.tracepcap..")
+                  .and(
+                      DescribedPredicate.not(
+                          JavaClass.Predicates.resideInAnyPackage(
+                              "com.tracepcap.knowledge..",
+                              "com.tracepcap.common..",
+                              "com.tracepcap.*.spi..",
+                              "com.tracepcap.analysis.dto.."))))
+          .because(
+              "the knowledge board reads other modules only through their ports (#822): *.spi,"
+                  + " analysis.dto and common");
+
+  /**
+   * Only Narrate and Present read the Represent stage (#822): {@code story} (the narrative, the
+   * chat, and the detectors that share its beacon and TLS helpers) and {@code report}. A module
+   * elsewhere that needs a fact from the board declares a port it owns and {@code knowledge}
+   * implements it, as Monitor does with {@code monitor.spi.CaptureTechniques}: the dependency
+   * points into the reader's port, not into the board.
+   *
+   * <p><b>Green, not frozen</b>: there are no violations, so any new one fails the build.
+   */
+  @ArchTest
+  static final ArchRule only_narrate_and_present_read_knowledge =
+      ArchRuleDefinition.noClasses()
+          .that()
+          .resideOutsideOfPackages(
+              "com.tracepcap.knowledge..", "com.tracepcap.story..", "com.tracepcap.report..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("com.tracepcap.knowledge..")
+          .because(
+              "only Narrate and Present read the knowledge board directly (#822); other stages"
+                  + " ask through a port they own");
 }

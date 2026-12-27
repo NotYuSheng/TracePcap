@@ -1,30 +1,15 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { absentBadge, describeRule, presenceOf } from '@/features/monitor/utils/presence';
 import type { NetworkSettings } from '@/features/monitor/types/monitor.types';
-import { useState, useEffect, type CSSProperties } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 import { apiClient } from '@/services/api/client';
 import type { NetworkSnapshot, AbsentEntity } from '@/features/monitor/types/monitor.types';
 import { HostDetailModal } from '@components/common/EntityDetailModal/HostDetailModal';
 import { Pagination } from '@components/common/Pagination/Pagination';
-
-/** Deterministic hue (0–360) from any string. */
-function stringHue(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) & 0xffffffff;
-  return Math.abs(h) % 360;
-}
-
-/** Muted badge style derived from string — works in light and dark mode. */
-function hashBadgeStyle(s: string): CSSProperties {
-  const hue = stringHue(s);
-  return {
-    '--badge-hue': hue,
-    background: `hsl(${hue}, 40%, 88%)`,
-    color: `hsl(${hue}, 50%, 28%)`,
-    border: `1px solid hsl(${hue}, 35%, 72%)`,
-  } as CSSProperties;
-}
+import { Input } from '@/components/ui/input';
+import { InfoIcon } from 'lucide-react';
+import { hashBadgeStyle } from '@/utils/hueChip';
 
 interface DeviceDriftPanelProps {
   snapshots: NetworkSnapshot[];
@@ -37,9 +22,12 @@ interface HostClassification {
   ip: string | null;
 }
 
-type SelectedMac =
-  | { mac: string; fileId: string; isActive: boolean; lastSeenTime?: string | null }
-  | null;
+type SelectedMac = {
+  mac: string;
+  fileId: string;
+  isActive: boolean;
+  lastSeenTime?: string | null;
+} | null;
 
 export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps) => {
   const [selectedAbsent, setSelectedAbsent] = useState<AbsentEntity | null>(null);
@@ -95,7 +83,7 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
             lastSeenFileName: snap.fileName,
             lastSeenStartTime: snap.startTime,
             lastSeenFileId: snap.fileId,
-              presence: presenceOf(snap, sorted, settings),
+            presence: presenceOf(snap, sorted, settings),
           });
         }
       }
@@ -106,15 +94,24 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
       setAbsentMacs(absent);
       setLoading(false);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshots.map(s => s.id).join(','), settings?.inactivityMode, settings?.inactivityThreshold]);
 
   if (loading) {
-    return <div className="text-muted small text-center py-3"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>;
+    return (
+      <div className="text-muted-foreground text-sm text-center py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
+        Loading…
+      </div>
+    );
   }
 
   if (activeMacs.length + absentMacs.length === 0) {
-    return <div className="text-muted small text-center py-3">No devices found. Add at least one snapshot.</div>;
+    return (
+      <div className="text-muted-foreground text-sm text-center py-4">
+        No devices found. Add at least one snapshot.
+      </div>
+    );
   }
 
   const q = search.trim().toLowerCase();
@@ -129,47 +126,62 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
   ];
   const totalPages = Math.ceil(combined.length / BADGE_PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(1, totalPages));
-  const pageItems = combined.slice((currentPage - 1) * BADGE_PAGE_SIZE, currentPage * BADGE_PAGE_SIZE);
+  const pageItems = combined.slice(
+    (currentPage - 1) * BADGE_PAGE_SIZE,
+    currentPage * BADGE_PAGE_SIZE
+  );
 
   return (
     <>
-      <div className="mb-3">
-        <input
+      <div className="mb-4">
+        <Input
           type="search"
-          className="form-control form-control-sm"
+          className="h-8 text-sm"
           placeholder="Search MAC addresses…"
           value={search}
-          onChange={e => { setSearch(e.target.value); setPage(1); }}
+          onChange={e => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
-      <div className="d-flex flex-wrap gap-2">
-        {pageItems.map(item => item.active ? (
-          <Button
-            key={item.mac}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="border-0 py-0 px-1"
-            style={{ fontSize: '0.75em', ...hashBadgeStyle(item.mac) }}
-            onClick={() => setSelectedMac({ mac: item.mac, fileId: latestFileId, isActive: true, lastSeenTime: latestStartTime })}
-            title="View device history"
-          >
-            {item.mac}
-          </Button>
-        ) : (
-          <Button
-            key={item.entity.key}
-            type="button"
-            variant="secondary"
-            size="sm"
-            className={absentBadge(item.entity).className}
-            style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
-            onClick={() => setSelectedAbsent(item.entity)}
-            title={absentBadge(item.entity).title}
-          >
-            {item.entity.key}
-          </Button>
-        ))}
+      <div className="flex flex-wrap gap-2">
+        {pageItems.map(item =>
+          item.active ? (
+            <Button
+              variant="secondary"
+              key={item.mac}
+              type="button"
+              size="sm"
+              className="border-0 py-0 px-1"
+              style={{ fontSize: '0.75em', ...hashBadgeStyle(item.mac) }}
+              onClick={() =>
+                setSelectedMac({
+                  mac: item.mac,
+                  fileId: latestFileId,
+                  isActive: true,
+                  lastSeenTime: latestStartTime,
+                })
+              }
+              title="View device history"
+            >
+              {item.mac}
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              key={item.entity.key}
+              type="button"
+              size="sm"
+              className={absentBadge(item.entity).className}
+              style={{ ...hashBadgeStyle(item.entity.key), ...absentBadge(item.entity).style }}
+              onClick={() => setSelectedAbsent(item.entity)}
+              title={absentBadge(item.entity).title}
+            >
+              {item.entity.key}
+            </Button>
+          )
+        )}
       </div>
       {totalPages > 1 && (
         <Pagination
@@ -183,9 +195,10 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
         />
       )}
       {absentMacs.length > 0 && (
-        <small className="text-muted d-block mt-2">
-          <i className="bi bi-info-circle me-1"></i>
-          Struck-through devices are {describeRule(settings)}; dashed ones are quiet (not in the latest capture, but still within this network's rule). Click for details.
+        <small className="text-muted-foreground block mt-2">
+          <InfoIcon className="mr-1" aria-hidden="true" />
+          Struck-through devices are {describeRule(settings)}; dashed ones are quiet (not in the
+          latest capture, but still within this network's rule). Click for details.
         </small>
       )}
 
@@ -209,7 +222,11 @@ export const DeviceDriftPanel = ({ snapshots, settings }: DeviceDriftPanelProps)
           mac={selectedMac.mac}
           ip={ipByMac.get(selectedMac.fileId)?.get(selectedMac.mac)}
           fileId={selectedMac.fileId}
-          monitor={{ isActive: selectedMac.isActive, lastSeenTime: selectedMac.lastSeenTime, snapshots }}
+          monitor={{
+            isActive: selectedMac.isActive,
+            lastSeenTime: selectedMac.lastSeenTime,
+            snapshots,
+          }}
           onClose={() => setSelectedMac(null)}
         />
       )}

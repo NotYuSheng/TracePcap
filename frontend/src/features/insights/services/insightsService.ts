@@ -4,8 +4,6 @@ import type {
   NodeRole,
   NetworkExternalEvent,
   NetworkAnnotation,
-  NetworkInsight,
-  InsightOptions,
 } from '../types/insights.types';
 import type { NetworkSnapshot, SubnetOverrideInput } from '@/features/monitor/types/monitor.types';
 
@@ -166,6 +164,13 @@ export const insightsService = {
 
   // ── Snapshot context & per-snapshot insights ─────────────────────────────
 
+  /** Set a capture's start time by hand (#359), or with null go back to its own. */
+  setSnapshotStartTime: (networkId: string, snapshotId: string, startTime: string | null): Promise<NetworkSnapshot> =>
+    (startTime
+      ? apiClient.put<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_START_TIME(networkId, snapshotId), { startTime })
+      : apiClient.delete<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_START_TIME(networkId, snapshotId))
+    ).then(r => r.data),
+
   patchSnapshot: (
     networkId: string,
     snapshotId: string,
@@ -173,35 +178,5 @@ export const insightsService = {
   ): Promise<NetworkSnapshot> =>
     apiClient
       .patch<NetworkSnapshot>(MONITOR_ENDPOINTS.SNAPSHOT_PATCH(networkId, snapshotId), patch)
-      .then(r => r.data),
-
-  getSnapshotInsight: (networkId: string, snapshotId: string): Promise<NetworkInsight | null> =>
-    apiClient
-      .get<NetworkInsight>(MONITOR_ENDPOINTS.SNAPSHOT_INSIGHT_LATEST(networkId, snapshotId))
-      .then(r => r.data)
-      .catch(err => {
-        if (err?.response?.status === 204 || err?.response?.status === 404) return null;
-        throw err;
-      }),
-
-  generateSnapshotInsight: (networkId: string, snapshotId: string, options?: InsightOptions): Promise<NetworkInsight> =>
-    apiClient
-      .post<NetworkInsight>(MONITOR_ENDPOINTS.SNAPSHOT_INSIGHT_GENERATE(networkId, snapshotId), options ?? {})
-      .then(r => r.data),
-
-  // ── Insights ─────────────────────────────────────────────────────────────────
-
-  getLatestInsight: (networkId: string): Promise<NetworkInsight | null> =>
-    apiClient
-      .get<NetworkInsight>(MONITOR_ENDPOINTS.INSIGHTS_LATEST(networkId))
-      .then(r => r.data)
-      .catch(err => {
-        if (err?.response?.status === 204 || err?.response?.status === 404) return null;
-        throw err;
-      }),
-
-  generateInsights: (networkId: string, options?: InsightOptions): Promise<NetworkInsight> =>
-    apiClient
-      .post<NetworkInsight>(MONITOR_ENDPOINTS.INSIGHTS_GENERATE(networkId), options ?? {})
       .then(r => r.data),
 };

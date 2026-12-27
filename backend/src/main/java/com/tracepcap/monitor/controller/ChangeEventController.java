@@ -33,11 +33,17 @@ public class ChangeEventController {
   private final NetworkDeviceService devices;
 
   @GetMapping
-  @Operation(summary = "List change events, optionally filtered by type and severity")
+  @org.springframework.transaction.annotation.Transactional(readOnly = true)
+  @Operation(
+      summary = "List change events, optionally filtered by type, severity and time",
+      description = "from / to (ISO-8601 instants, either optional) keep the changes a capture"
+          + " starting in that window brought (#359), by its start time as set by hand if it was.")
   public List<ChangeEventDto> listChanges(
       @PathVariable UUID networkId,
       @RequestParam Optional<String> changeType,
-      @RequestParam Optional<String> severity) {
+      @RequestParam Optional<String> severity,
+      @RequestParam Optional<java.time.Instant> from,
+      @RequestParam Optional<java.time.Instant> to) {
 
     ChangeType ct =
         changeType.filter(s -> !s.isBlank()).map(s -> ChangeType.valueOf(s.toUpperCase())).orElse(null);
@@ -46,6 +52,14 @@ public class ChangeEventController {
 
     List<com.tracepcap.monitor.entity.NetworkChangeEventEntity> found =
         changeEventRepository.findFiltered(networkId, ct, sv);
+    if (from.isPresent() || to.isPresent()) {
+      java.time.LocalDateTime lo = from.map(com.tracepcap.common.time.ServerTime::of).orElse(null);
+      java.time.LocalDateTime hi = to.map(com.tracepcap.common.time.ServerTime::of).orElse(null);
+      found = found.stream().filter(e -> {
+        java.time.LocalDateTime at = e.getToSnapshot() == null ? null : e.getToSnapshot().effectiveStartTime();
+        return at != null && (lo == null || !at.isBefore(lo)) && (hi == null || !at.isAfter(hi));
+      }).toList();
+    }
     NetworkDeviceService.DeviceNames names = found.isEmpty() ? NetworkDeviceService.DeviceNames.NONE : names(networkId);
     return found.stream().map(e -> toDto(e, names)).collect(Collectors.toList());
   }

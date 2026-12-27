@@ -9,3 +9,4 @@ give it the next number, and add it below.
    :maxdepth: 1
 
    0001-analysis-tools-always-on-or-optional
+   0002-capture-files-not-live-streams

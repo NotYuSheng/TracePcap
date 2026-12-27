@@ -93,10 +93,15 @@ public class HostIdentityEvidenceDto {
   String country;
   /** ISO country code, e.g. "US" — drives the flag emoji. */
   String countryCode;
-  /** Autonomous-system number, e.g. "AS8075" (ipinfo only; null under the offline MMDB). */
+  /** Autonomous-system number, e.g. "AS8075" (ipinfo, or the bundled DB-IP ASN Lite offline). */
   String asn;
   /** Owning organisation, e.g. "Microsoft Corporation". */
   String org;
+  /**
+   * What kind of org that is (#295): VPN, CDN, HOSTING, ISP, EDUCATION or GOVERNMENT, from {@code
+   * OrgKind}; null when the name doesn't say.
+   */
+  String orgKind;
   /** Which resolver produced this — "ipinfo" (online) or "mmdb" (offline DB). */
   String geoSource;
 }

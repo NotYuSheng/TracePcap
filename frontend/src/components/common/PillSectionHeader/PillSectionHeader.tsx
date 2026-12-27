@@ -14,7 +14,7 @@ export function PillSectionHeader({
 }) {
   return (
     <div className="filter-section-row">
-      <span className="filter-section-label d-inline-flex align-items-center">
+      <span className="filter-section-label inline-flex items-center">
         {label}
         {info}
       </span>

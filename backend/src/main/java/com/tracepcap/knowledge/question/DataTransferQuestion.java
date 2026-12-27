@@ -1,5 +1,6 @@
 package com.tracepcap.knowledge.question;
 
+import com.tracepcap.common.net.OrgKind;
 import com.tracepcap.common.text.Humanize;
 import com.tracepcap.knowledge.spi.Answer;
 import com.tracepcap.knowledge.spi.CaseKnowledge;
@@ -11,11 +12,8 @@ import com.tracepcap.knowledge.spi.Relationship;
 import com.tracepcap.knowledge.spi.StandardQuestion;
 import com.tracepcap.knowledge.spi.Category;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -35,27 +33,6 @@ public class DataTransferQuestion implements StandardQuestion {
   /** Only transfers of at least this size are worth surfacing. */
   /** 5 MB as the answers write sizes (base 1024, #1340), so a flagged transfer never reads smaller. */
   static final long BULK_THRESHOLD_BYTES = 5L * 1024 * 1024;
-
-  /**
-   * Distinctive brand substrings safe to match anywhere in the org name (checked against the org and
-   * its de-spaced form, so "Level 3 Communications" → "level3" hits).
-   */
-  // NB: no VPS/IaaS-only providers here (e.g. DigitalOcean) — those routinely host C2 and exfil
-  // endpoints, so a bulk transfer to one must still surface for review, not be excluded as "a CDN".
-  private static final List<String> CDN_BRAND_SUBSTRINGS =
-      List.of(
-          "cloudflare", "cloudfront", "fastly", "akamai", "edgecast", "limelight", "cachefly",
-          "incapsula", "stackpath", "cdn77", "level3");
-
-  /**
-   * Short / ambiguous org tokens matched only as whole words — never as substrings — so "aws" no
-   * longer swallows "Kaws Networks" and "meta" no longer swallows "Metatel", which would silently
-   * drop a genuine exfil destination from review.
-   */
-  private static final Set<String> CDN_CLOUD_TOKENS =
-      Set.of(
-          "aws", "amazon", "google", "microsoft", "azure", "github", "apple", "netflix", "meta",
-          "facebook", "lumen", "verizon", "oracle", "cdn");
 
   @Override
   public String question() {
@@ -83,7 +60,12 @@ public class DataTransferQuestion implements StandardQuestion {
       if (r.from().type() != EntityType.HOST || r.to().type() != EntityType.EXTERNAL_SERVICE) continue;
 
       String org = attr(board, r.to(), "org");
-      if (isCdnOrCloud(org)) continue; // ordinary CDN/cloud traffic — not a finding
+      // Big cloud/CDN brands only (OrgKind.CDN): rentable VPS hosts still surface, since they
+      // routinely host C2 and exfil endpoints; an unattributed org surfaces too.
+      // The board's verdict (GeoOrgContributor), read the same way here if it's missing.
+      String kindName = attr(board, r.to(), "orgKind");
+      OrgKind kind = kindName != null ? OrgKind.of(kindName) : OrgKind.classify(org);
+      if (kind == OrgKind.CDN) continue; // ordinary CDN/cloud traffic — not a finding
 
       String country = attr(board, r.to(), "country");
       String where = org != null ? org : "an unattributed host";
@@ -94,6 +76,7 @@ public class DataTransferQuestion implements StandardQuestion {
       attrs.put("external", r.to().key());
       attrs.put("bytes", bytes);
       if (org != null) attrs.put("org", org);
+      if (kind != OrgKind.UNKNOWN) attrs.put("orgKind", kind.name());
       if (country != null) attrs.put("country", country);
 
       answers.add(
@@ -116,7 +99,8 @@ public class DataTransferQuestion implements StandardQuestion {
                       + ", counted from the capture's own byte totals.", null, Grade.MEASURED),
                   com.tracepcap.knowledge.spi.Step.of(r.to().key() + (org != null
                       ? " belongs to " + where + " (GeoIP), which isn't a known CDN or cloud provider."
-                      : " has no network named in the GeoIP database, so nothing marks it as a CDN or cloud provider."),
+                      : " has no network named in the GeoIP database, so nothing marks it as a CDN or cloud provider.")
+                      + (kind == OrgKind.UNKNOWN ? "" : " " + kind.sentence()),
                       Derivations.RULE_TRANSFER, Grade.INFERRED))));
     }
     return answers;
@@ -127,16 +111,5 @@ public class DataTransferQuestion implements StandardQuestion {
     if (e == null) return null;
     Object v = e.attributes().get(key);
     return v == null ? null : v.toString();
-  }
-
-  private boolean isCdnOrCloud(String org) {
-    if (org == null) return false; // unattributed — do NOT assume benign; surface it
-    String lower = org.toLowerCase(Locale.ROOT);
-    String despaced = lower.replace(" ", "");
-    for (String brand : CDN_BRAND_SUBSTRINGS) {
-      if (lower.contains(brand) || despaced.contains(brand)) return true;
-    }
-    Set<String> tokens = new HashSet<>(Arrays.asList(lower.split("[^a-z0-9]+")));
-    return tokens.stream().anyMatch(CDN_CLOUD_TOKENS::contains);
   }
 }

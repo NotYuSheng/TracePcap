@@ -98,6 +98,11 @@ model a realistic external audit engagement. The auditor receives one PCAP per
 week from the client — no network documentation, no asset inventory. Everything
 is pieced together from the traffic itself.
 
+The external addresses are real public ones (the ISPs SingNet and StarHub, and
+the hosting providers DigitalOcean and OVH), so the bundled offline ASN database
+names their owners and Monitor raises ASN changes; the traffic itself is
+synthetic.
+
 Over the eight-week audit period, a string of internal policy violations
 escalates and then subsides after an audit notice is issued.
 
@@ -191,7 +196,9 @@ Story Arc
      - ``week2_personal_laptop_vpn.pcap``
      - Bob's personal laptop (``dc:a6:32`` OUI — Raspberry Pi Ltd) appears on
        WiFi. Immediately starts a WireGuard VPN tunnel to an external endpoint,
-       bypassing the corporate proxy. **Signals: MAC_ADDED, VPN_DRIFT new.**
+       bypassing the corporate proxy. **Signals: MAC_ADDED, VPN_DRIFT new
+       (WireGuard), ASN_CHANGE (DigitalOcean, the VPN server's hosting
+       provider).**
    * - 3
      - ``week3_telnet_bittorrent.pcap``
      - Carol's workstation joins. Carol uses Telnet to connect to the file server —
@@ -200,11 +207,12 @@ Story Arc
        APP_ADDED (BitTorrent).**
    * - 4
      - ``week4_ftp_exfil_gateway_change.pcap``
-     - Bob's workstation starts FTP transfers to ``192.0.2.99`` (external IP, not
+     - Bob's workstation starts FTP transfers to ``51.79.200.1`` (external IP, not
        a known corporate server) — credentials and filename ``report_q4.pdf``
-       visible in payload. ISP failover causes a gateway change.
-       Eve's personal mobile joins WiFi. **Signals: PROTOCOL_ADDED (FTP),
-       GATEWAY_CHANGE, MAC_ADDED (Eve's mobile).**
+       visible in payload. ISP failover from SingNet to StarHub causes a
+       gateway change. Eve's personal mobile joins WiFi. **Signals:
+       PROTOCOL_ADDED (FTP), GATEWAY_CHANGE, ASN_CHANGE (StarHub, and OVH for
+       the FTP server), MAC_ADDED (Eve's mobile).**
    * - 5
      - ``week5_shadow_device_arp_spoof.pcap``
      - An unknown device with a Raspberry Pi OUI (``b8:27:eb``) appears on WiFi
@@ -241,7 +249,8 @@ Story Arc
      - Audit notice issued. FTP stops, BitTorrent stops, WireGuard stops, Telnet
        stops. Shadow device disappears. Gateway returns to the primary ISP.
        Bob's personal laptop stays connected but is idle.
-       **Signals: GATEWAY_CHANGE (back to primary), VPN_DRIFT gone,
+       **Signals: GATEWAY_CHANGE (back to primary), ASN_CHANGE (SingNet
+       again), VPN_DRIFT gone,
        MAC absent (shadow device), APP_ADDED gone (BitTorrent), Telnet gone.**
    * - 8
      - ``week8_near_baseline.pcap``
@@ -261,7 +270,7 @@ Policy Violations Summary
      - Evidence in capture
    * - WireGuard VPN bypass (LAPTOP_BOB)
      - 2–6
-     - UDP :51820 to ``198.51.100.50``; WireGuard handshake payload
+     - UDP :51820 to ``138.68.1.1``; WireGuard handshake payload
    * - BitTorrent P2P (LAPTOP_BOB)
      - 3–6
      - UDP :6881 BitTorrent DHT ping payloads
@@ -270,7 +279,7 @@ Policy Violations Summary
      - TCP :23 to ``10.0.2.10``; ``login: admin / Password: P@ssw0rd`` in payload
    * - FTP exfiltration to external IP (WS_BOB)
      - 4–6
-     - TCP :21 to ``192.0.2.99``; ``USER ftpuser / STOR report_q4.pdf`` in payload
+     - TCP :21 to ``51.79.200.1``; ``USER ftpuser / STOR report_q4.pdf`` in payload
    * - Unauthorised shadow device (SHADOW_DEV, RPi OUI)
      - 5–6
      - MAC ``b8:27:eb:77:77:07``; no DNS hostname; accesses file server
@@ -383,7 +392,7 @@ Assign clean role labels to the named devices:
      - Compliant throughout; useful as a "normal" baseline for comparison.
    * - ``10.0.1.11``
      - Bob — Staff Workstation
-     - FTP exfiltration to ``192.0.2.99`` (``STOR report_q4.pdf``), weeks 4–6.
+     - FTP exfiltration to ``51.79.200.1`` (``STOR report_q4.pdf``), weeks 4–6.
    * - ``10.0.1.12``
      - Carol — Staff Workstation
      - Joined week 3; Telnet to file server with cleartext credentials, weeks 3–6.

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { monitorService } from '@/features/monitor/services/monitorService';
 import { insightsService } from '@/features/insights/services/insightsService';
-import { aiJobsService } from '@/features/aiJobs/aiJobsService';
-import { useAiJob } from '@/features/aiJobs/useAiJob';
+import { networkStoryService } from '@/features/monitor/services/networkStoryService';
+import type { NetworkStory } from '@/features/monitor/types/networkStory.types';
 import { subnetService } from '@/features/subnets/services/subnetService';
 import type { SubnetDefinition } from '@/features/subnets/types/subnet.types';
 import type {
@@ -16,8 +16,6 @@ import type {
 import type {
   NetworkExternalEvent,
   NetworkAnnotation,
-  NetworkInsight,
-  InsightOptions,
 } from '@/features/insights/types/insights.types';
 
 /**
@@ -33,7 +31,8 @@ export function useNetworkDetailData(networkId: string | undefined) {
   const [definitions, setDefinitions] = useState<BaselineDefinition[]>([]);
   const [externalEvents, setExternalEvents] = useState<NetworkExternalEvent[]>([]);
   const [annotations, setAnnotations] = useState<NetworkAnnotation[]>([]);
-  const [insight, setInsight] = useState<NetworkInsight | null>(null);
+  // The latest story, whatever its range: Overview shows its gist and links to the Story tab.
+  const [latestStory, setLatestStory] = useState<NetworkStory | null>(null);
   const [subnets, setSubnets] = useState<SubnetDefinition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +46,14 @@ export function useNetworkDetailData(networkId: string | undefined) {
     }
     if (showSpinner) setLoading(true);
     try {
-      const [net, snaps, events, defs, evts, annots, ins, subs] = await Promise.all([
+      const [net, snaps, events, defs, evts, annots, story, subs] = await Promise.all([
         monitorService.getNetwork(networkId),
         monitorService.listSnapshots(networkId),
         monitorService.listChanges(networkId),
         monitorService.listDefinitions(networkId),
         insightsService.listExternalEvents(networkId),
         insightsService.listAnnotations(networkId),
-        insightsService.getLatestInsight(networkId),
+        networkStoryService.latest(networkId).catch(() => null),
         subnetService.list(networkId),
       ]);
       setError(null);
@@ -64,7 +63,7 @@ export function useNetworkDetailData(networkId: string | undefined) {
       setDefinitions(defs);
       setExternalEvents(evts);
       setAnnotations(annots);
-      setInsight(ins);
+      setLatestStory(story);
       setSubnets(subs);
       setLastUpdated(new Date());
     } catch {
@@ -159,17 +158,6 @@ export function useNetworkDetailData(networkId: string | undefined) {
     setAnnotations(prev => prev.filter(a => a.id !== annotationId));
   };
 
-  // Insights are written in the background (minutes on a local model): the panel follows the job.
-  const insightJob = useAiJob<NetworkInsight>('INSIGHTS', networkId, {
-    onDone: ins => {
-      if (ins) setInsight(ins);
-    },
-  });
-  const handleGenerateInsights = async (options: InsightOptions) => {
-    if (!networkId) return;
-    await insightJob.start(() => aiJobsService.startInsights(networkId, options));
-  };
-
   const handleSubnetSaved = (subnet: SubnetDefinition) => {
     setSubnets(prev => {
       const idx = prev.findIndex(s => s.id === subnet.id);
@@ -202,7 +190,7 @@ export function useNetworkDetailData(networkId: string | undefined) {
     definitions,
     externalEvents,
     annotations,
-    insight,
+    latestStory,
     subnets,
     loading,
     error,
@@ -222,9 +210,6 @@ export function useNetworkDetailData(networkId: string | undefined) {
     handleAddAnnotation,
     handleUpdateAnnotation,
     handleDeleteAnnotation,
-    handleGenerateInsights,
-    insightJob: insightJob.job,
-    cancelInsightJob: insightJob.cancel,
     handleSubnetSaved,
     handleSubnetDeleted,
     handlePatchChange,

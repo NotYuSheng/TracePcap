@@ -50,4 +50,7 @@ public interface LinkAnnouncementLookup {
 
   /** What was announced for one host; empty when nothing was. */
   List<LinkAnnouncement> announcementsFor(UUID fileId, String ip);
+
+  /** Every host's announcements, by host address, in one query (#1665: the board and the chat). */
+  java.util.Map<String, List<LinkAnnouncement>> announcementsByIp(UUID fileId);
 }

@@ -130,6 +130,14 @@ public class ConversationEntity {
   @Column(name = "app_name", length = APP_NAME_MAX_LENGTH)
   private String appName;
 
+  /** nDPI's application name when a detection rule named the protocol instead (#358); else null. */
+  @Column(name = "ndpi_app_name", length = APP_NAME_MAX_LENGTH)
+  private String ndpiAppName;
+
+  /** The detection rule whose protocol name {@code appName} is (#358); null when it's nDPI's. */
+  @Column(name = "app_named_by", length = 200)
+  private String appNamedBy;
+
   @Column(name = "tshark_protocol", length = APP_NAME_MAX_LENGTH)
   private String tsharkProtocol;
 

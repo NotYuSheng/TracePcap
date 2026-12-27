@@ -19,12 +19,14 @@ const SOURCE_INFO: Record<HostnameSource, SourceInfo> = {
   },
   ntlm: {
     label: 'NTLM',
-    tooltip: 'Workstation name the host gave when it signed in with NTLM (e.g. to a Windows file share).',
+    tooltip:
+      'Workstation name the host gave when it signed in with NTLM (e.g. to a Windows file share).',
     color: '#8a6d00',
   },
   lldp: {
     label: 'LLDP',
-    tooltip: 'Name a network device (switch, access point, phone) announced for itself over LLDP: the name it was configured with.',
+    tooltip:
+      'Name a network device (switch, access point, phone) announced for itself over LLDP: the name it was configured with.',
     color: '#00695c',
   },
   cdp: {
@@ -34,18 +36,21 @@ const SOURCE_INFO: Record<HostnameSource, SourceInfo> = {
   },
   llmnr: {
     label: 'LLMNR',
-    tooltip: 'Name a Windows host gave when answering a Link-Local Multicast Name Resolution query for itself.',
+    tooltip:
+      'Name a Windows host gave when answering a Link-Local Multicast Name Resolution query for itself.',
     color: '#7a3e9d',
   },
   tls_cert: {
     label: 'Cert',
-    tooltip: 'Name on the certificate this server presented. It names a service, so it is used only when nothing else named the host.',
+    tooltip:
+      'Name on the certificate this server presented. It names a service, so it is used only when nothing else named the host.',
     color: '#00758f',
   },
   sni: {
     label: 'SNI',
-    tooltip: 'Name a client asked this server for (TLS SNI or HTTP Host). The weakest source: a shared server answers to many names.',
-    color: '#5f6b7a',
+    tooltip:
+      'Name a client asked this server for (TLS SNI or HTTP Host). The weakest source: a shared server answers to many names.',
+    color: 'var(--muted-foreground)',
   },
   reverse_dns: {
     label: 'rDNS',
@@ -55,7 +60,7 @@ const SOURCE_INFO: Record<HostnameSource, SourceInfo> = {
   manual: {
     label: 'Manual',
     tooltip: 'Hostname set manually by an analyst.',
-    color: '#6c757d',
+    color: 'var(--muted-foreground)',
   },
 };
 

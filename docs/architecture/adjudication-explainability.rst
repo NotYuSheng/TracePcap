@@ -17,7 +17,7 @@ And, because the deployment is authenticated (Keycloak JWT), a fourth, cross-cut
 Today these exist only partially, and where they exist they are *per-question and ad-hoc*. This
 document defines a single contract on the ``Adjudicate`` stage so that a **new adjudicated question
 is added by dropping in one module**, and it inherits explainability, override, evidence-append and
-audit for free — the same "drop a module into a stage" test the five-stage pipeline is built on.
+audit for free — the same "drop a module into a stage" test the six-stage pipeline is built on.
 
 .. contents::
    :local:

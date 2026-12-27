@@ -31,8 +31,8 @@ public interface NetworkChangeEventRepository
   /** Every event of the snapshot but one kind: ATT&CK events are reconciled, not re-made (#1482). */
   void deleteByToSnapshotIdAndChangeTypeNot(UUID toSnapshotId, ChangeType changeType);
 
-  /** Every event of the network but one kind. */
-  void deleteByNetworkIdAndChangeTypeNot(UUID networkId, ChangeType changeType);
+  /** Every event of the network but the given kinds. */
+  void deleteByNetworkIdAndChangeTypeNotIn(UUID networkId, java.util.Collection<ChangeType> changeTypes);
 
   @Query(
       "SELECT e FROM NetworkChangeEventEntity e"

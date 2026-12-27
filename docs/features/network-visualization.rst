@@ -206,10 +206,11 @@ sources:
    * - **Risk indicator**
      - A warning badge appears if any conversation involving this node has one
        or more nDPI risk flags (e.g. ``TLS Self Signed Certificate``,
-       ``Suspicious Entropy``).
+       ``Suspicious Entropy``) or a Suricata alert of severity 1 or 2 (see
+       :doc:`ids-threat-detection`).
    * - **ASN**
-     - Autonomous System number and organisation name, available only when
-       the ipinfo.io source was used (not available from the MMDB fallback).
+     - Autonomous System number and organisation name, from ipinfo.io when
+       opted in, or offline from the bundled DB-IP ASN Lite database.
 
 Technology
 ----------
@@ -239,8 +240,8 @@ The visualization supports several grouping modes that cluster nodes together:
 
 - **Individual IP** (default) — one node per IP address.
 - **ASN** — nodes sharing the same Autonomous System are grouped into a cluster
-  node. Only available for IPs enriched via ipinfo.io (ASN is not available
-  from the MMDB fallback).
+  node. The ASN comes from ipinfo.io when opted in, or offline from the bundled
+  DB-IP ASN Lite database.
 - **Country** — nodes grouped by country code from the geo lookup.
 - **City** — nodes grouped by city from the geo lookup.
 - **Device type** — nodes grouped by predicted device class.

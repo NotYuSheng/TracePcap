@@ -64,6 +64,18 @@ export interface MapEditsCarriedFrom {
   snapshot: number;
 }
 
+/** A named, saved copy of the map's arrangement (#1685). `edits` only when one is fetched. */
+export interface MapArrangement {
+  id: string;
+  name: string;
+  savedAt: string;
+  savedBy?: string | null;
+  groups: number;
+  placements: number;
+  notes: number;
+  edits?: NetworkMapEdits | null;
+}
+
 export const networkMapEditsService = {
   get: async (fileId: string): Promise<NetworkMapEdits> =>
     (await networkMapEditsService.load(fileId)).edits,
@@ -78,5 +90,21 @@ export const networkMapEditsService = {
     normalizeMapEdits((await apiClient.put<{ edits: NetworkMapEdits }>(API_ENDPOINTS.FILE_NETWORK_MAP_EDITS(fileId), edits)).data.edits),
   reset: async (fileId: string): Promise<void> => {
     await apiClient.delete(API_ENDPOINTS.FILE_NETWORK_MAP_EDITS(fileId));
+  },
+  /** The capture's named arrangements, by name. */
+  arrangements: async (fileId: string): Promise<MapArrangement[]> =>
+    (await apiClient.get<MapArrangement[]>(API_ENDPOINTS.FILE_NETWORK_MAP_ARRANGEMENTS(fileId))).data,
+  /** One arrangement with its edits, ready to apply as the map. */
+  arrangement: async (fileId: string, id: string): Promise<NetworkMapEdits> => {
+    const { data } = await apiClient.get<MapArrangement>(
+      API_ENDPOINTS.FILE_NETWORK_MAP_ARRANGEMENT(fileId, id)
+    );
+    return normalizeMapEdits(data.edits ?? undefined);
+  },
+  /** Saves the map as shown under a name; a name already used is replaced. */
+  saveArrangement: async (fileId: string, name: string, edits: NetworkMapEdits): Promise<MapArrangement> =>
+    (await apiClient.post<MapArrangement>(API_ENDPOINTS.FILE_NETWORK_MAP_ARRANGEMENTS(fileId), { name, edits })).data,
+  deleteArrangement: async (fileId: string, id: string): Promise<void> => {
+    await apiClient.delete(API_ENDPOINTS.FILE_NETWORK_MAP_ARRANGEMENT(fileId, id));
   },
 };

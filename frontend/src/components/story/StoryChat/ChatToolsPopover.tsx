@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { InfoPopover } from '@components/common/InfoPopover';
 import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { chatService, toolCallingNote, type ChatTools } from '@/features/chat/chatService';
+import { WrenchIcon } from 'lucide-react';
 
 /** "Tools · 8" in the chat's header: what the chat can look up (#1161). */
 export function ChatToolsPopover() {
   const [tools, setTools] = useState<ChatTools | null>(null);
   useEffect(() => {
     let live = true;
-    chatService.tools().then(t => live && setTools(t)).catch(() => live && setTools(null));
+    chatService
+      .tools()
+      .then(t => live && setTools(t))
+      .catch(() => live && setTools(null));
     return () => {
       live = false;
     };
@@ -29,18 +33,25 @@ export function ChatToolsPopover() {
       <ul className="chat-tools-list">
         {tools.tools.map(t => (
           <li key={t.name}>
-            <b>{t.label}</b> <span className="text-muted">· {t.summary}</span>
-            <div className="text-muted chat-tools-example">“{t.example}”</div>
+            <b>{t.label}</b> <span className="text-muted-foreground">· {t.summary}</span>
+            <div className="text-muted-foreground chat-tools-example text-[0.75rem]">
+              “{t.example}”
+            </div>
           </li>
         ))}
       </ul>
-      <p className="text-muted mb-0 mt-2">{toolCallingNote(tools.toolCalling)}</p>
+      <p className="text-muted-foreground mb-0 mt-2">{toolCallingNote(tools.toolCalling)}</p>
     </InfoPopover>
   );
   return (
     <EscapableOverlayTrigger trigger="click" placement="bottom-end" overlay={popover}>
-      <Button type="button" variant="outline-primary" size="sm" className="chat-tools-button">
-        <i className="bi bi-tools me-1" aria-hidden="true" />
+      <Button
+        variant="outline"
+        type="button"
+        size="sm"
+        className="chat-tools-button whitespace-nowrap"
+      >
+        <WrenchIcon aria-hidden="true" className="mr-1" />
         Tools · {tools.tools.length}
       </Button>
     </EscapableOverlayTrigger>

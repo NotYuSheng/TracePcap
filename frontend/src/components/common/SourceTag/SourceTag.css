@@ -9,9 +9,6 @@
   font-weight: 500;
 }
 .tp-source-tag:hover {
-  border-color: #5925dc;
-  color: #3b1891;
-}
-[data-theme='dark'] .tp-source-tag:hover {
-  color: #c9b8ff;
+  border-color: var(--primary);
+  color: var(--primary);
 }

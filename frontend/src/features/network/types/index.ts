@@ -151,6 +151,11 @@ export interface EdgeData {
   /** When the conversation started and ended, epoch ms, for the time axis. */
   startTime?: number;
   endTime?: number;
+  /**
+   * How long the edge carried traffic, in ms: the sum of its conversations' durations when it
+   * merges several. Undefined means one conversation's endTime − startTime.
+   */
+  activeMs?: number;
   // Extra conversation fields for filtering
   srcPort?: number;
   dstPort?: number;

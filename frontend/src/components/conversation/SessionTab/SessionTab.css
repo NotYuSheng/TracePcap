@@ -22,13 +22,7 @@
   background: rgba(129, 140, 248, 0.2);
   color: #c7d2fe;
 }
-.session-bytes {
-  font-size: 0.8rem;
-  color: var(--tp-text-muted, #525a68);
-}
-.session-refresh {
-  font-size: 0.8rem;
-}
+
 .session-note {
   margin: 0 0 12px;
   padding: 8px 12px;
@@ -40,9 +34,4 @@
 .session-note-warn {
   background: #fffbeb;
   color: #92400e;
-}
-.session-empty {
-  margin: 8px 0;
-  font-size: 0.8rem;
-  color: var(--tp-text-muted, #525a68);
 }

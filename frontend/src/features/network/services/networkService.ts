@@ -1,4 +1,5 @@
 import { formatClock } from '@/utils/formatters/time';
+import { isIdsAlertRisk } from '@utils/idsAlerts';
 import type { Conversation, AnalysisSummary, HostClassification, HostIdentity } from '@/types';
 import type { NodeRole } from '@/features/insights/types/insights.types';
 import type {
@@ -206,7 +207,8 @@ function createEdge(conversation: Conversation, srcIp: string, dstIp: string): G
       detectedFileTypes: conversation.detectedFileTypes ?? [],
       srcCountry: conversation.srcGeo?.countryCode,
       dstCountry: conversation.dstGeo?.countryCode,
-      hasRisks: flowRisks.length > 0,
+      // An nDPI risk, or a Suricata alert above informational (#452).
+      hasRisks: flowRisks.length > 0 || (conversation.suricataAlerts ?? []).some(isIdsAlertRisk),
     },
   };
 }
@@ -301,7 +303,7 @@ export function selectSignificantNodes(
     return { significantNodes: nodes, hiddenCount: 0, hiddenNodesList: [], crossEdges: [] };
   }
 
-  // Build per-node risk flag from edges — includes nDPI flow risks and custom rule matches
+  // Build per-node risk flag from edges: nDPI flow risks, IDS alerts (via hasRisks) and custom rule matches
   const nodeHasRisk = new Map<string, boolean>();
   for (const e of edges) {
     if (

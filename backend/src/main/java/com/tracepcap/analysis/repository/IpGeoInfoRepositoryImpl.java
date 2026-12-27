@@ -61,4 +61,21 @@ class IpGeoInfoRepositoryImpl implements IpGeoInfoRepositoryCustom {
     }
     if (!rows.isEmpty()) jdbc.batchUpdate(UPSERT, rows);
   }
+
+  @Override
+  public List<String> findOfflineWithoutOwner(
+      String afterIp, java.time.LocalDateTime cachedBefore, int limit) {
+    return jdbc.queryForList(
+        "SELECT ip FROM ip_geo_cache WHERE geo_source = 'mmdb' AND asn IS NULL"
+            + " AND looked_up_at < ? AND ip > ? ORDER BY ip LIMIT ?",
+        String.class, Timestamp.valueOf(cachedBefore), afterIp == null ? "" : afterIp, limit);
+  }
+
+  @Override
+  public void setOwners(List<String[]> rows) {
+    if (rows == null || rows.isEmpty()) return;
+    List<Object[]> args = new ArrayList<>(rows.size());
+    for (String[] r : rows) args.add(new Object[] {r[1], r[2], r[0]});
+    jdbc.batchUpdate("UPDATE ip_geo_cache SET asn = ?, org = ? WHERE ip = ? AND asn IS NULL", args);
+  }
 }

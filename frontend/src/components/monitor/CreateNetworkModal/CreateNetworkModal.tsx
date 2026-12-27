@@ -1,7 +1,10 @@
 import { Spinner } from '@components/common/Spinner/Spinner';
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
-import { Button, Form } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Alert } from '@components/common/Alert';
 
 interface CreateNetworkModalProps {
@@ -52,15 +55,10 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
           <Button variant="secondary" onClick={handleHide} disabled={saving}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            form="create-network-form"
-            variant="primary"
-            disabled={saving || !name.trim()}
-          >
+          <Button type="submit" form="create-network-form" disabled={saving || !name.trim()}>
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="mr-2" />
                 Creating…
               </>
             ) : (
@@ -77,11 +75,11 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
               {error}
             </Alert>
           )}
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-semibold" htmlFor="network-name">
-              Name <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
+          <div className="mb-4">
+            <Label className="font-semibold" htmlFor="network-name">
+              Name <span className="text-destructive">*</span>
+            </Label>
+            <Input
               id="network-name"
               type="text"
               placeholder="e.g. Office LAN, OT Segment A"
@@ -91,20 +89,19 @@ export const CreateNetworkModal = ({ show, onHide, onCreate }: CreateNetworkModa
               required
               autoFocus
             />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label className="fw-semibold" htmlFor="network-desc">
+          </div>
+          <div className="mb-4">
+            <Label className="font-semibold" htmlFor="network-desc">
               Description
-            </Form.Label>
-            <Form.Control
+            </Label>
+            <Textarea
               id="network-desc"
-              as="textarea"
               rows={3}
               placeholder="Optional description of this network segment"
               value={description}
               onChange={e => setDescription(e.target.value)}
             />
-          </Form.Group>
+          </div>
         </div>
       </form>
     </SideDrawer>

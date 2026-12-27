@@ -47,7 +47,11 @@ async function ensureCapture(request: APIRequestContext): Promise<string> {
   if (existing) return existing.fileId;
   const up = await request.post('/api/v1/files', {
     multipart: {
-      file: { name: CAPTURE, mimeType: 'application/octet-stream', buffer: fs.readFileSync(CAPTURE_PATH) },
+      file: {
+        name: CAPTURE,
+        mimeType: 'application/octet-stream',
+        buffer: fs.readFileSync(CAPTURE_PATH),
+      },
       enableNdpi: 'true',
       enableSuricata: 'false',
       enableFileExtraction: 'true',
@@ -59,7 +63,9 @@ async function ensureCapture(request: APIRequestContext): Promise<string> {
   const body = await up.json();
   const fileId: string = body.fileId ?? body.existingFileId;
   await expect
-    .poll(async () => (await (await request.get(`/api/v1/files/${fileId}`)).json()).status, { timeout: 180_000 })
+    .poll(async () => (await (await request.get(`/api/v1/files/${fileId}`)).json()).status, {
+      timeout: 180_000,
+    })
     .toBe('completed');
   return fileId;
 }
@@ -91,7 +97,9 @@ async function openSection(page: Page, name: RegExp) {
 async function scrollThrough(page: Page) {
   const step = await page.evaluate(() => Math.round(window.innerHeight * 0.95));
   for (let i = 0; i < 20; i++) {
-    const atEnd = await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4);
+    const atEnd = await page.evaluate(
+      () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4
+    );
     if (atEnd) break;
     for (let k = 0; k < 3; k++) {
       await page.mouse.wheel(0, step / 3);
@@ -103,7 +111,9 @@ async function scrollThrough(page: Page) {
 
 /** Bring a card to the top of the page, below the sticky header, as an in-page link does. */
 async function showComponent(target: Locator) {
-  await target.evaluate(el => (el.closest('.card, .ov-card, section') ?? el).scrollIntoView({ block: 'start' }));
+  await target.evaluate(el =>
+    (el.closest('[data-slot="card"], .ov-card, section') ?? el).scrollIntoView({ block: 'start' })
+  );
   await target.page().waitForTimeout(120);
 }
 
@@ -120,10 +130,14 @@ async function showPointer(page: Page) {
         'background:rgba(89,37,220,.25);border:2px solid #5925dc;pointer-events:none;z-index:2147483647;' +
         'transition:transform .12s ease-out';
       document.body.appendChild(dot);
-      document.addEventListener('mousemove', e => {
-        dot.style.left = `${e.clientX}px`;
-        dot.style.top = `${e.clientY}px`;
-      }, true);
+      document.addEventListener(
+        'mousemove',
+        e => {
+          dot.style.left = `${e.clientX}px`;
+          dot.style.top = `${e.clientY}px`;
+        },
+        true
+      );
       document.addEventListener('mousedown', () => (dot.style.transform = 'scale(.7)'), true);
       document.addEventListener('mouseup', () => (dot.style.transform = ''), true);
     });
@@ -168,7 +182,8 @@ async function nodeOnScreen(page: Page, label: string) {
 /** The capture whose ATT&CK page is shown: one with an attack in it. Falls back to CAPTURE. */
 const ATTACK_CAPTURE = process.env.HERO_ATTACK_CAPTURE ?? 'hp-sub.pcap';
 const QUESTION =
-  process.env.HERO_QUESTION ?? 'Who logged in to the entrance camera over telnet? Give me a Wireshark filter for it.';
+  process.env.HERO_QUESTION ??
+  'Who logged in to the entrance camera over telnet? Give me a Wireshark filter for it.';
 
 let fileId: string;
 let attackFileId: string;
@@ -180,8 +195,10 @@ test.beforeAll(async ({ request }) => {
   fileId = await ensureCapture(request);
   const list = await (await request.get('/api/v1/files?page=1&pageSize=200')).json();
   attackFileId =
-    (list.data ?? []).find((f: { fileName: string; status: string }) => f.fileName === ATTACK_CAPTURE && f.status === 'completed')
-      ?.fileId ?? fileId;
+    (list.data ?? []).find(
+      (f: { fileName: string; status: string }) =>
+        f.fileName === ATTACK_CAPTURE && f.status === 'completed'
+    )?.fileId ?? fileId;
   await ensureStory(request, fileId);
   await seedNetwork(request, await seedWeekFiles(request));
 });
@@ -200,7 +217,7 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   timeline.start();
   await page.goto(`/analysis/${fileId}/network-diagram`);
   // The load, and going full screen, are fast-forwarded: the GIF opens on the map.
-  const card = page.locator('.card', { hasText: 'Topology Diagram' }).first();
+  const card = page.locator('[data-slot="card"]', { hasText: 'Topology Diagram' }).first();
   await timeline.fastForward('Loading the map', 1, async () => {
     await expect(page.locator('canvas.sigma-nodes')).toBeVisible({ timeout: 60_000 });
     await page.waitForTimeout(1200);
@@ -240,7 +257,7 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   await page.waitForTimeout(200);
 
   // Only the flagged traffic: the phone's telnet login to the entrance camera, framed.
-  await showClick(page, page.locator('.ng-ctrl-btn', { has: page.locator('.bi-funnel') }));
+  await showClick(page, page.locator('.ng-ctrl-btn[aria-label="Filters"]'));
   const unsafe = page.getByRole('button', { name: /^unsafe protocol/i });
   await expect(unsafe).toBeVisible({ timeout: 10_000 });
   await showClick(page, unsafe);
@@ -255,7 +272,9 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   // ── Overview ────────────────────────────────────────────────────────────────────────────────
   // The counts and what needs a look, then where the traffic goes.
   await openSection(page, /^Overview/);
-  await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Where the traffic goes' })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.waitForTimeout(1000);
   await showComponent(page.getByRole('heading', { name: 'Where the traffic goes' }));
   await page.waitForTimeout(900);
@@ -277,7 +296,9 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   // Everything the capture revealed in one place: the files it carried, the logins sent in the
   // clear (one revealed), and the websites visited.
   await openSection(page, /^Artifacts/);
-  await expect(page.getByRole('navigation', { name: 'Artifact sections' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('navigation', { name: 'Artifact sections' })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.waitForTimeout(1000);
   const artifactSection = (name: RegExp) =>
     page.getByRole('navigation', { name: 'Artifact sections' }).getByRole('button', { name });
@@ -295,7 +316,9 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   // Written before the recording. Paged through quickly, top to bottom, then the chat: a question
   // the model answers by looking things up, each tool it used listed under the answer.
   await openSection(page, /^Story/);
-  await expect(page.getByRole('navigation', { name: 'Story sections' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('navigation', { name: 'Story sections' })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.waitForTimeout(900);
   await scrollThrough(page);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -306,7 +329,9 @@ test('README hero: the network diagram, then the screens around it', async ({ pa
   await ask.press('Enter');
   // The model's thinking and its lookups are fast-forwarded (a local model takes a minute or more).
   await timeline.fastForward('The chat answering', 1, async () => {
-    await expect(page.getByRole('button', { name: /^Used \d+ tools?/ }).last()).toBeVisible({ timeout: 10 * 60_000 });
+    await expect(page.getByRole('button', { name: /^Used \d+ tools?/ }).last()).toBeVisible({
+      timeout: 10 * 60_000,
+    });
   });
   // Back to the start of the answer: the panel scrolls to its end when the answer lands.
   await page.evaluate(() => {

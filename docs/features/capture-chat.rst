@@ -31,7 +31,7 @@ A filter comes back as a card, already checked against this capture: **Valid · 
 The Tools
 ---------
 
-**Tools · 10** in the chat's header lists them. All are read-only, and all work only on the capture
+**Tools · 11** in the chat's header lists them. All are read-only, and all work only on the capture
 you are looking at: the capture is fixed by the server, never chosen by the model.
 
 .. list-table::
@@ -45,11 +45,23 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        severity, type or host.
    * - **Conversations**
      - Flows by host, port, protocol, application or nDPI flag, busiest first.
+   * - **Count and group**
+     - Exact totals over every record of the capture, grouped and sorted: conversations, DNS
+       lookups, web requests, user agents or IDS alerts, grouped by up to three fields (an
+       address, a port, a name…) and counted, summed or counted distinct, with conditions. The
+       other tools return samples, so a "most" or "how many" comes from this one. It replaces the
+       Hunt tab: ask the chat "top talkers to port 443 by bytes".
    * - **Traffic over time**
      - Packets and bytes over the capture, for all of it or one host.
    * - **Host**
      - One address: name, device type, MAC and vendor, roles, its network, whether other devices
-       held it, and its traffic (top peers and applications).
+       held it, and its traffic (top peers and applications). When known: its OS (and a scanner
+       it matched), a VM, container or private MAC, a router-failover address, why it may be more
+       than one machine, your role label and whether it's confirmed or out of date, every
+       signed-in user, the MACs that claimed the address, what the device announced over LLDP or
+       CDP (its name, platform, port, capabilities and VLAN, its own claim, and whether it was tied to
+       the host by its management address or only by MAC), the websites it reached most, and for an internet address its country, organisation and organisation type. The
+       knowledge board carries the same facts.
    * - **Who held an address**
      - Which device held an IP over the capture, and at a given time (from ARP and DHCP), and
        devices that moved address.
@@ -57,7 +69,8 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
      - Names looked up through each DNS server, with the answers. The log is per server, so it
        says what was looked up and the answer, not which client asked.
    * - **Where traffic goes**
-     - Traffic by organisation or country.
+     - Traffic by organisation or country, each organisation with its type when known (VPN,
+       CDN, hosting, ISP…; see :ref:`organisation-type`).
    * - **IDS alerts**
      - Suricata's alerts, grouped by signature: severity, how often it fired, between whom, first
        and last time, and a sample request. Filter by address, signature text or severity. Empty
@@ -68,6 +81,13 @@ you are looking at: the capture is fixed by the server, never chosen by the mode
        the protocol delimited it or it was guessed from bytes. Files seen but not stored (over the
        size limit) are listed too, without a hash. Never the contents. Empty when file extraction
        was off.
+   * - **Websites, certificates, user agents**
+     - The server names clients reached (TLS SNI, HTTP Host, DNS), with servers, clients, apps and
+       whether encrypted; server certificates (subject, issuer, validity, names, self-signed, key);
+       and HTTP user agents with their clients. Searchable, the most seen first.
+   * - **Credentials**
+     - Logins sent in the clear and password hashes: client, server, protocol, user name, whether
+       the login worked, how often. Never the password or hash: the chat can't read one.
    * - **Check a filter**
      - Whether a Wireshark display filter is valid on this capture, and how many packets match.
 

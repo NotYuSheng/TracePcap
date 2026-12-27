@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Modal } from '@govtechsg/sgds-react';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useNetworkData } from '@/features/network/hooks/useNetworkData';
 import { EntityDetailModal } from './EntityDetailModal';
 import { graphNodeEntity } from './graphNodeEntity';
 import { isPrivateIp } from '@/utils/ipClassification';
 import type { EntityDetailModalProps } from './types';
+import { Spinner } from '@components/common/Spinner/Spinner';
 
 /** Large enough that no host is dropped into the "hidden" overflow while we look one up. */
 const ALL_NODES = 100_000;
@@ -23,7 +24,10 @@ interface HostDetailModalProps {
   /** Where peer/history links go; defaults to the router. */
   onNavigate?: (path: string) => void;
   /** Opened from a monitored network: whether it's still there, when it was last seen, and its captures. */
-  monitor?: Pick<EntityDetailModalProps, 'isActive' | 'lastSeenTime' | 'lastSeenFileName' | 'snapshots'>;
+  monitor?: Pick<
+    EntityDetailModalProps,
+    'isActive' | 'lastSeenTime' | 'lastSeenFileName' | 'snapshots'
+  >;
 }
 
 /**
@@ -32,9 +36,20 @@ interface HostDetailModalProps {
  * view the network map shows for that host. Falls back to the plain detail when the host isn't on
  * the graph (e.g. it only appears in filtered-out traffic).
  */
-export function HostDetailModal({ fileId, ip, mac, onClose, onNavigate, monitor }: HostDetailModalProps) {
+export function HostDetailModal({
+  fileId,
+  ip,
+  mac,
+  onClose,
+  onNavigate,
+  monitor,
+}: HostDetailModalProps) {
   const navigate = useNavigate();
-  const { nodes, edges, hiddenNodesList, crossEdges, loading } = useNetworkData(fileId, undefined, ALL_NODES);
+  const { nodes, edges, hiddenNodesList, crossEdges, loading } = useNetworkData(
+    fileId,
+    undefined,
+    ALL_NODES
+  );
   const label = ip ?? mac ?? '';
 
   const node = useMemo(() => {
@@ -67,23 +82,31 @@ export function HostDetailModal({ fileId, ip, mac, onClose, onNavigate, monitor 
 
   if (loading) {
     return (
-      <Modal
-        show
-        onHide={onClose}
-        dialogClassName="side-drawer side-drawer-host"
-        contentClassName="side-drawer-content"
-        aria-label={`Loading ${label}`}
+      <Sheet
+        open
+        onOpenChange={open => {
+          if (!open) onClose();
+        }}
       >
-        <Modal.Body className="d-flex align-items-center gap-2 py-4 justify-content-center text-muted">
-          <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-          Loading {label}…
-        </Modal.Body>
-      </Modal>
+        <SheetContent
+          side="right"
+          aria-label={`Loading ${label}`}
+          className="side-drawer side-drawer-host w-full"
+          aria-describedby={undefined}
+        >
+          <div className="flex items-center gap-2 py-6 justify-center text-muted-foreground">
+            <Spinner size="sm" />
+            Loading {label}…
+          </div>
+        </SheetContent>
+      </Sheet>
     );
   }
 
   if (!node) {
-    return entity ? <EntityDetailModal {...entity} fileId={fileId} {...monitor} onClose={onClose} /> : null;
+    return entity ? (
+      <EntityDetailModal {...entity} fileId={fileId} {...monitor} onClose={onClose} />
+    ) : null;
   }
 
   return (

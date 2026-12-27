@@ -2,7 +2,7 @@
 
 Playwright tests that drive the real app in a browser. They guard against
 runtime-only regressions that type-checking and builds miss — notably the
-React 19 issue where SGDS `Alert` rendered `null` and error states showed a
+React 19 issue where the old SGDS `Alert` rendered `null` and error states showed a
 blank screen instead of a message (issue #384).
 
 ## Run locally

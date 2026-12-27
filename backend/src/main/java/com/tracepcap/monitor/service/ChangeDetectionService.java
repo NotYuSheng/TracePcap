@@ -460,8 +460,8 @@ public class ChangeDetectionService {
       List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> toGuesses, LocalityRules rules) {
     Map<String, String> before = deviceAddresses(fromHosts, rules);
     Map<String, String> after = deviceAddresses(toHosts, rules);
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = bestOsByIp(fromGuesses);
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = bestOsByIp(toGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osBefore = com.tracepcap.analysis.spi.OsFingerprintLookup.bestByIp(fromGuesses);
+    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> osAfter = com.tracepcap.analysis.spi.OsFingerprintLookup.bestByIp(toGuesses);
     List<OsChange> out = new ArrayList<>();
     for (var e : after.entrySet()) {
       String wasIp = before.get(e.getKey());
@@ -490,25 +490,6 @@ public class ChangeDetectionService {
       boolean inside = com.tracepcap.common.net.IpAddress.parse(ip).map(a -> a.isLocal(rules)).orElse(false);
       if (inside) out.put(mac, ip);
     });
-    return out;
-  }
-
-  /**
-   * Each address's most confident exact OS guess of a known family (Windows or Unix), its own SYNs
-   * before its SYN-ACKs; a tool's fingerprint isn't one.
-   */
-  private static Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> bestOsByIp(
-      List<com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> guesses) {
-    Map<String, com.tracepcap.analysis.spi.OsFingerprintLookup.OsGuess> out = new java.util.HashMap<>();
-    for (var g : guesses) {
-      if (g.tool() || g.fuzzy() || g.confidence() < 60) continue;
-      if (!"win".equals(g.osClass()) && !"unix".equals(g.osClass())) continue;
-      var cur = out.get(g.ip());
-      boolean better = cur == null
-          || ("REQUEST".equals(g.side()) && !"REQUEST".equals(cur.side()))
-          || (java.util.Objects.equals(g.side(), cur.side()) && g.confidence() > cur.confidence());
-      if (better) out.put(g.ip(), g);
-    }
     return out;
   }
 
@@ -614,6 +595,7 @@ public class ChangeDetectionService {
                 Map.of(
                     "asn", orEmpty(geo.asn()),
                     "org", orEmpty(geo.org()),
+                    "orgKind", orEmpty(com.tracepcap.common.net.OrgKind.label(geo.org())),
                     "country", orEmpty(geo.countryCode())),
                 Severity.INFO));
       }
@@ -639,11 +621,13 @@ public class ChangeDetectionService {
               Map.of(
                   "ip", fromGateway,
                   "asn", fromGeoEntry != null ? orEmpty(fromGeoEntry.asn()) : "",
-                  "org", fromGeoEntry != null ? orEmpty(fromGeoEntry.org()) : ""),
+                  "org", fromGeoEntry != null ? orEmpty(fromGeoEntry.org()) : "",
+                  "orgKind", fromGeoEntry != null ? orEmpty(com.tracepcap.common.net.OrgKind.label(fromGeoEntry.org())) : ""),
               Map.of(
                   "ip", toGateway,
                   "asn", toGeoEntry != null ? orEmpty(toGeoEntry.asn()) : "",
-                  "org", toGeoEntry != null ? orEmpty(toGeoEntry.org()) : ""),
+                  "org", toGeoEntry != null ? orEmpty(toGeoEntry.org()) : "",
+                  "orgKind", toGeoEntry != null ? orEmpty(com.tracepcap.common.net.OrgKind.label(toGeoEntry.org())) : ""),
               Severity.CRITICAL));
     }
 
@@ -675,7 +659,10 @@ public class ChangeDetectionService {
     // App drift
     for (String app : toApps) {
       if (!fromApps.contains(app)) {
-        boolean vpnRelated = app.toUpperCase().contains("VPN");
+        // appSet upper-cases names; the VPN set keeps nDPI's (#294).
+        boolean vpnRelated =
+            app.toUpperCase().contains("VPN")
+                || toVpn.stream().anyMatch(v -> v.equalsIgnoreCase(app));
         events.add(
             buildEvent(
                 toSnapshot.getNetwork().getId(),
@@ -721,7 +708,7 @@ public class ChangeDetectionService {
                 EntityType.APP,
                 risk,
                 null,
-                Map.of("riskType", risk),
+                Map.of("vpn", risk),
                 Severity.CRITICAL));
       }
     }
@@ -736,7 +723,7 @@ public class ChangeDetectionService {
                 ChangeType.VPN_DRIFT,
                 EntityType.APP,
                 risk,
-                Map.of("riskType", risk),
+                Map.of("vpn", risk),
                 null,
                 Severity.WARNING));
       }
@@ -977,11 +964,24 @@ public class ChangeDetectionService {
         .collect(Collectors.toSet());
   }
 
-  private Set<String> vpnSet(List<ConversationFacts> convs) {
-    return convs.stream()
-        .flatMap(c -> c.findings().flowRisks().stream())
-        .filter(r -> r != null && r.toUpperCase().contains("VPN"))
-        .collect(Collectors.toSet());
+  /**
+   * The VPNs a capture shows (#294): each application nDPI files under its VPN category
+   * (WireGuard, OpenVPN, IPsec, Tailscale…), by name. nDPI reports a VPN as an application, not a
+   * flow risk, so a flow-risk check alone never fired; a risk that names a VPN still counts.
+   */
+  static Set<String> vpnSet(List<ConversationFacts> convs) {
+    Set<String> out = new java.util.TreeSet<>();
+    for (ConversationFacts c : convs) {
+      var f = c.findings();
+      if (f == null) continue;
+      if (f.category() != null && "VPN".equalsIgnoreCase(f.category().trim())) {
+        out.add(f.appName() != null && !f.appName().isBlank() ? f.appName() : "VPN");
+      }
+      if (f.flowRisks() != null) {
+        for (String r : f.flowRisks()) if (r != null && r.toUpperCase().contains("VPN")) out.add(r);
+      }
+    }
+    return out;
   }
 
   /**

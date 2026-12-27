@@ -169,8 +169,19 @@ MinIO, plus Keycloak when login is on. The backend's image bundles **tshark**, *
 - **Login is optional.** The base stack runs open, for one person. With login on, Keycloak decides
   who may sign in and which role they have; TracePcap decides what each role may do.
 
+### Scope
+
+TracePcap analyses **packet captures**. Its engines (tshark, nDPI, Suricata) read packets, and
+everything it works out rests on them. It doesn't take in flow records (NetFlow, IPFIX) or other
+logs. Analysts add context by hand (role labels, notes, overrides, external events), and
+TracePcap's conclusions go **out** to the tools that correlate them with other logs:
+- the PDF report;
+- indicators as STIX 2.1 for MISP and OpenCTI;
+- Zeek Intel for sensors;
+- block lists for firewalls.
+
 More in [System architecture](docs/architecture/c4.rst) and the
-[five-stage pipeline](https://notyusheng.github.io/TracePcap/architecture/layers.html).
+[six-stage pipeline](https://notyusheng.github.io/TracePcap/architecture/layers.html).
 
 ## Security
 
@@ -183,6 +194,7 @@ More in [System architecture](docs/architecture/c4.rst) and the
 - **PostgreSQL (5432) and the MinIO console (9001) are published on the host** by every stack.
   Firewall them, or remove those ports, on any machine others can reach; see
   [Production hardening](https://notyusheng.github.io/TracePcap/operations/production-hardening.html).
+- **Found a vulnerability?** See [SECURITY.md](SECURITY.md) for how to report it.
 
 ## Documentation
 
@@ -229,3 +241,4 @@ Everything published before the switch was MIT, and those copies stay MIT. That 
 ### Third-party data
 
 - **p0f's OS fingerprint database** (`backend/src/main/resources/osfp/p0f.fp`), Copyright (C) 2012 Michal Zalewski, is distributed unmodified under the GNU LGPL 2.1 ([`LICENSE-p0f.txt`](backend/src/main/resources/osfp/LICENSE-p0f.txt)). It applies only to that file.
+- **DB-IP Lite** city and ASN databases, downloaded into the backend image at build time: [IP Geolocation by DB-IP](https://db-ip.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

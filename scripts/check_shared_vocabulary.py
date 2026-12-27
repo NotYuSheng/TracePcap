@@ -175,6 +175,38 @@ RULES.append({
     "dirs": ["backend/src/main/java"],
 })
 
+RULES.append({
+    "name": "a provider brand list (VPN, CDN, hosting, ISP)",
+    "why": "\"is this a CDN\" had a private brand list in the data-transfer question; a second copy"
+    " would drift from it and disagree about which destinations are ordinary (#295)",
+    "owner": "backend common/net/OrgKind (classify, isCdn)",
+    # Brands only a provider list would spell out as a string literal.
+    "pattern": re.compile(
+        r"""["'](?:cloudfront|edgecast|limelight|digitalocean|hetzner|leaseweb|nordvpn|mullvad"""
+        r"""|expressvpn|surfshark)["']""",
+        re.IGNORECASE,
+    ),
+    "owners": {"backend/src/main/java/com/tracepcap/common/net/OrgKind.java"},
+    "exempt": set(),
+    "dirs": ["backend/src/main/java"],
+})
+
+RULES.append({
+    "name": "a stored IDS alert label parsed by hand",
+    "why": "the map, the traffic groups and the knowledge board must agree on which Suricata alerts"
+    " are risks; a private parse of the label's severity drifts from the others (#452)",
+    "owner": "backend analysis/spi/IdsAlertLookup (levelOf, isRisk, sidOf), frontend utils/idsAlerts.ts",
+    # The label's severity field, read anywhere but its owners (comments aren't scanned).
+    "pattern": re.compile(r"sev:"),
+    "owners": {
+        "backend/src/main/java/com/tracepcap/analysis/spi/IdsAlertLookup.java",
+        "frontend/src/utils/idsAlerts.ts",
+        # The writer: it renders the label in the first place.
+        "backend/src/main/java/com/tracepcap/analysis/service/SuricataService.java",
+    },
+    "exempt": set(),
+})
+
 SCAN_DIRS = ["backend/src/main/java", "frontend/src"]
 SCAN_SUFFIXES = {".java", ".ts", ".tsx"}
 

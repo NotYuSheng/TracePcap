@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { conversationService } from '@/features/conversation/services/conversationService';
 import type { WindowsLogon } from '@/features/conversation/types';
 import { parseDateTime } from '@/utils/dateUtils';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /** Device types where an LDAP lookup is not taken as a sign-in (mirrors AnalysisService, #812). */
 const NO_LDAP_SIGN_IN = new Set(['SERVER', 'ROUTER', 'DNS_SERVER', 'WEB_SERVER', 'API_SERVER']);
@@ -65,38 +67,49 @@ export function WindowsLogonTimeline({ fileId, ip, deviceType }: Props) {
     logons.some(l => l.evidence === 'ldap_dn');
 
   return (
-    <div className="mb-3" data-testid="windows-logon-timeline">
-      <h6 className="small fw-semibold text-muted mb-1">Windows accounts seen on this host</h6>
-      <p className="small text-muted mb-2">
+    <div className="mb-4" data-testid="windows-logon-timeline">
+      <h6 className="text-sm font-semibold text-muted-foreground mb-1">
+        Windows accounts seen on this host
+      </h6>
+      <p className="text-sm text-muted-foreground mb-2">
         Oldest first. A capture shows logins, not logouts, so read each row as "this account was
         active from here".
       </p>
       {ldapIgnored && (
-        <p className="small text-muted mb-2">
+        <p className="text-sm text-muted-foreground mb-2">
           LDAP lookups aren't used as this host's sign-in, because it's classified as a server or
           router. Those look up accounts all day.
         </p>
       )}
-      <ul className="list-unstyled small mb-0">
+      <ul className="list-none pl-0 text-sm mb-0">
         {logons.map((l, i) => {
           const first = when(l.firstSeen);
           const last = when(l.lastSeen);
           const folder = folderWords(l);
           return (
-            <li key={`${l.username}-${l.evidence}-${i}`} className="border-start ps-2 mb-2">
-              <div className="d-flex flex-wrap gap-2 align-items-baseline">
-                <span className="text-muted font-monospace">{first ?? 'time unknown'}</span>
+            <li key={`${l.username}-${l.evidence}-${i}`} className="border-l pl-2 mb-2">
+              <div className="flex flex-wrap gap-2 items-baseline">
+                <span className="text-muted-foreground font-mono">{first ?? 'time unknown'}</span>
                 <strong>{l.username}</strong>
                 <span>{evidenceWords(l)}</span>
-                {l.candidateOnly && <span className="badge text-bg-light border">Not used by default</span>}
+                {l.candidateOnly && (
+                  <span
+                    className={cn(
+                      badgeVariants({ variant: 'default' }),
+                      'bg-muted text-foreground border'
+                    )}
+                  >
+                    Not used by default
+                  </span>
+                )}
               </div>
-              {folder && <div className="text-muted">{folder}</div>}
+              {folder && <div className="text-muted-foreground">{folder}</div>}
               {l.directoryEntry && (
-                <div className="text-muted font-monospace" style={{ fontSize: '0.7rem' }}>
+                <div className="text-muted-foreground font-mono" style={{ fontSize: '0.7rem' }}>
                   {l.directoryEntry}
                 </div>
               )}
-              <div className="text-muted">
+              <div className="text-muted-foreground">
                 Seen {l.seenCount} {l.seenCount === 1 ? 'time' : 'times'}
                 {last && last !== first ? `, last at ${last}` : ''}
               </div>

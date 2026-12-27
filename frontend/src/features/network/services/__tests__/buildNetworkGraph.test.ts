@@ -280,4 +280,14 @@ describe('buildNetworkGraph: how many hosts by default', () => {
     expect(g.nodes).toHaveLength(61)
     expect(g.hiddenNodes ?? 0).toBe(0)
   })
+
+  it('flags an edge with a Suricata alert as risky, unless the alert is only informational (#452)', () => {
+    const result = buildNetworkGraph([
+      conversation('10.0.0.1', '8.8.8.8', { suricataAlerts: ['ET MALWARE STRRAT CnC Checkin (sid:2030358, sev:1)'] }),
+      conversation('10.0.0.2', '8.8.8.8', { suricataAlerts: ['ET POLICY curl User-Agent (sid:2013028, sev:3)'] }),
+    ])
+    const risky = Object.fromEntries(result.edges.map(e => [e.source, e.data.hasRisks]))
+    expect(risky['10.0.0.1']).toBe(true)
+    expect(risky['10.0.0.2']).toBe(false)
+  })
 })

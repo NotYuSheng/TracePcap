@@ -36,6 +36,12 @@ public interface ConversationArtifactLookup {
   /** @param query a case-insensitive part of the name; null or blank for all */
   PagedResponse<Website> websites(UUID fileId, String query, int page, int pageSize);
 
+  /**
+   * The server names each client reached most (#1665): every client of the capture, or only
+   * {@code client} when given, each with up to {@code perClient} names, most conversations first.
+   */
+  java.util.Map<String, List<String>> websitesByClient(UUID fileId, String client, int perClient);
+
   /** @param query a case-insensitive part of the subject, issuer or a name it covers */
   PagedResponse<Certificate> certificates(UUID fileId, String query, int page, int pageSize);
 

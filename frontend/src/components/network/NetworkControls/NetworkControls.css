@@ -28,7 +28,7 @@
 
 .nc-filter-panel .filter-section-action {
   font-size: 0.7rem;
-  color: #adb5bd;
+  color: var(--muted-foreground);
   line-height: 1;
   text-decoration: none;
   background: none;
@@ -39,7 +39,7 @@
 }
 
 .nc-filter-panel .filter-section-action:hover {
-  color: #0d6efd;
+  color: var(--primary);
 }
 
 .nc-filter-panel .filter-pill {
@@ -74,12 +74,6 @@
   overflow-y: auto;
 }
 
-.nc-filter-panel .filter-panel-body {
-  border: 1px solid var(--tp-border, #dee2e6);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
-  background-color: var(--tp-surface, #fff);
-}
-
 /* ── Legend pills (colored dot + label, used for node types & edge protocols) ── */
 
 .nc-legend-pill {
@@ -106,14 +100,4 @@
 .nc-legend-pill.active {
   border-color: transparent !important;
   box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
-}
-
-.nc-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid rgb(0 0 0 / 15%);
-  flex-shrink: 0;
-  margin-right: 4px;
 }

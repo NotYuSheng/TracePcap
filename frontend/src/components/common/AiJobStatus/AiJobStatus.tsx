@@ -1,8 +1,9 @@
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { AiJob } from '@/features/aiJobs/aiJobs.types';
 import { clock, placeInLine, runningFor, shortDuration } from '@/features/aiJobs/aiJobText';
 import { useNow } from '@/features/aiJobs/useNow';
 import './AiJobStatus.css';
+import { Icon } from '@components/common/Icon';
 
 interface Props {
   job: AiJob;
@@ -29,8 +30,16 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   if (compact) {
     return (
-      <div className="ai-job-status-line small text-muted" role="status" data-testid="ai-job-status">
-        <i className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} me-1`} aria-hidden="true" />
+      <div
+        className="ai-job-status-line text-sm text-muted-foreground"
+        role="status"
+        data-testid="ai-job-status"
+      >
+        <Icon
+          name={waiting ? 'bi-hourglass-split' : 'bi-stars'}
+          aria-hidden="true"
+          className="mr-1"
+        />
         {waiting ? (
           <>Waiting for the model · {placeInLine(job.position)}.</>
         ) : (
@@ -43,7 +52,13 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         {waiting && onCancel && (
           <>
             {' '}
-            <Button variant="link" size="sm" className="p-0 align-baseline" onClick={onCancel} disabled={cancelling}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 align-baseline"
+              onClick={onCancel}
+              disabled={cancelling}
+            >
               Cancel
             </Button>
           </>
@@ -54,24 +69,35 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
 
   return (
     <div className="ai-job-status" role="status" data-testid="ai-job-status">
-      <i className={`bi ${waiting ? 'bi-hourglass-split' : 'bi-stars'} ai-job-status-icon`} aria-hidden="true" />
+      <Icon
+        name={waiting ? 'bi-hourglass-split' : 'bi-stars'}
+        aria-hidden="true"
+        className="ai-job-status-icon"
+      />
       <div className="ai-job-status-text">
         {waiting ? (
           <>
             <strong>Waiting for the model</strong>
-            <span className="text-muted"> · {placeInLine(job.position)} · asked {clock(job.createdAt)}</span>
-            <div className="text-muted small">
-              It starts as soon as the model is free. You can leave this page or reload it. {whenDone}
+            <span className="text-muted-foreground">
+              {' '}
+              · {placeInLine(job.position)} · asked {clock(job.createdAt)}
+            </span>
+            <div className="text-muted-foreground text-sm">
+              It starts as soon as the model is free. You can leave this page or reload it.{' '}
+              {whenDone}
             </div>
           </>
         ) : (
           <>
             <strong>{doing} in the background</strong>
-            <span className="text-muted">
-              {' '}· started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
+            <span className="text-muted-foreground">
+              {' '}
+              · started {clock(job.startedAt)} · {shortDuration(elapsed)} so far
               {typical ? `, usually about ${shortDuration(typical)}` : ''}
             </span>
-            <div className="text-muted small">You can leave this page or reload it. {whenDone}</div>
+            <div className="text-muted-foreground text-sm">
+              You can leave this page or reload it. {whenDone}
+            </div>
             {share !== null && (
               <div className="ai-job-status-bar" aria-hidden="true">
                 <i style={{ width: `${Math.round(share * 100)}%` }} />
@@ -81,7 +107,7 @@ export function AiJobStatus({ job, doing, whenDone, onCancel, cancelling, compac
         )}
       </div>
       {waiting && onCancel && (
-        <Button size="sm" variant="outline-secondary" onClick={onCancel} disabled={cancelling}>
+        <Button variant="outline" size="sm" onClick={onCancel} disabled={cancelling}>
           Cancel
         </Button>
       )}

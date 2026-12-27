@@ -301,6 +301,7 @@ tracepcap:
     enabled: ${GEO_ENRICHMENT_ENABLED:true}
     # Override the offline MMDB location; empty uses the copy bundled in the image.
     mmdb-path: ${GEO_MMDB_PATH:}
+    asn-mmdb-path: ${GEO_ASN_MMDB_PATH:}
     # True (the default) resolves geo from the bundled MMDB only: no ipinfo.io connectivity probe,
     # no lookups, no runtime egress. False opts in to ipinfo.io (adds ASN/org) when reachable.
     force-offline: ${GEO_FORCE_OFFLINE:true}

@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { GraphEdge, GraphNode } from '@/features/network/types';
 import { VolumeHeatmap, type VolumePair } from '@components/network/VolumeHeatmap';
 import { formatBytes } from '@/utils/formatters';
 import './TrafficCard.css';
+import { MaximizeIcon } from 'lucide-react';
 
 type View = 'pairs' | 'matrix' | null;
 const VIEW_KEY = 'tracepcap.trafficCard.view';
@@ -116,9 +119,11 @@ export function TrafficCard({
   );
 
   return (
-    <Card className={`mb-3 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
-      <Card.Body className="pb-0">
-        {!compact && <h2 className="traffic-title">Traffic</h2>}
+    <Card className={`mb-4 traffic-card${compact ? ' traffic-card-compact' : ''}`}>
+      <CardContent className="pb-0">
+        {!compact && (
+          <h2 className="traffic-title mt-0 mx-0 mb-2.5 text-[1rem] font-bold">Traffic</h2>
+        )}
         <div className="traffic-totals">
           <div>
             {/* Addresses, not devices: the map's boxes count devices (one router on three
@@ -158,22 +163,22 @@ export function TrafficCard({
             <Button
               variant="link"
               size="sm"
-              className="ms-auto text-muted"
+              className="ml-auto text-muted-foreground"
               onClick={() => setFullscreen(true)}
               aria-label="Show the matrix full screen"
             >
-              <i className="bi bi-fullscreen" aria-hidden="true" />
+              <MaximizeIcon aria-hidden="true" />
             </Button>
           )}
         </div>
-      </Card.Body>
+      </CardContent>
 
       {view === 'pairs' && (
-        <div className="traffic-panel" role="tabpanel">
+        <div className="traffic-panel pt-3.5 px-4 pb-4" role="tabpanel">
           {pairs.length === 0 ? (
-            <p className="text-muted small mb-0">No connections shown.</p>
+            <p className="text-muted-foreground text-sm mb-0">No connections shown.</p>
           ) : (
-            <ol className="traffic-pairs">
+            <ol className="traffic-pairs list-none m-0 p-0">
               {pairs.map(p => {
                 const on = selectedPair?.source === p.source && selectedPair?.target === p.target;
                 return (
@@ -189,34 +194,50 @@ export function TrafficCard({
                       <span className="traffic-pair-hosts">
                         {labels.get(p.source) ?? p.source} ↔ {labels.get(p.target) ?? p.target}
                       </span>
-                      <span className="traffic-pair-apps">{p.apps.join(', ')}</span>
+                      <span className="traffic-pair-apps text-(--tp-text-muted) wrap-anywhere">
+                        {p.apps.join(', ')}
+                      </span>
                       <span className="traffic-bar" aria-hidden="true">
                         <span style={{ width: `${Math.max(2, (p.bytes / max) * 100)}%` }} />
                       </span>
-                      <span className="traffic-pair-bytes">{formatBytes(p.bytes)}</span>
+                      <span className="traffic-pair-bytes text-right tabular-nums text-(--tp-text-muted)">
+                        {formatBytes(p.bytes)}
+                      </span>
                     </button>
                   </li>
                 );
               })}
             </ol>
           )}
-          <p className="small text-muted mt-2 mb-0">Click a pair to highlight it in the diagram.</p>
+          <p className="text-sm text-muted-foreground mt-2 mb-0">
+            Click a pair to highlight it in the diagram.
+          </p>
         </div>
       )}
 
       {view === 'matrix' && !fullscreen && (
-        <div className="traffic-panel tp-heatmap-body" role="tabpanel">
+        <div className="traffic-panel pt-3.5 px-4 pb-4 tp-heatmap-body" role="tabpanel">
           {heatmap}
         </div>
       )}
 
       {fullscreen && (
-        <Modal show onHide={() => setFullscreen(false)} fullscreen>
-          <Modal.Header closeButton>
-            <Modal.Title>Traffic between each pair of hosts</Modal.Title>
-          </Modal.Header>
-          <Modal.Body className="tp-heatmap-body">{heatmap}</Modal.Body>
-        </Modal>
+        <Dialog
+          open
+          onOpenChange={open => {
+            if (!open) setFullscreen(false);
+          }}
+        >
+          <DialogContent
+            className="tp-heatmap-fullscreen flex h-screen max-h-screen w-screen max-w-none flex-col rounded-none sm:max-w-none"
+            aria-describedby={undefined}
+          >
+            <DialogHeader>
+              <DialogTitle>Traffic between each pair of hosts</DialogTitle>
+            </DialogHeader>
+            <div className="tp-heatmap-body">{heatmap}</div>
+          </DialogContent>
+        </Dialog>
       )}
     </Card>
   );

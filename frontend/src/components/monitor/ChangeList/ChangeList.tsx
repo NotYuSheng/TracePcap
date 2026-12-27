@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Pagination } from '@components/common/Pagination/Pagination';
 import { ChangeEventBadge } from '@/components/monitor/ChangeEventBadge/ChangeEventBadge';
 import { changeKind, changeSummary, describeEvent } from '@/features/monitor/utils/describeChange';
@@ -42,7 +43,9 @@ export function ChangeList({
   const sorted = useMemo(
     () =>
       [...events].sort(
-        (a, b) => (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) || b.detectedAt.localeCompare(a.detectedAt)
+        (a, b) =>
+          (SEVERITY_RANK[a.severity] ?? 3) - (SEVERITY_RANK[b.severity] ?? 3) ||
+          b.detectedAt.localeCompare(a.detectedAt)
       ),
     [events]
   );
@@ -63,10 +66,18 @@ export function ChangeList({
 
   return (
     <div className={`change-list${compact ? ' change-list-compact' : ''}`}>
-      {events.length > 1 && <p className="change-list-summary">{changeSummary(events)}</p>}
+      {events.length > 1 && (
+        <p className="change-list-summary mt-0 mx-0 mb-2 text-[0.8rem] text-(--tp-text-muted)">
+          {changeSummary(events)}
+        </p>
+      )}
       {filterable && (
         <div className="change-list-tools">
-          <div className="change-list-severity" role="group" aria-label="Severity">
+          <div
+            className="change-list-severity flex flex-wrap gap-1.5"
+            role="group"
+            aria-label="Severity"
+          >
             {(['ALL', 'CRITICAL', 'WARNING', 'INFO'] as const).map(sv => {
               const n = sv === 'ALL' ? events.length : severityCount(sv);
               if (sv !== 'ALL' && n === 0) return null;
@@ -82,13 +93,15 @@ export function ChangeList({
                   }}
                 >
                   {sv === 'ALL' ? 'All' : sv.charAt(0) + sv.slice(1).toLowerCase()}
-                  <span className="change-list-chip-count">{n}</span>
+                  <span className="change-list-chip-count text-(--tp-text-muted) font-normal">
+                    {n}
+                  </span>
                 </button>
               );
             })}
           </div>
           {kinds.length > 1 && (
-            <Form.Select
+            <NativeSelect
               size="sm"
               aria-label="Kind of change"
               value={kind}
@@ -103,10 +116,10 @@ export function ChangeList({
                   {k.charAt(0).toUpperCase() + k.slice(1)}
                 </option>
               ))}
-            </Form.Select>
+            </NativeSelect>
           )}
           {reviewFilter && (
-            <Form.Select
+            <NativeSelect
               size="sm"
               aria-label="Reviewed"
               value={reviewed}
@@ -118,10 +131,9 @@ export function ChangeList({
               <option value="ALL">Reviewed or not</option>
               <option value="UNREVIEWED">Unreviewed</option>
               <option value="REVIEWED">Reviewed</option>
-            </Form.Select>
+            </NativeSelect>
           )}
-          <Form.Control
-            size="sm"
+          <Input
             type="search"
             placeholder="Search: MAC, address, app…"
             aria-label="Search changes"
@@ -130,16 +142,34 @@ export function ChangeList({
               setQuery(e.target.value);
               reset();
             }}
+            className="h-8 text-sm"
           />
         </div>
       )}
       {slice.map(e => (
-        <ChangeEventBadge key={e.id} event={e} snapshots={snapshots} onPatch={onPatch} compact={compact} />
+        <ChangeEventBadge
+          key={e.id}
+          event={e}
+          snapshots={snapshots}
+          onPatch={onPatch}
+          compact={compact}
+        />
       ))}
-      {shown.length === 0 && <p className="change-list-empty">No changes match.</p>}
+      {shown.length === 0 && (
+        <p className="change-list-empty mt-2 mx-0 mb-0 text-[0.82rem] text-(--tp-text-muted)">
+          No changes match.
+        </p>
+      )}
       {pages > 1 && (
-        <div className="change-list-pages">
-          <Pagination currentPage={current} totalPages={pages} totalItems={shown.length} pageSize={pageSize} onPageChange={setPage} compact />
+        <div className="change-list-pages mt-2">
+          <Pagination
+            currentPage={current}
+            totalPages={pages}
+            totalItems={shown.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            compact
+          />
         </div>
       )}
     </div>

@@ -55,7 +55,8 @@ and end of its SHA-256.
    * - **Hosts, by network**
      - Hosts grouped by the network they're on (from DHCP: its domain or VLAN and range), then
        other local addresses, then the internet by organisation. Name, address, MAC, device type
-       and vendor. A device that moved shows both addresses; an address two devices held shows
+       and vendor; under the name, your role label and the signed-in user; beside the device
+       type, its OS guess; beside each organisation, its type (VPN, hosting…). A device that moved shows both addresses; an address two devices held shows
        both, with when; the gateway of each network reads as *Gateway*.
    * - **Network map**
      - The grouped map from the Network tab, fitted to the page, with what it shows under it.

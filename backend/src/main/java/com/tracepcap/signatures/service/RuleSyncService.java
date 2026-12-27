@@ -165,12 +165,12 @@ public class RuleSyncService {
         com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome checked = check(file, stale, actor);
         if (stale.stream().anyMatch(r -> r.getScope() != DetectionRuleEntity.Scope.NETWORK)) return checked;
       } else {
-        labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+        rewriteLabels(fileId);
       }
       // A capture rule switched off, or a promoted original removed, still takes its vote away.
       return rescoreVotes(fileId, actor);
     }
-    labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+    rewriteLabels(fileId);
     return what == FollowUp.RESCORE
         ? rescoreVotes(fileId, actor)
         : com.tracepcap.analysis.spi.RuleVoteRescorer.Outcome.NONE;
@@ -198,7 +198,7 @@ public class RuleSyncService {
     Map<UUID, List<UUID>> matched =
         checkable.isEmpty() ? Map.of() : matcher.evaluate(conversations(fileId), checkable);
     ruleSync.replaceResults(fileId, checkable, matched, uncheckable);
-    labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+    rewriteLabels(fileId);
     log.info(
         "Checked {} rule(s) on {}: {} checked, {} couldn't be re-checked (packets deleted)",
         stale.size(), fileId, checkable.size(), uncheckable.size());
@@ -394,7 +394,15 @@ public class RuleSyncService {
   }
 
   /** The capture's conversations, in the shape the matcher reads. */
+  /** The labels and the rule-named protocols (#358), from the matches and the enabled rules. */
+  private void rewriteLabels(UUID fileId) {
+    labelStore.replaceForFile(fileId, ruleSync.labelsForFile(fileId));
+    labelStore.replaceProtocolNames(fileId, ruleSync.protocolNamesForFile(fileId));
+  }
+
   List<ConversationInfo> conversations(UUID fileId) {
+    // A rule's "app" matches what nDPI saw, not a name a rule gave (#358).
+    Map<UUID, String> ndpi = labelStore.ndpiNamesForFile(fileId);
     List<ConversationInfo> out = new ArrayList<>();
     for (ConversationLookup.ConversationFacts f : conversationLookup.conversationFacts(fileId)) {
       ConversationInfo c = new ConversationInfo();
@@ -408,7 +416,7 @@ public class RuleSyncService {
       c.setHostname(f.tls().hostname());
       c.setJa3Client(f.tls().ja3Client());
       c.setJa3Server(f.tls().ja3Server());
-      c.setAppName(f.findings().appName());
+      c.setAppName(ndpi.containsKey(f.id()) ? ndpi.get(f.id()) : f.findings().appName());
       out.add(c);
     }
     return out;

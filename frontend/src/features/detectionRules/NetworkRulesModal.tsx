@@ -1,6 +1,14 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useEffect, useState } from 'react';
-import { Button, Form, Modal } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
+import { Check } from '@components/common/Check';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Alert } from '@components/common/Alert';
 import { usePermission } from '@/features/me/useMe';
 import { RuleEditorModal } from '@/pages/System/RuleEditorModal';
@@ -12,6 +20,10 @@ import {
   type DetectionRule,
 } from './detectionRulesService';
 import { RuleSyncBanner } from './RuleSyncBanner';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { LockIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { Icon } from '@components/common/Icon';
 
 interface NetworkRulesModalProps {
   show: boolean;
@@ -22,7 +34,7 @@ interface NetworkRulesModalProps {
 
 /**
  * One network's own detection rules (#925 phase 3). Their matches show when the network's
- * captures are viewed in this network. Opening the editor stacks a second SGDS modal; each closes
+ * captures are viewed in this network. Opening the editor stacks a second dialog; each closes
  * on its own Escape.
  */
 export function NetworkRulesModal({
@@ -87,20 +99,20 @@ export function NetworkRulesModal({
           </>
         }
       >
-        <p className="small text-muted">
+        <p className="text-sm text-muted-foreground">
           These rules flag conversations in this network's captures, and show when you view them
           here (snapshots, the Security tab). Each capture that joins the network is checked against
           them. Rules for every capture are in Settings › Detection rules.
         </p>
         {!perm.allowed && (
-          <Alert variant="info" className="py-2 small">
-            <i className="bi bi-lock me-2" aria-hidden="true" />
+          <Alert variant="info" className="py-2 text-sm">
+            <LockIcon aria-hidden="true" className="mr-2" />
             You can view these rules but not change them:{' '}
             {perm.reason ?? 'only admins can change them.'}
           </Alert>
         )}
         {error && (
-          <Alert variant="danger" className="py-2 small">
+          <Alert variant="danger" className="py-2 text-sm">
             {error}
           </Alert>
         )}
@@ -109,29 +121,28 @@ export function NetworkRulesModal({
           reason={globalPerm.reason}
           refreshKey={reload}
         />
-        <div className="d-flex mb-2">
+        <div className="flex mb-2">
           <Button
             size="sm"
-            variant="primary"
-            className="ms-auto"
+            className="ml-auto"
             disabled={!perm.allowed}
             onClick={() => {
               setEditing(null);
               setShowEditor(true);
             }}
           >
-            <i className="bi bi-plus me-1" aria-hidden="true" />
+            <PlusIcon aria-hidden="true" className="mr-1" />
             Add rule
           </Button>
         </div>
         {rules && rules.length === 0 && (
-          <p className="small text-muted mb-0">No rules for this network yet.</p>
+          <p className="text-sm text-muted-foreground mb-0">No rules for this network yet.</p>
         )}
         {rules && rules.length > 0 && (
-          <ul className="list-unstyled small mb-0">
+          <ul className="list-none pl-0 text-sm mb-0">
             {rules.map(r => (
-              <li key={r.id} className="d-flex align-items-center gap-2 border-top py-2">
-                <Form.Check
+              <li key={r.id} className="flex items-center gap-2 border-t py-2">
+                <Check
                   type="switch"
                   id={`net-rule-on-${r.id}`}
                   aria-label={`${r.enabled ? 'Disable' : 'Enable'} ${r.name}`}
@@ -143,50 +154,51 @@ export function NetworkRulesModal({
                     )
                   }
                 />
-                <span className="me-auto">
-                  <span className="font-monospace fw-semibold">{r.name}</span>{' '}
-                  <span className="text-muted font-monospace">{describeCriteria(r)}</span>
-                  <div className="text-muted">
+                <span className="mr-auto">
+                  <span className="font-mono font-semibold">{r.name}</span>{' '}
+                  <span className="text-muted-foreground font-mono">{describeCriteria(r)}</span>
+                  <div className="text-muted-foreground">
                     {r.updatedBy} · v{r.version}
                   </div>
                 </span>
                 <Button
+                  variant="outline"
                   size="sm"
-                  variant="outline-primary"
                   aria-label={`${perm.allowed ? 'Edit' : 'View'} ${r.name}`}
                   onClick={() => {
                     setEditing(r);
                     setShowEditor(true);
                   }}
                 >
-                  <i className={`bi ${perm.allowed ? 'bi-pencil' : 'bi-eye'}`} aria-hidden="true" />
+                  <Icon name={perm.allowed ? 'bi-pencil' : 'bi-eye'} aria-hidden="true" />
                 </Button>
                 <Button
+                  variant="outline"
                   size="sm"
-                  variant="outline-danger"
                   aria-label={`Delete ${r.name}`}
                   disabled={!perm.allowed || busy}
                   onClick={() => setDeleting(r)}
+                  className="text-destructive"
                 >
-                  <i className="bi bi-trash" aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </li>
             ))}
           </ul>
         )}
         {globalRules.length > 0 && (
-          <section className="mt-4" data-testid="global-rules-here">
+          <section className="mt-6" data-testid="global-rules-here">
             <h6 className="mb-1">Global rules in this network</h6>
-            <p className="small text-muted mb-1">
+            <p className="text-sm text-muted-foreground mb-1">
               Switch a global rule off here to hide its matches when this network's captures are
               viewed in this network. It keeps applying everywhere else.
             </p>
-            <ul className="list-unstyled small mb-0">
+            <ul className="list-none pl-0 text-sm mb-0">
               {globalRules.map(g => {
                 const applies = !suppressed.has(g.id);
                 return (
-                  <li key={g.id} className="d-flex align-items-center gap-2 border-top py-1">
-                    <Form.Check
+                  <li key={g.id} className="flex items-center gap-2 border-t py-1">
+                    <Check
                       type="switch"
                       id={`global-here-${g.id}`}
                       aria-label={`${g.name} applies in this network`}
@@ -196,12 +208,17 @@ export function NetworkRulesModal({
                         run(() => detectionRulesService.setSuppressed(networkId, g.id, applies))
                       }
                     />
-                    <span className={applies ? '' : 'text-muted text-decoration-line-through'}>
-                      <span className="font-monospace">{g.name}</span>{' '}
-                      <span className="text-muted font-monospace">{describeCriteria(g)}</span>
+                    <span className={applies ? '' : 'text-muted-foreground line-through'}>
+                      <span className="font-mono">{g.name}</span>{' '}
+                      <span className="text-muted-foreground font-mono">{describeCriteria(g)}</span>
                     </span>
                     {!applies && (
-                      <span className="badge bg-secondary-subtle text-secondary-emphasis ms-auto">
+                      <span
+                        className={cn(
+                          badgeVariants({ variant: 'default' }),
+                          'bg-muted text-muted-foreground ml-auto'
+                        )}
+                      >
                         off here
                       </span>
                     )}
@@ -222,31 +239,38 @@ export function NetworkRulesModal({
         onSaved={() => setReload(n => n + 1)}
       />
 
-      <Modal show={show && deleting !== null} onHide={() => !busy && setDeleting(null)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Delete rule</Modal.Title>
-        </Modal.Header>
-        <Modal.Body className="small">
-          Delete <strong className="font-monospace">{deleting?.name}</strong>? Its matches in this
-          network go with it. The deletion is recorded in the audit log.
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={async () => {
-              const r = deleting;
-              setDeleting(null);
-              if (r) await run(() => detectionRulesService.remove(r.id));
-            }}
-          >
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <Dialog
+        open={show && deleting !== null}
+        onOpenChange={open => {
+          if (!open && !busy) setDeleting(null);
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Delete rule</DialogTitle>
+          </DialogHeader>
+          <div className="text-sm">
+            Delete <strong className="font-mono">{deleting?.name}</strong>? Its matches in this
+            network go with it. The deletion is recorded in the audit log.
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleting(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                const r = deleting;
+                setDeleting(null);
+                if (r) await run(() => detectionRulesService.remove(r.id));
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

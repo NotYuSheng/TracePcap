@@ -25,11 +25,11 @@
 }
 .report-drawer-choice input {
   margin-top: 3px;
-  accent-color: var(--sgds-primary, #5925dc);
+  accent-color: var(--primary);
 }
 .report-drawer-choice.is-on {
-  border-color: var(--sgds-primary, #5925dc);
-  background: color-mix(in srgb, var(--sgds-primary, #5925dc) 6%, transparent);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
 }
 .report-drawer-choice.is-off {
   cursor: default;
@@ -44,7 +44,7 @@
   border-top: 1px solid var(--tp-border, #eceef3);
   font-size: 0.875rem;
 }
-.report-drawer-row .form-check {
+.report-drawer-row [data-slot='check'] {
   margin: 0;
 }
 .report-drawer-row.is-off {

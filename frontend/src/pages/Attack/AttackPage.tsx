@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import { Alert } from '@components/common/Alert';
 import { Spinner } from '@components/common/Spinner/Spinner';
-import { InfoPopover } from '@components/common/InfoPopover';
-import { EscapableOverlayTrigger } from '@components/common/EscapableOverlayTrigger';
 import { storyService } from '@/features/story/services/storyService';
 import { downloadNavigatorLayer } from '@/features/attack/attackExport';
 import type { HostAttackFlow } from '@/features/attack/types';
@@ -14,25 +12,36 @@ import { STATE_ORDER, STATE_SWATCH, summarise } from '@/features/attack/tacticSt
 import { TacticDrawer } from '@components/attack/TacticDrawer';
 import { AttackFlowTimeline } from '@components/attack/AttackFlowTimeline';
 import '@components/attack/attack.css';
+import { DownloadIcon } from 'lucide-react';
+import { SourceTag } from '@components/common/SourceTag';
 
 function AboutSources() {
-  const popover = (
-    <InfoPopover id="info-attack-sources" kind="How it works" title="MITRE ATT&CK tags" source="IDS rules and TracePcap's checks" docs="architecture/investigation-framework" docsAnchor="att-ck-techniques">
+  return (
+    <SourceTag
+      className="ml-2"
+      id="info-attack-sources"
+      kind="How it works"
+      title="MITRE ATT&CK tags"
+      source="IDS rules and TracePcap's checks"
+      docs="architecture/investigation-framework"
+      docsAnchor="att-ck-techniques"
+    >
       <p className="mb-2">Each technique says where its tag came from:</p>
-      <ul className="mb-2 ps-3">
-        <li><b>Rule author</b>: the IDS rule&apos;s own ATT&amp;CK metadata.</li>
-        <li><b>TracePcap check</b>: one of TracePcap&apos;s checks, claiming a technique only when its answer shows it.</li>
-        <li><b>Rule class, tactic only</b>: a rule with no tag of its own, placed by its class. Never a technique.</li>
+      <ul className="mb-2 pl-4">
+        <li>
+          <b>Rule author</b>: the IDS rule&apos;s own ATT&amp;CK metadata.
+        </li>
+        <li>
+          <b>TracePcap check</b>: one of TracePcap&apos;s checks, claiming a technique only when its
+          answer shows it.
+        </li>
+        <li>
+          <b>Rule class, tactic only</b>: a rule with no tag of its own, placed by its class. Never
+          a technique.
+        </li>
       </ul>
       <p className="mb-0">Click a tactic to see its techniques and where to look.</p>
-    </InfoPopover>
-  );
-  return (
-    <EscapableOverlayTrigger trigger="click" placement="bottom" overlay={popover}>
-      <Button type="button" variant="link" className="p-0 text-muted ms-2" style={{ lineHeight: 1 }} aria-label="About ATT&CK tags">
-        <i className="bi bi-info-circle" aria-hidden="true" style={{ fontSize: '0.9rem' }} />
-      </Button>
-    </EscapableOverlayTrigger>
+    </SourceTag>
   );
 }
 
@@ -88,80 +97,97 @@ function AttackView({ fileId }: { fileId?: string }) {
         setTactics((r.categories ?? []).filter(c => c.axis === 'ACTIVITY'));
         setFlows(r.attackFlow ? r.attackFlow.hosts : null);
       })
-      .catch(() => { if (alive) setError("Couldn't load this capture's investigation."); });
-    return () => { alive = false; };
+      .catch(() => {
+        if (alive) setError("Couldn't load this capture's investigation.");
+      });
+    return () => {
+      alive = false;
+    };
   }, [fileId, version]);
 
   if (error) return <Alert variant="danger">{error}</Alert>;
   if (!tactics) {
     return (
-      <div className="text-muted small py-3">
-        <Spinner animation="border" size="sm" className="me-2" />
+      <div className="text-muted-foreground text-sm py-4">
+        <Spinner animation="border" size="sm" className="mr-2" />
         Reading the capture…
       </div>
     );
   }
   if (tactics.length === 0) {
-    return <Alert variant="info">This capture has no investigation categories yet. Re-analyse it to see ATT&amp;CK.</Alert>;
+    return (
+      <Alert variant="info">
+        This capture has no investigation categories yet. Re-analyse it to see ATT&amp;CK.
+      </Alert>
+    );
   }
   const tactic = tactics.find(c => c.key === selected) ?? null;
   const summary = summarise(tactics);
 
   return (
-    <div className="d-flex flex-column gap-4" data-testid="attack-page">
+    <div className="flex flex-col gap-6" data-testid="attack-page">
       <div>
-        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-          <h2 className="h4 mb-0 d-flex align-items-center">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
+          <h2 className="h4 mb-0 flex items-center">
             MITRE ATT&amp;CK
             <AboutSources />
           </h2>
           <Button
+            variant="outline"
             type="button"
-            variant="outline-primary"
             size="sm"
-            className="ms-auto"
+            className="ml-auto"
             disabled={exporting}
             onClick={exportLayer}
           >
-            <i className="bi bi-download me-1" aria-hidden="true" />
+            <DownloadIcon aria-hidden="true" className="mr-1" />
             Navigator layer
           </Button>
         </div>
-        {exportError && <p className="small text-danger mb-1">{exportError}</p>}
-        <p className="text-muted small mb-0">
-          What this capture shows of an attack, tactic by tactic: {summary}. Every technique says where its tag came from.
+        {exportError && <p className="text-sm text-destructive mb-1">{exportError}</p>}
+        <p className="text-muted-foreground text-sm mb-0">
+          What this capture shows of an attack, tactic by tactic: {summary}.
         </p>
       </div>
 
-      <section className="d-flex flex-column gap-3" aria-labelledby="attack-tactics-h">
-        <h3 id="attack-tactics-h" className="h6 mb-0">Tactics</h3>
+      <section className="flex flex-col gap-4" aria-labelledby="attack-tactics-h">
+        <h3 id="attack-tactics-h" className="h6 mb-0">
+          Tactics
+        </h3>
         <TacticStrip tactics={tactics} selected={selected} onSelect={setSelected} />
-        <div className="attack-legend">
+        <div className="attack-legend flex flex-wrap gap-3.5 text-[0.75rem] text-muted-foreground">
           {STATE_ORDER.map(s => (
             <span key={s}>
-              <span className="attack-legend-swatch" style={STATE_SWATCH[s]} />
+              <span
+                className="attack-legend-swatch inline-block w-[13px] h-[13px] rounded-[3px] mr-1.5 [vertical-align:-2px]"
+                style={STATE_SWATCH[s]}
+              />
               {LEGEND_LABEL[s]}
             </span>
           ))}
         </div>
       </section>
 
-      <section className="d-flex flex-column gap-3" aria-labelledby="attack-flow-h">
-        <h3 id="attack-flow-h" className="h6 mb-0">Attack flow</h3>
-        <p className="small text-muted mb-0">
-          The tactics one host took part in, earliest first, from its IDS alerts and the checks that name it.
+      <section className="flex flex-col gap-4" aria-labelledby="attack-flow-h">
+        <h3 id="attack-flow-h" className="h6 mb-0">
+          Attack flow
+        </h3>
+        <p className="text-sm text-muted-foreground mb-0">
+          The tactics one host took part in, earliest first, from its IDS alerts and the checks that
+          name it.
         </p>
         {flows ? (
           <AttackFlowTimeline flows={flows} host={host} onHost={setHost} tactics={tactics} />
         ) : (
-          <p className="small text-muted mb-0" data-testid="attack-flow-missing">
+          <p className="text-sm text-muted-foreground mb-0" data-testid="attack-flow-missing">
             Couldn&apos;t read the attack flow for this capture.
           </p>
         )}
       </section>
 
-      <p className="small text-muted mb-0">
-        The story tells what happened; this tab lists it by tactic. See the <Link to={`/analysis/${fileId}/story`}>Story</Link>.
+      <p className="text-sm text-muted-foreground mb-0">
+        The story tells what happened; this tab lists it by tactic. See the{' '}
+        <Link to={`/analysis/${fileId}/story`}>Story</Link>.
       </p>
 
       <TacticDrawer

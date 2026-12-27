@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Form } from '@govtechsg/sgds-react';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Link } from 'react-router-dom';
 import { monitorService } from '@/features/monitor/services/monitorService';
 import { detectionRulesService } from './detectionRulesService';
 import { useNetworkContext } from './useNetworkContext';
+import { ShieldCheckIcon } from 'lucide-react';
 
 interface NetworkRef {
   id: string;
@@ -40,12 +42,12 @@ export function NetworkContextPicker({ fileId }: { fileId: string }) {
   const known = [...mine, ...others].some(n => n.id === networkId);
 
   return (
-    <div className="d-flex flex-wrap align-items-center gap-2 small">
-      <Form.Label htmlFor="network-context" className="mb-0 text-muted">
-        <i className="bi bi-shield-check me-1" aria-hidden="true" />
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Label htmlFor="network-context" className="mb-0 text-muted-foreground">
+        <ShieldCheckIcon aria-hidden="true" className="mr-1" />
         Custom detection rules
-      </Form.Label>
-      <Form.Select
+      </Label>
+      <NativeSelect
         id="network-context"
         size="sm"
         style={{ width: 'auto', maxWidth: 360 }}
@@ -72,13 +74,14 @@ export function NetworkContextPicker({ fileId }: { fileId: string }) {
           </optgroup>
         )}
         {networkId && !known && <option value={networkId}>A network that no longer exists</option>}
-      </Form.Select>
+      </NativeSelect>
       {!networkId && mine.length > 0 && (
-        <span className="text-muted" data-testid="network-context-hint">
-          This capture is in {mine.map(n => n.name).join(', ')}: pick it to include that network's rules.
+        <span className="text-muted-foreground" data-testid="network-context-hint">
+          This capture is in {mine.map(n => n.name).join(', ')}: pick it to include that network's
+          rules.
         </span>
       )}
-      <span className="text-muted">
+      <span className="text-muted-foreground">
         Create custom rules in <Link to="/settings?tab=rules">Settings › Detection rules</Link>.
       </span>
     </div>

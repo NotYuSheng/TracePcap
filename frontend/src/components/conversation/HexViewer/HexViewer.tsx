@@ -41,7 +41,7 @@ export const HexViewer = ({ hex, truncated }: HexViewerProps) => {
   }, [compute]);
 
   if (!hex) {
-    return <p className="text-muted small mb-0">No payload data available.</p>;
+    return <p className="text-muted-foreground text-sm mb-0">No payload data available.</p>;
   }
 
   const bytes: string[] = [];
@@ -90,7 +90,7 @@ export const HexViewer = ({ hex, truncated }: HexViewerProps) => {
         })}
       </pre>
       {truncated && (
-        <p className="mb-0 mt-1 small hex-truncated">— truncated to first 1024 bytes —</p>
+        <p className="mb-0 mt-1 text-sm hex-truncated">— truncated to first 1024 bytes —</p>
       )}
     </div>
   );

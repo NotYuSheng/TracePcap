@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Card } from '@govtechsg/sgds-react';
+import { Card, CardContent } from '@/components/ui/card';
 import { AnalysisRail, type RailItem } from '@pages/Analysis/AnalysisRail';
 import { SystemSettingsTab } from '@components/settings/SettingsModal/SystemSettingsTab';
 import { PersonalSettingsTab } from '@components/settings/SettingsModal/PersonalSettingsTab';
@@ -42,7 +42,7 @@ function SectionCard({ bare, children }: { bare: boolean; children: ReactNode })
   if (bare) return <>{children}</>;
   return (
     <Card>
-      <Card.Body>{children}</Card.Body>
+      <CardContent>{children}</CardContent>
     </Card>
   );
 }
@@ -92,7 +92,7 @@ export function SystemPage() {
           </div>
         </header>
         <div className="analysis-body">
-          {/* The section's title sits on the page, and its content in the same SGDS Card the
+          {/* The section's title sits on the page, and its content in the same Card the
               Analysis and Monitor pages use (Roles lays out two cards of its own). */}
           <section id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
             <h2 className="settings-section-title" id={`system-tab-${tab}`}>
@@ -109,10 +109,10 @@ export function SystemPage() {
                 (env.AUTH_ENABLED ? (
                   <UsersPanel />
                 ) : (
-                  <p className="small text-muted mb-0">
+                  <p className="text-sm text-muted-foreground mb-0">
                     Login is off, so there are no user accounts: everyone shares one profile and
-                    acts as <span className="font-monospace">system</span>. Turning login on is
-                    described in the Authentication section of the docs.
+                    acts as <span className="font-mono">system</span>. Turning login on is described
+                    in the Authentication section of the docs.
                   </p>
                 ))}
             </SectionCard>

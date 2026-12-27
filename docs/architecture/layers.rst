@@ -1,5 +1,5 @@
-The Five-Stage Pipeline
-=======================
+The Six-Stage Pipeline
+======================
 
 TracePcap is a modular wrapper around a growing suite of functions. The architecture exists so
 that new capability is added by **dropping a module into a stage**, not by editing a core. Every
@@ -9,12 +9,15 @@ boundary below was admitted under one test:
    the other side.*
 
 Stages follow the order data changes shape — packets → facts → insights → conclusions →
-narrative:
+knowledge → narrative:
 
 .. code-block:: text
 
-   Ingest → Extract → Scan → Adjudicate → Narrate        Present = the read surface over all
-              │          │        │
+   Ingest → Extract → Scan → Adjudicate → Represent → Narrate    Present = the read surface over all
+              │          │        │            │
+              │          │        │            └─ one typed, graded knowledge board (entities,
+              │          │        │               relationships, findings) every consumer reads;
+              │          │        │               contributors add to it, questions answer from it
               │          │        └─ exclusive: one adjudicator per question;
               │          │           human annotations enter here, ranked first;
               │          │           "contested" is a legal, displayable outcome
@@ -124,8 +127,8 @@ Rules:
   conclusions inform but never self-reinforce at full weight (the #507 circularity guard, made
   structural).
 
-*Add a module when:* facts can be combined into a judgment (centrality #503, volumetric z-scores
-#505, unknown-traffic characterisation #501, port-scan/exfil detectors, slow beacons #504).
+*Add a module when:* facts can be combined into a judgment (unknown-traffic characterisation
+#501, port-scan/exfil detectors, slow beacons #504, addressing-convention deviations #507).
 
 Adjudicate
 ~~~~~~~~~~
@@ -146,7 +149,30 @@ absence of a host-identity adjudicator; #498 ("surface uncertainty") is simply e
 adjudication margin.
 
 *Add a module when:* a new question domain needs one voice (host identity #499, hostname #511,
-device type with user evidence #506, subnet membership #502).
+device type with user evidence #506, subnet membership).
+
+Represent
+~~~~~~~~~
+
+Normalises everything the earlier stages concluded into **one typed, graded knowledge board**:
+entities (hosts, users, external endpoints), relationships between them (``signed-in-as``,
+``c2-of``), and findings, each graded MEASURED / REPORTED / INFERRED. The story, the deterministic
+checks, the chat and the reports all read the board, so a fact posted to it reaches every one of
+them without changes downstream. See :doc:`knowledge-layer` for the design.
+
+Contract: a ``KnowledgeContributor`` posts facts to the board, reading the other stages only
+through their ports (``*.spi``); a ``StandardQuestion`` answers from the board alone. Both are
+discovered. Only Narrate and Present read the board directly; another stage that needs a fact
+from it declares a port it owns and ``knowledge`` implements it (Monitor's new-technique event
+reads a capture's ATT&CK techniques through ``monitor.spi.CaptureTechniques``).
+
+**Built on read, not stored.** The board is assembled from the stored analysis each time it's
+read. Materialising it once after extraction, so Scan and every later stage read one stored graph,
+is a deliberate later step: worth it only when Scan modules need the board, or assembling it gets
+slow on large captures. The likely trigger is #1702's log sources joining the board (#822).
+
+*Add a module when:* a new source of facts should reach every consumer (a contributor), or a new
+question should be answered from what the board holds (a question).
 
 Narrate
 ~~~~~~~
@@ -169,7 +195,7 @@ rendering, export. **Present consumes adjudications; it never makes them** — s
 :ref:`divergence` for where the frontend currently violates this.
 
 *Add a module when:* a new way to see or export what the pipeline already knows (timeline-union
-diagrams #510, heatmaps #505, tiered layout #509, evidence export).
+diagrams #510, heatmaps #525, tiered layout #509, evidence export).
 
 
 The annotation envelope
@@ -311,6 +337,11 @@ Twenty backend modules under ``com.tracepcap``, placed by centre of gravity. Tie
      - D + L + H
      - Node roles + ``LabelStalenessService`` — the nearest existing thing to an adjudicator, and
        home of the annotation reference pattern.
+   * - Represent
+     - ``knowledge``
+     - D
+     - The knowledge board: contributors (``knowledge.contributor``), questions
+       (``knowledge.question``), pivots, and the board's read API. Owns ``knowledge.spi``.
    * - Narrate
      - ``story`` *(narrative)*
      - L
@@ -362,8 +393,12 @@ Dependency rules
    evidence export. Everything else reads the database. If a scanner needs new raw data, that is
    a missing extractor — not a licence to shell out.
 #. ``common`` and ``config`` are depended on by everything and depend on nothing.
+#. **Represent reads through ports, and only Narrate and Present read it** (#822). ``knowledge``
+   depends on other modules only through ``*.spi``, ``analysis.dto`` and ``common``; only
+   ``story`` and ``report`` depend on ``knowledge``.
 
-All four are enforced (frozen) by ArchUnit — see :doc:`enforcement`.
+Rules 1–4 are enforced (frozen) by ArchUnit, and rule 6 (green, no baseline) — see
+:doc:`enforcement`.
 
 
 .. _divergence:
@@ -515,5 +550,11 @@ is a refactor target, not a shrug.
   *finding that comes back through* ``FindingsService``. Its first version checked bean counts
   instead, and passed against a ``FindingsService`` whose scanner list had been emptied; that is
   precisely the failure it exists to catch, so it observes output now.
+* **Scan code shares two helpers with Represent.** ``BeaconDetector`` and ``TlsAnomalyUtil`` (Scan
+  detectors living in ``story``) call ``knowledge``'s ``BeaconAnalysis`` and ``TlsHygiene``, so
+  "is this flow a beacon" and "is this certificate bad" have one answer each (#823). They're pure
+  functions over facts, not reads of the board, and rule 6 can't tell them apart from the
+  narrative because both live in ``story``. If more Scan code needs them, they belong in a shared
+  package rather than in ``knowledge``.
 * **``FilterService`` reads the pcap** to validate LLM-generated filters — the one grey case in
   rule 4, baselined rather than blessed.

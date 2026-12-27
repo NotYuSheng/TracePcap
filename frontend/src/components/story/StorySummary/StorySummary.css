@@ -57,7 +57,7 @@
 }
 
 .seg-RULED_OUT {
-  background: #d1d5db;
+  background: var(--border);
 }
 
 .seg-OPEN {
@@ -65,7 +65,7 @@
 }
 
 .seg-NOT_OBSERVABLE {
-  background: repeating-linear-gradient(135deg, #fff 0 4px, #d1d5db 4px 8px);
+  background: repeating-linear-gradient(135deg, var(--card) 0 4px, var(--border) 4px 8px);
 }
 
 .story-summary-legend {
@@ -88,7 +88,7 @@
   height: 8px;
   border-radius: 2px;
   margin-right: 4px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
 }
 
 .story-summary-block {
@@ -157,8 +157,8 @@
 }
 
 .tag-RULED_OUT {
-  background: #f3f4f6;
-  color: #525a68;
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .tag-OPEN {
@@ -168,7 +168,7 @@
 
 .tag-NOT_OBSERVABLE {
   background: transparent;
-  color: #525a68;
+  color: var(--muted-foreground);
   border: 1px dashed #9ca3af;
 }
 
@@ -223,4 +223,23 @@
   .story-summary-cat {
     flex-basis: auto;
   }
+}
+
+/* Dark theme: the same states as tints, so the tags don't glare. */
+[data-theme='dark'] .tag-ANSWERED {
+  background: rgb(34 197 94 / 0.18);
+  color: #86efac;
+}
+[data-theme='dark'] .tag-OPEN {
+  background: rgb(245 158 11 / 0.18);
+  color: #fcd34d;
+}
+[data-theme='dark'] .tag-NOT_OBSERVABLE {
+  border-color: #6b7280;
+}
+[data-theme='dark'] .seg-RULED_OUT {
+  background: #4b5563;
+}
+[data-theme='dark'] .seg-NOT_OBSERVABLE {
+  background: repeating-linear-gradient(135deg, var(--card) 0 4px, #4b5563 4px 8px);
 }

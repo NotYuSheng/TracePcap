@@ -1,7 +1,7 @@
 import { SideDrawer } from '@components/common/SideDrawer';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@govtechsg/sgds-react';
+import { Button } from '@/components/ui/button';
 import type { Answer, CaptureContext, CategoryStatus, GoalOutcome, Honeypots } from '@/types';
 import { statusCounts, summarySentence, worthALookNext } from '@/features/insights/categoryStatus';
 import { plural } from '@/utils/formatters';
@@ -11,6 +11,7 @@ import { HowWeGotHere } from '@components/story/ConfirmedFindingsPanel/Confirmed
 import { CaptureContextLine } from './CaptureContextLine';
 import { HoneypotLine } from './HoneypotLine';
 import './StorySummary.css';
+import { Icon } from '@components/common/Icon';
 
 type Status = CategoryStatus['status'];
 
@@ -66,8 +67,15 @@ interface StorySummaryProps {
  * categories worth a look next, and the ruled-out and not-observable ones folded away with why.
  */
 export function StorySummary({
-  fileId, goals, additional, categories, context = null, onContextChanged = () => {}, honeypots = null,
-  loading, bare = false,
+  fileId,
+  goals,
+  additional,
+  categories,
+  context = null,
+  onContextChanged = () => {},
+  honeypots = null,
+  loading,
+  bare = false,
 }: StorySummaryProps) {
   const [showMoreOpen, setShowMoreOpen] = useState(false);
   const [showRuledOut, setShowRuledOut] = useState(false);
@@ -92,15 +100,27 @@ export function StorySummary({
         meta: [
           GRADE_LABEL[g.grade ?? ''] ?? (g.grade ?? '').toLowerCase(),
           g.confidence > 0 ? `${Math.round(g.confidence)}% confidence` : '',
-        ].filter(Boolean).join(' · '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
       })),
-    ...additional.map((a, i) => ({ key: `also-${i}`, answer: a, meta: GRADE_LABEL[a.grade ?? ''] ?? '' })),
+    ...additional.map((a, i) => ({
+      key: `also-${i}`,
+      answer: a,
+      meta: GRADE_LABEL[a.grade ?? ''] ?? '',
+    })),
   ];
 
   if (loading) {
     return (
-      <section className="story-summary" aria-label="Where the investigation stands" aria-busy="true">
-        <p className="story-summary-sentence text-muted mb-0">Checking every category…</p>
+      <section
+        className="story-summary"
+        aria-label="Where the investigation stands"
+        aria-busy="true"
+      >
+        <p className="story-summary-sentence text-muted-foreground mb-0">
+          Checking every category…
+        </p>
       </section>
     );
   }
@@ -123,24 +143,41 @@ export function StorySummary({
       aria-label="Where the investigation stands"
       data-testid="story-summary"
     >
-      {context && <CaptureContextLine fileId={fileId} context={context} onChanged={onContextChanged} />}
-      {honeypots && <HoneypotLine fileId={fileId} honeypots={honeypots} onChanged={onContextChanged} />}
+      {context && (
+        <CaptureContextLine fileId={fileId} context={context} onChanged={onContextChanged} />
+      )}
+      {honeypots && (
+        <HoneypotLine fileId={fileId} honeypots={honeypots} onChanged={onContextChanged} />
+      )}
       {bare && counted.length > 0 && (
-        <Button variant="link" size="sm" className="story-summary-all p-0" onClick={() => setShowAll(true)}>
+        <Button
+          variant="link"
+          size="sm"
+          className="story-summary-all p-0"
+          onClick={() => setShowAll(true)}
+        >
           Every category ({counted.length}) →
         </Button>
       )}
       {!bare && categories && counted.length > 0 && (
         <>
-          <div className="story-summary-scope">{plural(counted.length, 'category', 'categories')} checked</div>
-          <p className="story-summary-sentence" data-testid="story-summary-sentence">{summarySentence(counts)}</p>
+          <div className="story-summary-scope">
+            {plural(counted.length, 'category', 'categories')} checked
+          </div>
+          <p className="story-summary-sentence" data-testid="story-summary-sentence">
+            {summarySentence(counts)}
+          </p>
           <div
             className="story-summary-bar"
             role="img"
             aria-label={ORDER.map(s => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}
           >
             {ORDER.filter(s => counts[s] > 0).map(s => (
-              <div key={s} className={`story-summary-seg seg-${s}`} style={{ flexGrow: counts[s] }} />
+              <div
+                key={s}
+                className={`story-summary-seg seg-${s}`}
+                style={{ flexGrow: counts[s] }}
+              />
             ))}
           </div>
           <div className="story-summary-legend">
@@ -150,7 +187,12 @@ export function StorySummary({
                 <b>{counts[s]}</b> {STATUS_LABEL[s].toLowerCase()}
               </span>
             ))}
-            <Button variant="link" size="sm" className="ms-auto p-0" onClick={() => setShowAll(true)}>
+            <Button
+              variant="link"
+              size="sm"
+              className="ml-auto p-0"
+              onClick={() => setShowAll(true)}
+            >
               Show all {counted.length} →
             </Button>
           </div>
@@ -185,25 +227,30 @@ export function StorySummary({
                 <span className="story-summary-tag tag-OPEN">Open</span>
                 <b className="story-summary-cat">{c.label}</b>
                 <span className="story-summary-why">
-                  {c.leads.length > 0
-                    ? (
-                      <>
-                        Look in{' '}
-                        {c.leads.map((l, i) => (
-                          <span key={l.label}>
-                            {i > 0 && ', '}
-                            <Link to={`/analysis/${fileId}/conversations?${l.query}`}>{l.label}</Link>
-                          </span>
-                        ))}
-                      </>
-                    )
-                    : c.reason ?? 'nothing concluded'}
+                  {c.leads.length > 0 ? (
+                    <>
+                      Look in{' '}
+                      {c.leads.map((l, i) => (
+                        <span key={l.label}>
+                          {i > 0 && ', '}
+                          <Link to={`/analysis/${fileId}/conversations?${l.query}`}>{l.label}</Link>
+                        </span>
+                      ))}
+                    </>
+                  ) : (
+                    (c.reason ?? 'nothing concluded')
+                  )}
                 </span>
               </li>
             ))}
           </ul>
           {next.length > NEXT_SHOWN && (
-            <Button variant="link" size="sm" className="p-0" onClick={() => setShowMoreOpen(v => !v)}>
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0"
+              onClick={() => setShowMoreOpen(v => !v)}
+            >
               {showMoreOpen ? 'Show fewer' : `and ${next.length - NEXT_SHOWN} more open`}
             </Button>
           )}
@@ -258,7 +305,7 @@ export function StorySummary({
           const rows = cats.filter(c => c.axis === axis);
           if (rows.length === 0) return null;
           return (
-            <table key={axis} className="table table-sm story-summary-grid">
+            <table key={axis} className="data-table data-table-sm story-summary-grid">
               <caption>{AXIS_LABEL[axis]}</caption>
               <colgroup>
                 <col style={{ width: '38%' }} />
@@ -272,7 +319,11 @@ export function StorySummary({
                       {c.label}
                       {c.attackId && <span className="story-summary-meta"> {c.attackId}</span>}
                     </th>
-                    <td><span className={`story-summary-tag tag-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
+                    <td>
+                      <span className={`story-summary-tag tag-${c.status}`}>
+                        {STATUS_LABEL[c.status]}
+                      </span>
+                    </td>
                     <td className="story-summary-meta">
                       {c.reason ?? (c.leads.length > 0 ? c.leads.map(l => l.label).join(', ') : '')}
                     </td>
@@ -283,9 +334,9 @@ export function StorySummary({
           );
         })}
         {cats.some(c => c.axis === 'ACTIVITY') && (
-          <p className="small mb-0" data-testid="story-attack-link">
-            The 14 MITRE ATT&amp;CK tactics, with their techniques and each host&apos;s attack flow, are on the{' '}
-            <Link to={`/analysis/${fileId}/attack`}>ATT&amp;CK tab</Link>.
+          <p className="text-sm mb-0" data-testid="story-attack-link">
+            The 14 MITRE ATT&amp;CK tactics, with their techniques and each host&apos;s attack flow,
+            are on the <Link to={`/analysis/${fileId}/attack`}>ATT&amp;CK tab</Link>.
           </p>
         )}
       </SideDrawer>
@@ -294,7 +345,14 @@ export function StorySummary({
 }
 
 function Fold({
-  id, count, label, tag, summary, open, onToggle, children,
+  id,
+  count,
+  label,
+  tag,
+  summary,
+  open,
+  onToggle,
+  children,
 }: {
   id: string;
   count: number;
@@ -307,11 +365,17 @@ function Fold({
 }) {
   return (
     <div className="story-summary-fold">
-      <button type="button" className="story-summary-disc" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+      <button
+        type="button"
+        className="story-summary-disc"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
         <span className={`story-summary-tag tag-${tag}`}>{count}</span>
         <b>{label}</b>
-        <span className="story-summary-why text-truncate">{summary}</span>
-        <i className={`bi bi-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
+        <span className="story-summary-why truncate">{summary}</span>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} aria-hidden="true" />
       </button>
       {open && (
         <div id={id} className="story-summary-fold-body">

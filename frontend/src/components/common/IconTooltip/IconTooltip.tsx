@@ -1,5 +1,5 @@
-import { useId, type ReactElement } from 'react';
-import { OverlayTrigger, TooltipBox } from '@govtechsg/sgds-react';
+import type { ReactElement } from 'react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface IconTooltipProps {
   /** What the icon button does, e.g. "Mark as reviewed". */
@@ -10,15 +10,16 @@ interface IconTooltipProps {
 }
 
 /**
- * Hover and keyboard-focus text for an icon-only button. Not SGDS's own Tooltip: that replaces the
- * child's onClick with its own toggle, so the button would stop working. A label for an action,
- * not an explainer (those open a Modal or an EscapableOverlayTrigger popover).
+ * Hover and keyboard-focus text for an icon-only button: the button keeps its own onClick. A label
+ * for an action, not an explainer (those open a Dialog or an EscapableOverlayTrigger popover).
  */
 export function IconTooltip({ text, placement = 'top', children }: IconTooltipProps) {
-  const id = useId();
   return (
-    <OverlayTrigger placement={placement} overlay={<TooltipBox id={id}>{text}</TooltipBox>}>
-      {children}
-    </OverlayTrigger>
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side={placement}>{text}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

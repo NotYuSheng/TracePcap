@@ -181,7 +181,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     chmod -R a+rX /etc/suricata && \
     apt-get purge -y --auto-remove curl
 
-# Download DB-IP Lite City MMDB (offline GeoIP).
+# Download the DB-IP Lite City and ASN MMDBs (offline GeoIP; ASN gives who owns an address, #295).
 # Published monthly at https://db-ip.com/db/download/ip-to-city-lite
 # Try current month; fall back to previous month if not yet published.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -195,6 +195,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         | gunzip -c > /app/geoip/dbip-city-lite.mmdb \
     || curl -fsSL "https://download.db-ip.com/free/dbip-city-lite-${PREV_YM}.mmdb.gz" \
         | gunzip -c > /app/geoip/dbip-city-lite.mmdb && \
+    ( curl -fsSL "https://download.db-ip.com/free/dbip-asn-lite-${CUR_YM}.mmdb.gz" \
+        | gunzip -c > /app/geoip/dbip-asn-lite.mmdb \
+    || curl -fsSL "https://download.db-ip.com/free/dbip-asn-lite-${PREV_YM}.mmdb.gz" \
+        | gunzip -c > /app/geoip/dbip-asn-lite.mmdb ) && \
     apt-get purge -y --auto-remove curl
 
 # Set timezone to Singapore

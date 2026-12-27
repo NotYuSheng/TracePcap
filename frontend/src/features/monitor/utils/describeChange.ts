@@ -1,4 +1,11 @@
 import type { ChangeEvent } from '@/features/monitor/types/monitor.types';
+import { orgKindLabel } from '@utils/orgKind';
+
+/** " [Hosting]" for an org kind on an event's value (#295), or nothing. */
+function kindOf(v: Record<string, unknown>): string {
+  const label = orgKindLabel(typeof v['orgKind'] === 'string' ? v['orgKind'] : null);
+  return label ? ` [${label}]` : '';
+}
 
 /** Human label for a security-drift signalKind payload value. */
 function securityKindLabel(kind: unknown): string {
@@ -114,18 +121,20 @@ export function describeEvent(event: ChangeEvent): string {
       // MAC→IP change: same MAC, different IP (DHCP reassignment)
       return `IP reassignment: ${who(event)} — IP changed from ${ov['ip'] ?? '?'} to ${nv['ip'] ?? '?'}`;
     case 'ASN_CHANGE':
-      return `New ISP/ASN seen: ${nv['asn']}${nv['org'] ? ` — ${nv['org']}` : ''}${nv['country'] ? ` (${nv['country']})` : ''}`;
+      return `New ISP/ASN seen: ${nv['asn']}${nv['org'] ? ` — ${nv['org']}` : ''}${kindOf(nv)}${nv['country'] ? ` (${nv['country']})` : ''}`;
     case 'GATEWAY_CHANGE': {
-      const fmtGw = (ip: unknown, org: unknown) => `${ip ?? '?'}${org ? ` (${org})` : ''}`;
-      return `Gateway changed: ${fmtGw(ov['ip'], ov['org'])} → ${fmtGw(nv['ip'], nv['org'])}`;
+      const fmtGw = (v: Record<string, unknown>) =>
+        `${v['ip'] ?? '?'}${v['org'] ? ` (${v['org']}${kindOf(v)})` : ''}`;
+      return `Gateway changed: ${fmtGw(ov)} → ${fmtGw(nv)}`;
     }
     case 'APP_ADDED':
       return `New application: ${event.entityKey}`;
     case 'PROTOCOL_ADDED':
       return `New protocol: ${event.entityKey}`;
     case 'VPN_DRIFT':
-      if (nv['riskType']) return `VPN detected: ${nv['riskType']}`;
-      return `VPN signal gone: ${ov['riskType'] ?? event.entityKey}`;
+      // "vpn" (#294: the application nDPI files as a VPN); "riskType" on events from before.
+      if (nv['vpn'] ?? nv['riskType']) return `VPN detected: ${nv['vpn'] ?? nv['riskType']}`;
+      return `VPN gone: ${ov['vpn'] ?? ov['riskType'] ?? event.entityKey}`;
     case 'SECURITY_ALERT_ADDED':
       return `${securityKindLabel(nv['signalKind'])} appeared: ${event.entityKey}`;
     case 'SECURITY_ALERT_REMOVED':

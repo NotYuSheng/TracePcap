@@ -25,8 +25,10 @@ vi.mock('@/features/insights/services/insightsService', () => ({
   insightsService: {
     listExternalEvents: vi.fn(),
     listAnnotations: vi.fn(),
-    getLatestInsight: vi.fn(),
   },
+}))
+vi.mock('@/features/monitor/services/networkStoryService', () => ({
+  networkStoryService: { latest: () => Promise.resolve(null) },
 }))
 vi.mock('@/features/subnets/services/subnetService', () => ({
   subnetService: { list: vi.fn() },
@@ -45,7 +47,6 @@ function serveAll() {
   monitor.listDefinitions.mockResolvedValue([] as never)
   insights.listExternalEvents.mockResolvedValue([] as never)
   insights.listAnnotations.mockResolvedValue([] as never)
-  insights.getLatestInsight.mockResolvedValue(null as never)
   subnets.list.mockResolvedValue([] as never)
 }
 
